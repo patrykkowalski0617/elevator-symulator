@@ -127,6 +127,10 @@ export const Container = styled.div<{
 `;
 
 export const FloorInfo = styled.p`
+    font-size: 8px;
+    line-height: 1;
+    margin-top: 0;
+    margin-bottom: 1px;
     margin-left: 50%;
     transform: translateX(-50%);
 `;
