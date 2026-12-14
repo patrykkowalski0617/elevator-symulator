@@ -1,5 +1,5 @@
 import React, { useContext, useState, useEffect } from "react";
-import { BuildingContext } from "../../context";
+import { BuildingContext, ShaftContext } from "../../context";
 import {
     Container,
     Form,
@@ -15,11 +15,10 @@ type StickManFormProps = {
 };
 
 const StickManForm = ({ floorNumber }: StickManFormProps) => {
-    const {
-        setCreatingStickMan,
-        setFormSickManData,
-        numberOfFloors
-    } = useContext(BuildingContext);
+    const { setCreatingStickMan, numberOfFloors } = useContext(
+        BuildingContext
+    );
+    const { spawnPassengers } = useContext(ShaftContext);
 
     const [howMany, setHowMany] = useState<number | string>(2);
     const [destination, setDestination] = useState<number | string>(0);
@@ -27,7 +26,6 @@ const StickManForm = ({ floorNumber }: StickManFormProps) => {
     const closeHandler = (e: any) => {
         e.preventDefault();
         setCreatingStickMan(null);
-        setFormSickManData(null);
     };
 
     const submitHandler = (e: any) => {
@@ -39,7 +37,7 @@ const StickManForm = ({ floorNumber }: StickManFormProps) => {
                 howMany === ""
             )
         ) {
-            setFormSickManData({
+            spawnPassengers({
                 floorNumber,
                 howMany: Number(howMany),
                 destination: Number(destination)

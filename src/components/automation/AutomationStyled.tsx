@@ -36,8 +36,3 @@ export const Button = styled.button`
     ${buttonCss}
 `;
 
-export const Select = styled.select`
-    ${buttonCss}
-    margin-right: 20px;
-    padding-right: 0;
-`;

@@ -1,168 +1,65 @@
-import React, { useContext, useEffect, useState } from "react";
-import { BuildingContext } from "../../context";
-import { AutomationWrapper, Button, Select } from "./AutomationStyled";
+import React, { useContext, useEffect } from "react";
+import { BuildingContext, ShaftContext } from "../../context";
+import { AutomationWrapper, Button } from "./AutomationStyled";
+
+// inclusive on both ends
+const randomInt = (min: number, max: number) =>
+    Math.floor(Math.random() * (max - min + 1)) + min;
+
+const MIN_DELAY_MS = 4000;
+const MAX_DELAY_MS = 10000;
 
 const Automation: React.FC = () => {
-    const {
-        numberOfFloors,
-        setFormSickManData,
-        automationIsOn,
-        setAutomationIsOn
-    } = useContext(BuildingContext);
+    const { numberOfFloors, automationIsOn, setAutomationIsOn } = useContext(
+        BuildingContext
+    );
+    const { spawnPassengers } = useContext(ShaftContext);
 
-    const [dataHistory, setDataHistory] = useState<
-        {
-            _data: {
-                floorNumber: number;
-                howMany: number;
-                destination: number;
-            };
-            time: number;
-        }[]
-    >([]);
-    const [dataToPush, setDataToPush] = useState<{
-        _data: { floorNumber: number; howMany: number; destination: number };
-        time: number;
-    } | null>(null);
-
-    const [storedAutomationData, setStoredAutomationData] = useState<
-        {
-            _data: {
-                floorNumber: number;
-                howMany: number;
-                destination: number;
-            };
-            time: number;
-        }[][]
-    >([]);
-    const [
-        selectedStoredAutomationData,
-        setSelectedStoredAutomationData
-    ] = useState<number | null>(null);
+    // keep the newest spawn function without restarting the timer
+    const spawnRef = React.useRef(spawnPassengers);
+    spawnRef.current = spawnPassengers;
 
     useEffect(() => {
-        if (dataToPush) {
-            setDataHistory([...dataHistory, dataToPush]);
+        if (!automationIsOn) {
+            return;
         }
-    }, [dataToPush]);
-
-    useEffect(() => {
         let timeoutId: number;
-        if (automationIsOn) {
-            const getRandomInt = (min: number, max: number) =>
-                Math.floor(Math.random() * max) + min;
 
-            const data = () => {
-                const floorNumber = getRandomInt(0, numberOfFloors - 1);
-                let howMany = getRandomInt(1, 3);
-                howMany = howMany > 2 ? getRandomInt(1, 5) : howMany;
-                let destination = getRandomInt(0, numberOfFloors - 1);
-                destination =
-                    destination === floorNumber &&
-                    destination < numberOfFloors - 1
-                        ? destination + 1
-                        : destination === floorNumber && destination > 0
-                        ? destination - 1
-                        : destination;
-                return {
-                    floorNumber,
-                    howMany,
-                    destination
-                };
-            };
-            const startAutomation = () => {
-                const time = getRandomInt(5000, 15000);
-                timeoutId = setTimeout(() => {
-                    const _data = data();
-                    setFormSickManData(_data);
-                    setDataToPush({ _data, time });
-
-                    clearTimeout(timeoutId);
-                    startAutomation();
-                }, time);
-            };
-            if (selectedStoredAutomationData === null) {
-                startAutomation();
-                const _data = data();
-                setFormSickManData(_data);
-                setDataToPush({ _data, time: 0 });
-            } else if (storedAutomationData !== null) {
-                const storedData: {
-                    _data: {
-                        floorNumber: number;
-                        howMany: number;
-                        destination: number;
-                    };
-                    time: number;
-                }[] = storedAutomationData[selectedStoredAutomationData];
-
-                for (let i = 0; i < storedData.length; i++) {
-                    const { _data, time } = storedData[i];
-                    setTimeout(() => {
-                        setFormSickManData(_data);
-                    }, time);
-                }
+        const newArrival = () => {
+            // about a third of the traffic goes through the ground floor
+            let floorNumber = randomInt(0, numberOfFloors - 1);
+            let destination = randomInt(0, numberOfFloors - 1);
+            const lobby = Math.random();
+            if (lobby < 0.2) {
+                floorNumber = 0;
+            } else if (lobby < 0.35) {
+                destination = 0;
             }
-        }
-
-        return () => {
-            clearTimeout(timeoutId);
+            if (destination === floorNumber) {
+                destination = (floorNumber + randomInt(1, numberOfFloors - 1)) % numberOfFloors;
+            }
+            const howMany = Math.random() < 0.6 ? 1 : randomInt(2, 3);
+            spawnRef.current({ floorNumber, destination, howMany });
         };
-    }, [automationIsOn]);
 
-    useEffect(() => {
-        let storedData = window.localStorage.getItem("automationData");
-        if (storedData === null) {
-            window.localStorage.setItem("automationData", JSON.stringify([]));
-        }
-        storedData = window.localStorage.getItem("automationData");
-        if (storedData !== null) {
-            setStoredAutomationData(JSON.parse(storedData));
-        }
-    }, []);
+        const schedule = () => {
+            timeoutId = window.setTimeout(() => {
+                newArrival();
+                schedule();
+            }, randomInt(MIN_DELAY_MS, MAX_DELAY_MS));
+        };
 
-    const automationOnClickHandler = () => {
-        setAutomationIsOn(!automationIsOn);
-    };
+        newArrival();
+        schedule();
 
-    const storeDataOnClickHandler = () => {
-        if (
-            dataHistory.length &&
-            storedAutomationData !== null &&
-            Array.isArray(storedAutomationData)
-        ) {
-            // set local storage
-            window.localStorage.setItem(
-                "automationData",
-                JSON.stringify([...storedAutomationData, dataHistory])
-            );
-            // set component state
-            const storedData = window.localStorage.getItem("automationData");
-            if (storedData !== null) {
-                setStoredAutomationData(JSON.parse(storedData));
-            }
-        }
-    };
+        return () => window.clearTimeout(timeoutId);
+    }, [automationIsOn, numberOfFloors]);
 
     return (
         <AutomationWrapper>
-            <Button onClick={automationOnClickHandler}>
+            <Button onClick={() => setAutomationIsOn(!automationIsOn)}>
                 Automation is {automationIsOn ? "ON" : "OFF"}
             </Button>
-            <Button disabled={automationIsOn} onClick={storeDataOnClickHandler}>
-                Store
-            </Button>
-            <Select
-                onChange={e => {
-                    const val = Number(e.target.value);
-                    setSelectedStoredAutomationData(val !== NaN ? val : null);
-                }}
-            >
-                <option>Select stored sequence</option>
-                {storedAutomationData.map((item, index) => {
-                    return <option key={index}>{index}</option>;
-                })}
-            </Select>
         </AutomationWrapper>
     );
 };

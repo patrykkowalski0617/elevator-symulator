@@ -1,0 +1,492 @@
+/**
+ * Elevator simulation engine.
+ *
+ * Pure, framework-free and deterministic: the whole building (cars, doors,
+ * passengers, hall calls) lives in one state object that is advanced by
+ * `step(state, dtMs)`. React only renders a snapshot of that state.
+ *
+ * Life of a passenger:
+ *   waiting  -> presses a hall button (call), a car gets assigned
+ *   boarding -> walks into the car while its doors are open
+ *   riding   -> rides to the destination floor
+ *   exiting  -> leaves the car on the destination floor (walks away)
+ *   (removed)
+ *
+ * Life of a car:
+ *   idle -> moving -> opening -> open (passengers leave, then enter)
+ *        -> closing -> idle / moving ...
+ */
+
+export const CAR_CAPACITY = 4;
+export const MAX_WAITING_PER_FLOOR = 8;
+
+export const MAX_SPEED = 2.2; // floors / s
+export const ACCELERATION = 2.0; // floors / s^2
+export const DOOR_OPEN_MS = 1200;
+export const DOOR_CLOSE_MS = 1200;
+export const ACTION_GAP_MS = 380; // pause between two people leaving / entering
+export const MIN_DWELL_MS = 1000; // doors stay open this long after the last action
+export const BOARD_MS = 600; // time a passenger needs to walk into the car
+export const EXIT_MS = 3000; // time an exited passenger stays visible
+
+const EPS = 1e-4;
+
+export type Direction = "up" | "down";
+export type CarPhase = "idle" | "moving" | "opening" | "open" | "closing";
+export type PassengerState = "waiting" | "boarding" | "riding" | "exiting";
+
+export interface Passenger {
+    id: number;
+    from: number;
+    to: number;
+    state: PassengerState;
+    carId: number | null;
+    place: number | null;
+    timer: number;
+    waitedMs: number;
+}
+
+export interface Car {
+    id: number;
+    pos: number; // in floors, 0 = ground floor, fractional while moving
+    vel: number; // floors / s, always >= 0
+    dir: Direction | null;
+    phase: CarPhase;
+    timer: number;
+    actionCd: number;
+    dwell: number;
+}
+
+export interface Sim {
+    floors: number;
+    time: number;
+    nextId: number;
+    cars: Car[];
+    passengers: Passenger[];
+    // hall calls: "floor:direction" -> id of the car that will serve it
+    assign: { [key: string]: number };
+}
+
+export const createSim = (floors: number, numberOfCars: number): Sim => ({
+    floors,
+    time: 0,
+    nextId: 1,
+    cars: Array.from({ length: numberOfCars }, (_, id) => ({
+        id,
+        pos: 0,
+        vel: 0,
+        dir: null,
+        phase: "idle" as CarPhase,
+        timer: 0,
+        actionCd: 0,
+        dwell: 0
+    })),
+    passengers: [],
+    assign: {}
+});
+
+const dirOf = (p: { from: number; to: number }): Direction =>
+    p.to > p.from ? "up" : "down";
+
+const callKey = (floor: number, dir: Direction) => `${floor}:${dir}`;
+
+const parseKey = (key: string) => {
+    const [floor, dir] = key.split(":");
+    return { floor: Number(floor), dir: dir as Direction };
+};
+
+const isAtFloor = (car: Car) => Math.abs(car.pos - Math.round(car.pos)) < EPS;
+
+/** passengers inside a car or just walking into it */
+const onboard = (sim: Sim, carId: number) =>
+    sim.passengers.filter(
+        p =>
+            p.carId === carId &&
+            (p.state === "riding" || p.state === "boarding")
+    );
+
+const riding = (sim: Sim, carId: number) =>
+    sim.passengers.filter(p => p.carId === carId && p.state === "riding");
+
+const waitingAt = (sim: Sim, floor: number) =>
+    sim.passengers
+        .filter(p => p.state === "waiting" && p.from === floor)
+        .sort((a, b) => a.id - b.id);
+
+/** floors the car has to visit */
+const carTargets = (sim: Sim, car: Car): number[] => {
+    const set = new Set<number>();
+    riding(sim, car.id).forEach(p => set.add(p.to));
+    if (onboard(sim, car.id).length < CAR_CAPACITY) {
+        Object.keys(sim.assign).forEach(key => {
+            if (sim.assign[key] === car.id) {
+                set.add(parseKey(key).floor);
+            }
+        });
+    }
+    return Array.from(set);
+};
+
+/** how much it would cost to let `car` serve a hall call; Infinity = can't */
+const callCost = (sim: Sim, car: Car, floor: number, dir: Direction) => {
+    const targets = carTargets(sim, car);
+    const occupied = onboard(sim, car.id).length;
+    const here = isAtFloor(car) && Math.round(car.pos) === floor;
+    const committed = riding(sim, car.id).length > 0;
+    let cost: number;
+
+    if (here && (car.phase === "opening" || car.phase === "open")) {
+        // doors are open right here
+        if (car.dir === dir || !committed) {
+            cost = 0;
+        } else {
+            return Infinity;
+        }
+    } else if (here && committed && car.dir !== dir) {
+        // it has just served this floor but goes the other way
+        return Infinity;
+    } else if (sim.assign[callKey(floor, dir)] === car.id) {
+        // already on its way to this call: keep it (no flip-flopping)
+        cost = Math.abs(car.pos - floor);
+    } else if (car.phase === "idle" && targets.length === 0) {
+        cost = Math.abs(car.pos - floor);
+    } else {
+        const brake = (car.vel * car.vel) / (2 * ACCELERATION);
+        const ahead =
+            car.dir === "up"
+                ? floor - car.pos
+                : car.dir === "down"
+                ? car.pos - floor
+                : 0;
+        if (car.dir === dir && ahead >= brake - EPS) {
+            cost = ahead;
+        } else if (committed) {
+            // a loaded car finishes its trip first; it never takes calls
+            // for the other direction or for floors it has already passed
+            return Infinity;
+        } else {
+            const far =
+                car.dir === "down"
+                    ? Math.min(car.pos, ...targets)
+                    : Math.max(car.pos, ...targets);
+            cost = Math.abs(car.pos - far) + Math.abs(far - floor) + 4;
+        }
+    }
+
+    cost += occupied * 0.7 + targets.length * 0.5;
+    if (occupied >= CAR_CAPACITY) {
+        cost += 10;
+    }
+    return cost;
+};
+
+const dispatch = (sim: Sim) => {
+    // forget calls nobody presses any more
+    Object.keys(sim.assign).forEach(key => {
+        const { floor, dir } = parseKey(key);
+        const pressed = waitingAt(sim, floor).some(p => dirOf(p) === dir);
+        if (!pressed) {
+            delete sim.assign[key];
+        }
+    });
+
+    for (let floor = 0; floor < sim.floors; floor++) {
+        const waiting = waitingAt(sim, floor);
+        (["up", "down"] as Direction[]).forEach(dir => {
+            if (!waiting.some(p => dirOf(p) === dir)) {
+                return;
+            }
+            const key = callKey(floor, dir);
+            const current = sim.assign[key];
+            let best = -1;
+            let bestCost = Infinity;
+            sim.cars.forEach(car => {
+                const cost = callCost(sim, car, floor, dir);
+                if (cost < bestCost) {
+                    best = car.id;
+                    bestCost = cost;
+                }
+            });
+            if (best < 0) {
+                return;
+            }
+            if (current === undefined) {
+                sim.assign[key] = best;
+            } else if (current !== best) {
+                // a clearly better car showed up
+                const currentCost = callCost(
+                    sim,
+                    sim.cars[current],
+                    floor,
+                    dir
+                );
+                if (bestCost + 3 < currentCost) {
+                    sim.assign[key] = best;
+                }
+            }
+        });
+    }
+};
+
+const freeSlot = (sim: Sim, carId: number) => {
+    const taken = onboard(sim, carId).map(p => p.place);
+    for (let i = 0; i < CAR_CAPACITY; i++) {
+        if (!taken.includes(i)) {
+            return i;
+        }
+    }
+    return null;
+};
+
+/** who may enter the car standing at its floor right now */
+const pickBoarder = (sim: Sim, car: Car): Passenger | null => {
+    const floor = Math.round(car.pos);
+    const waiting = waitingAt(sim, floor);
+    if (!waiting.length || onboard(sim, car.id).length >= CAR_CAPACITY) {
+        return null;
+    }
+    if (onboard(sim, car.id).length === 0) {
+        // empty car may go either way: keep its direction when possible
+        const same = waiting.find(p => dirOf(p) === car.dir);
+        if (same) {
+            return same;
+        }
+        // otherwise serve the call that was assigned to it, then the oldest
+        const assigned = waiting.find(
+            p => sim.assign[callKey(floor, dirOf(p))] === car.id
+        );
+        const chosen = assigned || waiting[0];
+        car.dir = dirOf(chosen);
+        return chosen;
+    }
+    return waiting.find(p => dirOf(p) === car.dir) || null;
+};
+
+const releaseCalls = (sim: Sim, car: Car) => {
+    const floor = Math.round(car.pos);
+    Object.keys(sim.assign).forEach(key => {
+        if (sim.assign[key] === car.id && parseKey(key).floor === floor) {
+            delete sim.assign[key];
+        }
+    });
+};
+
+const openDoors = (car: Car) => {
+    car.phase = "opening";
+    car.timer = DOOR_OPEN_MS;
+    car.actionCd = 0;
+    car.dwell = 0;
+};
+
+const stepIdle = (sim: Sim, car: Car) => {
+    const targets = carTargets(sim, car);
+    if (!targets.length) {
+        return;
+    }
+    const floor = Math.round(car.pos);
+    if (targets.includes(floor)) {
+        openDoors(car);
+        return;
+    }
+    const up = targets.filter(t => t > car.pos);
+    const down = targets.filter(t => t < car.pos);
+    if (car.dir === "up" && up.length) {
+        car.dir = "up";
+    } else if (car.dir === "down" && down.length) {
+        car.dir = "down";
+    } else {
+        // nearest target decides
+        const nearest = targets.reduce((a, b) =>
+            Math.abs(a - car.pos) <= Math.abs(b - car.pos) ? a : b
+        );
+        car.dir = nearest > car.pos ? "up" : "down";
+    }
+    car.phase = "moving";
+};
+
+const stepMoving = (sim: Sim, car: Car, dt: number) => {
+    const sign = car.dir === "up" ? 1 : -1;
+    const brake = (car.vel * car.vel) / (2 * ACCELERATION);
+    const targets = carTargets(sim, car);
+    const seconds = dt / 1000;
+    // a stop counts as reachable up to one tick of travel too late
+    // (braking below catches up with that)
+    const slack = car.vel * seconds + 0.02;
+
+    // nearest stop we are still able to brake for
+    const reachable = targets
+        .filter(t => sign * (t - car.pos) >= brake - slack)
+        .sort((a, b) => Math.abs(a - car.pos) - Math.abs(b - car.pos));
+
+    let dest: number;
+    let soft = false;
+    if (reachable.length) {
+        dest = reachable[0];
+    } else {
+        // nothing left in this direction: stop at the next floor and rethink
+        soft = true;
+        dest =
+            sign > 0
+                ? Math.ceil(car.pos + brake - EPS)
+                : Math.floor(car.pos - brake + EPS);
+    }
+    dest = Math.max(0, Math.min(sim.floors - 1, dest));
+
+    const dist = Math.max(0, sign * (dest - car.pos));
+    let wanted = Math.min(MAX_SPEED, Math.sqrt(2 * ACCELERATION * dist));
+    wanted = Math.max(wanted, Math.min(0.2, dist / Math.max(seconds, EPS)));
+    const dv = ACCELERATION * seconds;
+    // braking may be a little stronger than accelerating to hit the floor
+    car.vel += Math.max(-3 * dv, Math.min(dv, wanted - car.vel));
+
+    const move = Math.min(car.vel * seconds, dist);
+    if (dist - move < 0.002) {
+        car.pos = dest;
+        car.vel = 0;
+        if (soft) {
+            car.phase = "idle";
+        } else {
+            openDoors(car);
+        }
+    } else {
+        car.pos += sign * move;
+    }
+};
+
+const stepOpen = (sim: Sim, car: Car, dt: number) => {
+    const floor = Math.round(car.pos);
+    car.actionCd -= dt;
+    const boarding = sim.passengers.some(
+        p => p.carId === car.id && p.state === "boarding"
+    );
+
+    if (car.actionCd <= 0) {
+        const leaving = riding(sim, car.id).find(p => p.to === floor);
+        if (leaving) {
+            leaving.state = "exiting";
+            leaving.carId = null;
+            leaving.place = null;
+            leaving.timer = EXIT_MS;
+            car.actionCd = ACTION_GAP_MS;
+            car.dwell = 0;
+            return;
+        }
+        const boarder = pickBoarder(sim, car);
+        if (boarder) {
+            boarder.state = "boarding";
+            boarder.carId = car.id;
+            boarder.place = freeSlot(sim, car.id);
+            boarder.timer = BOARD_MS;
+            car.actionCd = ACTION_GAP_MS;
+            car.dwell = 0;
+            return;
+        }
+    }
+
+    if (boarding || car.actionCd > 0) {
+        car.dwell = 0;
+        return;
+    }
+    car.dwell += dt;
+    if (car.dwell >= MIN_DWELL_MS) {
+        releaseCalls(sim, car);
+        car.phase = "closing";
+        car.timer = DOOR_CLOSE_MS;
+    }
+};
+
+const stepCar = (sim: Sim, car: Car, dt: number) => {
+    switch (car.phase) {
+        case "idle":
+            stepIdle(sim, car);
+            break;
+        case "moving":
+            stepMoving(sim, car, dt);
+            break;
+        case "opening":
+            car.timer -= dt;
+            if (car.timer <= 0) {
+                car.phase = "open";
+                car.actionCd = 300;
+                car.dwell = 0;
+            }
+            break;
+        case "open":
+            stepOpen(sim, car, dt);
+            break;
+        case "closing":
+            car.timer -= dt;
+            if (car.timer <= 0) {
+                car.phase = "idle";
+            }
+            break;
+    }
+};
+
+/** advance the simulation by dtMs milliseconds */
+export const step = (sim: Sim, dtMs: number): Sim => {
+    sim.time += dtMs;
+
+    sim.passengers.forEach(p => {
+        if (p.state === "waiting") {
+            p.waitedMs += dtMs;
+        } else if (p.state === "boarding") {
+            p.timer -= dtMs;
+            if (p.timer <= 0) {
+                p.state = "riding";
+            }
+        } else if (p.state === "exiting") {
+            p.timer -= dtMs;
+        }
+    });
+    sim.passengers = sim.passengers.filter(
+        p => !(p.state === "exiting" && p.timer <= 0)
+    );
+
+    dispatch(sim);
+    sim.cars.forEach(car => stepCar(sim, car, dtMs));
+    return sim;
+};
+
+/** put `count` new people on `from`, all heading to `to`; returns how many fit */
+export const spawn = (
+    sim: Sim,
+    from: number,
+    to: number,
+    count: number
+): number => {
+    if (
+        from === to ||
+        from < 0 ||
+        to < 0 ||
+        from >= sim.floors ||
+        to >= sim.floors
+    ) {
+        return 0;
+    }
+    const room = MAX_WAITING_PER_FLOOR - waitingAt(sim, from).length;
+    const n = Math.max(0, Math.min(count, room));
+    for (let i = 0; i < n; i++) {
+        sim.passengers.push({
+            id: sim.nextId++,
+            from,
+            to,
+            state: "waiting",
+            carId: null,
+            place: null,
+            timer: 0,
+            waitedMs: 0
+        });
+    }
+    return n;
+};
+
+/** immutable copy that is safe to hand to React */
+export const snapshot = (sim: Sim): Sim => ({
+    ...sim,
+    cars: sim.cars.map(c => ({ ...c })),
+    passengers: sim.passengers.map(p => ({ ...p })),
+    assign: { ...sim.assign }
+});
+
+export const passengerDirection = dirOf;

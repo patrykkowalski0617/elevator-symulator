@@ -49,6 +49,23 @@ const getOffCss = ({
     background-color: green;
 `;
 
+const walkAway = keyframes`
+    from {
+        transform: translateX(0);
+        opacity: 1;
+    }
+    to {
+        transform: translateX(80px);
+        opacity: 0;
+    }
+`;
+
+// someone who has just left a car on the exit floor
+const exitingCss = ({ index }: { index: number }) => css`
+    left: calc(6px + 14px * ${index});
+    animation: 3s ease-in ${walkAway} forwards;
+`;
+
 const waitForDead = ({ index }: { index: number }) => css``;
 
 export const Container = styled.div<{
@@ -76,6 +93,8 @@ export const Container = styled.div<{
             ? inCarCss({ placeInCar })
             : lifeState === "get-off-car"
             ? getOffCss({ index, lifeState })
+            : lifeState === "exiting"
+            ? exitingCss({ index })
             : lifeState === "wait-for-dead"
             ? waitForDead({ index })
             : "";

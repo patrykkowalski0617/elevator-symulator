@@ -11,18 +11,6 @@ interface IContextProps {
     setCreatingStickMan: (floorNumber: number | null) => void;
     carWidth: string;
     floorWidth: string;
-    formStickManData: {
-        destination: number;
-        howMany: number;
-        floorNumber: number;
-    } | null;
-    setFormSickManData: (
-        data: {
-            destination: number;
-            howMany: number;
-            floorNumber: number;
-        } | null
-    ) => void;
     automationIsOn: boolean;
     setAutomationIsOn: (automationIsOn: boolean) => void;
 }
@@ -37,11 +25,6 @@ const BuildingContextProvider = (props: { children: React.ReactNode }) => {
     const [creatingStickMan, setCreatingStickMan] = useState<number | null>(
         null
     );
-    const [formStickManData, setFormSickManData] = useState<{
-        destination: number;
-        howMany: number;
-        floorNumber: number;
-    } | null>(null);
     const [automationIsOn, setAutomationIsOn] = useState<boolean>(false);
 
     const carWidth: string = "64px";
@@ -60,8 +43,6 @@ const BuildingContextProvider = (props: { children: React.ReactNode }) => {
                 setCreatingStickMan,
                 carWidth,
                 floorWidth,
-                formStickManData,
-                setFormSickManData,
                 automationIsOn,
                 setAutomationIsOn
             }}

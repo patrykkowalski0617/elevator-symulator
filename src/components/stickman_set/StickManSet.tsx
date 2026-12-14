@@ -3,6 +3,7 @@ import StickMan from "../stickman/StickMan";
 
 type StickManSetProps = {
     data: {
+        id?: number;
         lifeState: string;
         destination: number;
         carId: number | null;
@@ -16,7 +17,7 @@ const StickManSet = ({ data }: StickManSetProps) => {
     return (
         <>
             {data.map((item, index) => (
-                <StickMan key={index} data={item} index={index} />
+                <StickMan key={item.id !== undefined ? item.id : index} data={item} index={index} />
             ))}
         </>
     );

@@ -1,0 +1,127 @@
+import {
+    createSim,
+    step,
+    spawn,
+    Sim,
+    CAR_CAPACITY,
+    MAX_SPEED
+} from "./engine";
+
+const TICK = 33;
+
+// small deterministic random generator so failures can be reproduced
+const rng = (seed: number) => () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+};
+
+const run = (sim: Sim, ms: number, each?: (sim: Sim) => void) => {
+    for (let t = 0; t < ms; t += TICK) {
+        step(sim, TICK);
+        if (each) {
+            each(sim);
+        }
+    }
+};
+
+const fail = (msg: string, sim: Sim) => {
+    throw new Error(`${msg} at t=${Math.round(sim.time / 1000)}s`);
+};
+
+// plain checks (not expect) because they run on every tick
+const checkInvariants = (sim: Sim) => {
+    sim.cars.forEach(car => {
+        const aboard = sim.passengers.filter(
+            p =>
+                p.carId === car.id &&
+                (p.state === "riding" || p.state === "boarding")
+        );
+        if (aboard.length > CAR_CAPACITY) {
+            fail("car over capacity", sim);
+        }
+        const places = aboard.map(p => p.place);
+        if (new Set(places).size !== places.length) {
+            fail("two passengers on one place", sim);
+        }
+        if (car.pos < 0 || car.pos > sim.floors - 1) {
+            fail("car left the shaft", sim);
+        }
+        if (car.vel > MAX_SPEED + 1e-9) {
+            fail("car too fast", sim);
+        }
+        if (car.phase === "opening" || car.phase === "open") {
+            if (car.vel !== 0 || Math.abs(car.pos - Math.round(car.pos)) > 1e-3) {
+                fail("doors open between floors", sim);
+            }
+        }
+        if (car.phase === "moving" && car.dir === null) {
+            fail("moving car without direction", sim);
+        }
+    });
+};
+
+test("a lone passenger is picked up and delivered", () => {
+    const sim = createSim(11, 2);
+    spawn(sim, 4, 9, 1);
+    const seen = new Set<string>();
+    run(sim, 60000, s => {
+        s.passengers.forEach(p => seen.add(p.state));
+        checkInvariants(s);
+    });
+    expect(Array.from(seen).sort()).toEqual(
+        ["boarding", "exiting", "riding", "waiting"].sort()
+    );
+    expect(sim.passengers).toHaveLength(0);
+});
+
+test("passengers going down and a full car are all delivered", () => {
+    const sim = createSim(11, 2);
+    spawn(sim, 8, 0, 5); // does not fit into one car
+    spawn(sim, 8, 2, 3);
+    run(sim, 120000, checkInvariants);
+    expect(sim.passengers).toHaveLength(0);
+});
+
+test("a spawn on a floor with open doors is picked up without leaving", () => {
+    const sim = createSim(11, 1);
+    spawn(sim, 0, 5, 1);
+    run(sim, 2000); // doors open at floor 0
+    expect(sim.cars[0].phase).toBe("open");
+    spawn(sim, 0, 7, 1);
+    run(sim, 60000);
+    expect(sim.passengers).toHaveLength(0);
+});
+
+test("rush hour: nobody waits forever, nothing breaks", () => {
+    const rnd = rng(7);
+    const sim = createSim(11, 2);
+    let nextSpawn = 0;
+    let delivered = 0;
+    let longest = 0;
+    const SOAK_MS = 15 * 60 * 1000;
+
+    run(sim, SOAK_MS, s => {
+        if (s.time >= nextSpawn) {
+            const from = Math.floor(rnd() * 11);
+            let to = Math.floor(rnd() * 11);
+            if (to === from) {
+                to = (to + 1) % 11;
+            }
+            spawn(s, from, to, 1 + Math.floor(rnd() * 3));
+            nextSpawn = s.time + 4000 + rnd() * 6000;
+        }
+        s.passengers.forEach(p => {
+            longest = Math.max(longest, p.waitedMs);
+        });
+        checkInvariants(s);
+    });
+
+    // stop spawning and let the building empty
+    run(sim, 5 * 60 * 1000);
+    delivered = sim.nextId - 1;
+    expect(sim.passengers).toHaveLength(0);
+    expect(delivered).toBeGreaterThan(200);
+    console.log("longest wait s", Math.round(longest / 1000), "delivered", delivered);
+    expect(longest).toBeLessThan(2 * 60 * 1000);
+    expect(Object.keys(sim.assign)).toHaveLength(0);
+});

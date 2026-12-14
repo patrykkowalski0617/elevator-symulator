@@ -1,5 +1,6 @@
 import React, { useContext } from "react";
-import { BuildingContext } from "../../context";
+import { BuildingContext, ShaftContext } from "../../context";
+import StickManSet from "../stickman_set/StickManSet";
 import Floor from "../floor/Floor";
 import { FloorStyled } from "../floor/FloorStyled";
 import { floorColor } from "../../style_mixin";
@@ -12,6 +13,7 @@ type FloorsProps = {
 
 const Floors = ({ role, floorWidth }: FloorsProps) => {
     const { numberOfFloors } = useContext(BuildingContext);
+    const { sim } = useContext(ShaftContext);
 
     const renderFloors = () => {
         const arr = [];
@@ -39,7 +41,23 @@ const Floors = ({ role, floorWidth }: FloorsProps) => {
                             numberOfFloors,
                             floorNumber: numberOfFloors - i - 1
                         })}
-                    ></FloorStyled>
+                    >
+                        <StickManSet
+                            data={sim.passengers
+                                .filter(
+                                    p =>
+                                        p.state === "exiting" &&
+                                        p.to === numberOfFloors - i - 1
+                                )
+                                .map(p => ({
+                                    id: p.id,
+                                    lifeState: "exiting",
+                                    destination: p.to,
+                                    carId: null,
+                                    placeInCar: null
+                                }))}
+                        />
+                    </FloorStyled>
                 );
             }
         }
