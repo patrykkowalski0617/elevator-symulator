@@ -265,10 +265,14 @@ export const Toasts = styled.div`
     @media (max-width: 820px) {
         left: 8px;
         right: 8px;
-        top: 62px;
+        /* only the roof is under it: one line, the newest message */
+        top: 54px;
         bottom: auto;
         width: auto;
         font-size: 12px;
+        & > *:not(:last-child) {
+            display: none;
+        }
     }
     display: flex;
     flex-direction: column;
