@@ -210,11 +210,6 @@ const swing = keyframes`
     from { transform: translateY(-20px) rotate(-7deg); }
     to { transform: translateY(-22px) rotate(7deg); }
 `;
-const stairs = keyframes`
-    from { transform: translateX(0); opacity: 1; }
-    to { transform: translateX(-90px); opacity: 0; }
-`;
-
 // the delay differs per person so a crowd does not move in lockstep
 const moodCss = ({ mood, seed }: { mood?: string; seed: number }) => {
     const delay = `animation-delay: ${-0.37 * seed}s;`;
@@ -349,15 +344,6 @@ const moodCss = ({ mood, seed }: { mood?: string; seed: number }) => {
     }
 };
 
-const stairsRight = keyframes`
-    from { transform: translateX(0); opacity: 1; }
-    to { transform: translateX(90px); opacity: 0; }
-`;
-
-const giveUpCss = (side: string) => css`
-    animation: ${side === "right" ? stairsRight : stairs} 1.8s ease-in forwards;
-`;
-
 // ---- stairs ------------------------------------------------------------
 // The stairs run along the left wall of the left lobby, one flight per floor,
 // zig-zagging: even floors lean "/", odd floors "\\".
@@ -451,8 +437,6 @@ export const Container = styled.div<{
             mood,
             seed,
             side,
-            arriving,
-            frac,
             flip,
             atFloor
         } = props;

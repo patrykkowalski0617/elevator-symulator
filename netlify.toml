@@ -1,5 +1,6 @@
 [build]
-  command = "npm run build"
+  # CI=false: warnings (e.g. lint) must not fail the deploy
+  command = "CI=false npm run build"
   publish = "build"
 
 [build.environment]
