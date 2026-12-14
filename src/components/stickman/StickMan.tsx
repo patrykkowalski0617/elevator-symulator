@@ -1,5 +1,9 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { BuildingContext, ShaftContext } from "../../context";
+import {
+    BuildingContext,
+    ShaftActionsContext,
+    CarCountContext
+} from "../../context";
 import { floorColor } from "../../style_mixin";
 import {
     Container,
@@ -8,7 +12,9 @@ import {
     FloorInfo,
     MoodBubble,
     Say,
-    Walk
+    Walk,
+    STAIR_X,
+    STAIR_W
 } from "./StickManStyled";
 
 // what the head looks like for each mood
@@ -83,10 +89,21 @@ type StickManProps = {
     index: number;
 };
 
+// position on a flight of stairs: set inline, it changes every frame and
+// must not mint a new CSS class each time
+const stairsPlace = (frac: number, flip: boolean): React.CSSProperties => {
+    const t = flip ? 1 - frac : frac;
+    return {
+        left: STAIR_X + STAIR_W * t,
+        bottom: `${frac * 100}%`,
+        transition: "none"
+    };
+};
+
 const StickMan = ({ data, index }: StickManProps) => {
     const { numberOfFloors, carWidth } = useContext(BuildingContext);
-    const { sim, pokePassenger } = useContext(ShaftContext);
-    const numberOfCars = sim.cars.length;
+    const { pokePassenger } = useContext(ShaftActionsContext);
+    const numberOfCars = useContext(CarCountContext);
     // press = poke, press and drag / hold = pick up a little
     const press = useRef<{
         x: number;
@@ -179,6 +196,11 @@ const StickMan = ({ data, index }: StickManProps) => {
             frac={frac}
             flip={floor !== undefined && floor % 2 === 1}
             onFloor={floor}
+            style={
+                lifeState === "stairs"
+                    ? stairsPlace(frac || 0, floor !== undefined && floor % 2 === 1)
+                    : undefined
+            }
             side={side || "left"}
             seed={(id !== undefined ? id : index) % 9}
         >
@@ -186,7 +208,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             {mood && EXTRAS[mood] ? <MoodBubble>{EXTRAS[mood]}</MoodBubble> : null}
             <Walk
                 walking={cameFromOutside || lifeState === "give-up"}
-                climbing={lifeState === "stairs"}
+                climbing={lifeState === "stairs" || lifeState.indexOf("exiting") === 0}
             >
                 <FloorInfo>{destination}</FloorInfo>
                 <StickManStyled color={color}>
@@ -199,4 +221,11 @@ const StickMan = ({ data, index }: StickManProps) => {
     );
 };
 
-export default StickMan;
+const sameProps = (a: StickManProps, b: StickManProps) =>
+    a.index === b.index &&
+    (Object.keys(a.data) as (keyof StickManProps["data"])[]).every(
+        k => a.data[k] === b.data[k]
+    ) &&
+    Object.keys(a.data).length === Object.keys(b.data).length;
+
+export default React.memo(StickMan, sameProps);

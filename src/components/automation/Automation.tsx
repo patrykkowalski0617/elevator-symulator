@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef } from "react";
-import { BuildingContext, ShaftContext } from "../../context";
+import { BuildingContext, ShaftActionsContext } from "../../context";
 import { AutomationWrapper, Button, Control } from "./AutomationStyled";
 
 // inclusive on both ends
@@ -26,7 +26,7 @@ const Automation: React.FC = () => {
         crowd,
         setCrowd
     } = useContext(BuildingContext);
-    const { spawnPassengers } = useContext(ShaftContext);
+    const { spawnPassengers } = useContext(ShaftActionsContext);
 
     // the timer below always reads the newest values, so moving a slider
     // takes effect at once without restarting anything

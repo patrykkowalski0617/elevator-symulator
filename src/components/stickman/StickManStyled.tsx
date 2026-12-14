@@ -78,8 +78,11 @@ const walkAway = keyframes`
         left: var(--exit-from);
         opacity: 1;
     }
-    25% {
+    12% {
         left: var(--exit-to);
+        opacity: 1;
+    }
+    85% {
         opacity: 1;
     }
     100% {
@@ -107,18 +110,18 @@ const exitingCss = ({
         ? css`
               --exit-from: ${-carsToRight * 64 + 5 + 12 * (placeInCar || 0)}px;
               --exit-to: calc(10px + 14px * ${index});
-              --exit-drift: 70px;
+              --exit-drift: calc(100% - 20px);
               left: var(--exit-from);
               transition: none;
-              animation: ${walkAway} 3s ease-in forwards;
+              animation: ${walkAway} 5s linear forwards;
           `
         : css`
               --exit-from: calc(100% + 11px + 64px * ${carId || 0} + 12px * ${placeInCar || 0});
               --exit-to: calc(100% - 24px - 14px * ${index});
-              --exit-drift: -70px;
+              --exit-drift: calc(-100% + 20px);
               left: var(--exit-from);
               transition: none;
-              animation: ${walkAway} 3s ease-in forwards;
+              animation: ${walkAway} 5s linear forwards;
           `;
 
 // ---- body language while waiting for a car --------------------------------
@@ -344,8 +347,8 @@ const giveUpCss = (side: string) => css`
 // ---- stairs ------------------------------------------------------------
 // The stairs run along the left wall of the left lobby, one flight per floor,
 // zig-zagging: even floors lean "/", odd floors "\\".
-const STAIR_X = 6;
-const STAIR_W = 70;
+export const STAIR_X = 6;
+export const STAIR_W = 70;
 
 // where a flight starts at its bottom (frac 0): left end on even floors
 const flightStartX = (floor: number) =>
@@ -373,11 +376,9 @@ const toStairsCss = ({
 };
 
 // on a flight: x runs along the flight, y rises with it
-const onStairsCss = ({ frac, flip }: { frac: number; flip: boolean }) => {
-    const t = flip ? 1 - frac : frac;
+const onStairsCss = () => {
+    // left / bottom are set inline (see StickMan), they change every frame
     return css`
-        left: ${STAIR_X + STAIR_W * t}px;
-        bottom: ${frac * 100}%;
         transition: none;
     `;
 };
@@ -386,10 +387,10 @@ const onStairsCss = ({ frac, flip }: { frac: number; flip: boolean }) => {
 const exitStairsCss = ({ index, flip }: { index: number; flip: boolean }) => css`
     --exit-from: ${flip ? STAIR_X + STAIR_W : STAIR_X}px;
     --exit-to: ${STAIR_X + STAIR_W + 16 + index * 14}px;
-    --exit-drift: 50px;
+    --exit-drift: -${STAIR_X + STAIR_W + 26 + index * 14}px;
     left: var(--exit-from);
     transition: none;
-    animation: ${walkAway} 3s ease-in forwards;
+    animation: ${walkAway} 5s linear forwards;
 `;
 
 const waitForDead = ({ index }: { index: number }) => css``;
@@ -448,7 +449,7 @@ export const Container = styled.div<{
             : lifeState === "give-up"
             ? toStairsCss({ side, carsToRight, onFloor: onFloor || 0 })
             : lifeState === "stairs"
-            ? onStairsCss({ frac: frac || 0, flip: !!flip })
+            ? onStairsCss()
             : lifeState === "exiting-stairs"
             ? exitStairsCss({ index, flip: !!flip })
             : lifeState === "get-into-car" || lifeState === "kill"

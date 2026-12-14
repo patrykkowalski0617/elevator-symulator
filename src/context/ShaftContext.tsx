@@ -2,6 +2,8 @@ import React, {
     createContext,
     useContext,
     useEffect,
+    useCallback,
+    useMemo,
     useRef,
     useState
 } from "react";
@@ -32,6 +34,13 @@ interface IContextProps {
 
 export const ShaftContext = createContext({} as IContextProps);
 
+// things that never change between frames: components that only need these
+// (people, floors) can skip re-rendering while the simulation ticks
+export const ShaftActionsContext = createContext(
+    {} as Pick<IContextProps, "spawnPassengers" | "pokePassenger">
+);
+export const CarCountContext = createContext(0);
+
 const MAX_FRAME_MS = 100; // a stalled tab must not make cars teleport
 
 const ShaftContextProvider = (props: { children: React.ReactNode }) => {
@@ -59,7 +68,7 @@ const ShaftContextProvider = (props: { children: React.ReactNode }) => {
         return () => cancelAnimationFrame(frameId);
     }, []);
 
-    const spawnPassengers = ({
+    const spawnPassengers = useCallback(({
         floorNumber,
         destination,
         howMany
@@ -67,16 +76,27 @@ const ShaftContextProvider = (props: { children: React.ReactNode }) => {
         floorNumber: number;
         destination: number;
         howMany: number;
-    }) => spawn(simRef.current, floorNumber, destination, howMany);
+    }) => spawn(simRef.current, floorNumber, destination, howMany), []);
 
-    const pokePassenger = (id: number, action: PokeAction) => {
+    const pokePassenger = useCallback((id: number, action: PokeAction) => {
         poke(simRef.current, id, action);
-    };
+    }, []);
+
+    const actions = useMemo(() => ({ spawnPassengers, pokePassenger }), [
+        spawnPassengers,
+        pokePassenger
+    ]);
 
     return (
-        <ShaftContext.Provider value={{ sim, spawnPassengers, pokePassenger }}>
-            {props.children}
-        </ShaftContext.Provider>
+        <ShaftActionsContext.Provider value={actions}>
+            <CarCountContext.Provider value={sim.cars.length}>
+                <ShaftContext.Provider
+                    value={{ sim, spawnPassengers, pokePassenger }}
+                >
+                    {props.children}
+                </ShaftContext.Provider>
+            </CarCountContext.Provider>
+        </ShaftActionsContext.Provider>
     );
 };
 
