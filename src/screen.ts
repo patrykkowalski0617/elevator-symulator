@@ -4,5 +4,5 @@ export const isPhone = () => window.innerWidth <= 820;
 
 export const maxCarsForScreen = () => {
     const w = window.innerWidth;
-    return w < 480 ? 2 : w <= 820 ? 4 : 6;
+    return w < 480 ? 3 : 6;
 };

@@ -4,6 +4,7 @@ import FloorsStack from "../floors_stack/FloorsStack";
 import { BuildingStyled } from "./BuildingStyled";
 import Shaft from "../shaft/Shaft";
 import Automation from "../automation/Automation";
+import { CAR_W } from "../../layout";
 import Roof from "../roof/Roof";
 import ModeSwitch from "../roof/ModeSwitch";
 
@@ -17,7 +18,7 @@ const Building: React.FC = () => {
     const numberOfCars = useContext(CarCountContext);
 
     // Sizes
-    const carWidth: string = "64px";
+    const carWidth: string = `${CAR_W}px`;
     const floorWidth: string = ` calc((100% - ${carWidth} * ${numberOfCars}) / 2)`;
 
     return (

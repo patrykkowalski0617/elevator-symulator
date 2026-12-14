@@ -273,7 +273,9 @@ const StickMan = ({ data, index }: StickManProps) => {
                 climbing={lifeState === "stairs" || lifeState.indexOf("exiting") === 0}
             >
                 {/* in the game the colour of the body says enough */}
-                {gameIsOn ? null : <FloorInfo>{destination}</FloorInfo>}
+                {gameIsOn || lifeState === "in-car" ? null : (
+                    <FloorInfo>{destination}</FloorInfo>
+                )}
                 <StickManStyled color={color}>
                     <StickManHead>
                         {FACES[mood || "calm"] || FACES.calm}

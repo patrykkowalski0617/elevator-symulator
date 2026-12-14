@@ -1,4 +1,5 @@
 import styled, { css, keyframes } from "styled-components";
+import { CAR_W, SLOT, CAR_PAD } from "../../layout";
 
 // people queue next to the shafts: left side stands left of them (the first
 // in line closest to the doors), right side stands right of them
@@ -33,12 +34,12 @@ const getIntoCss = ({
     carsToRight: number;
 }) => {
     const floorW = "100%";
-    const carStartPos = "11px";
-    const calcVal = `${floorW} + ${carStartPos} + ${carWidth} * ${carId} + 12px * ${placeInCar}`;
+    const carStartPos = `${4 + CAR_PAD}px`;
+    const calcVal = `${floorW} + ${carStartPos} + ${carWidth} * ${carId} + ${SLOT}px * ${placeInCar}`;
     // seen from the right column the cars are to the left of its origin
     const left =
         side === "right"
-            ? `${-carsToRight * 64 + 5 + 12 * (placeInCar || 0)}px`
+            ? `${-carsToRight * CAR_W + 1 + CAR_PAD + SLOT * (placeInCar || 0)}px`
             : `calc(${calcVal})`;
 
     return css`
@@ -57,7 +58,7 @@ const getIntoFrame = keyframes`
 `;
 
 const inCarCss = ({ placeInCar }: { placeInCar: number | null }) => css`
-    left: calc(7px + 12px * ${placeInCar});
+    left: calc(${CAR_PAD}px + ${SLOT}px * ${placeInCar});
     /* animation: 0.2s ${getIntoFrame} forwards; */
 `;
 
@@ -108,7 +109,7 @@ const exitingCss = ({
 }) =>
     side === "right"
         ? css`
-              --exit-from: ${-carsToRight * 64 + 5 + 12 * (placeInCar || 0)}px;
+              --exit-from: ${-carsToRight * CAR_W + 1 + CAR_PAD + SLOT * (placeInCar || 0)}px;
               --exit-to: calc(10px + 14px * ${index});
               --exit-drift: calc(100% - 20px);
               left: var(--exit-from);
@@ -116,7 +117,7 @@ const exitingCss = ({
               animation: ${walkAway} 5s linear forwards;
           `
         : css`
-              --exit-from: calc(100% + 11px + 64px * ${carId || 0} + 12px * ${placeInCar || 0});
+              --exit-from: calc(100% + ${4 + CAR_PAD}px + ${CAR_W}px * ${carId || 0} + ${SLOT}px * ${placeInCar || 0});
               --exit-to: calc(100% - 24px - 14px * ${index});
               --exit-drift: calc(-100% + 20px);
               left: var(--exit-from);
@@ -380,7 +381,7 @@ const toStairsCss = ({
     const x = flightStartX(atFloor);
     const target =
         side === "right"
-            ? `calc(-100% - ${carsToRight * 64}px + ${x}px)`
+            ? `calc(-100% - ${carsToRight * CAR_W}px + ${x}px)`
             : `${x}px`;
     return css`
         left: ${target};

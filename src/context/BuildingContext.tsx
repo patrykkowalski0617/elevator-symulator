@@ -1,4 +1,5 @@
 import React, { createContext, useState } from "react";
+import { CAR_W } from "../layout";
 
 interface IContextProps {
     numberOfFloors: number;
@@ -33,7 +34,7 @@ const BuildingContextProvider = (props: { children: React.ReactNode }) => {
     const [gameIsOn, setGameIsOn] = useState<boolean>(false);
     const [paused, setPaused] = useState<boolean>(false);
 
-    const carWidth: string = "64px";
+    const carWidth: string = `${CAR_W}px`;
     const floorWidth: string = `calc((100% - ${carWidth} * ${numberOfCars}) / 2)`;
 
     return (
