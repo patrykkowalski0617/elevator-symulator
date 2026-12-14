@@ -1,4 +1,4 @@
-import React, { useContext, useRef } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { BuildingContext, ShaftContext } from "../../context";
 import { floorColor } from "../../style_mixin";
 import {
@@ -6,7 +6,8 @@ import {
     StickManStyled,
     StickManHead,
     FloorInfo,
-    MoodBubble
+    MoodBubble,
+    Walk
 } from "./StickManStyled";
 
 // what the head looks like for each mood
@@ -89,6 +90,23 @@ const StickMan = ({ data, index }: StickManProps) => {
     } = data;
     const color = floorColor({ numberOfFloors, floorNumber: destination });
 
+    // somebody who shows up on a floor walks in from the edge of the building
+    const cameFromOutside = useRef(lifeState === "wait-for-car").current;
+    const [arrived, setArrived] = useState(!cameFromOutside);
+    useEffect(() => {
+        if (arrived) {
+            return;
+        }
+        let second = 0;
+        const first = requestAnimationFrame(() => {
+            second = requestAnimationFrame(() => setArrived(true));
+        });
+        return () => {
+            cancelAnimationFrame(first);
+            cancelAnimationFrame(second);
+        };
+    }, [arrived]);
+
     const lift = () => {
         if (press.current && !press.current.lifted && id !== undefined) {
             press.current.lifted = true;
@@ -140,14 +158,19 @@ const StickMan = ({ data, index }: StickManProps) => {
             placeInCar={placeInCar}
             carsToRight={numberOfCars - (carId === null ? 0 : carId)}
             mood={mood}
+            arriving={!arrived}
             side={side || "left"}
             seed={(id !== undefined ? id : index) % 9}
         >
             {mood && EXTRAS[mood] ? <MoodBubble>{EXTRAS[mood]}</MoodBubble> : null}
-            <FloorInfo>{destination}</FloorInfo>
-            <StickManStyled color={color}>
-                <StickManHead>{FACES[mood || "calm"] || FACES.calm}</StickManHead>
-            </StickManStyled>
+            <Walk walking={cameFromOutside}>
+                <FloorInfo>{destination}</FloorInfo>
+                <StickManStyled color={color}>
+                    <StickManHead>
+                        {FACES[mood || "calm"] || FACES.calm}
+                    </StickManHead>
+                </StickManStyled>
+            </Walk>
         </Container>
     );
 };

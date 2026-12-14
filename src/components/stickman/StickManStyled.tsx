@@ -353,6 +353,8 @@ export const Container = styled.div<{
     mood?: string;
     seed: number;
     side: string;
+    // true for the first moment of someone who has just come in from outside
+    arriving?: boolean;
 }>`
     position: absolute;
     bottom: 0;
@@ -375,7 +377,8 @@ export const Container = styled.div<{
             carsToRight,
             mood,
             seed,
-            side
+            side,
+            arriving
         } = props;
         return lifeState === "wait-for-car"
             ? css`
@@ -405,6 +408,20 @@ export const Container = styled.div<{
             ? waitForDead({ index })
             : "";
     }}
+    ${props =>
+        props.lifeState === "wait-for-car"
+            ? css`
+                  /* new arrivals walk in from the edge of the building */
+                  transition: left 0.5s, margin-left 1.8s linear,
+                      opacity 0.5s;
+                  margin-left: ${props.arriving
+                      ? props.side === "right"
+                          ? `calc(100% - 15px * ${props.index})`
+                          : `calc(-100% + 4px + 15px * ${props.index})`
+                      : "0px"};
+                  opacity: ${props.arriving ? 0 : 1};
+              `
+            : ""}
 `;
 
 export const FloorInfo = styled.p`
@@ -463,4 +480,20 @@ export const MoodBubble = styled.span`
     line-height: 1;
     white-space: nowrap;
     pointer-events: none;
+`;
+
+
+const bob = keyframes`
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-2px); }
+`;
+
+// the body bobs while its owner is still walking in
+export const Walk = styled.div<{ walking: boolean }>`
+    ${props =>
+        props.walking
+            ? css`
+                  animation: ${bob} 0.32s ease-in-out 6;
+              `
+            : ""}
 `;
