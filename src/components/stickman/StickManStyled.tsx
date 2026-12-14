@@ -360,8 +360,8 @@ const giveUpCss = (side: string) => css`
 // ---- stairs ------------------------------------------------------------
 // The stairs run along the left wall of the left lobby, one flight per floor,
 // zig-zagging: even floors lean "/", odd floors "\\".
-export const STAIR_X = 6;
-export const STAIR_W = 70;
+export const STAIR_X = 4;
+export const STAIR_W = 40;
 
 // where a flight starts at its bottom (frac 0): left end on even floors
 const flightStartX = (floor: number) =>

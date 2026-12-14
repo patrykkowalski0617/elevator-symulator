@@ -156,8 +156,8 @@ export const FloorNumber = styled.div<{
 // the other way so the flights zig-zag up the wall
 export const Flight = styled.svg<{ flip: boolean }>`
     position: absolute;
-    left: 4px;
-    width: 84px;
+    left: 2px;
+    width: 48px;
     top: 0;
     bottom: 0;
     height: 100%;

@@ -9,6 +9,10 @@ export const RoofWrap = styled.div`
     bottom: calc(100% - 2px);
     height: 30px;
     pointer-events: none;
+    @media (max-width: 820px) {
+        left: -12px;
+        right: -12px;
+    }
 `;
 
 // sloping roof with a hint of tiles
