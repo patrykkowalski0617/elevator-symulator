@@ -372,7 +372,6 @@ const Game: React.FC = () => {
                     })}
                 </Shop>
             </SidePanel>
-            {surge && screen === "playing" ? <Banner>{surge.label.toUpperCase()}</Banner> : null}
         </>
     );
 
@@ -380,6 +379,7 @@ const Game: React.FC = () => {
         <>
             {screen === "playing" || screen === "paused" || screen === "result" ? hud : null}
             <Toasts>
+                {surge && screen === "playing" ? <Banner>{surge.label.toUpperCase()}</Banner> : null}
                 {toasts.map(x => (
                     <Toast key={x.id} tone={x.tone}>
                         {x.text}

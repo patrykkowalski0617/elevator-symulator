@@ -240,15 +240,16 @@ export const FaceCard = styled.div<{ seen: boolean }>`
     }
 `;
 
+// messages live in the bottom-left corner, away from the shafts
 export const Toasts = styled.div`
     position: fixed;
-    left: 50%;
-    bottom: 22px;
-    transform: translateX(-50%);
+    left: 14px;
+    bottom: 16px;
+    width: 236px;
     z-index: 70;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
     gap: 6px;
     pointer-events: none;
 `;
@@ -259,8 +260,9 @@ export const Toast = styled.div<{ tone: string }>`
     font-size: 14px;
     font-weight: 600;
     color: #fff;
-    padding: 7px 14px;
-    border-radius: 18px;
+    padding: 7px 12px;
+    border-radius: 12px;
+    font-size: 13px;
     background: ${props =>
         props.tone === "bad"
             ? "rgba(170, 50, 50, 0.92)"
@@ -274,18 +276,14 @@ export const Toast = styled.div<{ tone: string }>`
 `;
 
 export const Banner = styled.div`
-    position: fixed;
-    top: 10px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 60;
-    padding: 6px 18px;
-    border-radius: 20px;
+    padding: 6px 12px;
+    border-radius: 12px;
     background: rgba(200, 90, 20, 0.95);
     color: #fff;
     font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
     font-weight: 700;
     letter-spacing: 0.5px;
+    text-align: center;
     pointer-events: none;
 `;
 
