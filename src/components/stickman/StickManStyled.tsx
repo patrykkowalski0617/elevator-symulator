@@ -341,6 +341,57 @@ const giveUpCss = (side: string) => css`
     animation: ${side === "right" ? stairsRight : stairs} 1.8s ease-in forwards;
 `;
 
+// ---- stairs ------------------------------------------------------------
+// The stairs run along the left wall of the left lobby, one flight per floor,
+// zig-zagging: even floors lean "/", odd floors "\\".
+const STAIR_X = 6;
+const STAIR_W = 70;
+
+// where a flight starts at its bottom (frac 0): left end on even floors
+const flightStartX = (floor: number) =>
+    floor % 2 === 0 ? STAIR_X : STAIR_X + STAIR_W;
+
+// walking from the queue to the foot of the stairs
+const toStairsCss = ({
+    side,
+    carsToRight,
+    onFloor
+}: {
+    side: string;
+    carsToRight: number;
+    onFloor: number;
+}) => {
+    const x = flightStartX(onFloor);
+    const target =
+        side === "right"
+            ? `calc(-100% - ${carsToRight * 64}px + ${x}px)`
+            : `${x}px`;
+    return css`
+        left: ${target};
+        transition: left ${side === "right" ? 4.2 : 1.8}s ease-in-out;
+    `;
+};
+
+// on a flight: x runs along the flight, y rises with it
+const onStairsCss = ({ frac, flip }: { frac: number; flip: boolean }) => {
+    const t = flip ? 1 - frac : frac;
+    return css`
+        left: ${STAIR_X + STAIR_W * t}px;
+        bottom: ${frac * 100}%;
+        transition: none;
+    `;
+};
+
+// arrived on foot: step off the stairs and wander into the lobby
+const exitStairsCss = ({ index, flip }: { index: number; flip: boolean }) => css`
+    --exit-from: ${flip ? STAIR_X + STAIR_W : STAIR_X}px;
+    --exit-to: ${STAIR_X + STAIR_W + 16 + index * 14}px;
+    --exit-drift: 50px;
+    left: var(--exit-from);
+    transition: none;
+    animation: ${walkAway} 3s ease-in forwards;
+`;
+
 const waitForDead = ({ index }: { index: number }) => css``;
 
 export const Container = styled.div<{
@@ -355,6 +406,12 @@ export const Container = styled.div<{
     side: string;
     // true for the first moment of someone who has just come in from outside
     arriving?: boolean;
+    // on the stairs: how far along the current flight (0..1) and which way
+    // the flight leans (alternates with every floor)
+    frac?: number;
+    flip?: boolean;
+    // the floor this person is on (to find the stairs entrance)
+    onFloor?: number;
 }>`
     position: absolute;
     bottom: 0;
@@ -378,7 +435,10 @@ export const Container = styled.div<{
             mood,
             seed,
             side,
-            arriving
+            arriving,
+            frac,
+            flip,
+            onFloor
         } = props;
         return lifeState === "wait-for-car"
             ? css`
@@ -386,10 +446,11 @@ export const Container = styled.div<{
                   ${moodCss({ mood, seed })}
               `
             : lifeState === "give-up"
-            ? css`
-                  ${waitForCarCass({ index, side })}
-                  ${giveUpCss(side)}
-              `
+            ? toStairsCss({ side, carsToRight, onFloor: onFloor || 0 })
+            : lifeState === "stairs"
+            ? onStairsCss({ frac: frac || 0, flip: !!flip })
+            : lifeState === "exiting-stairs"
+            ? exitStairsCss({ index, flip: !!flip })
             : lifeState === "get-into-car" || lifeState === "kill"
             ? css`
                   ${getIntoCss({ lifeState, carWidth, carId, placeInCar, side, carsToRight })}
@@ -489,9 +550,13 @@ const bob = keyframes`
 `;
 
 // the body bobs while its owner is still walking in
-export const Walk = styled.div<{ walking: boolean }>`
+export const Walk = styled.div<{ walking: boolean; climbing?: boolean }>`
     ${props =>
-        props.walking
+        props.climbing
+            ? css`
+                  animation: ${bob} 0.5s ease-in-out infinite;
+              `
+            : props.walking
             ? css`
                   animation: ${bob} 0.32s ease-in-out 6;
               `

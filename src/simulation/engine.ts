@@ -32,7 +32,12 @@ export const TEASE_FADE_MS = 6000; // one point of annoyance fades in 6 s
 export const MAX_HELD_MS = 8000;
 export const STORM_OFF_TEASE = 9; // so annoyed that they leave
 export const ARRIVE_MS = 1800; // walking in from outside: cannot call a car yet
-export const LEAVE_MS = 1800; // walk to the stairs after losing patience
+export const LEAVE_MS = 1800; // walk to the stairs after losing patience...
+export const LEAVE_FAR_MS = 4200; // ...from the far side of the building
+export const STAIRS_UP_SPEED = 0.28; // floors / s on foot
+export const STAIRS_DOWN_SPEED = 0.38;
+export const PATIENCE_BASE_MS = 22000;
+export const PATIENCE_PER_FLOOR_MS = 8500; // the further away, the longer they wait
 
 const EPS = 1e-4;
 
@@ -44,7 +49,8 @@ export type PassengerState =
     | "boarding"
     | "riding"
     | "exiting"
-    | "leaving"; // lost patience and took the stairs
+    | "leaving" // lost patience, on the way to the stairs
+    | "stairs"; // climbing / descending on foot
 
 export interface Passenger {
     id: number;
@@ -63,6 +69,9 @@ export interface Passenger {
     reactMs: number; // how long the reaction to the last snub is still visible
     side: Side; // which side of the shafts this person waits on
     exitSide: Side; // and which way they walk off after leaving the car
+    viaStairs: boolean; // took the stairs instead of the lift
+    stairPos: number; // position on the stairs, in floors (fractional)
+    stairFloors: number; // floors covered on foot so far
     // --- teasing by the user ---
     held: boolean; // picked up by the user right now
     heldMs: number;
@@ -81,8 +90,6 @@ export interface Car {
     timer: number;
     actionCd: number;
     dwell: number;
-    // being taken out of service: finishes its passengers, takes no new calls
-    retired: boolean;
 }
 
 export interface Sim {
@@ -108,8 +115,7 @@ export const createSim = (floors: number, numberOfCars: number): Sim => ({
         phase: "idle" as CarPhase,
         timer: 0,
         actionCd: 0,
-        dwell: 0,
-        retired: false
+        dwell: 0
     })),
     passengers: [],
     assign: {},
@@ -172,9 +178,6 @@ const carTargets = (sim: Sim, car: Car): number[] => {
 
 /** how much it would cost to let `car` serve a hall call; Infinity = can't */
 const callCost = (sim: Sim, car: Car, floor: number, dir: Direction) => {
-    if (car.retired) {
-        return Infinity;
-    }
     const targets = carTargets(sim, car);
     const occupied = onboard(sim, car.id).length;
     const here = isAtFloor(car) && Math.round(car.pos) === floor;
@@ -501,6 +504,26 @@ export const step = (sim: Sim, dtMs: number): Sim => {
             p.rideMs += dtMs;
         } else if (p.state === "exiting" || p.state === "leaving") {
             p.timer -= dtMs;
+            if (p.state === "leaving" && p.timer <= 0) {
+                // at the stairs: start walking
+                p.state = "stairs";
+                p.viaStairs = true;
+                p.stairPos = p.from;
+            }
+        } else if (p.state === "stairs") {
+            const up = p.to > p.from;
+            const move =
+                ((up ? STAIRS_UP_SPEED : STAIRS_DOWN_SPEED) * dtMs) / 1000;
+            p.stairFloors += move;
+            p.stairPos = up
+                ? Math.min(p.to, p.stairPos + move)
+                : Math.max(p.to, p.stairPos - move);
+            if (p.stairPos === p.to) {
+                // arrived on foot: the stairs end on the left side
+                p.state = "exiting";
+                p.exitSide = "left";
+                p.timer = EXIT_MS;
+            }
         }
         if (p.reactMs > 0) {
             p.reactMs -= dtMs;
@@ -527,37 +550,78 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                 p.tease >= STORM_OFF_TEASE)
         ) {
             p.state = "leaving";
-            p.timer = LEAVE_MS;
+            // the stairs are on the left: from the right it is a longer walk
+            p.timer = p.side === "right" ? LEAVE_FAR_MS : LEAVE_MS;
             sim.gaveUp++;
         }
     });
     sim.passengers = sim.passengers.filter(
-        p => !((p.state === "exiting" || p.state === "leaving") && p.timer <= 0)
+        p => !(p.state === "exiting" && p.timer <= 0)
     );
 
     dispatch(sim);
     sim.cars.forEach(car => stepCar(sim, car, dtMs));
 
-    // retired cars leave the building once they are empty and standing still
-    while (sim.cars.length) {
-        const last = sim.cars[sim.cars.length - 1];
-        if (
-            last.retired &&
-            last.phase === "idle" &&
-            onboard(sim, last.id).length === 0
-        ) {
-            sim.cars.pop();
-        } else {
-            break;
+    return sim;
+};
+
+/** how much a car has on its plate: people inside count most */
+const busyness = (sim: Sim, car: Car) => {
+    const calls = Object.keys(sim.assign).filter(k => sim.assign[k] === car.id)
+        .length;
+    return (
+        onboard(sim, car.id).length * 3 +
+        calls +
+        (car.phase === "idle" ? 0 : 0.5)
+    );
+};
+
+const leastBusyCar = (sim: Sim): number => {
+    let best = sim.cars.length - 1;
+    let bestScore = Infinity;
+    for (let i = sim.cars.length - 1; i >= 0; i--) {
+        const score = busyness(sim, sim.cars[i]);
+        if (score < bestScore) {
+            best = i;
+            bestScore = score;
         }
     }
-    return sim;
+    return best;
+};
+
+/** take a car out at once; passengers inside vanish with it, ids stay dense */
+const removeCar = (sim: Sim, index: number) => {
+    sim.passengers = sim.passengers.filter(
+        p =>
+            !(
+                p.carId === index &&
+                (p.state === "riding" || p.state === "boarding")
+            )
+    );
+    Object.keys(sim.assign).forEach(key => {
+        if (sim.assign[key] === index) {
+            delete sim.assign[key]; // dispatch gives these calls to others
+        } else if (sim.assign[key] > index) {
+            sim.assign[key]--;
+        }
+    });
+    sim.passengers.forEach(p => {
+        if (p.carId === index) {
+            p.carId = null; // only the walk out of a gone car is left
+        } else if (p.carId !== null && p.carId > index) {
+            p.carId--;
+        }
+    });
+    sim.cars.splice(index, 1);
+    sim.cars.forEach((c, i) => {
+        c.id = i;
+    });
 };
 
 /**
  * Change the size of the building while it is running.
- * Nobody is thrown out of a moving car: extra cars finish their trip first,
- * cars above a new roof come down, people on removed floors walk away.
+ * Surplus cars disappear immediately (with their passengers), cars above a
+ * new roof come down, people on removed floors walk away.
  */
 export const resize = (sim: Sim, floors: number, numberOfCars: number) => {
     if (floors !== sim.floors) {
@@ -566,6 +630,11 @@ export const resize = (sim: Sim, floors: number, numberOfCars: number) => {
         sim.passengers = sim.passengers.filter(p => {
             if (p.from > top && (p.state === "waiting" || p.state === "boarding")) {
                 return false;
+            }
+            if (p.state === "stairs") {
+                p.to = Math.min(p.to, top);
+                p.stairPos = Math.min(p.stairPos, top);
+                return true;
             }
             if (p.state === "waiting" || p.state === "riding" || p.state === "boarding") {
                 p.to = Math.min(p.to, top);
@@ -582,35 +651,23 @@ export const resize = (sim: Sim, floors: number, numberOfCars: number) => {
         });
     }
 
-    // cars: bring retired ones back first, then add new ones
-    const active = () => sim.cars.filter(c => !c.retired).length;
-    while (active() < numberOfCars) {
-        const back = sim.cars.find(c => c.retired);
-        if (back) {
-            back.retired = false;
-        } else {
-            sim.cars.push({
-                id: sim.cars.length,
-                pos: 0,
-                vel: 0,
-                dir: null,
-                phase: "idle",
-                timer: 0,
-                actionCd: 0,
-                dwell: 0,
-                retired: false
-            });
-        }
+    // cars: new ones start on the ground floor, surplus ones are removed
+    // right away: the least busy first, together with whoever is inside
+    // and whatever calls were waiting for them
+    while (sim.cars.length < numberOfCars) {
+        sim.cars.push({
+            id: sim.cars.length,
+            pos: 0,
+            vel: 0,
+            dir: null,
+            phase: "idle",
+            timer: 0,
+            actionCd: 0,
+            dwell: 0
+        });
     }
-    for (let i = sim.cars.length - 1; i >= 0 && active() > numberOfCars; i--) {
-        if (!sim.cars[i].retired) {
-            sim.cars[i].retired = true;
-            Object.keys(sim.assign).forEach(key => {
-                if (sim.assign[key] === i) {
-                    delete sim.assign[key];
-                }
-            });
-        }
+    while (sim.cars.length > numberOfCars) {
+        removeCar(sim, leastBusyCar(sim));
     }
 };
 
@@ -648,7 +705,11 @@ export const spawn = (
             waitedMs: 0,
             arriveMs: ARRIVE_MS,
             // 60 - 109 s, different for everybody but reproducible
-            patienceMs: 60000 + ((sim.nextId * 7919) % 50) * 1000,
+            // far trips make the stairs unattractive: wait longer for the lift
+            patienceMs:
+                PATIENCE_BASE_MS +
+                PATIENCE_PER_FLOOR_MS * Math.abs(to - from) +
+                ((sim.nextId * 7919) % 15) * 1000,
             rideMs: 0,
             group: groupId,
             snubs: 0,
@@ -656,6 +717,9 @@ export const spawn = (
             // a group stands together on one side; the way out is separate
             side: coin(groupId, 3) ? "right" : "left",
             exitSide: coin(sim.nextId, 11) ? "right" : "left",
+            viaStairs: false,
+            stairPos: from,
+            stairFloors: 0,
             held: false,
             heldMs: 0,
             tease: 0,
@@ -694,6 +758,7 @@ export type Mood =
     | "relieved"
     | "squeezed" // standing in a full car
     | "sleepy" // long ride
+    | "tired" // out of breath after the stairs
     | "quitting" // gave up waiting and sighs: "stairs, then"
     | "stormoff" // gave up and is furious about it
     | "leaving"
@@ -712,7 +777,11 @@ export type Mood =
 
 /** how a person feels right now; drives faces and body language */
 export const moodOf = (sim: Sim, p: Passenger): Mood => {
-    if (p.state !== "leaving" && p.state !== "exiting") {
+    if (
+        p.state !== "leaving" &&
+        p.state !== "exiting" &&
+        p.state !== "stairs"
+    ) {
         if (p.held) {
             return "lifted";
         }
@@ -725,7 +794,12 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
             return p.snubs >= 2 || p.tease >= 4 ? "stormoff" : "quitting";
         case "boarding":
             return p.waitedMs > 30000 ? "relieved" : "happy";
+        case "stairs":
+            return p.stairFloors >= 3 ? "tired" : "calm";
         case "exiting":
+            if (p.viaStairs) {
+                return p.stairFloors >= 4 ? "tired" : "relieved";
+            }
             return p.waitedMs > 30000 || p.rideMs > 25000
                 ? "relieved"
                 : "happy";
@@ -831,7 +905,12 @@ const teaseLevel = (tease: number) =>
 /** the user clicked, picked up or put down somebody */
 export const poke = (sim: Sim, id: number, action: PokeAction): Mood | null => {
     const p = sim.passengers.find(q => q.id === id);
-    if (!p || p.state === "exiting" || p.state === "leaving") {
+    if (
+        !p ||
+        p.state === "exiting" ||
+        p.state === "leaving" ||
+        p.state === "stairs"
+    ) {
         return null;
     }
     if (action === "lift") {

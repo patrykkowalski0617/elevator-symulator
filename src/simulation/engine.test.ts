@@ -368,3 +368,37 @@ test("giving up has its own reaction, different from waiting and from being teas
     });
     expect(sim.gaveUp).toBe(1);
 });
+
+test("reducing cars removes the least busy one at once, with its riders", () => {
+    const sim = createSim(10, 3);
+    spawn(sim, 0, 9, 3);
+    run(sim, 6000);
+    const busy = sim.cars
+        .map(c => ({ id: c.id, n: sim.passengers.filter(p => p.carId === c.id && p.state === "riding").length }))
+        .sort((a, b) => b.n - a.n)[0];
+    resize(sim, 10, 2);
+    expect(sim.cars).toHaveLength(2);
+    sim.cars.forEach((c, i) => expect(c.id).toBe(i));
+    sim.passengers.forEach(p => {
+        if (p.carId !== null) expect(p.carId).toBeLessThan(2);
+    });
+    resize(sim, 10, 1);
+    expect(sim.cars).toHaveLength(1);
+    if (busy.n > 0) expect(sim.passengers.filter(p => p.state === "riding").length).toBeLessThanOrEqual(busy.n);
+    run(sim, 60000);
+    expect(sim.passengers).toHaveLength(0);
+});
+
+test("longer trips make people more patient, and they climb the stairs", () => {
+    const sim = createSim(12, 0);
+    spawn(sim, 0, 1, 1);
+    spawn(sim, 0, 10, 1);
+    const [near, far] = sim.passengers;
+    expect(far.patienceMs).toBeGreaterThan(near.patienceMs + 50000);
+    let climbed = false;
+    run(sim, 400000, s => {
+        if (s.passengers.some(p => p.state === "stairs")) climbed = true;
+    });
+    expect(climbed).toBe(true);
+    expect(sim.passengers).toHaveLength(0);
+});

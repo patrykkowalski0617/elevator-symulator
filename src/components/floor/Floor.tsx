@@ -6,7 +6,8 @@ import {
     CreateBtn,
     CallPanel,
     CallArrow,
-    FloorNumber
+    FloorNumber,
+    Flight
 } from "./FloorStyled";
 import { ShaftContext, BuildingContext } from "../../context";
 import { passengerDirection, moodOf, isCalling } from "../../simulation/engine";
@@ -51,6 +52,11 @@ const Floor = ({
             p.exitSide === side
     );
 
+    // people on the flight of stairs that starts on this floor
+    const onStairs = sim.passengers.filter(
+        p => p.state === "stairs" && Math.floor(p.stairPos) === floorNumber
+    );
+
     // call buttons light up only for people who already stand and wait
     // (not for those who are still walking in)
     const calling = sim.passengers.filter(
@@ -81,6 +87,30 @@ const Floor = ({
                 </FloorNumber>
             ) : (
                 <>
+                    {floorNumber < numberOfFloors - 1 ? (
+                        <Flight
+                            flip={floorNumber % 2 === 1}
+                            viewBox="0 0 100 100"
+                            preserveAspectRatio="none"
+                        >
+                            <path
+                                d="M0 100 L14 100 L14 86 L29 86 L29 71 L43 71 L43 57 L57 57 L57 43 L71 43 L71 29 L86 29 L86 14 L100 14 L100 0"
+                                fill="none"
+                                stroke="rgba(0,0,0,0.38)"
+                                strokeWidth="3"
+                                vectorEffect="non-scaling-stroke"
+                            />
+                            <line
+                                x1="0"
+                                y1="82"
+                                x2="100"
+                                y2="-4"
+                                stroke="rgba(255,255,255,0.18)"
+                                strokeWidth="2"
+                                vectorEffect="non-scaling-stroke"
+                            />
+                        </Flight>
+                    ) : null}
                     {!automationIsOn ? (
                         <CarInfo>
                             <CarInfoItem>
@@ -99,6 +129,7 @@ const Floor = ({
                     id: p.id,
                     side,
                     mood: moodOf(sim, p),
+                    floor: floorNumber,
                     lifeState:
                         p.state === "boarding"
                             ? "get-into-car"
@@ -111,11 +142,25 @@ const Floor = ({
                 }))}
             />
             <StickManSet
+                data={onStairs.map(p => ({
+                    id: p.id,
+                    side: "left",
+                    floor: floorNumber,
+                    frac: p.stairPos - floorNumber,
+                    mood: moodOf(sim, p),
+                    lifeState: "stairs",
+                    destination: p.to,
+                    carId: null,
+                    placeInCar: null
+                }))}
+            />
+            <StickManSet
                 data={exiting.map(p => ({
                     id: p.id,
                     side,
+                    floor: floorNumber,
                     mood: moodOf(sim, p),
-                    lifeState: "exiting",
+                    lifeState: p.viaStairs ? "exiting-stairs" : "exiting",
                     destination: p.to,
                     carId: p.carId,
                     placeInCar: p.place

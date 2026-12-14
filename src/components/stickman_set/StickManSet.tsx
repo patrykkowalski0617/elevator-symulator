@@ -6,6 +6,8 @@ type StickManSetProps = {
         id?: number;
         mood?: string;
         side?: string;
+        frac?: number;
+        floor?: number;
         lifeState: string;
         destination: number;
         carId: number | null;

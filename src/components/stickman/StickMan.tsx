@@ -27,6 +27,7 @@ const FACES: { [mood: string]: string } = {
     relieved: "😌",
     squeezed: "😬",
     sleepy: "😴",
+    tired: "😓",
     quitting: "😮\u200d💨",
     stormoff: "🤬",
     leaving: "🙄",
@@ -57,13 +58,14 @@ const EXTRAS: { [mood: string]: string } = {
     dizzy: "💫",
     angry: "💢",
     quitting: "💨",
-    stormoff: "💢"
+    stormoff: "💢",
+    tired: "💦"
 };
 
 // words said out loud: giving up gets its own, unmistakable line
 const SAYS: { [mood: string]: string } = {
     quitting: "Schody!",
-    stormoff: "Idę schodami!"
+    stormoff: "Taking the stairs!"
 };
 
 type StickManProps = {
@@ -71,6 +73,8 @@ type StickManProps = {
         id?: number;
         mood?: string;
         side?: string;
+        frac?: number;
+        floor?: number;
         lifeState: string;
         destination: number;
         carId: number | null;
@@ -97,7 +101,9 @@ const StickMan = ({ data, index }: StickManProps) => {
         placeInCar,
         mood,
         id,
-        side
+        side,
+        frac,
+        floor
     } = data;
     const color = floorColor({ numberOfFloors, floorNumber: destination });
 
@@ -170,12 +176,18 @@ const StickMan = ({ data, index }: StickManProps) => {
             carsToRight={numberOfCars - (carId === null ? 0 : carId)}
             mood={mood}
             arriving={!arrived}
+            frac={frac}
+            flip={floor !== undefined && floor % 2 === 1}
+            onFloor={floor}
             side={side || "left"}
             seed={(id !== undefined ? id : index) % 9}
         >
             {mood && SAYS[mood] ? <Say>{SAYS[mood]}</Say> : null}
             {mood && EXTRAS[mood] ? <MoodBubble>{EXTRAS[mood]}</MoodBubble> : null}
-            <Walk walking={cameFromOutside || lifeState === "give-up"}>
+            <Walk
+                walking={cameFromOutside || lifeState === "give-up"}
+                climbing={lifeState === "stairs"}
+            >
                 <FloorInfo>{destination}</FloorInfo>
                 <StickManStyled color={color}>
                     <StickManHead>

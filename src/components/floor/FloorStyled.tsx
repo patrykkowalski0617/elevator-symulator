@@ -144,3 +144,18 @@ export const FloorNumber = styled.div<{
     user-select: none;
     z-index: 0;
 `;
+
+
+// one flight of the stairs, filling the height of its floor; odd floors lean
+// the other way so the flights zig-zag up the wall
+export const Flight = styled.svg<{ flip: boolean }>`
+    position: absolute;
+    left: 4px;
+    width: 84px;
+    top: 0;
+    bottom: 0;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    ${props => (props.flip ? "transform: scaleX(-1);" : "")}
+`;
