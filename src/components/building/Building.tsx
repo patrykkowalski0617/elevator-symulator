@@ -4,6 +4,7 @@ import FloorsStack from "../floors_stack/FloorsStack";
 import { BuildingStyled } from "./BuildingStyled";
 import Shaft from "../shaft/Shaft";
 import Automation from "../automation/Automation";
+import Roof from "../roof/Roof";
 
 /**
  * TO DO
@@ -21,6 +22,7 @@ const Building: React.FC = () => {
     return (
         <>
             <BuildingStyled>
+                <Roof />
                 <Automation />
                 <FloorsStack
                     side="left"

@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useRef } from "react";
 import { BuildingContext, ShaftActionsContext } from "../../context";
-import { AutomationWrapper, Button, Control } from "./AutomationStyled";
+import { Hud, Title, Small, Btn, Row } from "../game/GameStyled";
+import { Slider, Control, Tips } from "./AutomationStyled";
 
 // inclusive on both ends
 const randomInt = (min: number, max: number) =>
@@ -15,6 +16,11 @@ export const MAX_CARS = 6;
 export const MIN_CROWD = 1;
 export const MAX_CROWD = 40;
 
+/**
+ * The sandbox: build any building you like, let people appear on their own
+ * (automation) or add them by hand, and poke them to see how they feel.
+ * It is a panel next to the building; in the game mode it is not there.
+ */
 const Automation: React.FC = () => {
     const {
         numberOfFloors,
@@ -72,24 +78,29 @@ const Automation: React.FC = () => {
         return () => window.clearInterval(intervalId);
     }, [automationIsOn]);
 
+    if (gameIsOn) {
+        return null;
+    }
+
     return (
-        <AutomationWrapper>
-            <Button
-                onClick={() => {
-                    setGameIsOn(false);
-                    setAutomationIsOn(!automationIsOn);
-                }}
-            >
-                Automation is {automationIsOn ? "ON" : "OFF"}
-            </Button>
-            <Button onClick={() => setGameIsOn(!gameIsOn)}>
-                Game is {gameIsOn ? "ON" : "OFF"}
-            </Button>
-            {gameIsOn ? null : (
-                <>
+        <Hud>
+            <Title>
+                <span>Sandbox</span>
+                <Small>build and watch</Small>
+            </Title>
+            <Row>
+                <Small>People appear on their own</Small>
+                <Btn
+                    small
+                    primary={automationIsOn}
+                    onClick={() => setAutomationIsOn(!automationIsOn)}
+                >
+                    Automation {automationIsOn ? "ON" : "OFF"}
+                </Btn>
+            </Row>
             <Control>
-                Floors
-                <input
+                <span>Floors</span>
+                <Slider
                     type="range"
                     min={MIN_FLOORS}
                     max={MAX_FLOORS}
@@ -99,8 +110,8 @@ const Automation: React.FC = () => {
                 <output>{numberOfFloors}</output>
             </Control>
             <Control>
-                Cars
-                <input
+                <span>Cars</span>
+                <Slider
                     type="range"
                     min={MIN_CARS}
                     max={MAX_CARS}
@@ -110,8 +121,8 @@ const Automation: React.FC = () => {
                 <output>{numberOfCars}</output>
             </Control>
             <Control>
-                Crowd
-                <input
+                <span>Crowd</span>
+                <Slider
                     type="range"
                     min={MIN_CROWD}
                     max={MAX_CROWD}
@@ -120,9 +131,15 @@ const Automation: React.FC = () => {
                 />
                 <output>{crowd}/min</output>
             </Control>
-                </>
-            )}
-        </AutomationWrapper>
+            <Tips>
+                <li>The + on a floor adds a person (while automation is off).</li>
+                <li>Click a person to say hi. Press and drag to pick them up.</li>
+                <li>Watch their faces: they get bored, angry, or give up and take the stairs.</li>
+            </Tips>
+            <Btn primary style={{ width: "100%", marginTop: 10 }} onClick={() => setGameIsOn(true)}>
+                Play the game
+            </Btn>
+        </Hud>
     );
 };
 
