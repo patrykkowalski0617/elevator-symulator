@@ -1,0 +1,8 @@
+[build]
+  command = "npm run build"
+  publish = "build"
+
+[build.environment]
+  # react-scripts 3 (webpack 4) needs the legacy OpenSSL provider on Node 17+
+  NODE_VERSION = "18"
+  NODE_OPTIONS = "--openssl-legacy-provider"
