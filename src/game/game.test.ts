@@ -4,6 +4,7 @@ import {
     spawn,
     holdDoors,
     poke,
+    patienceLeft,
     Sim,
     SimEvent
 } from "../simulation/engine";
@@ -63,20 +64,33 @@ test("holding the doors keeps them open, then needs time to recover", () => {
     expect(car.holdCd).toBe(0);
 });
 
-test("a kind word makes people wait longer, but only twice", () => {
+test("a kind word forgives some waiting, but only twice", () => {
     const sim = createSim(5, 0);
     spawn(sim, 0, 3, 1);
     const p = sim.passengers[0];
-    run(sim, 3000);
-    const before = p.patienceMs;
+    run(sim, 30000);
+    const bar = patienceLeft(p, sim);
     poke(sim, p.id, "click");
-    expect(p.patienceMs).toBe(before + 7000);
+    expect(p.cheers).toBe(1);
+    const afterOne = patienceLeft(p, sim);
+    expect(afterOne).toBeGreaterThan(bar + 0.1);
+    poke(sim, p.id, "click");
+    expect(p.cheers).toBe(2);
+    const afterTwo = patienceLeft(p, sim);
+    expect(afterTwo).toBeGreaterThan(afterOne);
+    poke(sim, p.id, "click"); // no more kind words: they scold
+    expect(p.cheers).toBe(2);
+    expect(patienceLeft(p, sim)).toBeLessThanOrEqual(afterTwo);
+});
+
+test("a kind word visibly refills the patience bar", () => {
+    const sim = createSim(6, 0);
+    spawn(sim, 0, 3, 1);
+    const p = sim.passengers[0];
     run(sim, 20000);
+    const before = patienceLeft(p, sim);
     poke(sim, p.id, "click");
-    expect(p.patienceMs).toBe(before + 14000);
-    run(sim, 20000);
-    poke(sim, p.id, "click");
-    expect(p.patienceMs).toBe(before + 14000);
+    expect(patienceLeft(p, sim)).toBeGreaterThan(before + 0.05);
 });
 
 test("VIPs are impatient", () => {

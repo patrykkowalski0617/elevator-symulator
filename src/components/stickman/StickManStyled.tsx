@@ -620,8 +620,8 @@ export const PatienceBox = styled.div`
     position: absolute;
     left: 50%;
     bottom: calc(100% + 1px);
-    width: 14px;
-    margin-left: -7px;
+    width: 18px;
+    margin-left: -9px;
     pointer-events: none;
 `;
 
@@ -631,10 +631,10 @@ const blink = keyframes`
 `;
 
 export const PatienceBar = styled.div<{ nearEnd: boolean }>`
-    height: 3px;
+    height: 4px;
     border-radius: 2px;
     box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
-    transition: width 0.4s linear;
+    transition: width 0.5s ease-out, background 0.5s;
     ${props =>
         props.nearEnd
             ? css`

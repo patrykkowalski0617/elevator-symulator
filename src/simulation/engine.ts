@@ -43,10 +43,14 @@ export const HOLD_MS = 6000; // how long a held door stays open
 export const HOLD_COOLDOWN_MS = 9000;
 
 export const MAX_CHEERS = 2; // kind words one person accepts
-export const CHEER_BONUS_MS = 7000;
+export const CHEER_BONUS_MS = 7000; // at least this much waiting is forgiven
+export const CHEER_BONUS_SHARE = 0.3; // ...or this share of their patience
 export const CHEER_TEASE_LIMIT = 1.2; // somebody this annoyed is not cheered up
 
 const EPS = 1e-4;
+
+/** how long somebody has waited as far as their patience is concerned */
+const effectiveWait = (p: Passenger) => Math.max(0, p.waitedMs - p.soothedMs);
 
 export type Direction = "up" | "down";
 export type Side = "left" | "right";
@@ -68,6 +72,7 @@ export interface Passenger {
     place: number | null;
     timer: number;
     waitedMs: number;
+    soothedMs: number; // waiting time forgiven by kind words
     arriveMs: number; // still walking in to the queue, so not waiting yet
     patienceMs: number; // how long this person is willing to wait for a car
     rideMs: number; // time spent inside a car
@@ -603,7 +608,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
             p.state === "waiting" &&
             p.arriveMs <= 0 &&
             !p.held &&
-            (p.waitedMs + (p.snubs * 10000 + p.tease * 5000) * sim.perks.calm >=
+            (effectiveWait(p) + (p.snubs * 10000 + p.tease * 5000) * sim.perks.calm >=
                 p.patienceMs ||
                 p.tease >= STORM_OFF_TEASE)
         ) {
@@ -773,6 +778,7 @@ export const spawn = (
             place: null,
             timer: 0,
             waitedMs: 0,
+            soothedMs: 0,
             arriveMs: ARRIVE_MS,
             // 60 - 109 s, different for everybody but reproducible
             // far trips make the stairs unattractive: wait longer for the lift
@@ -934,7 +940,7 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
     }
 
     // annoyance grows with waiting time and with every missed car
-    const s = p.waitedMs / 1000 + p.snubs * 12 + p.tease * 6;
+    const s = effectiveWait(p) / 1000 + p.snubs * 12 + p.tease * 6;
     if (s < 7) {
         return friendsWaiting(sim, p) ? "chatting" : "calm";
     }
@@ -1026,7 +1032,7 @@ export const patienceLeft = (p: Passenger, sim: Sim): number =>
         Math.min(
             1,
             1 -
-                (p.waitedMs +
+                (effectiveWait(p) +
                     (p.snubs * 10000 + p.tease * 5000) * sim.perks.calm) /
                     p.patienceMs
         )
@@ -1066,9 +1072,12 @@ export const poke = (sim: Sim, id: number, action: PokeAction): Mood | null => {
         waiting && p.tease < CHEER_TEASE_LIMIT && p.cheers < MAX_CHEERS;
     if (cheered) {
         p.cheers++;
-        p.patienceMs += CHEER_BONUS_MS;
+        p.soothedMs += Math.max(CHEER_BONUS_MS, p.patienceMs * CHEER_BONUS_SHARE);
     }
-    p.tease += (action === "drop" ? 0.6 : 1) * sim.perks.calm;
+    // a kind word is not teasing: it does not eat into the patience it just gave
+    if (!cheered) {
+        p.tease += (action === "drop" ? 0.6 : 1) * sim.perks.calm;
+    }
     p.pokes++;
     const level = teaseLevel(p.tease);
     // it worked: thankful. It did not (used up or too soon): they tell the user off

@@ -233,7 +233,7 @@ test("teasing: first reactions are friendly, then they get grumpier, then it is 
 
     const angry = ["scolding", "eyeroll", "irritated", "cursing", "angry", "furious"];
     let last = first;
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 8; i++) {
         last = poke(sim, id, "click")!;
     }
     expect(angry).toContain(last);
