@@ -1,8 +1,8 @@
-import React, { useContext, useEffect, useRef } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { BuildingContext, ShaftActionsContext } from "../../context";
-import { Hud, Title, Small, Btn, Row } from "../game/GameStyled";
+import { Hud, Title, Small, Btn, Row, Bar, Sheet } from "../game/GameStyled";
 import { Slider, Control, Tips } from "./AutomationStyled";
-import { maxCarsForScreen } from "../../screen";
+import { maxCarsForScreen, usePhone } from "../../screen";
 
 // inclusive on both ends
 const randomInt = (min: number, max: number) =>
@@ -20,7 +20,8 @@ export const MAX_CROWD = 40;
 /**
  * The sandbox: build any building you like, let people appear on their own
  * (automation) or add them by hand, and poke them to see how they feel.
- * It is a panel next to the building; in the game mode it is not there.
+ * On a computer it is a panel next to the building, on a phone a bar at the
+ * bottom with the settings in a sheet. In the game mode it is not there.
  */
 const Automation: React.FC = () => {
     const {
@@ -36,6 +37,8 @@ const Automation: React.FC = () => {
         setGameIsOn
     } = useContext(BuildingContext);
     const { spawnPassengers } = useContext(ShaftActionsContext);
+    const phone = usePhone();
+    const [sheet, setSheet] = useState(false);
 
     // the timer below always reads the newest values, so moving a slider
     // takes effect at once without restarting anything
@@ -83,22 +86,8 @@ const Automation: React.FC = () => {
         return null;
     }
 
-    return (
-        <Hud>
-            <Title>
-                <span>Sandbox</span>
-                <Small>build and watch</Small>
-            </Title>
-            <Row>
-                <Small>People appear on their own</Small>
-                <Btn
-                    small
-                    primary={automationIsOn}
-                    onClick={() => setAutomationIsOn(!automationIsOn)}
-                >
-                    Automation {automationIsOn ? "ON" : "OFF"}
-                </Btn>
-            </Row>
+    const controls = (
+        <>
             <Control>
                 <span>Floors</span>
                 <Slider
@@ -132,12 +121,78 @@ const Automation: React.FC = () => {
                 />
                 <output>{crowd}/min</output>
             </Control>
-            <Tips>
-                <li>The + on a floor adds a person (while automation is off).</li>
-                <li>Click a person to say hi. Press and drag to pick them up.</li>
-                <li>Watch their faces: they get bored, angry, or give up and take the stairs.</li>
-            </Tips>
-            <Btn primary style={{ width: "100%", marginTop: 10 }} onClick={() => setGameIsOn(true)}>
+        </>
+    );
+
+    const tips = (
+        <Tips>
+            <li>The + on a floor adds a person (while automation is off).</li>
+            <li>Click a person to say hi. Press and drag to pick them up.</li>
+            <li>Watch their faces: they get bored, angry, or give up and take the stairs.</li>
+        </Tips>
+    );
+
+    const automationButton = (
+        <Btn
+            small
+            primary={automationIsOn}
+            onClick={() => setAutomationIsOn(!automationIsOn)}
+        >
+            Automation {automationIsOn ? "ON" : "OFF"}
+        </Btn>
+    );
+
+    // phone: a bar at the bottom, the settings slide up over it
+    if (phone) {
+        return (
+            <>
+                <Bar>
+                    {automationButton}
+                    <span style={{ flex: 1 }} />
+                    <Btn small onClick={() => setSheet(true)}>
+                        ⚙ Settings
+                    </Btn>
+                </Bar>
+                {sheet ? (
+                    <Sheet>
+                        <Row>
+                            <Title style={{ margin: 0 }}>Sandbox</Title>
+                            <Btn small onClick={() => setSheet(false)}>
+                                Close
+                            </Btn>
+                        </Row>
+                        {controls}
+                        {tips}
+                        <Btn
+                            primary
+                            style={{ width: "100%", marginTop: 12 }}
+                            onClick={() => setGameIsOn(true)}
+                        >
+                            Play the game
+                        </Btn>
+                    </Sheet>
+                ) : null}
+            </>
+        );
+    }
+
+    return (
+        <Hud>
+            <Title>
+                <span>Sandbox</span>
+                <Small>build and watch</Small>
+            </Title>
+            <Row>
+                <Small>People appear on their own</Small>
+                {automationButton}
+            </Row>
+            {controls}
+            {tips}
+            <Btn
+                primary
+                style={{ width: "100%", marginTop: 10 }}
+                onClick={() => setGameIsOn(true)}
+            >
                 Play the game
             </Btn>
         </Hud>

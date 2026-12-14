@@ -16,13 +16,15 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number }>`
     border-color: #222;
     border-width: 6px 4px;
 
-    /* phone: the whole width, and a comfortable height for every floor
-       (the page scrolls when there are many floors) */
+    /* phone: fills the space between the two bars, no scrolling */
     @media (max-width: 820px) {
-        height: ${props => Math.max(props.numberOfFloors * 56, 330)}px;
         width: auto;
+        height: 400px;
+        height: calc(100vh - 160px);
+        height: calc(100dvh - 160px);
+        min-height: 300px;
         min-width: 0;
-        margin: 40px 16px 16px;
+        margin: 36px 14px 6px;
         max-width: none;
     }
 `;

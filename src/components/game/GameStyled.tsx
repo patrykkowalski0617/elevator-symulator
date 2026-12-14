@@ -1,4 +1,4 @@
-import styled, { css, keyframes, createGlobalStyle } from "styled-components";
+import styled, { css, keyframes } from "styled-components";
 
 const pop = keyframes`
     from { opacity: 0; transform: translateY(8px) scale(0.96); }
@@ -265,8 +265,10 @@ export const Toasts = styled.div`
     @media (max-width: 820px) {
         left: 8px;
         right: 8px;
-        bottom: 8px;
+        top: 62px;
+        bottom: auto;
         width: auto;
+        font-size: 12px;
     }
     display: flex;
     flex-direction: column;
@@ -284,6 +286,10 @@ export const Toast = styled.div<{ tone: string }>`
     padding: 7px 12px;
     border-radius: 12px;
     font-size: 13px;
+    @media (max-width: 820px) {
+        font-size: 12px;
+        padding: 5px 10px;
+    }
     background: ${props =>
         props.tone === "bad"
             ? "rgba(170, 50, 50, 0.92)"
@@ -325,7 +331,7 @@ export const MiniBar = styled.div`
         right: 0;
         z-index: 85;
         padding: 6px 10px 5px;
-        background: rgba(24, 24, 28, 0.96);
+        background: #18181c;
         border-bottom: 1px solid #3a3a42;
         color: #eee;
         font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -340,9 +346,39 @@ export const MiniRow = styled.div`
     gap: 8px;
 `;
 
-// phone: leave room for the fixed bar at the top
-export const PhoneTop = createGlobalStyle`
-    @media (max-width: 820px) {
-        body { padding-top: 56px; }
-    }
+// phone: the bar at the bottom (shop, faces, ...) and the sheet that slides over it
+export const Bar = styled.div`
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 56px;
+    z-index: 86;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    background: rgba(24, 24, 28, 0.97);
+    border-top: 1px solid #3a3a42;
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #eee;
+`;
+
+export const Sheet = styled.div`
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 88;
+    max-height: 66vh;
+    overflow: auto;
+    padding: 14px 14px 18px;
+    background: rgba(24, 24, 28, 0.98);
+    border-top: 1px solid #4a4a55;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.5);
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    color: #eee;
+    animation: ${pop} 0.2s ease-out;
 `;

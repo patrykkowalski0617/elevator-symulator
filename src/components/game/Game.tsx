@@ -28,11 +28,12 @@ import {
 import { FACE_HINTS } from "../../game/faces";
 import { loadProgress, saveProgress, Progress } from "../../game/storage";
 import { FACES } from "../stickman/StickMan";
-import { maxCarsForScreen } from "../../screen";
+import { maxCarsForScreen, usePhone } from "../../screen";
 import {
     Hud,
     MiniBar,
-    PhoneTop,
+    Bar,
+    Sheet,
     MiniRow,
     SidePanel,
     Title,
@@ -83,6 +84,8 @@ const Game: React.FC = () => {
     const [screen, setScreen] = useState<Screen>("off");
     const [levelIndex, setLevelIndex] = useState(0);
     const [showFaces, setShowFaces] = useState(false);
+    const [shopOpen, setShopOpen] = useState(false);
+    const phone = usePhone();
     const [toasts, setToasts] = useState<ToastItem[]>([]);
     const [, redraw] = useReducer((n: number) => n + 1, 0);
 
@@ -282,8 +285,7 @@ const Game: React.FC = () => {
         g.satisfaction > 60 ? "#5cc47a" : g.satisfaction > 30 ? "#e6b035" : "#d9534f";
     const avgWait = g.delivered ? g.waitTotalMs / g.delivered / 1000 : 0;
 
-    const hud = (
-        <>
+    const miniBar = (
             <MiniBar>
                 <MiniRow>
                     <b>{level.name}</b>
@@ -301,10 +303,93 @@ const Game: React.FC = () => {
                         {screen === "paused" ? "▶" : "❚❚"}
                     </Btn>
                 </MiniRow>
-                <Meter style={{ margin: "4px 0 0" }}>
+                <Meter style={{ margin: "5px 0 0" }}>
                     <MeterFill pct={g.satisfaction} color={satColor} />
                 </Meter>
+                {level.goal ? (
+                    <Meter style={{ margin: "3px 0 0", height: 5 }}>
+                        <MeterFill pct={(g.delivered / level.goal) * 100} color="#6aa7ff" />
+                    </Meter>
+                ) : null}
             </MiniBar>
+    );
+    const chips = (
+                <div>
+                    {sim.cars.map((c, i) => (
+                        <CarChip
+                            key={i}
+                            holding={c.hold > 0}
+                            fill={
+                                c.hold > 0
+                                    ? c.hold / sim.perks.holdMs
+                                    : 1 - c.holdCd / sim.perks.holdCooldownMs
+                            }
+                            onClick={() => api.hold(i)}
+                        >
+                            <span>
+                                {i + 1} {c.hold > 0 ? "holding" : c.holdCd > 0 ? "wait…" : "hold"}
+                            </span>
+                        </CarChip>
+                    ))}
+                </div>
+    );
+    const shopList = (
+                <Shop>
+                    <Title>Shop</Title>
+                    {UPGRADES.map(up => {
+                        const price = priceOf(g, up, sim.cars.length, carLimit());
+                        const have = g.bought[up.id] || 0;
+                        return (
+                            <ShopItem
+                                key={up.id}
+                                affordable={price !== null && g.coins >= price}
+                                onClick={() => buy(up.id)}
+                            >
+                                <Row style={{ margin: 0 }}>
+                                    <b>{up.name}</b>
+                                    <span>{price === null ? "MAX" : `💰 ${price}`}</span>
+                                </Row>
+                                <Small>
+                                    {up.desc}
+                                    {have ? ` (level ${have})` : ""}
+                                </Small>
+                            </ShopItem>
+                        );
+                    })}
+                </Shop>
+    );
+    const affordable = UPGRADES.some(up => {
+        const price = priceOf(g, up, sim.cars.length, carLimit());
+        return price !== null && g.coins >= price;
+    });
+
+    const hud = phone ? (
+        <>
+            {miniBar}
+            <Bar>
+                {chips}
+                <span style={{ flex: 1 }} />
+                <Btn small onClick={() => setShopOpen(true)}>
+                    🛒 Shop{affordable ? " •" : ""}
+                </Btn>
+                <Btn small onClick={() => setShowFaces(true)}>
+                    😀 {seen.length}/{allFaces.length}
+                </Btn>
+            </Bar>
+            {shopOpen ? (
+                <Sheet>
+                    <Row>
+                        <b>💰 {g.coins}</b>
+                        <Btn small onClick={() => setShopOpen(false)}>
+                            Close
+                        </Btn>
+                    </Row>
+                    {shopList}
+                </Sheet>
+            ) : null}
+        </>
+    ) : (
+        <>
             <Hud>
                 <Title>
                     <span>{level.name}</span>
@@ -356,55 +441,13 @@ const Game: React.FC = () => {
                 <Small style={{ marginBottom: 6 }}>
                     Click a shaft (or press 1–{Math.min(6, sim.cars.length)}) to hold the doors open.
                 </Small>
-                <div>
-                    {sim.cars.map((c, i) => (
-                        <CarChip
-                            key={i}
-                            holding={c.hold > 0}
-                            fill={
-                                c.hold > 0
-                                    ? c.hold / sim.perks.holdMs
-                                    : 1 - c.holdCd / sim.perks.holdCooldownMs
-                            }
-                            onClick={() => api.hold(i)}
-                        >
-                            <span>
-                                {i + 1} {c.hold > 0 ? "holding" : c.holdCd > 0 ? "wait…" : "hold"}
-                            </span>
-                        </CarChip>
-                    ))}
-                </div>
-                <Shop>
-                    <Title>Shop</Title>
-                    {UPGRADES.map(up => {
-                        const price = priceOf(g, up, sim.cars.length, carLimit());
-                        const have = g.bought[up.id] || 0;
-                        return (
-                            <ShopItem
-                                key={up.id}
-                                affordable={price !== null && g.coins >= price}
-                                onClick={() => buy(up.id)}
-                            >
-                                <Row style={{ margin: 0 }}>
-                                    <b>{up.name}</b>
-                                    <span>{price === null ? "MAX" : `💰 ${price}`}</span>
-                                </Row>
-                                <Small>
-                                    {up.desc}
-                                    {have ? ` (level ${have})` : ""}
-                                </Small>
-                            </ShopItem>
-                        );
-                    })}
-                </Shop>
-            </SidePanel>
+                {chips}                {shopList}            </SidePanel>
         </>
     );
 
     return (
         <>
-            {screen === "playing" || screen === "paused" || screen === "result" ? hud : null}
-            {screen === "playing" || screen === "paused" || screen === "result" ? <PhoneTop /> : null}
+            {screen === "playing" || screen === "paused" || (screen === "result" && !phone) ? hud : null}
             <Toasts>
                 {surge && screen === "playing" ? <Banner>{surge.label.toUpperCase()}</Banner> : null}
                 {toasts.map(x => (

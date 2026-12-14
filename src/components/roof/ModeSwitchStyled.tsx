@@ -19,10 +19,12 @@ export const Switch = styled.div`
         transform-origin: top left;
     }
     @media (max-width: 820px) {
-        position: static;
-        transform: none;
+        top: 7px;
+        left: 8px;
+        right: 8px;
         width: auto;
-        margin: 6px 8px 0;
+        transform: none;
+        z-index: 84;
     }
 `;
 
