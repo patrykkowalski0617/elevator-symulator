@@ -33,6 +33,7 @@ export const LEAVE_MS = 1800; // walk to the stairs after losing patience
 const EPS = 1e-4;
 
 export type Direction = "up" | "down";
+export type Side = "left" | "right";
 export type CarPhase = "idle" | "moving" | "opening" | "open" | "closing";
 export type PassengerState =
     | "waiting"
@@ -55,6 +56,8 @@ export interface Passenger {
     group: number; // people created together know each other
     snubs: number; // times a car opened but left without taking this person
     reactMs: number; // how long the reaction to the last snub is still visible
+    side: Side; // which side of the shafts this person waits on
+    exitSide: Side; // and which way they walk off after leaving the car
 }
 
 export interface Car {
@@ -100,6 +103,10 @@ export const createSim = (floors: number, numberOfCars: number): Sim => ({
     assign: {},
     gaveUp: 0
 });
+
+// reproducible "coin toss" so people are spread over both sides
+const coin = (n: number, salt: number): boolean =>
+    ((Math.imul(n + salt, 2654435761) >>> 16) & 1) === 1;
 
 const dirOf = (p: { from: number; to: number }): Direction =>
     p.to > p.from ? "up" : "down";
@@ -600,7 +607,10 @@ export const spawn = (
             rideMs: 0,
             group: groupId,
             snubs: 0,
-            reactMs: 0
+            reactMs: 0,
+            // a group stands together on one side; the way out is separate
+            side: coin(groupId, 3) ? "right" : "left",
+            exitSide: coin(sim.nextId, 11) ? "right" : "left"
         });
         sim.nextId++;
     }

@@ -5,6 +5,7 @@ type StickManSetProps = {
     data: {
         id?: number;
         mood?: string;
+        side?: string;
         lifeState: string;
         destination: number;
         carId: number | null;

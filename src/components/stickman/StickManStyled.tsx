@@ -1,26 +1,48 @@
 import styled, { css, keyframes } from "styled-components";
 
-const waitForCarCass = ({ index }: { index: number }) => css`
-    left: calc(60px + 15px * ${index});
-`;
+// people queue next to the shafts: left side stands left of them (the first
+// in line closest to the doors), right side stands right of them
+const waitForCarCass = ({
+    index,
+    side
+}: {
+    index: number;
+    side: string;
+}) =>
+    side === "right"
+        ? css`
+              left: calc(10px + 15px * ${index});
+          `
+        : css`
+              left: calc(100% - 24px - 15px * ${index});
+          `;
 
 const getIntoCss = ({
     lifeState,
     carWidth,
     carId,
-    placeInCar
+    placeInCar,
+    side,
+    carsToRight
 }: {
     lifeState: string;
     carWidth: string;
     carId: number | null;
     placeInCar: number | null;
+    side: string;
+    carsToRight: number;
 }) => {
     const floorW = "100%";
     const carStartPos = "11px";
     const calcVal = `${floorW} + ${carStartPos} + ${carWidth} * ${carId} + 12px * ${placeInCar}`;
+    // seen from the right column the cars are to the left of its origin
+    const left =
+        side === "right"
+            ? `${-carsToRight * 64 + 5 + 12 * (placeInCar || 0)}px`
+            : `calc(${calcVal})`;
 
     return css`
-        left: calc(${calcVal});
+        left: ${left};
         ${lifeState === "kill" ? "display: none" : ""};
     `;
 };
@@ -61,27 +83,43 @@ const walkAway = keyframes`
         opacity: 1;
     }
     100% {
-        left: calc(var(--exit-to) + 70px);
+        left: calc(var(--exit-to) + var(--exit-drift));
         opacity: 0;
     }
 `;
 
+// Starts exactly where the passenger stood in the car (so nothing jumps),
+// steps out through the open door and wanders off to one side.
 const exitingCss = ({
     index,
     carsToRight,
-    placeInCar
+    placeInCar,
+    carId,
+    side
 }: {
     index: number;
     carsToRight: number;
     placeInCar: number | null;
-}) => css`
-    /* exit floor starts right after the last shaft */
-    --exit-from: ${-carsToRight * 64 + 5 + 12 * (placeInCar || 0)}px;
-    --exit-to: calc(6px + 14px * ${index});
-    left: var(--exit-from);
-    transition: none;
-    animation: ${walkAway} 3s ease-in forwards;
-`;
+    carId: number | null;
+    side: string;
+}) =>
+    side === "right"
+        ? css`
+              --exit-from: ${-carsToRight * 64 + 5 + 12 * (placeInCar || 0)}px;
+              --exit-to: calc(10px + 14px * ${index});
+              --exit-drift: 70px;
+              left: var(--exit-from);
+              transition: none;
+              animation: ${walkAway} 3s ease-in forwards;
+          `
+        : css`
+              --exit-from: calc(100% + 11px + 64px * ${carId || 0} + 12px * ${placeInCar || 0});
+              --exit-to: calc(100% - 24px - 14px * ${index});
+              --exit-drift: -70px;
+              left: var(--exit-from);
+              transition: none;
+              animation: ${walkAway} 3s ease-in forwards;
+          `;
 
 // ---- body language while waiting for a car --------------------------------
 
@@ -214,8 +252,13 @@ const moodCss = ({ mood, seed }: { mood?: string; seed: number }) => {
     }
 };
 
-const giveUpCss = css`
-    animation: ${stairs} 1.8s ease-in forwards;
+const stairsRight = keyframes`
+    from { transform: translateX(0); opacity: 1; }
+    to { transform: translateX(90px); opacity: 0; }
+`;
+
+const giveUpCss = (side: string) => css`
+    animation: ${side === "right" ? stairsRight : stairs} 1.8s ease-in forwards;
 `;
 
 const waitForDead = ({ index }: { index: number }) => css``;
@@ -229,6 +272,7 @@ export const Container = styled.div<{
     carsToRight: number;
     mood?: string;
     seed: number;
+    side: string;
 }>`
     position: absolute;
     bottom: 0;
@@ -247,21 +291,22 @@ export const Container = styled.div<{
             placeInCar,
             carsToRight,
             mood,
-            seed
+            seed,
+            side
         } = props;
         return lifeState === "wait-for-car"
             ? css`
-                  ${waitForCarCass({ index })}
+                  ${waitForCarCass({ index, side })}
                   ${moodCss({ mood, seed })}
               `
             : lifeState === "give-up"
             ? css`
-                  ${waitForCarCass({ index })}
-                  ${giveUpCss}
+                  ${waitForCarCass({ index, side })}
+                  ${giveUpCss(side)}
               `
             : lifeState === "get-into-car" || lifeState === "kill"
             ? css`
-                  ${getIntoCss({ lifeState, carWidth, carId, placeInCar })}
+                  ${getIntoCss({ lifeState, carWidth, carId, placeInCar, side, carsToRight })}
                   ${moodCss({ mood, seed })}
               `
             : lifeState === "in-car"
@@ -272,7 +317,7 @@ export const Container = styled.div<{
             : lifeState === "get-off-car"
             ? getOffCss({ index, lifeState })
             : lifeState === "exiting"
-            ? exitingCss({ index, carsToRight, placeInCar })
+            ? exitingCss({ index, carsToRight, placeInCar, carId, side })
             : lifeState === "wait-for-dead"
             ? waitForDead({ index })
             : "";

@@ -27,7 +27,7 @@ const Building: React.FC = () => {
             <BuildingStyled>
                 <Automation />
                 <FloorsStack
-                    role={"enter-floor"}
+                    side="left"
                     floorWidth={floorWidth}
                 ></FloorsStack>
                 <Shaft
@@ -36,7 +36,7 @@ const Building: React.FC = () => {
                     numberOfFloors={numberOfFloors}
                 ></Shaft>
                 <FloorsStack
-                    role={"exit-floor"}
+                    side="right"
                     floorWidth={floorWidth}
                 ></FloorsStack>
             </BuildingStyled>
