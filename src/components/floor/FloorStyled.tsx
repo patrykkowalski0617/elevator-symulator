@@ -137,6 +137,12 @@ export const FloorNumber = styled.div<{
     color: ${props => props.color};
     /* the digits are about 0.72 em tall: nearly the whole height of the wall */
     font-size: ${props => (90 / props.numberOfFloors) * 1.08}vh;
+    /* phone: the building has its own height, see BuildingStyled */
+    @media (max-width: 820px) {
+        font-size: ${props =>
+            (Math.max(props.numberOfFloors * 56, 330) / props.numberOfFloors) *
+            1.08}px;
+    }
     line-height: 1;
     font-weight: 800;
     font-family: "Arial Black", Arial, sans-serif;

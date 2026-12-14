@@ -28,8 +28,12 @@ import {
 import { FACE_HINTS } from "../../game/faces";
 import { loadProgress, saveProgress, Progress } from "../../game/storage";
 import { FACES } from "../stickman/StickMan";
+import { maxCarsForScreen } from "../../screen";
 import {
     Hud,
+    MiniBar,
+    PhoneTop,
+    MiniRow,
     SidePanel,
     Title,
     Small,
@@ -54,6 +58,7 @@ import {
 
 const TICK_MS = 250;
 const MAX_CARS = 6;
+const carLimit = () => Math.min(MAX_CARS, maxCarsForScreen());
 
 type Screen = "off" | "menu" | "briefing" | "playing" | "paused" | "result";
 type ToastItem = { id: number; text: string; tone: string };
@@ -248,7 +253,7 @@ const Game: React.FC = () => {
         const g = game.current;
         const up = UPGRADES.find(u => u.id === upId)!;
         const sim = api.getSim();
-        const price = priceOf(g, up, sim.cars.length, MAX_CARS);
+        const price = priceOf(g, up, sim.cars.length, carLimit());
         if (price === null || g.coins < price) {
             return;
         }
@@ -279,6 +284,27 @@ const Game: React.FC = () => {
 
     const hud = (
         <>
+            <MiniBar>
+                <MiniRow>
+                    <b>{level.name}</b>
+                    <span>
+                        {level.durationS
+                            ? `${fmt(Math.max(0, level.durationS - t))}`
+                            : fmt(t)}
+                    </span>
+                    <span>
+                        {g.delivered}
+                        {level.goal ? `/${level.goal}` : ""} delivered
+                    </span>
+                    <span>💰 {g.coins}</span>
+                    <Btn small onClick={() => setScreen(screen === "paused" ? "playing" : "paused")}>
+                        {screen === "paused" ? "▶" : "❚❚"}
+                    </Btn>
+                </MiniRow>
+                <Meter style={{ margin: "4px 0 0" }}>
+                    <MeterFill pct={g.satisfaction} color={satColor} />
+                </Meter>
+            </MiniBar>
             <Hud>
                 <Title>
                     <span>{level.name}</span>
@@ -351,7 +377,7 @@ const Game: React.FC = () => {
                 <Shop>
                     <Title>Shop</Title>
                     {UPGRADES.map(up => {
-                        const price = priceOf(g, up, sim.cars.length, MAX_CARS);
+                        const price = priceOf(g, up, sim.cars.length, carLimit());
                         const have = g.bought[up.id] || 0;
                         return (
                             <ShopItem
@@ -378,6 +404,7 @@ const Game: React.FC = () => {
     return (
         <>
             {screen === "playing" || screen === "paused" || screen === "result" ? hud : null}
+            {screen === "playing" || screen === "paused" || screen === "result" ? <PhoneTop /> : null}
             <Toasts>
                 {surge && screen === "playing" ? <Banner>{surge.label.toUpperCase()}</Banner> : null}
                 {toasts.map(x => (

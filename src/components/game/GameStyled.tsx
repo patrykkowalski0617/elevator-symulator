@@ -1,4 +1,4 @@
-import styled, { css, keyframes } from "styled-components";
+import styled, { css, keyframes, createGlobalStyle } from "styled-components";
 
 const pop = keyframes`
     from { opacity: 0; transform: translateY(8px) scale(0.96); }
@@ -34,6 +34,12 @@ export const Hud = styled.div`
         transform: scale(0.82);
         transform-origin: top left;
     }
+    @media (max-width: 820px) {
+        position: static;
+        transform: none;
+        width: auto;
+        margin: 8px;
+    }
 `;
 
 // right column: shop and cars
@@ -47,6 +53,12 @@ export const SidePanel = styled.div`
     @media (max-width: 1180px) {
         transform: scale(0.82);
         transform-origin: top right;
+    }
+    @media (max-width: 820px) {
+        position: static;
+        transform: none;
+        width: auto;
+        margin: 8px;
     }
 `;
 
@@ -199,6 +211,9 @@ export const LevelGrid = styled.div`
     grid-template-columns: 1fr 1fr;
     gap: 10px;
     margin: 14px 0;
+    @media (max-width: 560px) {
+        grid-template-columns: 1fr;
+    }
 `;
 
 export const LevelCard = styled.button<{ locked: boolean }>`
@@ -247,6 +262,12 @@ export const Toasts = styled.div`
     bottom: 16px;
     width: 236px;
     z-index: 70;
+    @media (max-width: 820px) {
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        width: auto;
+    }
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -291,4 +312,37 @@ export const Stars = styled.div`
     font-size: 34px;
     letter-spacing: 6px;
     margin: 8px 0;
+`;
+
+// phone only: the key numbers stay in view at the top while the page scrolls
+export const MiniBar = styled.div`
+    display: none;
+    @media (max-width: 820px) {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 85;
+        padding: 6px 10px 5px;
+        background: rgba(24, 24, 28, 0.96);
+        border-bottom: 1px solid #3a3a42;
+        color: #eee;
+        font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+        font-size: 12px;
+    }
+`;
+
+export const MiniRow = styled.div`
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+`;
+
+// phone: leave room for the fixed bar at the top
+export const PhoneTop = createGlobalStyle`
+    @media (max-width: 820px) {
+        body { padding-top: 56px; }
+    }
 `;

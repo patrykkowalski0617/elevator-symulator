@@ -18,6 +18,12 @@ export const Switch = styled.div`
         transform: scale(0.82);
         transform-origin: top left;
     }
+    @media (max-width: 820px) {
+        position: static;
+        transform: none;
+        width: auto;
+        margin: 6px 8px 0;
+    }
 `;
 
 export const SwitchTab = styled.button<{ active: boolean }>`

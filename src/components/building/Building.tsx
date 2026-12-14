@@ -22,10 +22,9 @@ const Building: React.FC = () => {
 
     return (
         <>
-            <BuildingStyled>
+            <ModeSwitch />
+            <BuildingStyled numberOfFloors={numberOfFloors}>
                 <Roof />
-                <ModeSwitch />
-                <Automation />
                 <FloorsStack
                     side="left"
                     floorWidth={floorWidth}
@@ -40,6 +39,7 @@ const Building: React.FC = () => {
                     floorWidth={floorWidth}
                 ></FloorsStack>
             </BuildingStyled>
+            <Automation />
         </>
     );
 };

@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useRef } from "react";
 import { BuildingContext, ShaftActionsContext } from "../../context";
 import { Hud, Title, Small, Btn, Row } from "../game/GameStyled";
 import { Slider, Control, Tips } from "./AutomationStyled";
+import { maxCarsForScreen } from "../../screen";
 
 // inclusive on both ends
 const randomInt = (min: number, max: number) =>
@@ -114,7 +115,7 @@ const Automation: React.FC = () => {
                 <Slider
                     type="range"
                     min={MIN_CARS}
-                    max={MAX_CARS}
+                    max={Math.min(MAX_CARS, maxCarsForScreen())}
                     value={numberOfCars}
                     onChange={e => setNnmberOfCars(Number(e.target.value))}
                 />

@@ -431,6 +431,7 @@ export const Container = styled.div<{
     bottom: 0;
     z-index: 1;
     width: 10px;
+    touch-action: none;
     cursor: ${props => (props.mood === "lifted" ? "grabbing" : "grab")};
     touch-action: none;
     user-select: none;
