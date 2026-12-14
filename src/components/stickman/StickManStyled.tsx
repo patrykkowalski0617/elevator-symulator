@@ -49,21 +49,38 @@ const getOffCss = ({
     background-color: green;
 `;
 
+// Starts exactly where the passenger stood in the car (so nothing jumps),
+// steps out through the open door and fades away on the exit floor.
 const walkAway = keyframes`
-    from {
-        transform: translateX(0);
+    0% {
+        left: var(--exit-from);
         opacity: 1;
     }
-    to {
-        transform: translateX(80px);
+    25% {
+        left: var(--exit-to);
+        opacity: 1;
+    }
+    100% {
+        left: calc(var(--exit-to) + 70px);
         opacity: 0;
     }
 `;
 
-// someone who has just left a car on the exit floor
-const exitingCss = ({ index }: { index: number }) => css`
-    left: calc(6px + 14px * ${index});
-    animation: 3s ease-in ${walkAway} forwards;
+const exitingCss = ({
+    index,
+    carsToRight,
+    placeInCar
+}: {
+    index: number;
+    carsToRight: number;
+    placeInCar: number | null;
+}) => css`
+    /* exit floor starts right after the last shaft */
+    --exit-from: ${-carsToRight * 64 + 5 + 12 * (placeInCar || 0)}px;
+    --exit-to: calc(6px + 14px * ${index});
+    left: var(--exit-from);
+    transition: none;
+    animation: ${walkAway} 3s ease-in forwards;
 `;
 
 const waitForDead = ({ index }: { index: number }) => css``;
@@ -74,6 +91,7 @@ export const Container = styled.div<{
     carWidth: string;
     carId: number | null;
     placeInCar: number | null;
+    carsToRight: number;
 }>`
     position: absolute;
     bottom: 0;
@@ -84,7 +102,14 @@ export const Container = styled.div<{
         bottom: 1px;
     }
     ${props => {
-        const { index, lifeState, carWidth, carId, placeInCar } = props;
+        const {
+            index,
+            lifeState,
+            carWidth,
+            carId,
+            placeInCar,
+            carsToRight
+        } = props;
         return lifeState === "wait-for-car"
             ? waitForCarCass({ index })
             : lifeState === "get-into-car" || lifeState === "kill"
@@ -94,7 +119,7 @@ export const Container = styled.div<{
             : lifeState === "get-off-car"
             ? getOffCss({ index, lifeState })
             : lifeState === "exiting"
-            ? exitingCss({ index })
+            ? exitingCss({ index, carsToRight, placeInCar })
             : lifeState === "wait-for-dead"
             ? waitForDead({ index })
             : "";

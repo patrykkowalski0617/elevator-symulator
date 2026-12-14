@@ -19,7 +19,9 @@ type StickManProps = {
 };
 
 const StickMan = ({ data, index }: StickManProps) => {
-    const { numberOfFloors, carWidth } = useContext(BuildingContext);
+    const { numberOfFloors, carWidth, numberOfCars } = useContext(
+        BuildingContext
+    );
     const { lifeState, destination, carId, placeInCar } = data;
     const color = floorColor({ numberOfFloors, floorNumber: destination });
 
@@ -30,6 +32,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             carWidth={carWidth}
             carId={carId}
             placeInCar={placeInCar}
+            carsToRight={numberOfCars - (carId === null ? 0 : carId)}
         >
             <FloorInfo>{destination}</FloorInfo>
             <StickManStyled color={color}>

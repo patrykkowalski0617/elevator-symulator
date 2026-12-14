@@ -363,9 +363,8 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
     if (car.actionCd <= 0) {
         const leaving = riding(sim, car.id).find(p => p.to === floor);
         if (leaving) {
+            // carId / place stay: they tell where the walk out begins
             leaving.state = "exiting";
-            leaving.carId = null;
-            leaving.place = null;
             leaving.timer = EXIT_MS;
             car.actionCd = ACTION_GAP_MS;
             car.dwell = 0;

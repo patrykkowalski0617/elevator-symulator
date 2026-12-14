@@ -53,8 +53,8 @@ const Floors = ({ role, floorWidth }: FloorsProps) => {
                                     id: p.id,
                                     lifeState: "exiting",
                                     destination: p.to,
-                                    carId: null,
-                                    placeInCar: null
+                                    carId: p.carId,
+                                    placeInCar: p.place
                                 }))}
                         />
                     </FloorStyled>
