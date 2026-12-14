@@ -382,3 +382,21 @@ export const Sheet = styled.div`
     color: #eee;
     animation: ${pop} 0.2s ease-out;
 `;
+
+const glow = keyframes`
+    from { box-shadow: 0 0 0 0 rgba(255, 179, 71, 0.8); }
+    to { box-shadow: 0 0 0 7px rgba(255, 179, 71, 0); }
+`;
+
+// the shop button lights up and pulses when something can be bought
+export const ShopBtn = styled(Btn)<{ ready: boolean }>`
+    ${props =>
+        props.ready
+            ? css`
+                  color: #1d1300;
+                  background: #ffb347;
+                  border-color: #ffb347;
+                  animation: ${glow} 1.1s ease-out infinite;
+              `
+            : ""}
+`;

@@ -34,6 +34,7 @@ import {
     MiniBar,
     Bar,
     Sheet,
+    ShopBtn,
     MiniRow,
     SidePanel,
     Title,
@@ -93,6 +94,7 @@ const Game: React.FC = () => {
     const progress = useRef<Progress>(loadProgress());
     const toastId = useRef(0);
     const lastSurge = useRef<string | null>(null);
+    const couldBuy = useRef(false);
     const level: Level = LEVELS[levelIndex];
 
     const toast = useCallback((text: string, tone: string) => {
@@ -143,6 +145,7 @@ const Game: React.FC = () => {
         setLevelIndex(index);
         game.current = newGame(lv);
         lastSurge.current = null;
+        couldBuy.current = false;
         setToasts([]);
         setNumberOfFloors(lv.floors);
         setNnmberOfCars(lv.cars);
@@ -187,6 +190,16 @@ const Game: React.FC = () => {
                     toast(fb.text, fb.tone);
                 }
             });
+
+            // tell the player when something becomes affordable
+            const canBuy = UPGRADES.filter(up => {
+                const price = priceOf(g, up, sim.cars.length, carLimit());
+                return price !== null && g.coins >= price;
+            }).length;
+            if (canBuy > 0 && !couldBuy.current) {
+                toast("You can afford an upgrade! Open the Shop.", "surge");
+            }
+            couldBuy.current = canBuy > 0;
 
             // new faces in the collection
             sim.passengers.forEach(p => {
@@ -358,10 +371,10 @@ const Game: React.FC = () => {
                     })}
                 </Shop>
     );
-    const affordable = UPGRADES.some(up => {
+    const affordableCount = UPGRADES.filter(up => {
         const price = priceOf(g, up, sim.cars.length, carLimit());
         return price !== null && g.coins >= price;
-    });
+    }).length;
 
     const hud = phone ? (
         <>
@@ -369,9 +382,9 @@ const Game: React.FC = () => {
             <Bar>
                 {chips}
                 <span style={{ flex: 1 }} />
-                <Btn small onClick={() => setShopOpen(true)}>
-                    🛒 Shop{affordable ? " •" : ""}
-                </Btn>
+                <ShopBtn small ready={affordableCount > 0} onClick={() => setShopOpen(true)}>
+                    🛒 Shop{affordableCount ? ` (${affordableCount})` : ""}
+                </ShopBtn>
                 <Btn small onClick={() => setShowFaces(true)}>
                     😀 {seen.length}/{allFaces.length}
                 </Btn>
