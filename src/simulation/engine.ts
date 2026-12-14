@@ -28,6 +28,9 @@ export const ACTION_GAP_MS = 380; // pause between two people leaving / entering
 export const MIN_DWELL_MS = 1000; // doors stay open this long after the last action
 export const BOARD_MS = 600; // time a passenger needs to walk into the car
 export const EXIT_MS = 3000; // time an exited passenger stays visible
+export const TEASE_FADE_MS = 6000; // one point of annoyance fades in 6 s
+export const MAX_HELD_MS = 8000;
+export const STORM_OFF_TEASE = 9; // so annoyed that they leave
 export const LEAVE_MS = 1800; // walk to the stairs after losing patience
 
 const EPS = 1e-4;
@@ -58,6 +61,13 @@ export interface Passenger {
     reactMs: number; // how long the reaction to the last snub is still visible
     side: Side; // which side of the shafts this person waits on
     exitSide: Side; // and which way they walk off after leaving the car
+    // --- teasing by the user ---
+    held: boolean; // picked up by the user right now
+    heldMs: number;
+    tease: number; // accumulated annoyance, fades away with time
+    pokes: number; // how many times this person was bothered
+    pokeMood: Mood | null; // reaction to the latest poke
+    pokeMs: number; // how long that reaction stays visible
 }
 
 export interface Car {
@@ -271,7 +281,7 @@ const freeSlot = (sim: Sim, carId: number) => {
 /** who may enter the car standing at its floor right now */
 const pickBoarder = (sim: Sim, car: Car): Passenger | null => {
     const floor = Math.round(car.pos);
-    const waiting = waitingAt(sim, floor);
+    const waiting = waitingAt(sim, floor).filter(p => !p.held);
     if (!waiting.length || onboard(sim, car.id).length >= CAR_CAPACITY) {
         return null;
     }
@@ -480,10 +490,25 @@ export const step = (sim: Sim, dtMs: number): Sim => {
         if (p.reactMs > 0) {
             p.reactMs -= dtMs;
         }
-        // every missed car makes people give up sooner
+        if (p.pokeMs > 0) {
+            p.pokeMs -= dtMs;
+        }
+        // the user's teasing is remembered for a while, then forgotten
+        if (p.tease > 0) {
+            p.tease = Math.max(0, p.tease - dtMs / TEASE_FADE_MS);
+        }
+        if (p.held) {
+            p.heldMs += dtMs;
+            if (p.heldMs > MAX_HELD_MS) {
+                p.held = false; // nobody can be held up forever
+            }
+        }
+        // every missed car and every poke makes people give up sooner
         if (
             p.state === "waiting" &&
-            p.waitedMs + p.snubs * 10000 >= p.patienceMs
+            !p.held &&
+            (p.waitedMs + p.snubs * 10000 + p.tease * 5000 >= p.patienceMs ||
+                p.tease >= STORM_OFF_TEASE)
         ) {
             p.state = "leaving";
             p.timer = LEAVE_MS;
@@ -610,7 +635,13 @@ export const spawn = (
             reactMs: 0,
             // a group stands together on one side; the way out is separate
             side: coin(groupId, 3) ? "right" : "left",
-            exitSide: coin(sim.nextId, 11) ? "right" : "left"
+            exitSide: coin(sim.nextId, 11) ? "right" : "left",
+            held: false,
+            heldMs: 0,
+            tease: 0,
+            pokes: 0,
+            pokeMood: null,
+            pokeMs: 0
         });
         sim.nextId++;
     }
@@ -643,10 +674,30 @@ export type Mood =
     | "relieved"
     | "squeezed" // standing in a full car
     | "sleepy" // long ride
-    | "leaving";
+    | "leaving"
+    // reactions to the user poking them
+    | "lifted"
+    | "surprised"
+    | "curious"
+    | "playful"
+    | "flattered"
+    | "amused"
+    | "confused"
+    | "unamused"
+    | "eyeroll"
+    | "irritated"
+    | "dizzy";
 
 /** how a person feels right now; drives faces and body language */
 export const moodOf = (sim: Sim, p: Passenger): Mood => {
+    if (p.state !== "leaving" && p.state !== "exiting") {
+        if (p.held) {
+            return "lifted";
+        }
+        if (p.pokeMs > 0 && p.pokeMood) {
+            return p.pokeMood;
+        }
+    }
     switch (p.state) {
         case "leaving":
             return p.snubs >= 2 ? "furious" : "leaving";
@@ -704,7 +755,7 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
     }
 
     // annoyance grows with waiting time and with every missed car
-    const s = p.waitedMs / 1000 + p.snubs * 12;
+    const s = p.waitedMs / 1000 + p.snubs * 12 + p.tease * 6;
     if (s < 7) {
         return friendsWaiting(sim, p) ? "chatting" : "calm";
     }
@@ -724,3 +775,54 @@ const friendsWaiting = (sim: Sim, p: Passenger) =>
     sim.passengers.some(
         q => q.id !== p.id && q.group === p.group && q.state === "waiting"
     );
+
+
+export type PokeAction = "click" | "lift" | "drop";
+
+// What a person answers to being bothered. The first pokes are met with
+// curiosity or humour; the more recently and the more often someone was
+// teased, the grumpier the answer gets.
+const POKE_PLAIN: Mood[][] = [
+    ["surprised", "curious", "playful", "flattered", "amused"],
+    ["confused", "unamused", "amused", "eyeroll"],
+    ["irritated", "eyeroll", "annoyed"],
+    ["angry", "frustrated", "annoyed"],
+    ["furious"]
+];
+const POKE_DROP: Mood[][] = [
+    ["dizzy", "amused", "playful"],
+    ["dizzy", "unamused", "confused"],
+    ["irritated", "dizzy"],
+    ["angry", "frustrated"],
+    ["furious"]
+];
+const REACTION_MS = 2400;
+
+const teaseLevel = (tease: number) =>
+    tease < 1.6 ? 0 : tease < 3.2 ? 1 : tease < 5 ? 2 : tease < 7 ? 3 : 4;
+
+/** the user clicked, picked up or put down somebody */
+export const poke = (sim: Sim, id: number, action: PokeAction): Mood | null => {
+    const p = sim.passengers.find(q => q.id === id);
+    if (!p || p.state === "exiting" || p.state === "leaving") {
+        return null;
+    }
+    if (action === "lift") {
+        p.held = true;
+        p.heldMs = 0;
+        p.tease += 1.2;
+        p.pokes++;
+        p.pokeMood = null;
+        p.pokeMs = 0;
+        return "lifted";
+    }
+    p.held = false;
+    p.tease += action === "drop" ? 0.6 : 1;
+    p.pokes++;
+    const pool = (action === "drop" ? POKE_DROP : POKE_PLAIN)[
+        teaseLevel(p.tease)
+    ];
+    p.pokeMood = pool[(p.id * 3 + p.pokes) % pool.length];
+    p.pokeMs = REACTION_MS;
+    return p.pokeMood;
+};

@@ -1,7 +1,6 @@
 import React, { useContext } from "react";
-import { CarStyled, Door } from "./CarStyled";
+import { CarStyled } from "./CarStyled";
 import { ShaftContext } from "../../context";
-import { floorColor } from "../../style_mixin";
 import { moodOf } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
 
@@ -14,12 +13,6 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
         return null;
     }
 
-    const doorsOpen = car.phase === "opening" || car.phase === "open";
-    const carState = doorsOpen ? "door-open" : "ready";
-    const carColor = floorColor({
-        numberOfFloors,
-        floorNumber: Math.round(car.pos)
-    });
     const passengers = sim.passengers
         .filter(p => p.carId === carId && p.state === "riding")
         .sort((a, b) => (a.place || 0) - (b.place || 0));
@@ -31,8 +24,6 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                 transform: `translateY(-${car.pos * 100}%)`
             }}
         >
-            <Door left={true} carColor={carColor} carState={carState}></Door>
-            <Door carColor={carColor} carState={carState}></Door>
             {passengers.length ? (
                 <StickManSet
                     data={passengers.map(p => ({

@@ -4,6 +4,7 @@ import {
     spawn,
     resize,
     moodOf,
+    poke,
     Sim,
     CAR_CAPACITY,
     MAX_SPEED
@@ -217,4 +218,57 @@ test("a missed car is remembered: disappointment, then frustration, then fury", 
     expect(reactions[0]).toBe("disappointed");
     // later it gets on (or gave up), but nothing is left behind
     expect(sim.passengers).toHaveLength(0);
+});
+
+test("teasing: first reactions are friendly, then they get grumpier, then it is forgotten", () => {
+    const sim = createSim(11, 0);
+    spawn(sim, 4, 9, 1);
+    const id = sim.passengers[0].id;
+    const friendly = ["surprised", "curious", "playful", "flattered", "amused"];
+
+    const first = poke(sim, id, "click")!;
+    expect(friendly).toContain(first); // not anger
+
+    const angry = ["irritated", "angry", "frustrated", "annoyed", "furious", "eyeroll"];
+    let last = first;
+    for (let i = 0; i < 5; i++) {
+        last = poke(sim, id, "click")!;
+    }
+    expect(angry).toContain(last);
+    expect(sim.passengers[0].tease).toBeGreaterThan(5);
+
+    // being picked up shows, and dropping leaves them dizzy or cross
+    poke(sim, id, "lift");
+    expect(moodOf(sim, sim.passengers[0])).toBe("lifted");
+    poke(sim, id, "drop");
+    expect(moodOf(sim, sim.passengers[0])).not.toBe("lifted");
+
+    // the memory fades: after a while they are calm again
+    run(sim, 50000);
+    expect(sim.passengers[0].tease).toBeLessThan(1);
+    const again = poke(sim, id, "click")!;
+    expect(friendly).toContain(again);
+});
+
+test("somebody who is held is not taken by the car, and gets put down by themselves", () => {
+    const sim = createSim(11, 1);
+    spawn(sim, 0, 5, 1);
+    poke(sim, sim.passengers[0].id, "lift");
+    run(sim, 5000);
+    expect(sim.passengers[0].state).toBe("waiting"); // car is open but ignores them
+    run(sim, 6000); // forgotten hand: released after a few seconds
+    expect(sim.passengers[0].held).toBe(false);
+    run(sim, 60000);
+    expect(sim.passengers).toHaveLength(0);
+});
+
+test("a person who is teased too much storms off", () => {
+    const sim = createSim(11, 0);
+    spawn(sim, 2, 6, 1);
+    const id = sim.passengers[0].id;
+    for (let i = 0; i < 12; i++) {
+        poke(sim, id, "click");
+    }
+    run(sim, 500);
+    expect(sim.passengers[0].state).toBe("leaving");
 });

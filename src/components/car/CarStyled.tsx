@@ -4,7 +4,7 @@ export const CarStyled = styled.div<{ numberOfFloors: number }>`
     text-align: center;
     width: 100%;
     height: ${props => 100 / props.numberOfFloors}%;
-    background-color: #555;
+    background-color: #6c6c74;
     border-style: solid;
     border-color: #222;
     border-width: 2px 1px;

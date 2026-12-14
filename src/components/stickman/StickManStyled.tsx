@@ -172,6 +172,40 @@ const doze = keyframes`
     from { transform: rotate(-6deg); }
     to { transform: rotate(6deg); }
 `;
+const startle = keyframes`
+    0% { transform: translateY(0) scale(1); }
+    20% { transform: translateY(-8px) scale(1.12); }
+    45% { transform: translateY(0) scale(0.95); }
+    100% { transform: translateY(0) scale(1); }
+`;
+const tilt = keyframes`
+    0%, 100% { transform: rotate(0); }
+    30%, 70% { transform: rotate(9deg); }
+`;
+const tiltBack = keyframes`
+    0%, 100% { transform: rotate(0); }
+    30%, 70% { transform: rotate(-9deg); }
+`;
+const wiggle = keyframes`
+    0%, 100% { transform: rotate(0); }
+    20% { transform: rotate(-8deg) translateY(-2px); }
+    40% { transform: rotate(8deg) translateY(-2px); }
+    60% { transform: rotate(-6deg); }
+    80% { transform: rotate(6deg); }
+`;
+const laugh = keyframes`
+    from { transform: translateY(0) rotate(-3deg); }
+    to { transform: translateY(-3px) rotate(3deg); }
+`;
+const dizzy = keyframes`
+    0% { transform: rotate(-14deg); }
+    50% { transform: rotate(14deg); }
+    100% { transform: rotate(-14deg); }
+`;
+const swing = keyframes`
+    from { transform: translateY(-20px) rotate(-7deg); }
+    to { transform: translateY(-22px) rotate(7deg); }
+`;
 const stairs = keyframes`
     from { transform: translateX(0); opacity: 1; }
     to { transform: translateX(-90px); opacity: 0; }
@@ -202,6 +236,52 @@ const moodCss = ({ mood, seed }: { mood?: string; seed: number }) => {
                 animation: ${shake} 0.14s linear infinite alternate;
                 filter: drop-shadow(0 0 2px #f33);
                 ${delay}
+            `;
+        case "lifted":
+            // dangling in the air by the scruff of the neck
+            return css`
+                transform-origin: 50% 0;
+                animation: ${swing} 0.5s ease-in-out infinite alternate;
+                z-index: 5;
+            `;
+        case "surprised":
+            return css`
+                animation: ${startle} 0.7s ease-out 1;
+            `;
+        case "curious":
+            return css`
+                transform-origin: 50% 100%;
+                animation: ${tilt} 1.6s ease-in-out 1;
+            `;
+        case "confused":
+            return css`
+                transform-origin: 50% 100%;
+                animation: ${tiltBack} 1.6s ease-in-out 1;
+            `;
+        case "playful":
+        case "flattered":
+            return css`
+                transform-origin: 50% 100%;
+                animation: ${wiggle} 1s ease-in-out 2;
+            `;
+        case "amused":
+            return css`
+                animation: ${laugh} 0.22s ease-in-out infinite alternate;
+            `;
+        case "dizzy":
+            return css`
+                transform-origin: 50% 100%;
+                animation: ${dizzy} 0.9s ease-in-out 2;
+            `;
+        case "irritated":
+            return css`
+                animation: ${tap} 0.5s ease-in-out infinite;
+            `;
+        case "unamused":
+        case "eyeroll":
+            return css`
+                transform-origin: 50% 100%;
+                animation: ${sway} 1.4s ease-in-out 2 alternate;
             `;
         case "disappointed":
             return css`
@@ -278,6 +358,9 @@ export const Container = styled.div<{
     bottom: 0;
     z-index: 1;
     width: 10px;
+    cursor: ${props => (props.mood === "lifted" ? "grabbing" : "grab")};
+    touch-action: none;
+    user-select: none;
     transition: 0.5s;
     &:hover {
         bottom: 1px;

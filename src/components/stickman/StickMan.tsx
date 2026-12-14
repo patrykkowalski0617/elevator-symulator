@@ -1,4 +1,4 @@
-import React, { useContext } from "react";
+import React, { useContext, useRef } from "react";
 import { BuildingContext, ShaftContext } from "../../context";
 import { floorColor } from "../../style_mixin";
 import {
@@ -25,7 +25,18 @@ const FACES: { [mood: string]: string } = {
     relieved: "😌",
     squeezed: "😬",
     sleepy: "😴",
-    leaving: "🙄"
+    leaving: "🙄",
+    lifted: "😲",
+    surprised: "😮",
+    curious: "🤔",
+    playful: "😜",
+    flattered: "🥰",
+    amused: "😆",
+    confused: "😕",
+    unamused: "😑",
+    eyeroll: "🙄",
+    irritated: "😒",
+    dizzy: "😵"
 };
 
 // extra symbol floating next to the head
@@ -33,7 +44,14 @@ const EXTRAS: { [mood: string]: string } = {
     chatting: "💬",
     furious: "💢",
     hopeful: "👀",
-    sleepy: "💤"
+    sleepy: "💤",
+    surprised: "❗",
+    curious: "❓",
+    playful: "✨",
+    flattered: "💕",
+    confused: "❓",
+    dizzy: "💫",
+    angry: "💢"
 };
 
 type StickManProps = {
@@ -51,7 +69,15 @@ type StickManProps = {
 
 const StickMan = ({ data, index }: StickManProps) => {
     const { numberOfFloors, carWidth } = useContext(BuildingContext);
-    const numberOfCars = useContext(ShaftContext).sim.cars.length;
+    const { sim, pokePassenger } = useContext(ShaftContext);
+    const numberOfCars = sim.cars.length;
+    // press = poke, press and drag / hold = pick up a little
+    const press = useRef<{
+        x: number;
+        y: number;
+        lifted: boolean;
+        timer: number;
+    } | null>(null);
     const {
         lifeState,
         destination,
@@ -63,8 +89,50 @@ const StickMan = ({ data, index }: StickManProps) => {
     } = data;
     const color = floorColor({ numberOfFloors, floorNumber: destination });
 
+    const lift = () => {
+        if (press.current && !press.current.lifted && id !== undefined) {
+            press.current.lifted = true;
+            pokePassenger(id, "lift");
+        }
+    };
+    const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+        if (id === undefined || lifeState === "exiting") {
+            return;
+        }
+        e.currentTarget.setPointerCapture(e.pointerId);
+        press.current = {
+            x: e.clientX,
+            y: e.clientY,
+            lifted: false,
+            timer: window.setTimeout(lift, 260)
+        };
+    };
+    const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+        const start = press.current;
+        if (
+            start &&
+            !start.lifted &&
+            Math.hypot(e.clientX - start.x, e.clientY - start.y) > 4
+        ) {
+            lift();
+        }
+    };
+    const onPointerEnd = () => {
+        const start = press.current;
+        press.current = null;
+        if (!start || id === undefined) {
+            return;
+        }
+        window.clearTimeout(start.timer);
+        pokePassenger(id, start.lifted ? "drop" : "click");
+    };
+
     return (
         <Container
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerEnd}
+            onPointerCancel={onPointerEnd}
             index={index}
             lifeState={lifeState}
             carWidth={carWidth}

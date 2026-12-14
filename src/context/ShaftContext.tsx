@@ -10,6 +10,8 @@ import {
     createSim,
     step,
     spawn,
+    poke,
+    PokeAction,
     resize,
     snapshot,
     Sim
@@ -24,6 +26,8 @@ interface IContextProps {
         destination: number;
         howMany: number;
     }) => number;
+    // the user clicked / lifted / dropped somebody
+    pokePassenger: (id: number, action: PokeAction) => void;
 }
 
 export const ShaftContext = createContext({} as IContextProps);
@@ -65,8 +69,12 @@ const ShaftContextProvider = (props: { children: React.ReactNode }) => {
         howMany: number;
     }) => spawn(simRef.current, floorNumber, destination, howMany);
 
+    const pokePassenger = (id: number, action: PokeAction) => {
+        poke(simRef.current, id, action);
+    };
+
     return (
-        <ShaftContext.Provider value={{ sim, spawnPassengers }}>
+        <ShaftContext.Provider value={{ sim, spawnPassengers, pokePassenger }}>
             {props.children}
         </ShaftContext.Provider>
     );
