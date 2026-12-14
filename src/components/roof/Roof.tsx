@@ -1,6 +1,6 @@
 import React, { useContext } from "react";
 import { BuildingContext } from "../../context";
-import { RoofWrap, RoofShape, Tab, Mast } from "./RoofStyled";
+import { RoofWrap, Tab } from "./RoofStyled";
 
 /**
  * The roof of the building is the main navigation: it switches between the
@@ -11,15 +11,12 @@ const Roof: React.FC = () => {
 
     return (
         <RoofWrap>
-            <Mast />
-            <RoofShape>
-                <Tab active={!gameIsOn} onClick={() => setGameIsOn(false)}>
-                    Sandbox
-                </Tab>
-                <Tab active={gameIsOn} onClick={() => setGameIsOn(true)}>
-                    Game
-                </Tab>
-            </RoofShape>
+            <Tab active={!gameIsOn} onClick={() => setGameIsOn(false)}>
+                Sandbox
+            </Tab>
+            <Tab active={gameIsOn} onClick={() => setGameIsOn(true)}>
+                Game
+            </Tab>
         </RoofWrap>
     );
 };
