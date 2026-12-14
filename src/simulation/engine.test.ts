@@ -226,12 +226,12 @@ test("teasing: first reactions are friendly, then they get grumpier, then it is 
     const sim = createSim(11, 0);
     spawn(sim, 4, 9, 1);
     const id = sim.passengers[0].id;
-    const friendly = ["surprised", "curious", "playful", "flattered", "amused"];
+    const friendly = ["cheered", "flattered", "playful"];
 
     const first = poke(sim, id, "click")!;
     expect(friendly).toContain(first); // not anger
 
-    const angry = ["irritated", "angry", "frustrated", "annoyed", "furious", "eyeroll"];
+    const angry = ["scolding", "eyeroll", "irritated", "cursing", "angry", "furious"];
     let last = first;
     for (let i = 0; i < 5; i++) {
         last = poke(sim, id, "click")!;
@@ -248,8 +248,9 @@ test("teasing: first reactions are friendly, then they get grumpier, then it is 
     // the memory fades: after a while they are calm again
     run(sim, 50000);
     expect(sim.passengers[0].tease).toBeLessThan(1);
+    // ... but the kind words are used up, so now they just tell you off
     const again = poke(sim, id, "click")!;
-    expect(friendly).toContain(again);
+    expect(["scolding", "eyeroll"]).toContain(again);
 });
 
 test("somebody who is held is not taken by the car, and gets put down by themselves", () => {

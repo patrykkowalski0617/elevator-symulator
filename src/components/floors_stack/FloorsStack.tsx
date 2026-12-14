@@ -7,7 +7,10 @@ import {
     Sim,
     passengerDirection,
     moodOf,
-    isCalling
+    isCalling,
+    patienceLeft,
+    cheersLeft,
+    CHEER_TEASE_LIMIT
 } from "../../simulation/engine";
 
 type FloorsProps = {
@@ -27,7 +30,7 @@ const signature = (items: PersonItem[]) =>
     items
         .map(
             i =>
-                `${i.id}|${i.mood}|${i.lifeState}|${i.carId}|${i.placeInCar}|${i.frac}`
+                `${i.id}|${i.mood}|${i.lifeState}|${i.carId}|${i.placeInCar}|${i.frac}|${i.patience}|${i.cheers}|${i.cheerReady}`
         )
         .join(";");
 
@@ -49,7 +52,14 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
             vip: p.vip,
             mood: moodOf(sim, p),
             carId: p.carId,
-            placeInCar: p.place
+            placeInCar: p.place,
+            // the patience bar and the kind words left, only while queueing
+            patience:
+                p.state === "waiting" && p.arriveMs <= 0
+                    ? Math.round(patienceLeft(p, sim) * 20) / 20
+                    : undefined,
+            cheers: p.state === "waiting" ? cheersLeft(p) : undefined,
+            cheerReady: p.tease < CHEER_TEASE_LIMIT
         };
         if (side === "left" && isCalling(p)) {
             const v = get(p.from);

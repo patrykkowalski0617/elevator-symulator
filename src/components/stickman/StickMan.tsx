@@ -13,6 +13,9 @@ import {
     MoodBubble,
     Say,
     Crown,
+    PatienceBox,
+    PatienceBar,
+    Cheers,
     Walk,
     STAIR_X,
     STAIR_W
@@ -35,6 +38,9 @@ export const FACES: { [mood: string]: string } = {
     squeezed: "😬",
     sleepy: "😴",
     tired: "😓",
+    cheered: "😊",
+    scolding: "😠",
+    cursing: "🤬",
     quitting: "😮\u200d💨",
     stormoff: "🤬",
     leaving: "🙄",
@@ -66,13 +72,26 @@ const EXTRAS: { [mood: string]: string } = {
     angry: "💢",
     quitting: "💨",
     stormoff: "💢",
-    tired: "💦"
+    tired: "💦",
+    cheered: "❤️",
+    cursing: "💢",
+    scolding: "💢"
 };
 
 // words said out loud: giving up gets its own, unmistakable line
-const SAYS: { [mood: string]: string } = {
-    quitting: "Schody!",
-    stormoff: "Taking the stairs!"
+// (a list: each person has their own words)
+const SAYS: { [mood: string]: string | string[] } = {
+    quitting: "Stairs, then.",
+    stormoff: "Taking the stairs!",
+    cheered: ["Thanks, that helps!", "Oh, thanks!", "Nice of you!"],
+    flattered: "Aww, thanks!",
+    scolding: ["Hey, stop that!", "That's enough!", "Quit it!", "I'm waiting!"],
+    cursing: ["#@%&!", "You pest!", "Get lost!", "Bleep off!", "Go away!!"]
+};
+
+const say = (mood: string | undefined, seed: number) => {
+    const s = mood ? SAYS[mood] : undefined;
+    return Array.isArray(s) ? s[seed % s.length] : s;
 };
 
 type StickManProps = {
@@ -83,6 +102,9 @@ type StickManProps = {
         frac?: number;
         floor?: number;
         vip?: boolean;
+        patience?: number;
+        cheers?: number;
+        cheerReady?: boolean;
         lifeState: string;
         destination: number;
         carId: number | null;
@@ -103,7 +125,7 @@ const stairsPlace = (frac: number, flip: boolean): React.CSSProperties => {
 };
 
 const StickMan = ({ data, index }: StickManProps) => {
-    const { numberOfFloors, carWidth } = useContext(BuildingContext);
+    const { numberOfFloors, carWidth, gameIsOn } = useContext(BuildingContext);
     const { pokePassenger } = useContext(ShaftActionsContext);
     const numberOfCars = useContext(CarCountContext);
     // press = poke, press and drag / hold = pick up a little
@@ -123,7 +145,10 @@ const StickMan = ({ data, index }: StickManProps) => {
         side,
         frac,
         floor,
-        vip
+        vip,
+        patience,
+        cheers,
+        cheerReady
     } = data;
     const color = floorColor({ numberOfFloors, floorNumber: destination });
 
@@ -207,14 +232,48 @@ const StickMan = ({ data, index }: StickManProps) => {
             side={side || "left"}
             seed={(id !== undefined ? id : index) % 9}
         >
-            {mood && SAYS[mood] ? <Say>{SAYS[mood]}</Say> : null}
+            {say(mood, id !== undefined ? id : index) ? (
+                <Say>{say(mood, id !== undefined ? id : index)}</Say>
+            ) : null}
             {mood && EXTRAS[mood] ? <MoodBubble>{EXTRAS[mood]}</MoodBubble> : null}
             {vip ? <Crown>👑</Crown> : null}
+            {patience !== undefined ? (
+                <PatienceBox>
+                    <PatienceBar
+                        nearEnd={patience < 0.25}
+                        style={{
+                            width: `${Math.max(patience, 0.05) * 100}%`,
+                            background:
+                                patience > 0.5
+                                    ? "#5cc47a"
+                                    : patience > 0.25
+                                    ? "#e6b035"
+                                    : "#e5533d"
+                        }}
+                    />
+                    <Cheers>
+                        {[0, 1].map(i => (
+                            <i
+                                key={i}
+                                style={{
+                                    background:
+                                        i < (cheers || 0)
+                                            ? cheerReady
+                                                ? "#ff6fa5"
+                                                : "#a07a8a"
+                                            : "#4a4a52"
+                                }}
+                            />
+                        ))}
+                    </Cheers>
+                </PatienceBox>
+            ) : null}
             <Walk
                 walking={cameFromOutside || lifeState === "give-up"}
                 climbing={lifeState === "stairs" || lifeState.indexOf("exiting") === 0}
             >
-                <FloorInfo>{destination}</FloorInfo>
+                {/* in the game the colour of the body says enough */}
+                {gameIsOn ? null : <FloorInfo>{destination}</FloorInfo>}
                 <StickManStyled color={color}>
                     <StickManHead>
                         {FACES[mood || "calm"] || FACES.calm}

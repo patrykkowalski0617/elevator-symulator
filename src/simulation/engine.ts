@@ -42,6 +42,10 @@ export const PATIENCE_PER_FLOOR_MS = 8500; // the further away, the longer they 
 export const HOLD_MS = 6000; // how long a held door stays open
 export const HOLD_COOLDOWN_MS = 9000;
 
+export const MAX_CHEERS = 2; // kind words one person accepts
+export const CHEER_BONUS_MS = 7000;
+export const CHEER_TEASE_LIMIT = 1.2; // somebody this annoyed is not cheered up
+
 const EPS = 1e-4;
 
 export type Direction = "up" | "down";
@@ -830,6 +834,9 @@ export type Mood =
     | "squeezed" // standing in a full car
     | "sleepy" // long ride
     | "tired" // out of breath after the stairs
+    | "cheered" // the user said something kind and it helped
+    | "scolding" // fed up with being bothered: tells the user off
+    | "cursing" // really fed up: swears
     | "quitting" // gave up waiting and sighs: "stairs, then"
     | "stormoff" // gave up and is furious about it
     | "leaving"
@@ -978,7 +985,7 @@ export const holdDoors = (sim: Sim, carId: number): boolean => {
 export const ALL_MOODS: Mood[] = [
     "calm", "bored", "impatient", "annoyed", "angry", "hopeful", "chatting",
     "disappointed", "frustrated", "furious", "happy", "relieved", "squeezed",
-    "sleepy", "tired", "quitting", "stormoff", "lifted", "surprised", "curious",
+    "sleepy", "tired", "cheered", "scolding", "cursing", "quitting", "stormoff", "lifted", "surprised", "curious",
     "playful", "flattered", "amused", "confused", "unamused", "eyeroll",
     "irritated", "dizzy"
 ];
@@ -1002,7 +1009,32 @@ const POKE_DROP: Mood[][] = [
     ["angry", "frustrated"],
     ["furious"]
 ];
+const CHEERED: Mood[] = ["cheered", "flattered", "cheered", "playful"];
+const SCOLDED: Mood[][] = [
+    ["scolding", "eyeroll"],
+    ["scolding", "eyeroll"],
+    ["scolding", "irritated"],
+    ["cursing", "angry"],
+    ["cursing", "furious"]
+];
 const REACTION_MS = 2400;
+
+/** how much of their patience a waiting person has left, 0..1 */
+export const patienceLeft = (p: Passenger, sim: Sim): number =>
+    Math.max(
+        0,
+        Math.min(
+            1,
+            1 -
+                (p.waitedMs +
+                    (p.snubs * 10000 + p.tease * 5000) * sim.perks.calm) /
+                    p.patienceMs
+        )
+    );
+
+/** kind words this person would still accept (not counting a bad moment) */
+export const cheersLeft = (p: Passenger): number =>
+    Math.max(0, MAX_CHEERS - p.cheers);
 
 const teaseLevel = (tease: number) =>
     tease < 1.6 ? 0 : tease < 3.2 ? 1 : tease < 5 ? 2 : tease < 7 ? 3 : 4;
@@ -1028,21 +1060,23 @@ export const poke = (sim: Sim, id: number, action: PokeAction): Mood | null => {
         return "lifted";
     }
     p.held = false;
+    const waiting = action === "click" && p.state === "waiting";
     // a friendly word to somebody who is not yet fed up: waits a little longer
-    if (
-        action === "click" &&
-        p.state === "waiting" &&
-        p.tease < 1.2 &&
-        p.cheers < 2
-    ) {
+    const cheered =
+        waiting && p.tease < CHEER_TEASE_LIMIT && p.cheers < MAX_CHEERS;
+    if (cheered) {
         p.cheers++;
-        p.patienceMs += 7000;
+        p.patienceMs += CHEER_BONUS_MS;
     }
     p.tease += (action === "drop" ? 0.6 : 1) * sim.perks.calm;
     p.pokes++;
-    const pool = (action === "drop" ? POKE_DROP : POKE_PLAIN)[
-        teaseLevel(p.tease)
-    ];
+    const level = teaseLevel(p.tease);
+    // it worked: thankful. It did not (used up or too soon): they tell the user off
+    const pool = cheered
+        ? CHEERED
+        : waiting
+        ? SCOLDED[level]
+        : (action === "drop" ? POKE_DROP : POKE_PLAIN)[level];
     p.pokeMood = pool[(p.id * 3 + p.pokes) % pool.length];
     p.pokeMs = REACTION_MS;
     return p.pokeMood;

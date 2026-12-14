@@ -19,6 +19,9 @@ export type PersonItem = {
     floor: number;
     frac?: number;
     vip?: boolean;
+    patience?: number;
+    cheers?: number;
+    cheerReady?: boolean;
     mood: string;
     lifeState: string;
     destination: number;

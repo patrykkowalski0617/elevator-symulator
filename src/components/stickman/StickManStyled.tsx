@@ -296,6 +296,19 @@ const moodCss = ({ mood, seed }: { mood?: string; seed: number }) => {
                 animation: ${stomp} 0.7s ease-in-out infinite;
                 ${delay}
             `;
+        case "cheered":
+            return css`
+                animation: ${hop} 0.5s ease-out 2;
+            `;
+        case "scolding":
+            return css`
+                animation: ${tap} 0.35s ease-in-out 4;
+            `;
+        case "cursing":
+            return css`
+                animation: ${shake} 0.1s linear infinite alternate;
+                filter: drop-shadow(0 0 2px #f33);
+            `;
         case "furious":
             return css`
                 transform-origin: 50% 100%;
@@ -600,4 +613,45 @@ export const Crown = styled.span`
     line-height: 1;
     pointer-events: none;
     filter: drop-shadow(0 0 3px rgba(255, 200, 40, 0.9));
+`;
+
+// patience left, and how many kind words this person would still accept
+export const PatienceBox = styled.div`
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 1px);
+    width: 14px;
+    margin-left: -7px;
+    pointer-events: none;
+`;
+
+const blink = keyframes`
+    from { opacity: 1; }
+    to { opacity: 0.35; }
+`;
+
+export const PatienceBar = styled.div<{ nearEnd: boolean }>`
+    height: 3px;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+    transition: width 0.4s linear;
+    ${props =>
+        props.nearEnd
+            ? css`
+                  animation: ${blink} 0.6s ease-in-out infinite alternate;
+              `
+            : ""}
+`;
+
+export const Cheers = styled.div`
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+    margin-top: 2px;
+    i {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+    }
 `;
