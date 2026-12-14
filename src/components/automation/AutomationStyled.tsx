@@ -26,6 +26,7 @@ export const AutomationWrapper = styled.div`
     top: -35px;
     right: 50%;
     transform: translateX(50%);
+    white-space: nowrap;
     border: 2px solid #222;
     display: flex;
     border-radius: 30px 30px 0px 0px;
@@ -36,3 +37,26 @@ export const Button = styled.button`
     ${buttonCss}
 `;
 
+
+export const Control = styled.label`
+    ${buttonCss}
+    display: flex;
+    align-items: center;
+    cursor: default;
+    padding: 5px 10px;
+    font-size: 13px;
+    &:hover {
+        background-color: inherit;
+        color: #eee;
+    }
+    input {
+        width: 80px;
+        margin: 0 8px;
+        cursor: pointer;
+    }
+    output {
+        min-width: 1.6em;
+        text-align: right;
+        color: orange;
+    }
+`;

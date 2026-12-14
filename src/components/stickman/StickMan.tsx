@@ -1,5 +1,5 @@
 import React, { useContext } from "react";
-import { BuildingContext } from "../../context";
+import { BuildingContext, ShaftContext } from "../../context";
 import { floorColor } from "../../style_mixin";
 import {
     Container,
@@ -19,9 +19,8 @@ type StickManProps = {
 };
 
 const StickMan = ({ data, index }: StickManProps) => {
-    const { numberOfFloors, carWidth, numberOfCars } = useContext(
-        BuildingContext
-    );
+    const { numberOfFloors, carWidth } = useContext(BuildingContext);
+    const numberOfCars = useContext(ShaftContext).sim.cars.length;
     const { lifeState, destination, carId, placeInCar } = data;
     const color = floorColor({ numberOfFloors, floorNumber: destination });
 

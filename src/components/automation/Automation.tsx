@@ -1,34 +1,48 @@
-import React, { useContext, useEffect } from "react";
+import React, { useContext, useEffect, useRef } from "react";
 import { BuildingContext, ShaftContext } from "../../context";
-import { AutomationWrapper, Button } from "./AutomationStyled";
+import { AutomationWrapper, Button, Control } from "./AutomationStyled";
 
 // inclusive on both ends
 const randomInt = (min: number, max: number) =>
     Math.floor(Math.random() * (max - min + 1)) + min;
 
-const MIN_DELAY_MS = 4000;
-const MAX_DELAY_MS = 10000;
+const TICK_MS = 250;
+
+export const MIN_FLOORS = 4;
+export const MAX_FLOORS = 16;
+export const MIN_CARS = 1;
+export const MAX_CARS = 6;
+export const MIN_CROWD = 1;
+export const MAX_CROWD = 40;
 
 const Automation: React.FC = () => {
-    const { numberOfFloors, automationIsOn, setAutomationIsOn } = useContext(
-        BuildingContext
-    );
+    const {
+        numberOfFloors,
+        setNumberOfFloors,
+        numberOfCars,
+        setNnmberOfCars,
+        automationIsOn,
+        setAutomationIsOn,
+        crowd,
+        setCrowd
+    } = useContext(BuildingContext);
     const { spawnPassengers } = useContext(ShaftContext);
 
-    // keep the newest spawn function without restarting the timer
-    const spawnRef = React.useRef(spawnPassengers);
-    spawnRef.current = spawnPassengers;
+    // the timer below always reads the newest values, so moving a slider
+    // takes effect at once without restarting anything
+    const latest = useRef({ spawnPassengers, numberOfFloors, crowd });
+    latest.current = { spawnPassengers, numberOfFloors, crowd };
 
     useEffect(() => {
         if (!automationIsOn) {
             return;
         }
-        let timeoutId: number;
 
         const newArrival = () => {
+            const { numberOfFloors: floors, spawnPassengers: spawn } = latest.current;
+            let floorNumber = randomInt(0, floors - 1);
+            let destination = randomInt(0, floors - 1);
             // about a third of the traffic goes through the ground floor
-            let floorNumber = randomInt(0, numberOfFloors - 1);
-            let destination = randomInt(0, numberOfFloors - 1);
             const lobby = Math.random();
             if (lobby < 0.2) {
                 floorNumber = 0;
@@ -36,30 +50,64 @@ const Automation: React.FC = () => {
                 destination = 0;
             }
             if (destination === floorNumber) {
-                destination = (floorNumber + randomInt(1, numberOfFloors - 1)) % numberOfFloors;
+                destination =
+                    (floorNumber + randomInt(1, floors - 1)) % floors;
             }
             const howMany = Math.random() < 0.6 ? 1 : randomInt(2, 3);
-            spawnRef.current({ floorNumber, destination, howMany });
-        };
-
-        const schedule = () => {
-            timeoutId = window.setTimeout(() => {
-                newArrival();
-                schedule();
-            }, randomInt(MIN_DELAY_MS, MAX_DELAY_MS));
+            spawn({ floorNumber, destination, howMany });
         };
 
         newArrival();
-        schedule();
+        // random arrivals: each tick a group shows up with probability
+        // crowd / minute, so the rhythm is irregular but averages out
+        const intervalId = window.setInterval(() => {
+            const perTick = (latest.current.crowd / 60000) * TICK_MS;
+            if (Math.random() < perTick) {
+                newArrival();
+            }
+        }, TICK_MS);
 
-        return () => window.clearTimeout(timeoutId);
-    }, [automationIsOn, numberOfFloors]);
+        return () => window.clearInterval(intervalId);
+    }, [automationIsOn]);
 
     return (
         <AutomationWrapper>
             <Button onClick={() => setAutomationIsOn(!automationIsOn)}>
                 Automation is {automationIsOn ? "ON" : "OFF"}
             </Button>
+            <Control>
+                Floors
+                <input
+                    type="range"
+                    min={MIN_FLOORS}
+                    max={MAX_FLOORS}
+                    value={numberOfFloors}
+                    onChange={e => setNumberOfFloors(Number(e.target.value))}
+                />
+                <output>{numberOfFloors}</output>
+            </Control>
+            <Control>
+                Cars
+                <input
+                    type="range"
+                    min={MIN_CARS}
+                    max={MAX_CARS}
+                    value={numberOfCars}
+                    onChange={e => setNnmberOfCars(Number(e.target.value))}
+                />
+                <output>{numberOfCars}</output>
+            </Control>
+            <Control>
+                Crowd
+                <input
+                    type="range"
+                    min={MIN_CROWD}
+                    max={MAX_CROWD}
+                    value={crowd}
+                    onChange={e => setCrowd(Number(e.target.value))}
+                />
+                <output>{crowd}/min</output>
+            </Control>
         </AutomationWrapper>
     );
 };

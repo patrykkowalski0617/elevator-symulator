@@ -55,6 +55,8 @@ export interface Car {
     timer: number;
     actionCd: number;
     dwell: number;
+    // being taken out of service: finishes its passengers, takes no new calls
+    retired: boolean;
 }
 
 export interface Sim {
@@ -79,7 +81,8 @@ export const createSim = (floors: number, numberOfCars: number): Sim => ({
         phase: "idle" as CarPhase,
         timer: 0,
         actionCd: 0,
-        dwell: 0
+        dwell: 0,
+        retired: false
     })),
     passengers: [],
     assign: {}
@@ -124,11 +127,18 @@ const carTargets = (sim: Sim, car: Car): number[] => {
             }
         });
     }
+    // the building got shorter: a car above the roof has to come down
+    if (car.pos > sim.floors - 1 + EPS) {
+        set.add(sim.floors - 1);
+    }
     return Array.from(set);
 };
 
 /** how much it would cost to let `car` serve a hall call; Infinity = can't */
 const callCost = (sim: Sim, car: Car, floor: number, dir: Direction) => {
+    if (car.retired) {
+        return Infinity;
+    }
     const targets = carTargets(sim, car);
     const occupied = onboard(sim, car.id).length;
     const here = isAtFloor(car) && Math.round(car.pos) === floor;
@@ -305,6 +315,9 @@ const stepIdle = (sim: Sim, car: Car) => {
 };
 
 const stepMoving = (sim: Sim, car: Car, dt: number) => {
+    if (car.pos > sim.floors - 1 + EPS && car.dir === "up") {
+        car.dir = "down"; // the roof moved down while we were going up
+    }
     const sign = car.dir === "up" ? 1 : -1;
     const brake = (car.vel * car.vel) / (2 * ACCELERATION);
     const targets = carTargets(sim, car);
@@ -444,7 +457,81 @@ export const step = (sim: Sim, dtMs: number): Sim => {
 
     dispatch(sim);
     sim.cars.forEach(car => stepCar(sim, car, dtMs));
+
+    // retired cars leave the building once they are empty and standing still
+    while (sim.cars.length) {
+        const last = sim.cars[sim.cars.length - 1];
+        if (
+            last.retired &&
+            last.phase === "idle" &&
+            onboard(sim, last.id).length === 0
+        ) {
+            sim.cars.pop();
+        } else {
+            break;
+        }
+    }
     return sim;
+};
+
+/**
+ * Change the size of the building while it is running.
+ * Nobody is thrown out of a moving car: extra cars finish their trip first,
+ * cars above a new roof come down, people on removed floors walk away.
+ */
+export const resize = (sim: Sim, floors: number, numberOfCars: number) => {
+    if (floors !== sim.floors) {
+        sim.floors = floors;
+        const top = floors - 1;
+        sim.passengers = sim.passengers.filter(p => {
+            if (p.from > top && (p.state === "waiting" || p.state === "boarding")) {
+                return false;
+            }
+            if (p.state === "waiting" || p.state === "riding" || p.state === "boarding") {
+                p.to = Math.min(p.to, top);
+                if (p.state === "waiting" && p.to === p.from) {
+                    return false;
+                }
+            }
+            return true;
+        });
+        Object.keys(sim.assign).forEach(key => {
+            if (parseKey(key).floor > top) {
+                delete sim.assign[key];
+            }
+        });
+    }
+
+    // cars: bring retired ones back first, then add new ones
+    const active = () => sim.cars.filter(c => !c.retired).length;
+    while (active() < numberOfCars) {
+        const back = sim.cars.find(c => c.retired);
+        if (back) {
+            back.retired = false;
+        } else {
+            sim.cars.push({
+                id: sim.cars.length,
+                pos: 0,
+                vel: 0,
+                dir: null,
+                phase: "idle",
+                timer: 0,
+                actionCd: 0,
+                dwell: 0,
+                retired: false
+            });
+        }
+    }
+    for (let i = sim.cars.length - 1; i >= 0 && active() > numberOfCars; i--) {
+        if (!sim.cars[i].retired) {
+            sim.cars[i].retired = true;
+            Object.keys(sim.assign).forEach(key => {
+                if (sim.assign[key] === i) {
+                    delete sim.assign[key];
+                }
+            });
+        }
+    }
 };
 
 /** put `count` new people on `from`, all heading to `to`; returns how many fit */

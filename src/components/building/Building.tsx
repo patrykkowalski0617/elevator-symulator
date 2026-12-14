@@ -1,5 +1,5 @@
 import React, { useContext } from "react";
-import { BuildingContext } from "../../context";
+import { BuildingContext, ShaftContext } from "../../context";
 import FloorsStack from "../floors_stack/FloorsStack";
 import { BuildingStyled } from "./BuildingStyled";
 import Shaft from "../shaft/Shaft";
@@ -11,9 +11,9 @@ import Automation from "../automation/Automation";
  * @Sizes to be removed and used from BuildingContext
  */
 const Building: React.FC = () => {
-    const { numberOfFloors, numberOfCars, creatingStickMan } = useContext(
-        BuildingContext
-    );
+    const { numberOfFloors, creatingStickMan } = useContext(BuildingContext);
+    // cars that are being taken out of service still stand in their shaft
+    const numberOfCars = useContext(ShaftContext).sim.cars.length;
 
     // Sizes
     const carWidth: string = "64px";

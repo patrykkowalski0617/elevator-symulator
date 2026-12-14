@@ -2,6 +2,7 @@ import {
     createSim,
     step,
     spawn,
+    resize,
     Sim,
     CAR_CAPACITY,
     MAX_SPEED
@@ -124,4 +125,49 @@ test("rush hour: nobody waits forever, nothing breaks", () => {
     console.log("longest wait s", Math.round(longest / 1000), "delivered", delivered);
     expect(longest).toBeLessThan(2 * 60 * 1000);
     expect(Object.keys(sim.assign)).toHaveLength(0);
+});
+
+test("building can grow, shrink and change its number of cars while running", () => {
+    const rnd = rng(11);
+    const sim = createSim(11, 2);
+    let nextSpawn = 0;
+    let nextResize = 20000;
+    let delivered = 0;
+
+    run(sim, 20 * 60 * 1000, s => {
+        if (s.time >= nextSpawn) {
+            const from = Math.floor(rnd() * s.floors);
+            const to = (from + 1 + Math.floor(rnd() * (s.floors - 1))) % s.floors;
+            spawn(s, from, to, 1 + Math.floor(rnd() * 3));
+            nextSpawn = s.time + 2500 + rnd() * 5000;
+        }
+        if (s.time >= nextResize) {
+            resize(s, 4 + Math.floor(rnd() * 13), 1 + Math.floor(rnd() * 5));
+            nextResize = s.time + 10000 + rnd() * 30000;
+        }
+        s.cars.forEach(car => {
+            if (car.pos < 0) {
+                fail("car below ground", s);
+            }
+            const aboard = s.passengers.filter(
+                p =>
+                    p.carId === car.id &&
+                    (p.state === "riding" || p.state === "boarding")
+            );
+            if (aboard.length > CAR_CAPACITY) {
+                fail("car over capacity", s);
+            }
+            if (aboard.some(p => p.to >= s.floors)) {
+                fail("passenger bound for a floor that does not exist", s);
+            }
+        });
+    });
+
+    resize(sim, 8, 3);
+    run(sim, 5 * 60 * 1000);
+    delivered = sim.nextId - 1;
+    expect(delivered).toBeGreaterThan(100);
+    expect(sim.passengers).toHaveLength(0);
+    expect(sim.cars).toHaveLength(3);
+    sim.cars.forEach(car => expect(car.pos).toBeLessThanOrEqual(7));
 });

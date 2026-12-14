@@ -13,19 +13,22 @@ interface IContextProps {
     floorWidth: string;
     automationIsOn: boolean;
     setAutomationIsOn: (automationIsOn: boolean) => void;
+    // how many groups of people call a car per minute in automation mode
+    crowd: number;
+    setCrowd: (crowd: number) => void;
 }
 
 export const BuildingContext = createContext({} as IContextProps);
 
 const BuildingContextProvider = (props: { children: React.ReactNode }) => {
     const [numberOfFloors, setNumberOfFloors] = useState<number>(11);
-    const howManyCars = Math.floor(numberOfFloors / 5);
-    const [numberOfCars, setNnmberOfCars] = useState<number>(howManyCars);
+    const [numberOfCars, setNnmberOfCars] = useState<number>(2);
     const [automotion, setAutomotion] = useState<boolean>(false);
     const [creatingStickMan, setCreatingStickMan] = useState<number | null>(
         null
     );
     const [automationIsOn, setAutomationIsOn] = useState<boolean>(false);
+    const [crowd, setCrowd] = useState<number>(8);
 
     const carWidth: string = "64px";
     const floorWidth: string = `calc((100% - ${carWidth} * ${numberOfCars}) / 2)`;
@@ -44,7 +47,9 @@ const BuildingContextProvider = (props: { children: React.ReactNode }) => {
                 carWidth,
                 floorWidth,
                 automationIsOn,
-                setAutomationIsOn
+                setAutomationIsOn,
+                crowd,
+                setCrowd
             }}
         >
             {props.children}

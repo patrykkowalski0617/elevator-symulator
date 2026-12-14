@@ -6,7 +6,14 @@ import React, {
     useState
 } from "react";
 import { BuildingContext } from "./BuildingContext";
-import { createSim, step, spawn, snapshot, Sim } from "../simulation/engine";
+import {
+    createSim,
+    step,
+    spawn,
+    resize,
+    snapshot,
+    Sim
+} from "../simulation/engine";
 
 interface IContextProps {
     // read-only picture of the simulation, refreshed every frame
@@ -28,10 +35,12 @@ const ShaftContextProvider = (props: { children: React.ReactNode }) => {
     const simRef = useRef<Sim>(createSim(numberOfFloors, numberOfCars));
     const [sim, setSim] = useState<Sim>(() => snapshot(simRef.current));
 
+    // floors / cars can be changed while the building is running
     useEffect(() => {
-        simRef.current = createSim(numberOfFloors, numberOfCars);
-        setSim(snapshot(simRef.current));
+        resize(simRef.current, numberOfFloors, numberOfCars);
+    }, [numberOfFloors, numberOfCars]);
 
+    useEffect(() => {
         let frameId: number;
         let last = performance.now();
         const frame = (now: number) => {
@@ -44,7 +53,7 @@ const ShaftContextProvider = (props: { children: React.ReactNode }) => {
         frameId = requestAnimationFrame(frame);
 
         return () => cancelAnimationFrame(frameId);
-    }, [numberOfFloors, numberOfCars]);
+    }, []);
 
     const spawnPassengers = ({
         floorNumber,
