@@ -27,7 +27,7 @@ export const Hud = styled.div`
     ${panelCss}
     position: fixed;
     left: 14px;
-    top: 14px;
+    top: 62px;
     width: 236px;
     z-index: 50;
     @media (max-width: 1180px) {
@@ -41,7 +41,7 @@ export const SidePanel = styled.div`
     ${panelCss}
     position: fixed;
     right: 14px;
-    top: 14px;
+    top: 62px;
     width: 250px;
     z-index: 50;
     @media (max-width: 1180px) {

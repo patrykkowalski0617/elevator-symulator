@@ -1,35 +1,40 @@
 import styled from "styled-components";
 
-// The roof: a rounded cap in the colour of the building frame, sitting on
-// top of it. No z-index, so people on the top floor stay in front of it.
+// Sits on top of the building and sticks out on both sides. No z-index, so
+// people on the top floor stay in front of it.
 export const RoofWrap = styled.div`
     position: absolute;
-    top: -35px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    background-color: #222;
-    border: 2px solid #222;
-    border-bottom: none;
-    border-radius: 30px 30px 0 0;
-    overflow: hidden;
-    white-space: nowrap;
+    left: -30px;
+    right: -30px;
+    bottom: calc(100% - 2px);
+    height: 30px;
+    pointer-events: none;
 `;
 
-export const Tab = styled.button<{ active: boolean }>`
-    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    color: ${props => (props.active ? "#ffb347" : "#aaa")};
-    background: ${props => (props.active ? "#2e2e34" : "inherit")};
-    border: none;
-    padding: 6px 24px 5px;
-    &:hover {
-        color: #ffb347;
-        background-color: #272727;
-    }
-    &:focus {
-        outline: none;
-    }
+// sloping roof with a hint of tiles
+export const RoofShape = styled.div`
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 6px;
+    background: repeating-linear-gradient(
+            90deg,
+            rgba(0, 0, 0, 0.12) 0 2px,
+            transparent 2px 14px
+        ),
+        linear-gradient(#5b5b66, #3a3a44);
+    clip-path: polygon(0 100%, 5% 0, 95% 0, 100% 100%);
+`;
+
+// the overhanging edge of the roof
+export const Eave = styled.div`
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 8px;
+    border-radius: 2px;
+    background: linear-gradient(#2c2c33, #1b1b20);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 `;
