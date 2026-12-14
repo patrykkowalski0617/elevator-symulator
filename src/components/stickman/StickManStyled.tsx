@@ -127,12 +127,13 @@ export const Container = styled.div<{
 `;
 
 export const FloorInfo = styled.p`
+    /* wider than the 10px stickman, centred above it, never wraps */
+    width: 20px;
+    margin: 0 0 1px -5px;
     font-size: 8px;
     line-height: 1;
-    margin-top: 0;
-    margin-bottom: 1px;
-    margin-left: 50%;
-    transform: translateX(-50%);
+    text-align: center;
+    white-space: nowrap;
 `;
 
 export const StickManHead = styled.div`
