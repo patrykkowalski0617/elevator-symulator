@@ -43,5 +43,8 @@
         "react-test-renderer": "^16.13.1",
         "typescript-eslint": "0.0.1-alpha.0",
         "@types/react-native": "0.62.13"
+    },
+    "resolutions": {
+        "@types/react-native": "0.62.13"
     }
 }
