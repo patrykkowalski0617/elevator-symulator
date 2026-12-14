@@ -14,6 +14,12 @@ interface IContextProps {
     // how many groups of people call a car per minute in automation mode
     crowd: number;
     setCrowd: (crowd: number) => void;
+    // game mode: levels, score, shop (the sandbox keeps working as before)
+    gameIsOn: boolean;
+    setGameIsOn: (on: boolean) => void;
+    // the simulation stands still (menus, briefings, pause)
+    paused: boolean;
+    setPaused: (paused: boolean) => void;
 }
 
 export const BuildingContext = createContext({} as IContextProps);
@@ -24,6 +30,8 @@ const BuildingContextProvider = (props: { children: React.ReactNode }) => {
     const [automotion, setAutomotion] = useState<boolean>(false);
     const [automationIsOn, setAutomationIsOn] = useState<boolean>(false);
     const [crowd, setCrowd] = useState<number>(8);
+    const [gameIsOn, setGameIsOn] = useState<boolean>(false);
+    const [paused, setPaused] = useState<boolean>(false);
 
     const carWidth: string = "64px";
     const floorWidth: string = `calc((100% - ${carWidth} * ${numberOfCars}) / 2)`;
@@ -42,7 +50,11 @@ const BuildingContextProvider = (props: { children: React.ReactNode }) => {
                 automationIsOn,
                 setAutomationIsOn,
                 crowd,
-                setCrowd
+                setCrowd,
+                gameIsOn,
+                setGameIsOn,
+                paused,
+                setPaused
             }}
         >
             {props.children}

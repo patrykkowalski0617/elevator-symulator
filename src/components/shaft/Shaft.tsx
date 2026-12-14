@@ -11,7 +11,7 @@ import {
 } from "./ShaftStyled";
 import { FloorStyled } from "../floor/FloorStyled";
 import { floorColor } from "../../style_mixin";
-import { ShaftContext } from "../../context";
+import { ShaftContext, BuildingContext, GameApiContext } from "../../context";
 import Car from "../car/Car";
 
 type ShaftProps = {
@@ -70,6 +70,8 @@ const DoorRow = React.memo(
 
 const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
     const { sim } = useContext(ShaftContext);
+    const { gameIsOn } = useContext(BuildingContext);
+    const api = useContext(GameApiContext);
 
     const renderDoors = (carId: number) => {
         const car = sim.cars[carId];
@@ -98,7 +100,18 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
         const arr: JSX.Element[] = [];
         for (let i = 0; i < numberOfCars; i++) {
             arr.push(
-                <ShaftStyled key={i} carWidth={carWidth}>
+                <ShaftStyled
+                    key={i}
+                    carWidth={carWidth}
+                    onClick={gameIsOn ? () => api.hold(i) : undefined}
+                    style={{
+                        cursor: gameIsOn ? "pointer" : undefined,
+                        boxShadow:
+                            sim.cars[i] && sim.cars[i].hold > 0
+                                ? "0 0 0 2px #ffb347, 0 0 14px 2px rgba(255,179,71,0.7)"
+                                : undefined
+                    }}
+                >
                     <Slabs>
                         <SlabStack numberOfFloors={numberOfFloors} />
                     </Slabs>

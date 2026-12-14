@@ -28,6 +28,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                 <StickManSet
                     data={passengers.map(p => ({
                         id: p.id,
+                        vip: p.vip,
                         mood: moodOf(sim, p),
                         lifeState: "in-car",
                         destination: p.to,

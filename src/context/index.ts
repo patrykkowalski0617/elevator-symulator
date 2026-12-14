@@ -1,2 +1,2 @@
-export { ShaftContext, ShaftActionsContext, CarCountContext } from "./ShaftContext";
+export { ShaftContext, ShaftActionsContext, CarCountContext, GameApiContext } from "./ShaftContext";
 export { BuildingContext } from "./BuildingContext";

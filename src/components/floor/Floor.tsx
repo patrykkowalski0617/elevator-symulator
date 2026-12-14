@@ -18,6 +18,7 @@ export type PersonItem = {
     side: "left" | "right";
     floor: number;
     frac?: number;
+    vip?: boolean;
     mood: string;
     lifeState: string;
     destination: number;
@@ -50,7 +51,7 @@ const Floor = ({
     view
 }: FloorProps) => {
     const { spawnPassengers } = useContext(ShaftActionsContext);
-    const { automationIsOn } = useContext(BuildingContext);
+    const { automationIsOn, gameIsOn } = useContext(BuildingContext);
     const { onFloor, exiting, onStairs, lit } = view;
 
     // the plus adds one person who wants to go to a random other floor
@@ -97,7 +98,7 @@ const Floor = ({
                             />
                         </Flight>
                     ) : null}
-                    {!automationIsOn ? (
+                    {!automationIsOn && !gameIsOn ? (
                         <CarInfo>
                             <CarInfoItem>
                                 <CreateBtn onClick={addPerson}>+</CreateBtn>

@@ -24,7 +24,9 @@ const Automation: React.FC = () => {
         automationIsOn,
         setAutomationIsOn,
         crowd,
-        setCrowd
+        setCrowd,
+        gameIsOn,
+        setGameIsOn
     } = useContext(BuildingContext);
     const { spawnPassengers } = useContext(ShaftActionsContext);
 
@@ -72,9 +74,19 @@ const Automation: React.FC = () => {
 
     return (
         <AutomationWrapper>
-            <Button onClick={() => setAutomationIsOn(!automationIsOn)}>
+            <Button
+                onClick={() => {
+                    setGameIsOn(false);
+                    setAutomationIsOn(!automationIsOn);
+                }}
+            >
                 Automation is {automationIsOn ? "ON" : "OFF"}
             </Button>
+            <Button onClick={() => setGameIsOn(!gameIsOn)}>
+                Game is {gameIsOn ? "ON" : "OFF"}
+            </Button>
+            {gameIsOn ? null : (
+                <>
             <Control>
                 Floors
                 <input
@@ -108,6 +120,8 @@ const Automation: React.FC = () => {
                 />
                 <output>{crowd}/min</output>
             </Control>
+                </>
+            )}
         </AutomationWrapper>
     );
 };

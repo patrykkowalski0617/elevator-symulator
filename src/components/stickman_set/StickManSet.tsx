@@ -8,6 +8,7 @@ type StickManSetProps = {
         side?: string;
         frac?: number;
         floor?: number;
+        vip?: boolean;
         lifeState: string;
         destination: number;
         carId: number | null;

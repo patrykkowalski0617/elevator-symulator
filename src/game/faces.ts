@@ -1,0 +1,32 @@
+// How to see each face: shown in the collection, so the game teaches the
+// player everything the people can do.
+export const FACE_HINTS: { [mood: string]: { name: string; hint: string } } = {
+    calm: { name: "Calm", hint: "Somebody who has just arrived." },
+    bored: { name: "Bored", hint: "Make somebody wait for a bit." },
+    impatient: { name: "Impatient", hint: "Keep somebody waiting for a good while." },
+    annoyed: { name: "Annoyed", hint: "Make somebody wait even longer." },
+    angry: { name: "Angry", hint: "Let somebody wait far too long." },
+    hopeful: { name: "Hopeful", hint: "A car is about to open for them." },
+    chatting: { name: "Chatting", hint: "Friends waiting together." },
+    disappointed: { name: "Disappointed", hint: "A car leaves without taking someone." },
+    frustrated: { name: "Frustrated", hint: "Somebody misses a car twice." },
+    furious: { name: "Furious", hint: "Somebody misses a car three times." },
+    happy: { name: "Happy", hint: "Somebody gets into a car." },
+    relieved: { name: "Relieved", hint: "Somebody arrives after a long wait." },
+    squeezed: { name: "Squeezed", hint: "Ride in a completely full car." },
+    sleepy: { name: "Sleepy", hint: "A very long ride." },
+    tired: { name: "Out of breath", hint: "Somebody climbs many floors of stairs." },
+    quitting: { name: "Giving up", hint: "Somebody loses patience and takes the stairs." },
+    stormoff: { name: "Storming off", hint: "Somebody gives up in a fury." },
+    lifted: { name: "Lifted", hint: "Press and drag a person to pick them up." },
+    surprised: { name: "Surprised", hint: "Click a calm person." },
+    curious: { name: "Curious", hint: "Click a calm person." },
+    playful: { name: "Playful", hint: "Click a calm person." },
+    flattered: { name: "Flattered", hint: "Click a calm person." },
+    amused: { name: "Amused", hint: "Click a person who is in a good mood." },
+    confused: { name: "Confused", hint: "Click the same person again." },
+    unamused: { name: "Unamused", hint: "Click the same person again." },
+    eyeroll: { name: "Eye roll", hint: "Poke somebody a few times." },
+    irritated: { name: "Irritated", hint: "Keep poking the same person." },
+    dizzy: { name: "Dizzy", hint: "Drop a person you picked up." }
+};

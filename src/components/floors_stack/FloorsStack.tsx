@@ -46,6 +46,7 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
     people.forEach(p => {
         const base = {
             id: p.id,
+            vip: p.vip,
             mood: moodOf(sim, p),
             carId: p.carId,
             placeInCar: p.place

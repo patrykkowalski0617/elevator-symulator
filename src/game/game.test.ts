@@ -1,0 +1,150 @@
+import {
+    createSim,
+    step,
+    spawn,
+    holdDoors,
+    poke,
+    Sim,
+    SimEvent
+} from "../simulation/engine";
+import { LEVELS } from "./levels";
+import { newGame, applyEvent, checkEnd, newArrival, perksFor, priceOf, UPGRADES, crowdAt } from "./game";
+
+const run = (sim: Sim, ms: number, each?: (s: Sim) => void) => {
+    for (let t = 0; t < ms; t += 33) {
+        step(sim, 33);
+        if (each) {
+            each(sim);
+        }
+    }
+};
+
+test("the simulation reports deliveries and give-ups only when asked", () => {
+    const quiet = createSim(6, 1);
+    spawn(quiet, 0, 3, 1);
+    run(quiet, 30000);
+    expect(quiet.log).toHaveLength(0);
+
+    const sim = createSim(6, 1);
+    sim.collect = true;
+    spawn(sim, 0, 3, 1);
+    run(sim, 30000);
+    expect(sim.log.map(e => e.kind)).toEqual(["delivered"]);
+
+    const lonely = createSim(6, 0);
+    lonely.collect = true;
+    spawn(lonely, 1, 4, 1, true);
+    run(lonely, 200000);
+    const e = lonely.log[0] as SimEvent;
+    expect(e.kind).toBe("gaveup");
+    expect(e.vip).toBe(true);
+});
+
+test("holding the doors keeps them open, then needs time to recover", () => {
+    const sim = createSim(5, 1);
+    spawn(sim, 0, 3, 1);
+    // wait for the doors to open on the ground floor
+    run(sim, 6000, s => undefined);
+    const car = sim.cars[0];
+    // find a moment when the doors are open
+    let guard = 0;
+    while (car.phase !== "open" && guard++ < 2000) {
+        step(sim, 33);
+    }
+    expect(car.phase).toBe("open");
+    expect(holdDoors(sim, 0)).toBe(true);
+    // right away it cannot be held again
+    expect(holdDoors(sim, 0)).toBe(false);
+    const heldAt = sim.time;
+    run(sim, 4000);
+    expect(car.phase === "open" || car.phase === "opening").toBe(true);
+    run(sim, 20000);
+    expect(sim.time - heldAt).toBeGreaterThan(20000);
+    expect(car.holdCd).toBe(0);
+});
+
+test("a kind word makes people wait longer, but only twice", () => {
+    const sim = createSim(5, 0);
+    spawn(sim, 0, 3, 1);
+    const p = sim.passengers[0];
+    run(sim, 3000);
+    const before = p.patienceMs;
+    poke(sim, p.id, "click");
+    expect(p.patienceMs).toBe(before + 7000);
+    run(sim, 20000);
+    poke(sim, p.id, "click");
+    expect(p.patienceMs).toBe(before + 14000);
+    run(sim, 20000);
+    poke(sim, p.id, "click");
+    expect(p.patienceMs).toBe(before + 14000);
+});
+
+test("VIPs are impatient", () => {
+    const sim = createSim(8, 0);
+    spawn(sim, 0, 5, 1);
+    spawn(sim, 0, 5, 1, true);
+    const [normal, vip] = sim.passengers;
+    expect(vip.vip).toBe(true);
+    expect(vip.patienceMs).toBeLessThan(normal.patienceMs);
+});
+
+test("scoring: quick deliveries please the guests, give-ups do not", () => {
+    const level = LEVELS[0];
+    const g = newGame(level);
+    const start = g.satisfaction;
+    applyEvent(g, { kind: "delivered", time: 0, id: 1, waitedMs: 5000, rideMs: 5000, vip: false });
+    expect(g.satisfaction).toBeGreaterThan(start);
+    expect(g.coins).toBeGreaterThan(40);
+    const mid = g.satisfaction;
+    const fb = applyEvent(g, { kind: "gaveup", time: 0, id: 2, vip: true, angry: true });
+    expect(fb && fb.tone).toBe("bad");
+    expect(g.satisfaction).toBeLessThan(mid - 15);
+    expect(g.vipLost).toBe(1);
+});
+
+test("game ends: fed-up guests lose, deliveries at the end win with stars", () => {
+    const level = LEVELS[0];
+    const lost = newGame(level);
+    lost.satisfaction = 0;
+    checkEnd(lost, level, 10);
+    expect(lost.status).toBe("lost");
+
+    const won = newGame(level);
+    won.delivered = level.goal;
+    checkEnd(won, level, level.durationS - 1);
+    expect(won.status).toBe("playing");
+    checkEnd(won, level, level.durationS);
+    expect(won.status).toBe("won");
+    expect(won.stars).toBeGreaterThanOrEqual(2);
+
+    const short = newGame(level);
+    short.delivered = level.goal - 1;
+    checkEnd(short, level, level.durationS);
+    expect(short.status).toBe("lost");
+});
+
+test("levels are consistent and arrivals stay inside the building", () => {
+    LEVELS.forEach(level => {
+        for (let i = 0; i < 300; i++) {
+            const a = newArrival(level, Math.random);
+            expect(a.from).toBeGreaterThanOrEqual(0);
+            expect(a.from).toBeLessThan(level.floors);
+            expect(a.to).toBeGreaterThanOrEqual(0);
+            expect(a.to).toBeLessThan(level.floors);
+            expect(a.to).not.toBe(a.from);
+        }
+        expect(crowdAt(level, 0)).toBeGreaterThan(0);
+    });
+});
+
+test("the shop: prices run out and upgrades change the perks", () => {
+    const g = newGame(LEVELS[0]);
+    const doors = UPGRADES.find(u => u.id === "doors")!;
+    expect(priceOf(g, doors, 1, 6)).toBe(40);
+    g.bought.doors = 3;
+    expect(priceOf(g, doors, 1, 6)).toBeNull();
+    const car = UPGRADES.find(u => u.id === "car")!;
+    expect(priceOf(newGame(LEVELS[0]), car, 6, 6)).toBeNull();
+    expect(perksFor({ doors: 2 }).boardScale).toBeCloseTo(0.64);
+    expect(perksFor({ holder: 2 }).holdMs).toBe(10000);
+});

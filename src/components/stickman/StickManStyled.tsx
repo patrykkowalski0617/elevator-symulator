@@ -358,13 +358,13 @@ const flightStartX = (floor: number) =>
 const toStairsCss = ({
     side,
     carsToRight,
-    onFloor
+    atFloor
 }: {
     side: string;
     carsToRight: number;
-    onFloor: number;
+    atFloor: number;
 }) => {
-    const x = flightStartX(onFloor);
+    const x = flightStartX(atFloor);
     const target =
         side === "right"
             ? `calc(-100% - ${carsToRight * 64}px + ${x}px)`
@@ -412,7 +412,7 @@ export const Container = styled.div<{
     frac?: number;
     flip?: boolean;
     // the floor this person is on (to find the stairs entrance)
-    onFloor?: number;
+    atFloor?: number;
 }>`
     position: absolute;
     bottom: 0;
@@ -439,7 +439,7 @@ export const Container = styled.div<{
             arriving,
             frac,
             flip,
-            onFloor
+            atFloor
         } = props;
         return lifeState === "wait-for-car"
             ? css`
@@ -447,7 +447,7 @@ export const Container = styled.div<{
                   ${moodCss({ mood, seed })}
               `
             : lifeState === "give-up"
-            ? toStairsCss({ side, carsToRight, onFloor: onFloor || 0 })
+            ? toStairsCss({ side, carsToRight, atFloor: atFloor || 0 })
             : lifeState === "stairs"
             ? onStairsCss()
             : lifeState === "exiting-stairs"
@@ -588,4 +588,16 @@ export const Say = styled.span`
     pointer-events: none;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
     animation: ${pop} 0.25s ease-out;
+`;
+
+// VIP guests wear a crown above the destination number
+export const Crown = styled.span`
+    position: absolute;
+    left: 50%;
+    top: -20px;
+    transform: translateX(-50%);
+    font-size: 11px;
+    line-height: 1;
+    pointer-events: none;
+    filter: drop-shadow(0 0 3px rgba(255, 200, 40, 0.9));
 `;

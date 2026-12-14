@@ -16,7 +16,10 @@ import {
     PokeAction,
     resize,
     snapshot,
-    Sim
+    holdDoors,
+    Perks,
+    Sim,
+    SimEvent
 } from "../simulation/engine";
 
 interface IContextProps {
@@ -32,6 +35,23 @@ interface IContextProps {
     pokePassenger: (id: number, action: PokeAction) => void;
 }
 
+// what the game needs: the live simulation itself, not a per-frame copy
+export interface IGameApi {
+    getSim: () => Sim;
+    // start a clean building for a level
+    resetSim: (opts: {
+        floors: number;
+        cars: number;
+        patienceScale: number;
+        perks: Perks;
+        collect: boolean;
+    }) => void;
+    setPerks: (perks: Perks) => void;
+    drainEvents: () => SimEvent[];
+    hold: (carId: number) => boolean;
+    spawnVip: (from: number, to: number) => number;
+}
+
 export const ShaftContext = createContext({} as IContextProps);
 
 // things that never change between frames: components that only need these
@@ -40,11 +60,14 @@ export const ShaftActionsContext = createContext(
     {} as Pick<IContextProps, "spawnPassengers" | "pokePassenger">
 );
 export const CarCountContext = createContext(0);
+export const GameApiContext = createContext({} as IGameApi);
 
 const MAX_FRAME_MS = 100; // a stalled tab must not make cars teleport
 
 const ShaftContextProvider = (props: { children: React.ReactNode }) => {
-    const { numberOfFloors, numberOfCars } = useContext(BuildingContext);
+    const { numberOfFloors, numberOfCars, paused } = useContext(BuildingContext);
+    const pausedRef = useRef(paused);
+    pausedRef.current = paused;
     const simRef = useRef<Sim>(createSim(numberOfFloors, numberOfCars));
     const [sim, setSim] = useState<Sim>(() => snapshot(simRef.current));
 
@@ -59,8 +82,10 @@ const ShaftContextProvider = (props: { children: React.ReactNode }) => {
         const frame = (now: number) => {
             const dt = Math.min(now - last, MAX_FRAME_MS);
             last = now;
-            step(simRef.current, dt);
-            setSim(snapshot(simRef.current));
+            if (!pausedRef.current) {
+                step(simRef.current, dt);
+                setSim(snapshot(simRef.current));
+            }
             frameId = requestAnimationFrame(frame);
         };
         frameId = requestAnimationFrame(frame);
@@ -87,7 +112,29 @@ const ShaftContextProvider = (props: { children: React.ReactNode }) => {
         pokePassenger
     ]);
 
+    const gameApi = useMemo<IGameApi>(
+        () => ({
+            getSim: () => simRef.current,
+            resetSim: ({ floors, cars, patienceScale, perks, collect }) => {
+                const fresh = createSim(floors, cars);
+                fresh.patienceScale = patienceScale;
+                fresh.perks = { ...perks };
+                fresh.collect = collect;
+                simRef.current = fresh;
+                setSim(snapshot(fresh));
+            },
+            setPerks: perks => {
+                simRef.current.perks = { ...perks };
+            },
+            drainEvents: () => simRef.current.log.splice(0),
+            hold: carId => holdDoors(simRef.current, carId),
+            spawnVip: (from, to) => spawn(simRef.current, from, to, 1, true)
+        }),
+        []
+    );
+
     return (
+        <GameApiContext.Provider value={gameApi}>
         <ShaftActionsContext.Provider value={actions}>
             <CarCountContext.Provider value={sim.cars.length}>
                 <ShaftContext.Provider
@@ -97,6 +144,7 @@ const ShaftContextProvider = (props: { children: React.ReactNode }) => {
                 </ShaftContext.Provider>
             </CarCountContext.Provider>
         </ShaftActionsContext.Provider>
+        </GameApiContext.Provider>
     );
 };
 

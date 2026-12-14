@@ -39,6 +39,9 @@ export const STAIRS_DOWN_SPEED = 0.38;
 export const PATIENCE_BASE_MS = 22000;
 export const PATIENCE_PER_FLOOR_MS = 8500; // the further away, the longer they wait
 
+export const HOLD_MS = 6000; // how long a held door stays open
+export const HOLD_COOLDOWN_MS = 9000;
+
 const EPS = 1e-4;
 
 export type Direction = "up" | "down";
@@ -70,6 +73,8 @@ export interface Passenger {
     side: Side; // which side of the shafts this person waits on
     exitSide: Side; // and which way they walk off after leaving the car
     viaStairs: boolean; // took the stairs instead of the lift
+    vip: boolean; // an important guest: big reward, short patience
+    cheers: number; // times the user has cheered this person up
     stairPos: number; // position on the stairs, in floors (fractional)
     stairFloors: number; // floors covered on foot so far
     // --- teasing by the user ---
@@ -90,7 +95,31 @@ export interface Car {
     timer: number;
     actionCd: number;
     dwell: number;
+    hold: number; // the user holds the doors open: ms left
+    holdCd: number; // ms until the doors can be held again
 }
+
+/** what happened, for the game to score (only recorded when sim.collect) */
+export type SimEvent =
+    | { kind: "delivered"; time: number; id: number; waitedMs: number; rideMs: number; vip: boolean }
+    | { kind: "gaveup"; time: number; id: number; vip: boolean; angry: boolean };
+
+/** upgrades bought in the game */
+export interface Perks {
+    boardScale: number; // < 1: people get in and out faster
+    patience: number; // > 1: people wait longer
+    calm: number; // < 1: missed cars and teasing weigh less
+    holdMs: number;
+    holdCooldownMs: number;
+}
+
+export const DEFAULT_PERKS: Perks = {
+    boardScale: 1,
+    patience: 1,
+    calm: 1,
+    holdMs: HOLD_MS,
+    holdCooldownMs: HOLD_COOLDOWN_MS
+};
 
 export interface Sim {
     floors: number;
@@ -101,6 +130,10 @@ export interface Sim {
     // hall calls: "floor:direction" -> id of the car that will serve it
     assign: { [key: string]: number };
     gaveUp: number; // how many people took the stairs instead
+    perks: Perks;
+    patienceScale: number; // level difficulty: < 1 means grumpier people
+    collect: boolean; // record events in `log`
+    log: SimEvent[];
 }
 
 export const createSim = (floors: number, numberOfCars: number): Sim => ({
@@ -115,11 +148,17 @@ export const createSim = (floors: number, numberOfCars: number): Sim => ({
         phase: "idle" as CarPhase,
         timer: 0,
         actionCd: 0,
-        dwell: 0
+        dwell: 0,
+        hold: 0,
+        holdCd: 0
     })),
     passengers: [],
     assign: {},
-    gaveUp: 0
+    gaveUp: 0,
+    perks: { ...DEFAULT_PERKS },
+    patienceScale: 1,
+    collect: false,
+    log: []
 });
 
 // reproducible "coin toss" so people are spread over both sides
@@ -424,7 +463,17 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
             // carId / place stay: they tell where the walk out begins
             leaving.state = "exiting";
             leaving.timer = EXIT_MS;
-            car.actionCd = ACTION_GAP_MS;
+            if (sim.collect) {
+                sim.log.push({
+                    kind: "delivered",
+                    time: sim.time,
+                    id: leaving.id,
+                    waitedMs: leaving.waitedMs,
+                    rideMs: leaving.rideMs,
+                    vip: leaving.vip
+                });
+            }
+            car.actionCd = ACTION_GAP_MS * sim.perks.boardScale;
             car.dwell = 0;
             return;
         }
@@ -433,14 +482,14 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
             boarder.state = "boarding";
             boarder.carId = car.id;
             boarder.place = freeSlot(sim, car.id);
-            boarder.timer = BOARD_MS;
-            car.actionCd = ACTION_GAP_MS;
+            boarder.timer = BOARD_MS * sim.perks.boardScale;
+            car.actionCd = ACTION_GAP_MS * sim.perks.boardScale;
             car.dwell = 0;
             return;
         }
     }
 
-    if (boarding || car.actionCd > 0) {
+    if (boarding || car.actionCd > 0 || car.hold > 0) {
         car.dwell = 0;
         return;
     }
@@ -488,6 +537,10 @@ const stepCar = (sim: Sim, car: Car, dt: number) => {
 /** advance the simulation by dtMs milliseconds */
 export const step = (sim: Sim, dtMs: number): Sim => {
     sim.time += dtMs;
+    sim.cars.forEach(c => {
+        c.hold = Math.max(0, c.hold - dtMs);
+        c.holdCd = Math.max(0, c.holdCd - dtMs);
+    });
 
     sim.passengers.forEach(p => {
         if (p.arriveMs > 0) {
@@ -546,9 +599,19 @@ export const step = (sim: Sim, dtMs: number): Sim => {
             p.state === "waiting" &&
             p.arriveMs <= 0 &&
             !p.held &&
-            (p.waitedMs + p.snubs * 10000 + p.tease * 5000 >= p.patienceMs ||
+            (p.waitedMs + (p.snubs * 10000 + p.tease * 5000) * sim.perks.calm >=
+                p.patienceMs ||
                 p.tease >= STORM_OFF_TEASE)
         ) {
+            if (sim.collect) {
+                sim.log.push({
+                    kind: "gaveup",
+                    time: sim.time,
+                    id: p.id,
+                    vip: p.vip,
+                    angry: p.snubs >= 2 || p.tease >= 4
+                });
+            }
             p.state = "leaving";
             // the stairs are on the left: from the right it is a longer walk
             p.timer = p.side === "right" ? LEAVE_FAR_MS : LEAVE_MS;
@@ -663,7 +726,9 @@ export const resize = (sim: Sim, floors: number, numberOfCars: number) => {
             phase: "idle",
             timer: 0,
             actionCd: 0,
-            dwell: 0
+            dwell: 0,
+            hold: 0,
+            holdCd: 0
         });
     }
     while (sim.cars.length > numberOfCars) {
@@ -676,7 +741,8 @@ export const spawn = (
     sim: Sim,
     from: number,
     to: number,
-    count: number
+    count: number,
+    vip = false
 ): number => {
     if (
         from === to ||
@@ -707,9 +773,12 @@ export const spawn = (
             // 60 - 109 s, different for everybody but reproducible
             // far trips make the stairs unattractive: wait longer for the lift
             patienceMs:
-                PATIENCE_BASE_MS +
-                PATIENCE_PER_FLOOR_MS * Math.abs(to - from) +
-                ((sim.nextId * 7919) % 15) * 1000,
+                (PATIENCE_BASE_MS +
+                    PATIENCE_PER_FLOOR_MS * Math.abs(to - from) +
+                    ((sim.nextId * 7919) % 15) * 1000) *
+                sim.patienceScale *
+                sim.perks.patience *
+                (vip ? 0.7 : 1),
             rideMs: 0,
             group: groupId,
             snubs: 0,
@@ -718,6 +787,8 @@ export const spawn = (
             side: coin(groupId, 3) ? "right" : "left",
             exitSide: coin(sim.nextId, 11) ? "right" : "left",
             viaStairs: false,
+            vip,
+            cheers: 0,
             stairPos: from,
             stairFloors: 0,
             held: false,
@@ -878,6 +949,40 @@ const friendsWaiting = (sim: Sim, p: Passenger) =>
     );
 
 
+/**
+ * the user holds the doors of a car: they stay open a while longer (or open
+ * again if they were just closing). Returns false while it cools down.
+ */
+export const holdDoors = (sim: Sim, carId: number): boolean => {
+    const car = sim.cars[carId];
+    if (
+        !car ||
+        car.holdCd > 0 ||
+        !(
+            car.phase === "open" ||
+            car.phase === "opening" ||
+            car.phase === "closing"
+        )
+    ) {
+        return false;
+    }
+    if (car.phase === "closing") {
+        car.phase = "opening";
+        car.timer = DOOR_OPEN_MS;
+    }
+    car.hold = sim.perks.holdMs;
+    car.holdCd = sim.perks.holdCooldownMs;
+    return true;
+};
+
+export const ALL_MOODS: Mood[] = [
+    "calm", "bored", "impatient", "annoyed", "angry", "hopeful", "chatting",
+    "disappointed", "frustrated", "furious", "happy", "relieved", "squeezed",
+    "sleepy", "tired", "quitting", "stormoff", "lifted", "surprised", "curious",
+    "playful", "flattered", "amused", "confused", "unamused", "eyeroll",
+    "irritated", "dizzy"
+];
+
 export type PokeAction = "click" | "lift" | "drop";
 
 // What a person answers to being bothered. The first pokes are met with
@@ -923,7 +1028,17 @@ export const poke = (sim: Sim, id: number, action: PokeAction): Mood | null => {
         return "lifted";
     }
     p.held = false;
-    p.tease += action === "drop" ? 0.6 : 1;
+    // a friendly word to somebody who is not yet fed up: waits a little longer
+    if (
+        action === "click" &&
+        p.state === "waiting" &&
+        p.tease < 1.2 &&
+        p.cheers < 2
+    ) {
+        p.cheers++;
+        p.patienceMs += 7000;
+    }
+    p.tease += (action === "drop" ? 0.6 : 1) * sim.perks.calm;
     p.pokes++;
     const pool = (action === "drop" ? POKE_DROP : POKE_PLAIN)[
         teaseLevel(p.tease)

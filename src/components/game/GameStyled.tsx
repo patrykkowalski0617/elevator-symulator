@@ -1,0 +1,296 @@
+import styled, { css, keyframes } from "styled-components";
+
+const pop = keyframes`
+    from { opacity: 0; transform: translateY(8px) scale(0.96); }
+    to { opacity: 1; transform: none; }
+`;
+
+const fade = keyframes`
+    0% { opacity: 0; transform: translateY(8px); }
+    10%, 85% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translateY(-6px); }
+`;
+
+const panelCss = css`
+    background: rgba(24, 24, 28, 0.92);
+    color: #eee;
+    border: 1px solid #3a3a42;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+`;
+
+// left column: how the game is going
+export const Hud = styled.div`
+    ${panelCss}
+    position: fixed;
+    left: 14px;
+    top: 14px;
+    width: 236px;
+    z-index: 50;
+    @media (max-width: 1180px) {
+        transform: scale(0.82);
+        transform-origin: top left;
+    }
+`;
+
+// right column: shop and cars
+export const SidePanel = styled.div`
+    ${panelCss}
+    position: fixed;
+    right: 14px;
+    top: 14px;
+    width: 250px;
+    z-index: 50;
+    @media (max-width: 1180px) {
+        transform: scale(0.82);
+        transform-origin: top right;
+    }
+`;
+
+export const Title = styled.div`
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+`;
+
+export const Small = styled.div`
+    font-size: 11.5px;
+    color: #aaa;
+    line-height: 1.35;
+`;
+
+export const Row = styled.div`
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0;
+`;
+
+export const Meter = styled.div`
+    height: 10px;
+    border-radius: 6px;
+    background: #38383f;
+    overflow: hidden;
+    margin: 3px 0 6px;
+`;
+
+export const MeterFill = styled.div<{ pct: number; color: string }>`
+    height: 100%;
+    width: ${props => Math.max(0, Math.min(100, props.pct))}%;
+    background: ${props => props.color};
+    transition: width 0.3s, background 0.3s;
+`;
+
+export const Btn = styled.button<{ primary?: boolean; small?: boolean }>`
+    font: inherit;
+    cursor: pointer;
+    color: ${props => (props.primary ? "#1d1300" : "#eee")};
+    background: ${props => (props.primary ? "#ffb347" : "#33333b")};
+    border: 1px solid ${props => (props.primary ? "#ffb347" : "#4a4a55")};
+    border-radius: 7px;
+    padding: ${props => (props.small ? "3px 8px" : "8px 16px")};
+    font-size: ${props => (props.small ? "12px" : "14px")};
+    font-weight: 600;
+    &:hover:not(:disabled) {
+        filter: brightness(1.15);
+    }
+    &:disabled {
+        opacity: 0.45;
+        cursor: default;
+    }
+    &:focus {
+        outline: none;
+    }
+`;
+
+export const Shop = styled.div`
+    margin-top: 8px;
+`;
+
+export const ShopItem = styled.button<{ affordable: boolean }>`
+    display: block;
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    cursor: ${props => (props.affordable ? "pointer" : "default")};
+    color: #eee;
+    background: #2c2c33;
+    border: 1px solid ${props => (props.affordable ? "#ffb347" : "#3c3c45")};
+    border-radius: 7px;
+    padding: 5px 8px;
+    margin: 4px 0;
+    opacity: ${props => (props.affordable ? 1 : 0.55)};
+    &:focus {
+        outline: none;
+    }
+`;
+
+export const CarChip = styled.button<{ fill: number; holding: boolean }>`
+    position: relative;
+    overflow: hidden;
+    font: inherit;
+    font-size: 12px;
+    color: #eee;
+    cursor: pointer;
+    background: #2c2c33;
+    border: 1px solid ${props => (props.holding ? "#ffb347" : "#444")};
+    border-radius: 7px;
+    padding: 4px 8px;
+    margin: 0 4px 4px 0;
+    &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: ${props => props.fill * 100}%;
+        background: ${props =>
+            props.holding ? "rgba(255, 179, 71, 0.55)" : "rgba(120, 200, 140, 0.35)"};
+        transition: width 0.25s linear;
+    }
+    span {
+        position: relative;
+    }
+    &:focus {
+        outline: none;
+    }
+`;
+
+// full-screen dim with a card in the middle
+export const Overlay = styled.div`
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 10, 14, 0.72);
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #eee;
+`;
+
+export const Card = styled.div`
+    ${panelCss}
+    animation: ${pop} 0.25s ease-out;
+    max-width: min(92vw, 640px);
+    max-height: 90vh;
+    overflow: auto;
+    padding: 20px 24px;
+    font-size: 14px;
+    h1 {
+        margin: 0 0 4px;
+        font-size: 24px;
+    }
+    h2 {
+        margin: 0 0 8px;
+        font-size: 18px;
+    }
+`;
+
+export const LevelGrid = styled.div`
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 14px 0;
+`;
+
+export const LevelCard = styled.button<{ locked: boolean }>`
+    font: inherit;
+    text-align: left;
+    color: #eee;
+    background: #2a2a31;
+    border: 1px solid #44444e;
+    border-radius: 9px;
+    padding: 10px 12px;
+    cursor: ${props => (props.locked ? "default" : "pointer")};
+    opacity: ${props => (props.locked ? 0.4 : 1)};
+    &:hover {
+        border-color: ${props => (props.locked ? "#44444e" : "#ffb347")};
+    }
+    &:focus {
+        outline: none;
+    }
+`;
+
+export const Faces = styled.div`
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+`;
+
+export const FaceCard = styled.div<{ seen: boolean }>`
+    background: #2a2a31;
+    border: 1px solid ${props => (props.seen ? "#ffb347" : "#3c3c45")};
+    border-radius: 8px;
+    padding: 6px 8px;
+    text-align: center;
+    font-size: 11px;
+    color: ${props => (props.seen ? "#eee" : "#999")};
+    .face {
+        font-size: ${props => (props.seen ? "26px" : "22px")};
+        filter: ${props => (props.seen ? "none" : "grayscale(1) brightness(0.5)")};
+    }
+`;
+
+export const Toasts = styled.div`
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+`;
+
+export const Toast = styled.div<{ tone: string }>`
+    animation: ${fade} 4s ease-in-out forwards;
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    padding: 7px 14px;
+    border-radius: 18px;
+    background: ${props =>
+        props.tone === "bad"
+            ? "rgba(170, 50, 50, 0.92)"
+            : props.tone === "vip"
+            ? "rgba(190, 140, 20, 0.95)"
+            : props.tone === "face"
+            ? "rgba(70, 80, 170, 0.95)"
+            : props.tone === "surge"
+            ? "rgba(200, 90, 20, 0.95)"
+            : "rgba(50, 120, 70, 0.92)"};
+`;
+
+export const Banner = styled.div`
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    padding: 6px 18px;
+    border-radius: 20px;
+    background: rgba(200, 90, 20, 0.95);
+    color: #fff;
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    pointer-events: none;
+`;
+
+export const Stars = styled.div`
+    font-size: 34px;
+    letter-spacing: 6px;
+    margin: 8px 0;
+`;

@@ -12,13 +12,14 @@ import {
     FloorInfo,
     MoodBubble,
     Say,
+    Crown,
     Walk,
     STAIR_X,
     STAIR_W
 } from "./StickManStyled";
 
 // what the head looks like for each mood
-const FACES: { [mood: string]: string } = {
+export const FACES: { [mood: string]: string } = {
     calm: "🙂",
     bored: "😐",
     impatient: "😒",
@@ -81,6 +82,7 @@ type StickManProps = {
         side?: string;
         frac?: number;
         floor?: number;
+        vip?: boolean;
         lifeState: string;
         destination: number;
         carId: number | null;
@@ -120,7 +122,8 @@ const StickMan = ({ data, index }: StickManProps) => {
         id,
         side,
         frac,
-        floor
+        floor,
+        vip
     } = data;
     const color = floorColor({ numberOfFloors, floorNumber: destination });
 
@@ -195,7 +198,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             arriving={!arrived}
             frac={frac}
             flip={floor !== undefined && floor % 2 === 1}
-            onFloor={floor}
+            atFloor={floor}
             style={
                 lifeState === "stairs"
                     ? stairsPlace(frac || 0, floor !== undefined && floor % 2 === 1)
@@ -206,6 +209,7 @@ const StickMan = ({ data, index }: StickManProps) => {
         >
             {mood && SAYS[mood] ? <Say>{SAYS[mood]}</Say> : null}
             {mood && EXTRAS[mood] ? <MoodBubble>{EXTRAS[mood]}</MoodBubble> : null}
+            {vip ? <Crown>👑</Crown> : null}
             <Walk
                 walking={cameFromOutside || lifeState === "give-up"}
                 climbing={lifeState === "stairs" || lifeState.indexOf("exiting") === 0}
