@@ -272,3 +272,38 @@ test("a person who is teased too much storms off", () => {
     run(sim, 500);
     expect(sim.passengers[0].state).toBe("leaving");
 });
+
+// the browser does not tick evenly: frames take 8 - 100 ms
+const runJittery = (sim: Sim, ms: number, rnd: () => number, each?: (s: Sim) => void) => {
+    for (let t = 0; t < ms; ) {
+        const dt = rnd() < 0.05 ? 100 : 8 + rnd() * 40;
+        step(sim, dt);
+        t += dt;
+        if (each) {
+            each(sim);
+        }
+    }
+};
+
+test.each([1, 2, 3])("uneven frame times never make cars skip their stops (%i cars)", n => {
+    const rnd = rng(100 + n);
+    const sim = createSim(11, n);
+    let nextSpawn = 0;
+    let longestRide = 0;
+    runJittery(sim, 10 * 60 * 1000, rnd, s => {
+        if (s.time >= nextSpawn) {
+            const from = Math.floor(rnd() * 11);
+            const to = (from + 1 + Math.floor(rnd() * 10)) % 11;
+            spawn(s, from, to, 1 + Math.floor(rnd() * 2));
+            nextSpawn = s.time + 3500 + rnd() * 6000;
+        }
+        s.passengers.forEach(p => {
+            longestRide = Math.max(longestRide, p.rideMs);
+        });
+        checkInvariants(s);
+    });
+    runJittery(sim, 5 * 60 * 1000, rnd);
+    expect(sim.passengers).toHaveLength(0);
+    // somebody who is riding gets out within a couple of trips
+    expect(longestRide).toBeLessThan(90 * 1000);
+});

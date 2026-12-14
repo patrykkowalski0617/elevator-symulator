@@ -352,13 +352,15 @@ const stepMoving = (sim: Sim, car: Car, dt: number) => {
     const brake = (car.vel * car.vel) / (2 * ACCELERATION);
     const targets = carTargets(sim, car);
     const seconds = dt / 1000;
-    // a stop counts as reachable up to one tick of travel too late
-    // (braking below catches up with that)
-    const slack = car.vel * seconds + 0.02;
 
-    // nearest stop we are still able to brake for
+    // Nearest stop we are still able to brake for. Braking may be up to three
+    // times stronger than the nominal deceleration (see below), so a stop is
+    // reachable down to a third of the nominal braking distance. This margin
+    // also absorbs slow frames; without it a single hiccup made the car
+    // fly past floors it was about to stop at. The extra 0.01 keeps a stop
+    // that is a hair behind us (rounding) from being thrown away.
     const reachable = targets
-        .filter(t => sign * (t - car.pos) >= brake - slack)
+        .filter(t => sign * (t - car.pos) >= brake / 3 - 0.01)
         .sort((a, b) => Math.abs(a - car.pos) - Math.abs(b - car.pos));
 
     let dest: number;
