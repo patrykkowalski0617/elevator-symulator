@@ -4,6 +4,7 @@ import StickMan from "../stickman/StickMan";
 type StickManSetProps = {
     data: {
         id?: number;
+        mood?: string;
         lifeState: string;
         destination: number;
         carId: number | null;

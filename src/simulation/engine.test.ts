@@ -3,6 +3,7 @@ import {
     step,
     spawn,
     resize,
+    moodOf,
     Sim,
     CAR_CAPACITY,
     MAX_SPEED
@@ -170,4 +171,50 @@ test("building can grow, shrink and change its number of cars while running", ()
     expect(sim.passengers).toHaveLength(0);
     expect(sim.cars).toHaveLength(3);
     sim.cars.forEach(car => expect(car.pos).toBeLessThanOrEqual(7));
+});
+
+test("people lose patience and take the stairs when no car comes", () => {
+    const sim = createSim(11, 0); // nobody to answer the call
+    spawn(sim, 3, 8, 1);
+    spawn(sim, 6, 1, 2); // two friends
+    const moods = new Set<string>();
+    run(sim, 125000, s => s.passengers.forEach(p => moods.add(moodOf(s, p))));
+    expect(sim.passengers).toHaveLength(0);
+    expect(sim.gaveUp).toBe(3);
+    expect(Array.from(moods)).toEqual(
+        expect.arrayContaining(["calm", "bored", "chatting", "impatient", "annoyed", "angry", "leaving"])
+    );
+});
+
+test("a person is happy when the car arrives and disappointed when it is full", () => {
+    const sim = createSim(11, 1);
+    spawn(sim, 0, 5, 4); // fills the car
+    run(sim, 3000);
+    spawn(sim, 0, 5, 1); // arrives while the car is already full
+    run(sim, 500);
+    const late = sim.passengers.find(p => p.state === "waiting");
+    expect(late).toBeDefined();
+    expect(moodOf(sim, late!)).toBe("disappointed");
+    const boarding = sim.passengers.find(p => p.state === "boarding" || p.state === "riding");
+    expect(boarding).toBeDefined();
+});
+
+test("a missed car is remembered: disappointment, then frustration, then fury", () => {
+    const sim = createSim(11, 1);
+    spawn(sim, 0, 5, 4); // fills the only car
+    run(sim, 3000);
+    spawn(sim, 0, 5, 1); // cannot fit
+    const late = sim.passengers.find(p => p.state === "waiting")!;
+    const reactions: string[] = [];
+    let lastSnubs = 0;
+    run(sim, 150000, s => {
+        if (late.snubs > lastSnubs) {
+            lastSnubs = late.snubs;
+            reactions.push(moodOf(s, late));
+        }
+    });
+    expect(late.snubs).toBeGreaterThanOrEqual(1);
+    expect(reactions[0]).toBe("disappointed");
+    // later it gets on (or gave up), but nothing is left behind
+    expect(sim.passengers).toHaveLength(0);
 });

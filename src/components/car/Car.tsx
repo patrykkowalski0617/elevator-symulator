@@ -2,6 +2,7 @@ import React, { useContext } from "react";
 import { CarStyled, Door } from "./CarStyled";
 import { ShaftContext } from "../../context";
 import { floorColor } from "../../style_mixin";
+import { moodOf } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
 
 type CarProps = { numberOfFloors: number; carId: number };
@@ -36,6 +37,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                 <StickManSet
                     data={passengers.map(p => ({
                         id: p.id,
+                        mood: moodOf(sim, p),
                         lifeState: "in-car",
                         destination: p.to,
                         carId,

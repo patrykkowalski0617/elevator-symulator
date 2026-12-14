@@ -28,12 +28,18 @@ export const ACTION_GAP_MS = 380; // pause between two people leaving / entering
 export const MIN_DWELL_MS = 1000; // doors stay open this long after the last action
 export const BOARD_MS = 600; // time a passenger needs to walk into the car
 export const EXIT_MS = 3000; // time an exited passenger stays visible
+export const LEAVE_MS = 1800; // walk to the stairs after losing patience
 
 const EPS = 1e-4;
 
 export type Direction = "up" | "down";
 export type CarPhase = "idle" | "moving" | "opening" | "open" | "closing";
-export type PassengerState = "waiting" | "boarding" | "riding" | "exiting";
+export type PassengerState =
+    | "waiting"
+    | "boarding"
+    | "riding"
+    | "exiting"
+    | "leaving"; // lost patience and took the stairs
 
 export interface Passenger {
     id: number;
@@ -44,6 +50,11 @@ export interface Passenger {
     place: number | null;
     timer: number;
     waitedMs: number;
+    patienceMs: number; // how long this person is willing to wait for a car
+    rideMs: number; // time spent inside a car
+    group: number; // people created together know each other
+    snubs: number; // times a car opened but left without taking this person
+    reactMs: number; // how long the reaction to the last snub is still visible
 }
 
 export interface Car {
@@ -67,6 +78,7 @@ export interface Sim {
     passengers: Passenger[];
     // hall calls: "floor:direction" -> id of the car that will serve it
     assign: { [key: string]: number };
+    gaveUp: number; // how many people took the stairs instead
 }
 
 export const createSim = (floors: number, numberOfCars: number): Sim => ({
@@ -85,7 +97,8 @@ export const createSim = (floors: number, numberOfCars: number): Sim => ({
         retired: false
     })),
     passengers: [],
-    assign: {}
+    assign: {},
+    gaveUp: 0
 });
 
 const dirOf = (p: { from: number; to: number }): Direction =>
@@ -401,6 +414,11 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
     }
     car.dwell += dt;
     if (car.dwell >= MIN_DWELL_MS) {
+        // whoever is still standing here watched the car take others instead
+        waitingAt(sim, floor).forEach(p => {
+            p.snubs++;
+            p.reactMs = 3500;
+        });
         releaseCalls(sim, car);
         car.phase = "closing";
         car.timer = DOOR_CLOSE_MS;
@@ -447,12 +465,26 @@ export const step = (sim: Sim, dtMs: number): Sim => {
             if (p.timer <= 0) {
                 p.state = "riding";
             }
-        } else if (p.state === "exiting") {
+        } else if (p.state === "riding") {
+            p.rideMs += dtMs;
+        } else if (p.state === "exiting" || p.state === "leaving") {
             p.timer -= dtMs;
+        }
+        if (p.reactMs > 0) {
+            p.reactMs -= dtMs;
+        }
+        // every missed car makes people give up sooner
+        if (
+            p.state === "waiting" &&
+            p.waitedMs + p.snubs * 10000 >= p.patienceMs
+        ) {
+            p.state = "leaving";
+            p.timer = LEAVE_MS;
+            sim.gaveUp++;
         }
     });
     sim.passengers = sim.passengers.filter(
-        p => !(p.state === "exiting" && p.timer <= 0)
+        p => !((p.state === "exiting" || p.state === "leaving") && p.timer <= 0)
     );
 
     dispatch(sim);
@@ -552,17 +584,25 @@ export const spawn = (
     }
     const room = MAX_WAITING_PER_FLOOR - waitingAt(sim, from).length;
     const n = Math.max(0, Math.min(count, room));
+    const groupId = sim.nextId;
     for (let i = 0; i < n; i++) {
         sim.passengers.push({
-            id: sim.nextId++,
+            id: sim.nextId,
             from,
             to,
             state: "waiting",
             carId: null,
             place: null,
             timer: 0,
-            waitedMs: 0
+            waitedMs: 0,
+            // 60 - 109 s, different for everybody but reproducible
+            patienceMs: 60000 + ((sim.nextId * 7919) % 50) * 1000,
+            rideMs: 0,
+            group: groupId,
+            snubs: 0,
+            reactMs: 0
         });
+        sim.nextId++;
     }
     return n;
 };
@@ -576,3 +616,101 @@ export const snapshot = (sim: Sim): Sim => ({
 });
 
 export const passengerDirection = dirOf;
+
+
+export type Mood =
+    | "calm"
+    | "bored"
+    | "impatient"
+    | "annoyed"
+    | "angry"
+    | "hopeful" // the car is almost here
+    | "chatting" // waiting together with friends
+    | "disappointed" // the car came but has no room / goes the other way
+    | "frustrated" // second time in a row
+    | "furious" // third time, or more
+    | "happy"
+    | "relieved"
+    | "squeezed" // standing in a full car
+    | "sleepy" // long ride
+    | "leaving";
+
+/** how a person feels right now; drives faces and body language */
+export const moodOf = (sim: Sim, p: Passenger): Mood => {
+    switch (p.state) {
+        case "leaving":
+            return p.snubs >= 2 ? "furious" : "leaving";
+        case "boarding":
+            return p.waitedMs > 30000 ? "relieved" : "happy";
+        case "exiting":
+            return p.waitedMs > 30000 || p.rideMs > 25000
+                ? "relieved"
+                : "happy";
+        case "riding": {
+            const car = sim.cars[p.carId === null ? -1 : p.carId];
+            if (car && onboard(sim, car.id).length >= CAR_CAPACITY) {
+                return "squeezed";
+            }
+            if (p.rideMs > 35000) {
+                return "impatient";
+            }
+            return p.rideMs > 18000 ? "sleepy" : "calm";
+        }
+        default:
+            break;
+    }
+
+    // a car has just left without this person
+    if (p.reactMs > 0) {
+        return p.snubs >= 3
+            ? "furious"
+            : p.snubs === 2
+            ? "frustrated"
+            : "disappointed";
+    }
+
+    const carHere = sim.cars.find(
+        c =>
+            (c.phase === "opening" || c.phase === "open") &&
+            Math.round(c.pos) === p.from
+    );
+    if (carHere) {
+        const full = onboard(sim, carHere.id).length >= CAR_CAPACITY;
+        const wrongWay =
+            riding(sim, carHere.id).length > 0 && carHere.dir !== dirOf(p);
+        if (full || wrongWay) {
+            return "disappointed";
+        }
+        return "happy"; // the car is here and it will take me
+    }
+
+    // the assigned car is close and coming
+    const coming = sim.assign[callKey(p.from, dirOf(p))];
+    if (coming !== undefined && sim.cars[coming]) {
+        const c = sim.cars[coming];
+        if (c.phase === "moving" && Math.abs(c.pos - p.from) <= 2.5) {
+            return "hopeful";
+        }
+    }
+
+    // annoyance grows with waiting time and with every missed car
+    const s = p.waitedMs / 1000 + p.snubs * 12;
+    if (s < 7) {
+        return friendsWaiting(sim, p) ? "chatting" : "calm";
+    }
+    if (s < 16) {
+        return friendsWaiting(sim, p) ? "chatting" : "bored";
+    }
+    if (s < 30) {
+        return "impatient";
+    }
+    if (s < 50) {
+        return "annoyed";
+    }
+    return "angry";
+};
+
+const friendsWaiting = (sim: Sim, p: Passenger) =>
+    sim.passengers.some(
+        q => q.id !== p.id && q.group === p.group && q.state === "waiting"
+    );

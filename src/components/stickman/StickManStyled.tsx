@@ -83,6 +83,141 @@ const exitingCss = ({
     animation: ${walkAway} 3s ease-in forwards;
 `;
 
+// ---- body language while waiting for a car --------------------------------
+
+const sway = keyframes`
+    from { transform: rotate(-3deg); }
+    to { transform: rotate(3deg); }
+`;
+const tap = keyframes`
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-3px); }
+`;
+const pace = keyframes`
+    from { transform: translateX(-7px); }
+    to { transform: translateX(7px); }
+`;
+const shake = keyframes`
+    from { transform: translateX(-1.5px) rotate(-1deg); }
+    to { transform: translateX(1.5px) rotate(1deg); }
+`;
+const hop = keyframes`
+    0%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-6px); }
+`;
+const lean = keyframes`
+    from { transform: rotate(3deg); }
+    to { transform: rotate(8deg); }
+`;
+const stomp = keyframes`
+    0%, 50%, 100% { transform: translateY(0); }
+    25% { transform: translateY(-5px); }
+    75% { transform: translateY(-2px); }
+`;
+const rage = keyframes`
+    0%, 100% { transform: translate(0, 0) rotate(0); }
+    20% { transform: translate(-2px, -4px) rotate(-3deg); }
+    40% { transform: translate(2px, 0) rotate(3deg); }
+    60% { transform: translate(-2px, -3px) rotate(-3deg); }
+    80% { transform: translate(2px, 0) rotate(3deg); }
+`;
+const chat = keyframes`
+    0%, 100% { transform: translateY(0) rotate(0); }
+    50% { transform: translateY(-2px) rotate(-3deg); }
+`;
+const sigh = keyframes`
+    0%, 100% { transform: scaleY(1); }
+    40% { transform: scaleY(1.05); }
+    70% { transform: scaleY(0.94); }
+`;
+const doze = keyframes`
+    from { transform: rotate(-6deg); }
+    to { transform: rotate(6deg); }
+`;
+const stairs = keyframes`
+    from { transform: translateX(0); opacity: 1; }
+    to { transform: translateX(-90px); opacity: 0; }
+`;
+
+// the delay differs per person so a crowd does not move in lockstep
+const moodCss = ({ mood, seed }: { mood?: string; seed: number }) => {
+    const delay = `animation-delay: ${-0.37 * seed}s;`;
+    switch (mood) {
+        case "bored":
+            return css`
+                transform-origin: 50% 100%;
+                animation: ${sway} 2.6s ease-in-out infinite alternate;
+                ${delay}
+            `;
+        case "impatient":
+            return css`
+                animation: ${tap} 0.6s ease-in-out infinite;
+                ${delay}
+            `;
+        case "annoyed":
+            return css`
+                animation: ${pace} 2.2s ease-in-out infinite alternate;
+                ${delay}
+            `;
+        case "angry":
+            return css`
+                animation: ${shake} 0.14s linear infinite alternate;
+                filter: drop-shadow(0 0 2px #f33);
+                ${delay}
+            `;
+        case "disappointed":
+            return css`
+                transform-origin: 50% 100%;
+                transform: scaleY(0.93) rotate(-5deg);
+            `;
+        case "frustrated":
+            return css`
+                animation: ${stomp} 0.7s ease-in-out infinite;
+                ${delay}
+            `;
+        case "furious":
+            return css`
+                transform-origin: 50% 100%;
+                animation: ${rage} 0.55s linear infinite;
+                filter: drop-shadow(0 0 3px #f22);
+                ${delay}
+            `;
+        case "hopeful":
+            return css`
+                transform-origin: 50% 100%;
+                animation: ${lean} 0.9s ease-in-out infinite alternate;
+                ${delay}
+            `;
+        case "chatting":
+            return css`
+                animation: ${chat} 1s ease-in-out infinite;
+                ${delay}
+            `;
+        case "relieved":
+            return css`
+                transform-origin: 50% 100%;
+                animation: ${sigh} 2s ease-in-out 1;
+            `;
+        case "sleepy":
+            return css`
+                transform-origin: 50% 100%;
+                animation: ${doze} 2.4s ease-in-out infinite alternate;
+                ${delay}
+            `;
+        case "happy":
+            return css`
+                animation: ${hop} 0.5s ease-out 2;
+                ${delay}
+            `;
+        default:
+            return "";
+    }
+};
+
+const giveUpCss = css`
+    animation: ${stairs} 1.8s ease-in forwards;
+`;
+
 const waitForDead = ({ index }: { index: number }) => css``;
 
 export const Container = styled.div<{
@@ -92,6 +227,8 @@ export const Container = styled.div<{
     carId: number | null;
     placeInCar: number | null;
     carsToRight: number;
+    mood?: string;
+    seed: number;
 }>`
     position: absolute;
     bottom: 0;
@@ -108,14 +245,30 @@ export const Container = styled.div<{
             carWidth,
             carId,
             placeInCar,
-            carsToRight
+            carsToRight,
+            mood,
+            seed
         } = props;
         return lifeState === "wait-for-car"
-            ? waitForCarCass({ index })
+            ? css`
+                  ${waitForCarCass({ index })}
+                  ${moodCss({ mood, seed })}
+              `
+            : lifeState === "give-up"
+            ? css`
+                  ${waitForCarCass({ index })}
+                  ${giveUpCss}
+              `
             : lifeState === "get-into-car" || lifeState === "kill"
-            ? getIntoCss({ lifeState, carWidth, carId, placeInCar })
+            ? css`
+                  ${getIntoCss({ lifeState, carWidth, carId, placeInCar })}
+                  ${moodCss({ mood, seed })}
+              `
             : lifeState === "in-car"
-            ? inCarCss({ placeInCar })
+            ? css`
+                  ${inCarCss({ placeInCar })}
+                  ${moodCss({ mood, seed })}
+              `
             : lifeState === "get-off-car"
             ? getOffCss({ index, lifeState })
             : lifeState === "exiting"
@@ -136,13 +289,16 @@ export const FloorInfo = styled.p`
     white-space: nowrap;
 `;
 
+// the head is a face: it shows what the person feels
 export const StickManHead = styled.div`
-    background-color: #666;
-    border: 2px solid;
-    width: 100%;
-    display: block;
-    height: 10px;
-    border-radius: 100%;
+    width: 14px;
+    height: 12px;
+    margin-left: -2px;
+    font-size: 12px;
+    line-height: 12px;
+    text-align: center;
+    white-space: nowrap;
+    user-select: none;
 `;
 
 export const StickManStyled = styled.div<{ color: string }>`
@@ -166,4 +322,17 @@ export const StickManStyled = styled.div<{ color: string }>`
         background-color: #555;
         margin-top: 2px;
     }
+`;
+
+
+// the face / feeling shown above somebody's head
+export const MoodBubble = styled.span`
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
 `;

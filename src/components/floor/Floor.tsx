@@ -7,7 +7,7 @@ import {
     Light
 } from "./FloorStyled";
 import { ShaftContext, BuildingContext } from "../../context";
-import { passengerDirection } from "../../simulation/engine";
+import { passengerDirection, moodOf } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
 
 type FloorProps = {
@@ -27,7 +27,9 @@ const Floor = ({ floorNumber, numberOfFloors, floorColor }: FloorProps) => {
         .filter(
             p =>
                 p.from === floorNumber &&
-                (p.state === "waiting" || p.state === "boarding")
+                (p.state === "waiting" ||
+                    p.state === "boarding" ||
+                    p.state === "leaving")
         )
         .sort((a, b) => a.id - b.id);
 
@@ -63,8 +65,13 @@ const Floor = ({ floorNumber, numberOfFloors, floorColor }: FloorProps) => {
             <StickManSet
                 data={onFloor.map(p => ({
                     id: p.id,
+                    mood: moodOf(sim, p),
                     lifeState:
-                        p.state === "boarding" ? "get-into-car" : "wait-for-car",
+                        p.state === "boarding"
+                            ? "get-into-car"
+                            : p.state === "leaving"
+                            ? "give-up"
+                            : "wait-for-car",
                     destination: p.to,
                     carId: p.carId,
                     placeInCar: p.place

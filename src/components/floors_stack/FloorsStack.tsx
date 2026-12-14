@@ -1,5 +1,6 @@
 import React, { useContext } from "react";
 import { BuildingContext, ShaftContext } from "../../context";
+import { moodOf } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
 import Floor from "../floor/Floor";
 import { FloorStyled } from "../floor/FloorStyled";
@@ -51,6 +52,7 @@ const Floors = ({ role, floorWidth }: FloorsProps) => {
                                 )
                                 .map(p => ({
                                     id: p.id,
+                                    mood: moodOf(sim, p),
                                     lifeState: "exiting",
                                     destination: p.to,
                                     carId: p.carId,
