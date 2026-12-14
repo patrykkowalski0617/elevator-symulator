@@ -92,3 +92,75 @@ export const Light = styled.div<{
         opacity: ${props => (props.waitingForCar.up ? "1" : "0.2")};
     }
 `;
+
+
+// the "up / down" call buttons, on the wall next to the lift doors
+export const CallPanel = styled.div`
+    position: absolute;
+    right: 3px;
+    top: 14%;
+    width: 11px;
+    padding: 3px 0;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+`;
+
+export const CallArrow = styled.div<{ lit: boolean; dir: "up" | "down" }>`
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    ${props =>
+        props.dir === "up"
+            ? `border-bottom: 6px solid ${props.lit ? "#ffb347" : "#777"};`
+            : `border-top: 6px solid ${props.lit ? "#ffb347" : "#777"};`}
+    filter: ${props => (props.lit ? "drop-shadow(0 0 3px #ffb347)" : "none")};
+    transition: 0.2s;
+`;
+
+// big floor number painted on the wall
+export const FloorNumber = styled.div<{
+    color: string;
+    numberOfFloors: number;
+}>`
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 6%;
+    display: flex;
+    align-items: center;
+    color: ${props => props.color};
+    /* the digits are about 0.72 em tall: nearly the whole height of the wall */
+    font-size: ${props => (90 / props.numberOfFloors) * 1.08}vh;
+    /* phone: the building fills the screen between the two bars */
+    @media (max-width: 820px) {
+        font-size: calc((100vh - 160px) / ${props => props.numberOfFloors} * 1.08);
+        font-size: calc((100dvh - 160px) / ${props => props.numberOfFloors} * 1.08);
+    }
+    line-height: 1;
+    font-weight: 800;
+    font-family: "Arial Black", Arial, sans-serif;
+    pointer-events: none;
+    user-select: none;
+    z-index: 0;
+`;
+
+
+// one flight of the stairs, filling the height of its floor; odd floors lean
+// the other way so the flights zig-zag up the wall
+export const Flight = styled.svg<{ flip: boolean }>`
+    position: absolute;
+    left: 2px;
+    width: 48px;
+    top: 0;
+    bottom: 0;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    ${props => (props.flip ? "transform: scaleX(-1);" : "")}
+`;

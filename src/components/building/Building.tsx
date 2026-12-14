@@ -1,31 +1,33 @@
 import React, { useContext } from "react";
-import { BuildingContext } from "../../context";
+import { BuildingContext, CarCountContext } from "../../context";
 import FloorsStack from "../floors_stack/FloorsStack";
 import { BuildingStyled } from "./BuildingStyled";
 import Shaft from "../shaft/Shaft";
-import StickManForm from "../form_stickman/FormStickMan";
+import Automation from "../automation/Automation";
+import { CAR_W } from "../../layout";
+import Roof from "../roof/Roof";
+import ModeSwitch from "../roof/ModeSwitch";
 
 /**
  * TO DO
  * @Sizes to be removed and used from BuildingContext
  */
 const Building: React.FC = () => {
-    const { numberOfFloors, numberOfCars, creatingStickMan } = useContext(
-        BuildingContext
-    );
+    const { numberOfFloors } = useContext(BuildingContext);
+    // cars that are being taken out of service still stand in their shaft
+    const numberOfCars = useContext(CarCountContext);
 
     // Sizes
-    const carWidth: string = "64px";
+    const carWidth: string = `${CAR_W}px`;
     const floorWidth: string = ` calc((100% - ${carWidth} * ${numberOfCars}) / 2)`;
 
     return (
         <>
-            {typeof creatingStickMan === "number" ? (
-                <StickManForm floorNumber={creatingStickMan} />
-            ) : null}
-            <BuildingStyled>
+            <ModeSwitch />
+            <BuildingStyled numberOfFloors={numberOfFloors}>
+                <Roof />
                 <FloorsStack
-                    role={"enter-floor"}
+                    side="left"
                     floorWidth={floorWidth}
                 ></FloorsStack>
                 <Shaft
@@ -34,10 +36,11 @@ const Building: React.FC = () => {
                     numberOfFloors={numberOfFloors}
                 ></Shaft>
                 <FloorsStack
-                    role={"exit-floor"}
+                    side="right"
                     floorWidth={floorWidth}
                 ></FloorsStack>
             </BuildingStyled>
+            <Automation />
         </>
     );
 };

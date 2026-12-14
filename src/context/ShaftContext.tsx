@@ -1,173 +1,150 @@
-import React, { createContext, useState, useContext, useEffect } from "react";
+import React, {
+    createContext,
+    useContext,
+    useEffect,
+    useCallback,
+    useMemo,
+    useRef,
+    useState
+} from "react";
 import { BuildingContext } from "./BuildingContext";
+import {
+    createSim,
+    step,
+    spawn,
+    poke,
+    PokeAction,
+    resize,
+    snapshot,
+    holdDoors,
+    Perks,
+    Sim,
+    SimEvent
+} from "../simulation/engine";
 
 interface IContextProps {
-    allCarsCurrentFloor: number[];
-    updateCarCurrentFloor: (carId: number, currentFloor: number) => void;
-    allCarsFloorAssignments: number[][];
-    addCarFloorAssignment: (carId: number, floorNumber: number) => void;
-    removeCarFloorAssignment: (carId: number, floorNumber: number) => void;
-    allCarsState: string[];
-    updateCarState: (carId: number, state: string) => void;
-    allCarsStickMans: {
-        lifeState: string;
+    // read-only picture of the simulation, refreshed every frame
+    sim: Sim;
+    // put people on a floor; returns how many of them fit
+    spawnPassengers: (data: {
+        floorNumber: number;
         destination: number;
-        carId: number | null;
-        placeInCar: number | null;
-    }[][];
-    addPassengers: (
-        data: {
-            destination: number;
-            direction: string | null;
-            lifeState: string;
-            carId: number | null;
-            placeInCar: number | null;
-        }[]
-    ) => void;
+        howMany: number;
+    }) => number;
+    // the user clicked / lifted / dropped somebody
+    pokePassenger: (id: number, action: PokeAction) => void;
+}
 
-    removePassengers: (
-        data: {
-            lifeState: string;
-            destination: number;
-            carId: number | null;
-            placeInCar: number | null;
-        }[],
-        currentFloor: number
-    ) => void;
-    allCarsDirection: string | null[];
-    updateCarDirection: (carId: number, direction: string) => void;
+// what the game needs: the live simulation itself, not a per-frame copy
+export interface IGameApi {
+    getSim: () => Sim;
+    // start a clean building for a level
+    resetSim: (opts: {
+        floors: number;
+        cars: number;
+        patienceScale: number;
+        perks: Perks;
+        collect: boolean;
+    }) => void;
+    setPerks: (perks: Perks) => void;
+    drainEvents: () => SimEvent[];
+    hold: (carId: number) => boolean;
+    spawnVip: (from: number, to: number) => number;
 }
 
 export const ShaftContext = createContext({} as IContextProps);
 
+// things that never change between frames: components that only need these
+// (people, floors) can skip re-rendering while the simulation ticks
+export const ShaftActionsContext = createContext(
+    {} as Pick<IContextProps, "spawnPassengers" | "pokePassenger">
+);
+export const CarCountContext = createContext(0);
+export const GameApiContext = createContext({} as IGameApi);
+
+const MAX_FRAME_MS = 100; // a stalled tab must not make cars teleport
+
 const ShaftContextProvider = (props: { children: React.ReactNode }) => {
-    const { numberOfCars } = useContext(BuildingContext);
-    const initArr = (val: any) => Array(numberOfCars).fill(val);
+    const { numberOfFloors, numberOfCars, paused } = useContext(BuildingContext);
+    const pausedRef = useRef(paused);
+    pausedRef.current = paused;
+    const simRef = useRef<Sim>(createSim(numberOfFloors, numberOfCars));
+    const [sim, setSim] = useState<Sim>(() => snapshot(simRef.current));
 
-    // next floor on way or floor that has been just reached, but not floor which has been just left
-    // const [allCarsCurrentFloor, setAllCarsCurrentFloor] = useState(initArr(10));
-    const [allCarsCurrentFloor, setAllCarsCurrentFloor] = useState([10, 0]);
-    // ready, go-up, go-down, go-up-door-open, go-down-door-open
-    const [allCarsState, setAllCarsState] = useState(initArr("ready"));
-    const [allCarsFloorAssignments, setAllCarsFloorAssignments] = useState(
-        initArr([])
-    );
-    const [allCarsStickMans, setAllCarsStickMans] = useState(initArr([]));
-    const [allCarsDirection, setAllCarsDirection] = useState(initArr(null));
+    // floors / cars can be changed while the building is running
+    useEffect(() => {
+        resize(simRef.current, numberOfFloors, numberOfCars);
+    }, [numberOfFloors, numberOfCars]);
 
-    const updateCarCurrentFloor = (carId: number, currentFloor: number) => {
-        const _allCarsCurrentFloor = [...allCarsCurrentFloor];
-        _allCarsCurrentFloor.splice(carId, 1, currentFloor);
-        setAllCarsCurrentFloor([..._allCarsCurrentFloor]);
-    };
-
-    const updateCarState = (carId: number, state: string) => {
-        const _allCarsState = [...allCarsState];
-        _allCarsState.splice(carId, 1, state);
-        setAllCarsState([..._allCarsState]);
-    };
-
-    const addCarFloorAssignment = (carId: number, floorNumber: number) => {
-        if (carId !== null) {
-            const _allCarsFloorAssignments = [...allCarsFloorAssignments];
-            const carFloorAssignment = [..._allCarsFloorAssignments[carId]];
-            const carFloorAssignmentUpdated = [
-                ...carFloorAssignment,
-                floorNumber
-            ];
-            _allCarsFloorAssignments.splice(
-                carId,
-                1,
-                carFloorAssignmentUpdated
-            );
-            setAllCarsFloorAssignments([..._allCarsFloorAssignments]);
-        }
-    };
-
-    const addPassengers = (
-        data: {
-            destination: number;
-            direction: string | null;
-            lifeState: string;
-            carId: number | null;
-            placeInCar: number | null;
-        }[]
-    ) => {
-        if (data[0]) {
-            const carId =
-                typeof data[0].carId === "number" ? data[0].carId : -1;
-            if (allCarsStickMans[carId].length < 4) {
-                const _allCarsStickMans = [...allCarsStickMans];
-                const carPassengers = [..._allCarsStickMans[carId], ...data];
-                _allCarsStickMans.splice(carId, 1, carPassengers);
-                setAllCarsStickMans([..._allCarsStickMans]);
-            } else {
-                console.warn("car is full!");
+    useEffect(() => {
+        let frameId: number;
+        let last = performance.now();
+        const frame = (now: number) => {
+            const dt = Math.min(now - last, MAX_FRAME_MS);
+            last = now;
+            if (!pausedRef.current) {
+                step(simRef.current, dt);
+                setSim(snapshot(simRef.current));
             }
-        } else {
-            console.warn(
-                "there are no stickman on this floor who have the same direction as the car!"
-            );
-        }
-    };
-    const removePassengers = (
-        data: {
-            lifeState: string;
-            destination: number;
-            carId: number | null;
-            placeInCar: number | null;
-        }[],
-        currentFloor: number
-    ) => {
-        if (data[0]) {
-            const carId =
-                typeof data[0].carId === "number" ? data[0].carId : -1;
-            const _data = data.filter(
-                item => item.destination !== currentFloor
-            );
-            const _allCarsStickMans = [...allCarsStickMans];
-            _allCarsStickMans.splice(carId, 1, _data);
-            setAllCarsStickMans([..._allCarsStickMans]);
-        } else {
-            console.warn("car is empty!");
-        }
-    };
+            frameId = requestAnimationFrame(frame);
+        };
+        frameId = requestAnimationFrame(frame);
 
-    const removeCarFloorAssignment = (carId: number, floorNumber: number) => {
-        const _allCarsFloorAssignments = [...allCarsFloorAssignments];
-        const carFloorAssignment = [..._allCarsFloorAssignments[carId]];
-        const index = carFloorAssignment.indexOf(floorNumber);
-        carFloorAssignment.splice(index, 1);
-        const carFloorAssignmentUpdated = [...carFloorAssignment];
-        _allCarsFloorAssignments.splice(carId, 1, carFloorAssignmentUpdated);
-        setAllCarsFloorAssignments([..._allCarsFloorAssignments]);
-    };
+        return () => cancelAnimationFrame(frameId);
+    }, []);
 
-    const updateCarDirection = (carId: number, direction: string) => {
-        const _allCarsDirection = allCarsDirection;
-        _allCarsDirection.splice(carId, 1, direction);
-        setAllCarsDirection([..._allCarsDirection]);
-    };
+    const spawnPassengers = useCallback(({
+        floorNumber,
+        destination,
+        howMany
+    }: {
+        floorNumber: number;
+        destination: number;
+        howMany: number;
+    }) => spawn(simRef.current, floorNumber, destination, howMany), []);
+
+    const pokePassenger = useCallback((id: number, action: PokeAction) => {
+        poke(simRef.current, id, action);
+    }, []);
+
+    const actions = useMemo(() => ({ spawnPassengers, pokePassenger }), [
+        spawnPassengers,
+        pokePassenger
+    ]);
+
+    const gameApi = useMemo<IGameApi>(
+        () => ({
+            getSim: () => simRef.current,
+            resetSim: ({ floors, cars, patienceScale, perks, collect }) => {
+                const fresh = createSim(floors, cars);
+                fresh.patienceScale = patienceScale;
+                fresh.perks = { ...perks };
+                fresh.collect = collect;
+                simRef.current = fresh;
+                setSim(snapshot(fresh));
+            },
+            setPerks: perks => {
+                simRef.current.perks = { ...perks };
+            },
+            drainEvents: () => simRef.current.log.splice(0),
+            hold: carId => holdDoors(simRef.current, carId),
+            spawnVip: (from, to) => spawn(simRef.current, from, to, 1, true)
+        }),
+        []
+    );
 
     return (
-        <ShaftContext.Provider
-            value={{
-                allCarsCurrentFloor,
-                updateCarCurrentFloor,
-                allCarsFloorAssignments,
-                addCarFloorAssignment,
-                removeCarFloorAssignment,
-                allCarsState,
-                updateCarState,
-                allCarsStickMans,
-                addPassengers,
-                removePassengers,
-                allCarsDirection,
-                updateCarDirection
-            }}
-        >
-            {props.children}
-        </ShaftContext.Provider>
+        <GameApiContext.Provider value={gameApi}>
+        <ShaftActionsContext.Provider value={actions}>
+            <CarCountContext.Provider value={sim.cars.length}>
+                <ShaftContext.Provider
+                    value={{ sim, spawnPassengers, pokePassenger }}
+                >
+                    {props.children}
+                </ShaftContext.Provider>
+            </CarCountContext.Provider>
+        </ShaftActionsContext.Provider>
+        </GameApiContext.Provider>
     );
 };
 

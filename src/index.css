@@ -20,3 +20,16 @@
 body {
     background-color: #333333;
 }
+
+/* phone: a fixed bar on top and one at the bottom; the building fills the rest */
+@media (max-width: 820px) {
+    body {
+        padding: 52px 0 64px;
+    }
+}
+
+/* a person walking in from outside must never make the page scroll sideways */
+html,
+body {
+    overflow-x: hidden;
+}

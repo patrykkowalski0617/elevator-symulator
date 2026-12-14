@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { FloorStyled } from "../floor/FloorStyled";
 
 export const ShaftStyled = styled.div<{ carWidth: string }>`
     background-color: #444449;
@@ -21,4 +22,90 @@ export const ShaftStyled = styled.div<{ carWidth: string }>`
     &::before {
         top: 0;
     }
+`;
+
+// the floors continue behind the cars
+export const Slabs = styled.div`
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    z-index: 0;
+`;
+
+// dark recess in the wall where the car doors are when the car is elsewhere
+export const ShaftDoor = styled.div`
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: 10%;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.38);
+    border-radius: 3px 3px 0 0;
+    box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.6);
+`;
+
+
+// ---- fixed doors: one pair on every floor, the cabin travels behind them ----
+
+// the floor colour is translucent on purpose: the cabin and the people in it
+// shine faintly through closed doors and walls
+const solid = (color: string) => `background-color: ${color};`;
+
+export const DoorLayer = styled.div`
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    z-index: 0;
+`;
+
+// one floor of the door layer: transparent, only the wall pieces and doors paint
+export const DoorCell = styled(FloorStyled)`
+    background-color: transparent;
+`;
+
+export const Wall = styled.div<{ color: string; part: "top" | "left" | "right" }>`
+    position: absolute;
+    ${props => solid(props.color)}
+    ${props =>
+        props.part === "top"
+            ? "left: 0; right: 0; top: 0; height: 10%;"
+            : props.part === "left"
+            ? "left: 0; width: 4px; top: 0; bottom: 0;"
+            : "right: 0; width: 4px; top: 0; bottom: 0;"}
+`;
+
+export const Leaf = styled.div<{ color: string; left?: boolean; open: boolean }>`
+    position: absolute;
+    top: 10%;
+    bottom: 0;
+    ${props => (props.left ? "left: 4px;" : "right: 4px;")}
+    width: ${props => (props.open ? "3px" : "calc(50% - 4px)")};
+    transition: 1s 0.2s ease-in-out width;
+    ${props => solid(props.color)}
+    box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.12);
+    border: 0 solid rgba(0, 0, 0, 0.35);
+    border-width: 0 ${props => (props.left ? "1px" : "0")} 0 ${props =>
+    props.left ? "0" : "1px"};
+`;
+
+// travelling light: shows where the cabin is right now
+export const Lamp = styled.div<{ lit: boolean }>`
+    position: absolute;
+    top: 3%;
+    left: 50%;
+    width: 6px;
+    height: 3px;
+    margin-left: -3px;
+    border-radius: 2px;
+    background: ${props => (props.lit ? "#ffb347" : "rgba(0, 0, 0, 0.35)")};
+    box-shadow: ${props => (props.lit ? "0 0 5px 1px #ffb347" : "none")};
+    transition: 0.15s;
 `;

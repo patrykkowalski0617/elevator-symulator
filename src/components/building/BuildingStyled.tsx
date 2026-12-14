@@ -1,10 +1,13 @@
 import styled from "styled-components";
 
-export const BuildingStyled = styled.div`
-    height: 90vh;
-    max-width: 600px;
-    min-width: 320px;
-    margin: 5vh auto;
+export const BuildingStyled = styled.div<{ numberOfFloors: number }>`
+    /* room above for the roof */
+    height: calc(95vh - 40px);
+    /* as wide as the space between the side panels allows */
+    width: calc(100vw - 600px);
+    max-width: 1000px;
+    min-width: 600px;
+    margin: 40px auto 5vh;
     background: #222;
     position: relative;
     display: flex;
@@ -12,4 +15,16 @@ export const BuildingStyled = styled.div`
     border-style: solid;
     border-color: #222;
     border-width: 6px 4px;
+
+    /* phone: fills the space between the two bars, no scrolling */
+    @media (max-width: 820px) {
+        width: auto;
+        height: 400px;
+        height: calc(100vh - 160px);
+        height: calc(100dvh - 160px);
+        min-height: 300px;
+        min-width: 0;
+        margin: 36px 14px 6px;
+        max-width: none;
+    }
 `;

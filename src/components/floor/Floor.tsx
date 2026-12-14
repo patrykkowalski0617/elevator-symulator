@@ -1,221 +1,130 @@
-import React, { useState, useContext, useEffect } from "react";
+import React, { useContext } from "react";
 import {
     FloorStyled,
     CarInfo,
     CarInfoItem,
     CreateBtn,
-    Light
+    CallPanel,
+    CallArrow,
+    FloorNumber,
+    Flight
 } from "./FloorStyled";
-import { ShaftContext, BuildingContext } from "../../context";
-import {
-    updateWaitingForCarInfo,
-    callCar,
-    carCame,
-    disappearStickmans,
-    getStickmansIntoCar,
-    addStickmansOnFloor,
-    reorderStickmansAfterGetIn,
-    assignCars
-} from "./logic";
+import { ShaftActionsContext, BuildingContext } from "../../context";
+import { floorNumberColor } from "../../style_mixin";
 import StickManSet from "../stickman_set/StickManSet";
+
+export type PersonItem = {
+    id: number;
+    side: "left" | "right";
+    floor: number;
+    frac?: number;
+    vip?: boolean;
+    patience?: number;
+    cheers?: number;
+    cheerReady?: boolean;
+    mood: string;
+    lifeState: string;
+    destination: number;
+    carId: number | null;
+    placeInCar: number | null;
+};
+
+// everything one floor has to draw, built once per frame by FloorsStack
+export type FloorView = {
+    onFloor: PersonItem[];
+    exiting: PersonItem[];
+    onStairs: PersonItem[];
+    lit: { up: boolean; down: boolean };
+};
 
 type FloorProps = {
     floorNumber: number;
     numberOfFloors: number;
     floorColor: string;
+    // the lobby left or right of the shafts; people use both
+    side?: "left" | "right";
+    view: FloorView;
 };
 
-const Floor = ({ floorNumber, numberOfFloors, floorColor }: FloorProps) => {
-    const {
-        allCarsState,
-        allCarsCurrentFloor,
-        addCarFloorAssignment,
-        allCarsFloorAssignments,
-        allCarsDirection,
-        updateCarDirection,
-        allCarsStickMans,
-        addPassengers
-    } = useContext(ShaftContext);
-    const { setCreatingStickMan, formStickManData } = useContext(
-        BuildingContext
-    );
+const Floor = ({
+    floorNumber,
+    numberOfFloors,
+    floorColor,
+    side = "left",
+    view
+}: FloorProps) => {
+    const { spawnPassengers } = useContext(ShaftActionsContext);
+    const { automationIsOn, gameIsOn } = useContext(BuildingContext);
+    const { onFloor, exiting, onStairs, lit } = view;
 
-    const [noCar, setNoCar] = useState<boolean>(false);
-    const [assignedCars, setAssignedCars] = useState<number[]>([]);
-    const [carsOnFloor, setCarsOnFloor] = useState<number[]>([]);
-    const [stickMans, setStickMans] = useState<
-        {
-            destination: number;
-            direction: string | null;
-            lifeState: string;
-            carId: number | null;
-            placeInCar: number | null;
-        }[]
-    >([]);
-    const [waitingForCar, setWaitingForCar] = useState<{
-        up: boolean;
-        down: boolean;
-    }>({
-        up: false,
-        down: false
-    });
-    const [whichCarCame, setWhichCarCame] = useState<number | null>(null);
-    const [deleteStickMans, setDeleteStickMans] = useState<number | null>(null);
-    const [carReadyToGo, setCarReadyToGo] = useState<number | null>(null);
-    const [carReadyForPassengers, setCarReadyForPassengers] = useState<boolean>(
-        false
-    );
-
-    // craete stickman
-    const createStickmanHandler = () => {
-        setCreatingStickMan(floorNumber);
+    // the plus adds one person who wants to go to a random other floor
+    const addPerson = () => {
+        let destination = Math.floor(Math.random() * (numberOfFloors - 1));
+        if (destination >= floorNumber) {
+            destination++;
+        }
+        spawnPassengers({ floorNumber, destination, howMany: 1 });
     };
-
-    // add stickmans on floor
-    useEffect(() => {
-        addStickmansOnFloor({
-            formStickManData,
-            floorNumber,
-            stickMans,
-            setStickMans
-        });
-    }, [formStickManData]);
-
-    // turn on "waiting for car" light
-    useEffect(() => {
-        updateWaitingForCarInfo({
-            stickMans,
-            floorNumber,
-            setWaitingForCar
-        });
-    }, [stickMans]);
-
-    // assign and call the car
-    useEffect(() => {
-        assignCars({
-            allCarsFloorAssignments,
-            floorNumber,
-            assignedCars,
-            setAssignedCars
-        });
-    }, [allCarsFloorAssignments]);
-
-    const _callCar = callCar({
-        allCarsState,
-        allCarsCurrentFloor,
-        allCarsFloorAssignments,
-        floorNumber,
-        addCarFloorAssignment,
-        assignedCars,
-        setNoCar,
-        updateCarDirection,
-        allCarsDirection
-    });
-
-    useEffect(() => {
-        if (waitingForCar.up) {
-            _callCar("up");
-        }
-    }, [waitingForCar.up]);
-
-    useEffect(() => {
-        if (waitingForCar.down) {
-            _callCar("down");
-        }
-    }, [waitingForCar.down]);
-
-    // detect when car came
-    useEffect(() => {
-        carCame({
-            assignedCars,
-            allCarsState,
-            carsOnFloor,
-            setCarsOnFloor,
-            allCarsCurrentFloor,
-            floorNumber,
-            setWhichCarCame
-        });
-    }, [allCarsState]);
-
-    // let stickmans leave the car
-    useEffect(() => {
-        if (whichCarCame !== null) {
-            // console.log("let current passegers leave");
-            document.body.style.background = "crimson";
-            const assignedCarsUpdate = assignedCars.filter(
-                item => item !== whichCarCame
-            );
-            setAssignedCars(assignedCarsUpdate);
-            setTimeout(() => {
-                setCarReadyForPassengers(true);
-            }, 1000);
-        }
-    }, [whichCarCame]);
-
-    // get stickmans into the car
-    useEffect(() => {
-        if (carReadyForPassengers) {
-            document.body.style.background = "";
-            // console.log("let new passangers get into");
-            getStickmansIntoCar({
-                whichCarCame,
-                allCarsDirection,
-                allCarsStickMans,
-                stickMans,
-                floorNumber,
-                setStickMans,
-                setDeleteStickMans,
-                addPassengers,
-                setWhichCarCame,
-                setCarReadyToGo
-            });
-        }
-    }, [carReadyForPassengers]);
-
-    // make stickmans disappear on floor
-    useEffect(() => {
-        disappearStickmans({
-            deleteStickMans,
-            setDeleteStickMans,
-            stickMans,
-            setStickMans
-        });
-    }, [deleteStickMans]);
-
-    // physically delete stickmans on floor
-    const [carsReadyToGo, setCarsReadyToGo] = useState<number[]>([]);
-    useEffect(() => {
-        reorderStickmansAfterGetIn({
-            carReadyToGo,
-            carsReadyToGo,
-            setCarsReadyToGo,
-            carsOnFloor,
-            stickMans,
-            setStickMans
-        });
-    }, [carReadyToGo]);
 
     return (
         <FloorStyled numberOfFloors={numberOfFloors} floorColor={floorColor}>
-            <CarInfo>
-                <CarInfoItem>
-                    <CreateBtn onClick={createStickmanHandler}>+</CreateBtn>
-                </CarInfoItem>
-                <CarInfoItem>
-                    <Light waitingForCar={waitingForCar} noCar={noCar}></Light>
-                </CarInfoItem>
-                <CarInfoItem>
-                    <p>{floorNumber}</p>
-                </CarInfoItem>
-            </CarInfo>
+            {side === "right" ? (
+                <FloorNumber
+                    numberOfFloors={numberOfFloors}
+                    color={floorNumberColor({ numberOfFloors, floorNumber })}
+                >
+                    {floorNumber}
+                </FloorNumber>
+            ) : (
+                <>
+                    {floorNumber < numberOfFloors - 1 ? (
+                        <Flight
+                            flip={floorNumber % 2 === 1}
+                            viewBox="0 0 100 100"
+                            preserveAspectRatio="none"
+                        >
+                            <path
+                                d="M0 100 L14 100 L14 86 L29 86 L29 71 L43 71 L43 57 L57 57 L57 43 L71 43 L71 29 L86 29 L86 14 L100 14 L100 0"
+                                fill="none"
+                                stroke="rgba(0,0,0,0.26)"
+                                strokeWidth="3"
+                                vectorEffect="non-scaling-stroke"
+                            />
+                            <line
+                                x1="0"
+                                y1="82"
+                                x2="100"
+                                y2="-4"
+                                stroke="rgba(255,255,255,0.1)"
+                                strokeWidth="2"
+                                vectorEffect="non-scaling-stroke"
+                            />
+                        </Flight>
+                    ) : null}
+                    {!automationIsOn && !gameIsOn ? (
+                        <CarInfo>
+                            <CarInfoItem>
+                                <CreateBtn onClick={addPerson}>+</CreateBtn>
+                            </CarInfoItem>
+                        </CarInfo>
+                    ) : null}
+                    <CallPanel>
+                        <CallArrow dir="up" lit={lit.up} />
+                        <CallArrow dir="down" lit={lit.down} />
+                    </CallPanel>
+                </>
+            )}
             <StickManSet
-                data={stickMans.map(item => {
-                    const { lifeState, destination, carId, placeInCar } = item;
-                    return { lifeState, destination, carId, placeInCar };
-                })}
+                data={onFloor}
+            />
+            <StickManSet
+                data={onStairs}
+            />
+            <StickManSet
+                data={exiting}
             />
         </FloorStyled>
     );
 };
 
-export default Floor;
+export default React.memo(Floor);

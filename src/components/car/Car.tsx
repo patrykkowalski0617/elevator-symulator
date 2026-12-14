@@ -1,134 +1,40 @@
-import React, { useState, useContext, useEffect } from "react";
-import { CarStyled, Door } from "./CarStyled";
+import React, { useContext } from "react";
+import { CarStyled } from "./CarStyled";
 import { ShaftContext } from "../../context";
-import { carTarget, move } from "./logic";
-import { floorColor } from "../../style_mixin";
+import { moodOf } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
 
 type CarProps = { numberOfFloors: number; carId: number };
 
 const Car = ({ numberOfFloors, carId }: CarProps) => {
-    const {
-        updateCarCurrentFloor,
-        updateCarState,
-        allCarsCurrentFloor,
-        allCarsFloorAssignments,
-        allCarsState,
-        allCarsStickMans,
-        removeCarFloorAssignment,
-        addCarFloorAssignment,
-        removePassengers
-    } = useContext(ShaftContext);
-    const floorAssignments: number[] = allCarsFloorAssignments[carId];
-    const currentFloor: number = allCarsCurrentFloor[carId];
-    const stickMans = allCarsStickMans[carId];
-    const [carPosition, setCarPosition] = useState<number>(currentFloor * 100);
-    const [intervalId, setIntervalId] = useState<number | null>(null);
-    const [carColor, setCarColor] = useState<string>(
-        floorColor({ numberOfFloors, floorNumber: carPosition })
-    );
-    const [carState, setCarState] = useState<string>(allCarsState[carId]);
-    const [carCurrentFloor, setCarCurrentFloor] = useState<number>(
-        allCarsCurrentFloor[carId]
-    );
+    const { sim } = useContext(ShaftContext);
+    const car = sim.cars[carId];
+    if (!car) {
+        return null;
+    }
 
-    const getPosition = (position: number) => {
-        setCarPosition(position);
-    };
-    const getCarState = (state: string) => {
-        setCarState(state);
-    };
-    const getCurrentFloor = (currentFloor: number) => {
-        setCarCurrentFloor(currentFloor);
-        setCarColor(
-            floorColor({
-                numberOfFloors,
-                floorNumber: currentFloor
-            })
-        );
-    };
-
-    // let passangers leave and close door after some time
-    useEffect(() => {
-        if (allCarsState[carId].includes("door-open")) {
-            setTimeout(() => {
-                removePassengers(stickMans, currentFloor);
-            }, 800);
-            setTimeout(() => {
-                setCarState("ready");
-                removeCarFloorAssignment(carId, currentFloor);
-            }, 2000);
-        }
-    }, [allCarsState[carId]]);
-
-    useEffect(() => {
-        updateCarCurrentFloor(carId, carCurrentFloor);
-    }, [carCurrentFloor]);
-
-    const currentPosition: number = carPosition;
-    const targetFloor: number | undefined = carTarget(
-        floorAssignments,
-        carState,
-        currentFloor
-    );
-    const start = move(
-        getCarState,
-        getCurrentFloor,
-        getPosition,
-        setIntervalId
-    );
-
-    useEffect(() => {
-        updateCarState(carId, carState);
-    }, [carState]);
-
-    useEffect(() => {
-        if (floorAssignments.length) {
-            const isContinuation = floorAssignments.length > 1 ? true : false;
-            start(
-                targetFloor,
-                currentFloor,
-                currentPosition,
-                carState,
-                intervalId,
-                isContinuation
-            );
-        }
-    }, [floorAssignments]);
-
-    useEffect(() => {
-        const _stickMansDestinations = new Set(
-            stickMans.map(item => item.destination)
-        );
-        const stickMansDestinations = Array.from(_stickMansDestinations);
-        for (let i = 0; i < stickMansDestinations.length; i++) {
-            const floorNumber = stickMansDestinations[i];
-            if (!floorAssignments.includes(floorNumber)) {
-                addCarFloorAssignment(carId, floorNumber);
-            }
-        }
-    }, [stickMans]);
+    const passengers = sim.passengers
+        .filter(p => p.carId === carId && p.state === "riding")
+        .sort((a, b) => (a.place || 0) - (b.place || 0));
 
     return (
         <CarStyled
             numberOfFloors={numberOfFloors}
             style={{
-                transform: `translateY(calc(-${carPosition}%))`
+                transform: `translateY(-${car.pos * 100}%)`
             }}
         >
-            <Door left={true} carColor={carColor} carState={carState}></Door>
-            <Door carColor={carColor} carState={carState}></Door>
-            {stickMans.length ? (
+            {passengers.length ? (
                 <StickManSet
-                    data={[...stickMans].map(item => {
-                        const {
-                            lifeState,
-                            destination,
-                            carId,
-                            placeInCar
-                        } = item;
-                        return { lifeState, destination, carId, placeInCar };
-                    })}
+                    data={passengers.map(p => ({
+                        id: p.id,
+                        vip: p.vip,
+                        mood: moodOf(sim, p),
+                        lifeState: "in-car",
+                        destination: p.to,
+                        carId,
+                        placeInCar: p.place
+                    }))}
                 />
             ) : null}
         </CarStyled>

@@ -1,4 +1,5 @@
 import React, { createContext, useState } from "react";
+import { CAR_W } from "../layout";
 
 interface IContextProps {
     numberOfFloors: number;
@@ -7,41 +8,33 @@ interface IContextProps {
     setNnmberOfCars: (n: number) => void;
     automotion: boolean;
     setAutomotion: (b: boolean) => void;
-    creatingStickMan: number | null;
-    setCreatingStickMan: (floorNumber: number | null) => void;
     carWidth: string;
     floorWidth: string;
-    formStickManData: {
-        destination: number;
-        howMany: number;
-        floorNumber: number;
-    } | null;
-    setFormSickManData: (
-        data: {
-            destination: number;
-            howMany: number;
-            floorNumber: number;
-        } | null
-    ) => void;
+    automationIsOn: boolean;
+    setAutomationIsOn: (automationIsOn: boolean) => void;
+    // how many groups of people call a car per minute in automation mode
+    crowd: number;
+    setCrowd: (crowd: number) => void;
+    // game mode: levels, score, shop (the sandbox keeps working as before)
+    gameIsOn: boolean;
+    setGameIsOn: (on: boolean) => void;
+    // the simulation stands still (menus, briefings, pause)
+    paused: boolean;
+    setPaused: (paused: boolean) => void;
 }
 
 export const BuildingContext = createContext({} as IContextProps);
 
 const BuildingContextProvider = (props: { children: React.ReactNode }) => {
     const [numberOfFloors, setNumberOfFloors] = useState<number>(11);
-    const howManyCars = Math.floor(numberOfFloors / 5);
-    const [numberOfCars, setNnmberOfCars] = useState<number>(howManyCars);
+    const [numberOfCars, setNnmberOfCars] = useState<number>(2);
     const [automotion, setAutomotion] = useState<boolean>(false);
-    const [creatingStickMan, setCreatingStickMan] = useState<number | null>(
-        null
-    );
-    const [formStickManData, setFormSickManData] = useState<{
-        destination: number;
-        howMany: number;
-        floorNumber: number;
-    } | null>(null);
+    const [automationIsOn, setAutomationIsOn] = useState<boolean>(false);
+    const [crowd, setCrowd] = useState<number>(8);
+    const [gameIsOn, setGameIsOn] = useState<boolean>(false);
+    const [paused, setPaused] = useState<boolean>(false);
 
-    const carWidth: string = "64px";
+    const carWidth: string = `${CAR_W}px`;
     const floorWidth: string = `calc((100% - ${carWidth} * ${numberOfCars}) / 2)`;
 
     return (
@@ -53,12 +46,16 @@ const BuildingContextProvider = (props: { children: React.ReactNode }) => {
                 setNnmberOfCars,
                 automotion,
                 setAutomotion,
-                creatingStickMan,
-                setCreatingStickMan,
                 carWidth,
                 floorWidth,
-                formStickManData,
-                setFormSickManData
+                automationIsOn,
+                setAutomationIsOn,
+                crowd,
+                setCrowd,
+                gameIsOn,
+                setGameIsOn,
+                paused,
+                setPaused
             }}
         >
             {props.children}
