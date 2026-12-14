@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { BuildingContext, ShaftActionsContext } from "../../context";
 import { Hud, Title, Small, Btn, Row, Bar, Sheet } from "../game/GameStyled";
-import { Slider, Control, Tips } from "./AutomationStyled";
+import { Control, Tips } from "./AutomationStyled";
 import { maxCarsForScreen, usePhone } from "../../screen";
 
 // inclusive on both ends
@@ -90,7 +90,7 @@ const Automation: React.FC = () => {
         <>
             <Control>
                 <span>Floors</span>
-                <Slider
+                <input
                     type="range"
                     min={MIN_FLOORS}
                     max={MAX_FLOORS}
@@ -101,7 +101,7 @@ const Automation: React.FC = () => {
             </Control>
             <Control>
                 <span>Cars</span>
-                <Slider
+                <input
                     type="range"
                     min={MIN_CARS}
                     max={Math.min(MAX_CARS, maxCarsForScreen())}
@@ -112,7 +112,7 @@ const Automation: React.FC = () => {
             </Control>
             <Control>
                 <span>Crowd</span>
-                <Slider
+                <input
                     type="range"
                     min={MIN_CROWD}
                     max={MAX_CROWD}
