@@ -308,7 +308,7 @@ const Game: React.FC = () => {
                     <Small>Delivered {g.delivered}</Small>
                 )}
                 <Row>
-                    <span>🪙 {g.coins}</span>
+                    <span>💰 {g.coins}</span>
                     <span>Score {g.score}</span>
                 </Row>
                 <Small>
@@ -361,7 +361,7 @@ const Game: React.FC = () => {
                             >
                                 <Row style={{ margin: 0 }}>
                                     <b>{up.name}</b>
-                                    <span>{price === null ? "MAX" : `🪙 ${price}`}</span>
+                                    <span>{price === null ? "MAX" : `💰 ${price}`}</span>
                                 </Row>
                                 <Small>
                                     {up.desc}
@@ -390,7 +390,7 @@ const Game: React.FC = () => {
             {screen === "menu" ? (
                 <Overlay>
                     <Card>
-                        <h1>🛗 Lift Manager</h1>
+                        <h1>🏢 Lift Manager</h1>
                         <Small>
                             Keep the guests happy. Hold the doors, cheer people up, buy upgrades
                             and watch their faces: there is a lot to discover.
