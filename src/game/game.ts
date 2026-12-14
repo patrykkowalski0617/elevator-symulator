@@ -143,7 +143,7 @@ export const UPGRADES: Upgrade[] = [
     { id: "doors", name: "Wide doors", desc: "People get in and out faster.", prices: [40, 70, 100] },
     { id: "coffee", name: "Coffee machine", desc: "Everybody waits longer.", prices: [50, 80, 110] },
     { id: "music", name: "Calming music", desc: "Missed cars and teasing annoy people less.", prices: [45, 75] },
-    { id: "holder", name: "Door holder", desc: "Held doors stay open longer and recover sooner.", prices: [40, 70] }
+    { id: "holder", name: "Door holder", desc: "Your Hold doors lasts 2 s longer and recharges 2 s faster.", prices: [40, 70] }
 ];
 
 export const perksFor = (bought: GameState["bought"]): Perks => {

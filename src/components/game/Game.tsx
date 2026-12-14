@@ -364,7 +364,7 @@ const Game: React.FC = () => {
                                 </Row>
                                 <Small>
                                     {up.desc}
-                                    {have ? ` (level ${have})` : ""}
+                                    {have ? ` (you have level ${have})` : ""}
                                 </Small>
                             </ShopItem>
                         );
