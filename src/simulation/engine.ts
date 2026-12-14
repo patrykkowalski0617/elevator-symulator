@@ -120,6 +120,7 @@ export interface Perks {
     calm: number; // < 1: missed cars and teasing weigh less
     holdMs: number;
     holdCooldownMs: number;
+    sensor: boolean; // doors wait for people who are still walking in
 }
 
 export const DEFAULT_PERKS: Perks = {
@@ -127,7 +128,8 @@ export const DEFAULT_PERKS: Perks = {
     patience: 1,
     calm: 1,
     holdMs: HOLD_MS,
-    holdCooldownMs: HOLD_COOLDOWN_MS
+    holdCooldownMs: HOLD_COOLDOWN_MS,
+    sensor: false
 };
 
 export interface Sim {
@@ -498,7 +500,13 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
         }
     }
 
-    if (boarding || car.actionCd > 0 || car.hold > 0) {
+    // a door sensor sees people who are still walking up to the car
+    const walkingIn =
+        sim.perks.sensor &&
+        sim.passengers.some(
+            p => p.state === "waiting" && p.from === floor && p.arriveMs > 0
+        );
+    if (boarding || car.actionCd > 0 || car.hold > 0 || walkingIn) {
         car.dwell = 0;
         return;
     }

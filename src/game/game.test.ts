@@ -160,5 +160,24 @@ test("the shop: prices run out and upgrades change the perks", () => {
     const car = UPGRADES.find(u => u.id === "car")!;
     expect(priceOf(newGame(LEVELS[0]), car, 6, 6)).toBeNull();
     expect(perksFor({ doors: 2 }).boardScale).toBeCloseTo(0.64);
-    expect(perksFor({ holder: 2 }).holdMs).toBe(10000);
+    expect(perksFor({ sensor: 1 }).sensor).toBe(true);
+    expect(perksFor({}).sensor).toBe(false);
+});
+
+test("a door sensor waits for people who are still walking in", () => {
+    const run2 = (sensor: boolean) => {
+        const sim = createSim(5, 1);
+        sim.perks.sensor = sensor;
+        spawn(sim, 3, 0, 1);
+        // wait for the car to open on floor 3, then somebody walks up late
+        let guard = 0;
+        while (!(sim.cars[0].phase === "open" && Math.round(sim.cars[0].pos) === 3) && guard++ < 4000) {
+            step(sim, 33);
+        }
+        run(sim, 700);
+        spawn(sim, 3, 0, 1);
+        run(sim, 12000);
+        return sim.passengers.filter(p => p.snubs > 0).length;
+    };
+    expect(run2(true)).toBe(0);
 });

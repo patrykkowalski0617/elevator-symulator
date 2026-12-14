@@ -143,7 +143,7 @@ export const UPGRADES: Upgrade[] = [
     { id: "doors", name: "Wide doors", desc: "People get in and out faster.", prices: [40, 70, 100] },
     { id: "coffee", name: "Coffee machine", desc: "Everybody waits longer.", prices: [50, 80, 110] },
     { id: "music", name: "Calming music", desc: "Missed cars and teasing annoy people less.", prices: [45, 75] },
-    { id: "holder", name: "Door holder", desc: "Your Hold doors lasts 2 s longer and recharges 2 s faster.", prices: [40, 70] }
+    { id: "sensor", name: "Door sensor", desc: "Doors wait for people who are still walking up to the car.", prices: [60] }
 ];
 
 export const perksFor = (bought: GameState["bought"]): Perks => {
@@ -152,8 +152,9 @@ export const perksFor = (bought: GameState["bought"]): Perks => {
         boardScale: Math.pow(0.8, n("doors")),
         patience: Math.pow(1.15, n("coffee")),
         calm: Math.pow(0.75, n("music")),
-        holdMs: HOLD_MS + 2000 * n("holder"),
-        holdCooldownMs: HOLD_COOLDOWN_MS - 2000 * n("holder")
+        holdMs: HOLD_MS,
+        holdCooldownMs: HOLD_COOLDOWN_MS,
+        sensor: n("sensor") > 0
     };
 };
 
