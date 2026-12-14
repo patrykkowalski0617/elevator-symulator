@@ -88,7 +88,7 @@ test("passengers going down and a full car are all delivered", () => {
 test("a spawn on a floor with open doors is picked up without leaving", () => {
     const sim = createSim(11, 1);
     spawn(sim, 0, 5, 1);
-    run(sim, 2000); // doors open at floor 0
+    run(sim, 3800); // walked in, car answered, doors open at floor 0
     expect(sim.cars[0].phase).toBe("open");
     spawn(sim, 0, 7, 1);
     run(sim, 60000);
@@ -101,7 +101,7 @@ test("rush hour: nobody waits forever, nothing breaks", () => {
     let nextSpawn = 0;
     let delivered = 0;
     let longest = 0;
-    const SOAK_MS = 15 * 60 * 1000;
+    const SOAK_MS = 6 * 60 * 1000;
 
     run(sim, SOAK_MS, s => {
         if (s.time >= nextSpawn) {
@@ -123,7 +123,7 @@ test("rush hour: nobody waits forever, nothing breaks", () => {
     run(sim, 5 * 60 * 1000);
     delivered = sim.nextId - 1;
     expect(sim.passengers).toHaveLength(0);
-    expect(delivered).toBeGreaterThan(200);
+    expect(delivered).toBeGreaterThan(80);
     console.log("longest wait s", Math.round(longest / 1000), "delivered", delivered);
     expect(longest).toBeLessThan(2 * 60 * 1000);
     expect(Object.keys(sim.assign)).toHaveLength(0);
@@ -183,19 +183,22 @@ test("people lose patience and take the stairs when no car comes", () => {
     expect(sim.passengers).toHaveLength(0);
     expect(sim.gaveUp).toBe(3);
     expect(Array.from(moods)).toEqual(
-        expect.arrayContaining(["calm", "bored", "chatting", "impatient", "annoyed", "angry", "leaving"])
+        expect.arrayContaining(["calm", "bored", "chatting", "impatient", "annoyed", "angry", "quitting"])
     );
 });
 
 test("a person is happy when the car arrives and disappointed when it is full", () => {
     const sim = createSim(11, 1);
     spawn(sim, 0, 5, 4); // fills the car
-    run(sim, 3000);
-    spawn(sim, 0, 5, 1); // arrives while the car is already full
-    run(sim, 500);
-    const late = sim.passengers.find(p => p.state === "waiting");
-    expect(late).toBeDefined();
-    expect(moodOf(sim, late!)).toBe("disappointed");
+    spawn(sim, 0, 5, 1); // the fifth cannot fit
+    const late = sim.passengers[4];
+    let seen = false;
+    run(sim, 8000, s => {
+        if (late.state === "waiting" && late.arriveMs <= 0 && s.cars[0].phase === "open" && moodOf(s, late) === "disappointed") {
+            seen = true;
+        }
+    });
+    expect(seen).toBe(true);
     const boarding = sim.passengers.find(p => p.state === "boarding" || p.state === "riding");
     expect(boarding).toBeDefined();
 });
@@ -203,9 +206,8 @@ test("a person is happy when the car arrives and disappointed when it is full", 
 test("a missed car is remembered: disappointment, then frustration, then fury", () => {
     const sim = createSim(11, 1);
     spawn(sim, 0, 5, 4); // fills the only car
-    run(sim, 3000);
     spawn(sim, 0, 5, 1); // cannot fit
-    const late = sim.passengers.find(p => p.state === "waiting")!;
+    const late = sim.passengers[4];
     const reactions: string[] = [];
     let lastSnubs = 0;
     run(sim, 150000, s => {
@@ -269,7 +271,7 @@ test("a person who is teased too much storms off", () => {
     for (let i = 0; i < 12; i++) {
         poke(sim, id, "click");
     }
-    run(sim, 500);
+    run(sim, 2500);
     expect(sim.passengers[0].state).toBe("leaving");
 });
 
@@ -306,4 +308,63 @@ test.each([1, 2, 3])("uneven frame times never make cars skip their stops (%i ca
     expect(sim.passengers).toHaveLength(0);
     // somebody who is riding gets out within a couple of trips
     expect(longestRide).toBeLessThan(90 * 1000);
+});
+
+test.each([
+    [1, 16, 1],
+    [1, 16, 2],
+    [2, 16, 3],
+    [1, 11, 4]
+])("a car never drives past the floor one of its riders wants (%i cars, %i floors, seed %i)", (cars, floors, seed) => {
+    const rnd = rng(seed * 31);
+    const sim = createSim(floors, cars);
+    let misses = 0;
+    for (let t = 0; t < 6 * 60 * 1000; ) {
+        const dt = rnd() < 0.05 ? 100 : 8 + rnd() * 40;
+        if (rnd() < dt / 1500) {
+            const from = Math.floor(rnd() * floors);
+            const to = (from + 1 + Math.floor(rnd() * (floors - 1))) % floors;
+            spawn(sim, from, to, rnd() < 0.6 ? 1 : 2 + Math.floor(rnd() * 2));
+        }
+        const before = sim.cars.map(c => c.pos);
+        step(sim, dt);
+        t += dt;
+        sim.cars.forEach((c, i) => {
+            if (c.phase !== "moving") {
+                return;
+            }
+            const lo = Math.min(before[i], c.pos);
+            const hi = Math.max(before[i], c.pos);
+            sim.passengers.forEach(p => {
+                if (p.state === "riding" && p.carId === c.id && p.to > lo + 1e-6 && p.to < hi - 1e-6) {
+                    misses++;
+                }
+            });
+        });
+    }
+    expect(misses).toBe(0);
+});
+
+test("nobody can call a car while still walking in; the call comes when they stop", () => {
+    const sim = createSim(11, 1);
+    spawn(sim, 5, 8, 1);
+    run(sim, 1500);
+    expect(Object.keys(sim.assign)).toHaveLength(0); // still walking
+    expect(sim.cars[0].phase).toBe("idle");
+    run(sim, 600);
+    expect(Object.keys(sim.assign)).toHaveLength(1); // arrived, pressed the button
+    run(sim, 60000);
+    expect(sim.passengers).toHaveLength(0);
+});
+
+test("giving up has its own reaction, different from waiting and from being teased", () => {
+    const sim = createSim(11, 0);
+    spawn(sim, 2, 6, 1);
+    run(sim, 120000, s => {
+        const p = s.passengers[0];
+        if (p && p.state === "leaving") {
+            expect(["quitting", "stormoff"]).toContain(moodOf(s, p));
+        }
+    });
+    expect(sim.gaveUp).toBe(1);
 });

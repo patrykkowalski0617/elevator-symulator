@@ -497,3 +497,29 @@ export const Walk = styled.div<{ walking: boolean }>`
               `
             : ""}
 `;
+
+
+const pop = keyframes`
+    from { transform: translateX(-50%) scale(0.4); opacity: 0; }
+    to { transform: translateX(-50%) scale(1); opacity: 1; }
+`;
+
+// a speech bubble above somebody's head
+export const Say = styled.span`
+    position: absolute;
+    bottom: calc(100% + 11px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 1px 4px;
+    border-radius: 6px;
+    background: #fff;
+    color: #222;
+    font-size: 8px;
+    line-height: 1.2;
+    font-weight: 700;
+    white-space: nowrap;
+    z-index: 6;
+    pointer-events: none;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    animation: ${pop} 0.25s ease-out;
+`;

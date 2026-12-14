@@ -4,10 +4,13 @@ import {
     CarInfo,
     CarInfoItem,
     CreateBtn,
-    Light
+    CallPanel,
+    CallArrow,
+    FloorNumber
 } from "./FloorStyled";
 import { ShaftContext, BuildingContext } from "../../context";
-import { passengerDirection, moodOf } from "../../simulation/engine";
+import { passengerDirection, moodOf, isCalling } from "../../simulation/engine";
+import { floorNumberColor } from "../../style_mixin";
 import StickManSet from "../stickman_set/StickManSet";
 
 type FloorProps = {
@@ -24,10 +27,8 @@ const Floor = ({
     floorColor,
     side = "left"
 }: FloorProps) => {
-    const { sim } = useContext(ShaftContext);
-    const { setCreatingStickMan, automationIsOn } = useContext(
-        BuildingContext
-    );
+    const { sim, spawnPassengers } = useContext(ShaftContext);
+    const { automationIsOn } = useContext(BuildingContext);
 
     // people standing on this side of the floor: waiting for a car,
     // walking into it or walking off to the stairs
@@ -50,39 +51,49 @@ const Floor = ({
             p.exitSide === side
     );
 
-    // hall buttons that are lit (both sides press the same buttons)
-    const waiting = sim.passengers.filter(
-        p => p.state === "waiting" && p.from === floorNumber
+    // call buttons light up only for people who already stand and wait
+    // (not for those who are still walking in)
+    const calling = sim.passengers.filter(
+        p => isCalling(p) && p.from === floorNumber
     );
-    const waitingForCar = {
-        up: waiting.some(p => passengerDirection(p) === "up"),
-        down: waiting.some(p => passengerDirection(p) === "down")
+    const lit = {
+        up: calling.some(p => passengerDirection(p) === "up"),
+        down: calling.some(p => passengerDirection(p) === "down")
+    };
+
+    // the plus adds one person who wants to go to a random other floor
+    const addPerson = () => {
+        let destination = Math.floor(Math.random() * (numberOfFloors - 1));
+        if (destination >= floorNumber) {
+            destination++;
+        }
+        spawnPassengers({ floorNumber, destination, howMany: 1 });
     };
 
     return (
         <FloorStyled numberOfFloors={numberOfFloors} floorColor={floorColor}>
-            {side === "left" ? (
-                <CarInfo>
+            {side === "right" ? (
+                <FloorNumber
+                    numberOfFloors={numberOfFloors}
+                    color={floorNumberColor({ numberOfFloors, floorNumber })}
+                >
+                    {floorNumber}
+                </FloorNumber>
+            ) : (
+                <>
                     {!automationIsOn ? (
-                        <CarInfoItem>
-                            <CreateBtn
-                                onClick={() => setCreatingStickMan(floorNumber)}
-                            >
-                                +
-                            </CreateBtn>
-                        </CarInfoItem>
+                        <CarInfo>
+                            <CarInfoItem>
+                                <CreateBtn onClick={addPerson}>+</CreateBtn>
+                            </CarInfoItem>
+                        </CarInfo>
                     ) : null}
-                    <CarInfoItem>
-                        <Light
-                            waitingForCar={waitingForCar}
-                            noCar={false}
-                        ></Light>
-                    </CarInfoItem>
-                    <CarInfoItem>
-                        <p>{floorNumber}</p>
-                    </CarInfoItem>
-                </CarInfo>
-            ) : null}
+                    <CallPanel>
+                        <CallArrow dir="up" lit={lit.up} />
+                        <CallArrow dir="down" lit={lit.down} />
+                    </CallPanel>
+                </>
+            )}
             <StickManSet
                 data={onFloor.map(p => ({
                     id: p.id,

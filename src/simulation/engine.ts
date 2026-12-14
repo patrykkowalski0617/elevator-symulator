@@ -31,6 +31,7 @@ export const EXIT_MS = 3000; // time an exited passenger stays visible
 export const TEASE_FADE_MS = 6000; // one point of annoyance fades in 6 s
 export const MAX_HELD_MS = 8000;
 export const STORM_OFF_TEASE = 9; // so annoyed that they leave
+export const ARRIVE_MS = 1800; // walking in from outside: cannot call a car yet
 export const LEAVE_MS = 1800; // walk to the stairs after losing patience
 
 const EPS = 1e-4;
@@ -54,6 +55,7 @@ export interface Passenger {
     place: number | null;
     timer: number;
     waitedMs: number;
+    arriveMs: number; // still walking in to the queue, so not waiting yet
     patienceMs: number; // how long this person is willing to wait for a car
     rideMs: number; // time spent inside a car
     group: number; // people created together know each other
@@ -141,9 +143,13 @@ const onboard = (sim: Sim, carId: number) =>
 const riding = (sim: Sim, carId: number) =>
     sim.passengers.filter(p => p.carId === carId && p.state === "riding");
 
+/** standing in the queue and pressing the button (not still walking in) */
+export const isCalling = (p: Passenger) =>
+    p.state === "waiting" && p.arriveMs <= 0;
+
 const waitingAt = (sim: Sim, floor: number) =>
     sim.passengers
-        .filter(p => p.state === "waiting" && p.from === floor)
+        .filter(p => isCalling(p) && p.from === floor)
         .sort((a, b) => a.id - b.id);
 
 /** floors the car has to visit */
@@ -360,7 +366,11 @@ const stepMoving = (sim: Sim, car: Car, dt: number) => {
     // fly past floors it was about to stop at. The extra 0.01 keeps a stop
     // that is a hair behind us (rounding) from being thrown away.
     const reachable = targets
-        .filter(t => sign * (t - car.pos) >= brake / 3 - 0.01)
+        .filter(t => {
+            const d = sign * (t - car.pos);
+            // slow and (nearly) there: just stop on the spot
+            return d >= brake / 3 - 0.01 || (d >= -0.03 && car.vel < 1);
+        })
         .sort((a, b) => Math.abs(a - car.pos) - Math.abs(b - car.pos));
 
     let dest: number;
@@ -477,7 +487,10 @@ export const step = (sim: Sim, dtMs: number): Sim => {
     sim.time += dtMs;
 
     sim.passengers.forEach(p => {
-        if (p.state === "waiting") {
+        if (p.arriveMs > 0) {
+            p.arriveMs -= dtMs;
+        }
+        if (p.state === "waiting" && p.arriveMs <= 0) {
             p.waitedMs += dtMs;
         } else if (p.state === "boarding") {
             p.timer -= dtMs;
@@ -508,6 +521,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
         // every missed car and every poke makes people give up sooner
         if (
             p.state === "waiting" &&
+            p.arriveMs <= 0 &&
             !p.held &&
             (p.waitedMs + p.snubs * 10000 + p.tease * 5000 >= p.patienceMs ||
                 p.tease >= STORM_OFF_TEASE)
@@ -616,7 +630,10 @@ export const spawn = (
     ) {
         return 0;
     }
-    const room = MAX_WAITING_PER_FLOOR - waitingAt(sim, from).length;
+    const room =
+        MAX_WAITING_PER_FLOOR -
+        sim.passengers.filter(p => p.state === "waiting" && p.from === from)
+            .length;
     const n = Math.max(0, Math.min(count, room));
     const groupId = sim.nextId;
     for (let i = 0; i < n; i++) {
@@ -629,6 +646,7 @@ export const spawn = (
             place: null,
             timer: 0,
             waitedMs: 0,
+            arriveMs: ARRIVE_MS,
             // 60 - 109 s, different for everybody but reproducible
             patienceMs: 60000 + ((sim.nextId * 7919) % 50) * 1000,
             rideMs: 0,
@@ -676,6 +694,8 @@ export type Mood =
     | "relieved"
     | "squeezed" // standing in a full car
     | "sleepy" // long ride
+    | "quitting" // gave up waiting and sighs: "stairs, then"
+    | "stormoff" // gave up and is furious about it
     | "leaving"
     // reactions to the user poking them
     | "lifted"
@@ -702,7 +722,7 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
     }
     switch (p.state) {
         case "leaving":
-            return p.snubs >= 2 ? "furious" : "leaving";
+            return p.snubs >= 2 || p.tease >= 4 ? "stormoff" : "quitting";
         case "boarding":
             return p.waitedMs > 30000 ? "relieved" : "happy";
         case "exiting":
@@ -721,6 +741,11 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
         }
         default:
             break;
+    }
+
+    // still walking in from outside
+    if (p.arriveMs > 0) {
+        return "calm";
     }
 
     // a car has just left without this person

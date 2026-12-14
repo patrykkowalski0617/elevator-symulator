@@ -7,6 +7,7 @@ import {
     StickManHead,
     FloorInfo,
     MoodBubble,
+    Say,
     Walk
 } from "./StickManStyled";
 
@@ -26,6 +27,8 @@ const FACES: { [mood: string]: string } = {
     relieved: "😌",
     squeezed: "😬",
     sleepy: "😴",
+    quitting: "😮\u200d💨",
+    stormoff: "🤬",
     leaving: "🙄",
     lifted: "😲",
     surprised: "😮",
@@ -52,7 +55,15 @@ const EXTRAS: { [mood: string]: string } = {
     flattered: "💕",
     confused: "❓",
     dizzy: "💫",
-    angry: "💢"
+    angry: "💢",
+    quitting: "💨",
+    stormoff: "💢"
+};
+
+// words said out loud: giving up gets its own, unmistakable line
+const SAYS: { [mood: string]: string } = {
+    quitting: "Schody!",
+    stormoff: "Idę schodami!"
 };
 
 type StickManProps = {
@@ -162,8 +173,9 @@ const StickMan = ({ data, index }: StickManProps) => {
             side={side || "left"}
             seed={(id !== undefined ? id : index) % 9}
         >
+            {mood && SAYS[mood] ? <Say>{SAYS[mood]}</Say> : null}
             {mood && EXTRAS[mood] ? <MoodBubble>{EXTRAS[mood]}</MoodBubble> : null}
-            <Walk walking={cameFromOutside}>
+            <Walk walking={cameFromOutside || lifeState === "give-up"}>
                 <FloorInfo>{destination}</FloorInfo>
                 <StickManStyled color={color}>
                     <StickManHead>
