@@ -149,3 +149,29 @@ Still open: the `lifts` strategy (cars and doors first) is clearly weaker than t
 every profile differs only by the order of the purchases: the real strategies will come with the perks to pick.
 Also the "satisfaction between 40 and 85" measure is useless (the satisfaction of a good player stays near 100), and the
 "overload" measure counts floors that stay crowded for a long time as open all the time.
+
+## The long game with the improved bots (6 seeds, medians; `LONG_PAY` 0.75, `LONG_HARD`)
+
+New styles: `express` (keeps the stops of the express car where the demand is), `rush` (sends a car to the lobby / to the top before the rush hours),
+`comfort` (coffee, music, indicators first, cheers up everybody below 50% patience, no sending) and `human` (the mixed order, 10 actions a minute at most, the engineer after 6 s).
+New measures: `overload` = % of the time with more than 3 new things to decide in the last 10 s, `flow` = % of the time with 1-3.
+
+| style | Easy won | Normal won | Hard won | shop complete (Normal) | overload Normal / Hard | longest gap Normal / Hard |
+|---|---|---|---|---|---|---|
+| casual | 6/6 | 4/6 | 1/6 | 1498 s | 32% / 35% | 45 / 36 s |
+| mixed | 6/6 | 5/6 | 6/6 | 1485 s | 25% / 29% | 45 / 49 s |
+| lifts | 6/6 | 4/6 | 1/6 | 1258 s | 28% / 33% | 59 / 34 s |
+| express | 6/6 | 5/6 | 2/6 | 1425 s | 31% / 36% | 45 / 38 s |
+| rush | 6/6 | 4/6 | 2/6 | 1474 s | 25% / 34% | 37 / 29 s |
+| comfort | 1/6 | 0/6 | 0/6 | never | - | - |
+| human | 6/6 | 5/6 | 4/6 | 1387 s | 28% / 38% | 50 / 37 s |
+
+Findings:
+1. Normal is fine (4-5 of 6 for every working style, the spread is within 20 points). Easy is trivially won by everyone.
+2. Hard is too sensitive to the style: `mixed` 6/6 against `casual` and `lifts` 1/6. The difference is cheering up and sending cars; the
+   gentler `LONG_HARD` is still a cliff. Candidate: a little more patience on Hard (0.9 -> 0.95).
+3. `comfort` is not viable at all (it does not buy cars, so it drowns in the first minutes). Either comfort items must matter more or this is
+   a trap strategy; for the real game the picks must not allow a hopeless start.
+4. Overload is 25-38% on Normal and Hard (target below 15%) and the longest gaps are 30-70 s (target below 20 s): the probe is still
+   dominated by crowded floors and bursts; the real remedy is the automatics (engineer on duty, dispatcher, concierge) and more varied events.
+5. `express` does not give an edge yet: the stops are managed, but the demand is mostly one-to-one with the lobby.

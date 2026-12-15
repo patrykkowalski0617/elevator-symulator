@@ -1,6 +1,6 @@
 import {
     createSim, step, spawn, spawnLatecomer, spawnSpecial, breakDown, startAlarm, poke, patienceLeft,
-    resize, prioritize, isDown, callEngineer, Sim, Kind
+    resize, prioritize, isDown, callEngineer, expressCarId, expressDemand, expressStops, toggleExpressStop, Sim, Kind
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
 import { newGame, applyEvent, newArrival, perksFor, priceOf, UPGRADES, hourAt, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
@@ -21,8 +21,8 @@ export interface LongResult {
     ops: number[]; // new things to decide per minute, for every era
     maxGap: number; // the longest stretch (s) without a new thing to do, after the first minute
     gapAt: number; // when that stretch began
-    overload: number; // % of the time with more than three open things at once
-    flow: number; // % of the time with satisfaction between 40 and 85
+    overload: number; // % of the time with more than three new things to decide within the last ten seconds
+    flow: number; // % of the time with one to three new things to decide within the last ten seconds (busy, but manageable)
 }
 
 export const LONG_CAP_S = 2400;
@@ -50,6 +50,20 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     const lowSeen = new Set<number>();
     const crowded: boolean[] = [];
     let brokenSeen = false;
+    let tokens = 3; // the actions a human can still do (the limit of actions a minute)
+    const act = () => {
+        if (!profile.apm) {
+            return true;
+        }
+        if (tokens >= 1) {
+            tokens--;
+            return true;
+        }
+        return false;
+    };
+    let lastExpress = -99;
+    let rushDone = "";
+    let lo = 0; // the first of the recent new things to decide
     let affordable = false;
     let ticks = 0;
     let overTicks = 0;
@@ -63,6 +77,9 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         }
         const t = sim.time / 1000;
         const level = levelAt(t);
+        if (profile.apm) {
+            tokens = Math.min(3, tokens + (profile.apm * TICK) / 60000);
+        }
         const e = eraAt(t);
         if (eraIndexAt(t) !== era) {
             era = eraIndexAt(t);
@@ -115,7 +132,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                     queue.shift();
                     continue;
                 }
-                if (g.coins >= price) {
+                if (g.coins >= price && act()) {
                     g.coins -= price;
                     spent += price;
                     g.bought[up.id] = (g.bought[up.id] || 0) + 1;
@@ -135,7 +152,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 if (downSince < 0) {
                     downSince = ms;
                 }
-                if (ms - downSince >= profile.engineerMs) {
+                if (ms - downSince >= profile.engineerMs && act()) {
                     callEngineer(sim, down.id);
                     downSince = -1;
                 }
@@ -145,9 +162,9 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         }
         if (profile.cheer && ms - lastCheer > 1200) {
             const p = sim.passengers
-                .filter(q => q.state === "waiting" && q.arriveMs <= 0 && patienceLeft(q, sim) < 0.3 && q.cheers < 2)
+                .filter(q => q.state === "waiting" && q.arriveMs <= 0 && patienceLeft(q, sim) < (profile.cheerBelow || 0.3) && q.cheers < 2)
                 .sort((a, b) => patienceLeft(a, sim) - patienceLeft(b, sim))[0];
-            if (p) {
+            if (p && act()) {
                 poke(sim, p.id, "click");
                 lastCheer = ms;
             }
@@ -160,8 +177,34 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         });
         if (profile.send && !sim.priority && sim.priorityCd <= 0 && sim.alarmMs <= 0) {
             const worst = count.reduce((b, n, f) => (n > count[b] ? f : b), 0);
-            if (count[worst] >= 4) {
+            if (count[worst] >= 4 && act()) {
                 prioritize(sim, worst);
+            }
+        }
+        // before the rush hours a car is already where the crowd will be
+        if (profile.rushSend && !sim.priority && sim.priorityCd <= 0 && sim.alarmMs <= 0) {
+            const day = Math.floor(t / 240);
+            if (sim.clockH >= 14.6 && sim.clockH < 15 && rushDone !== day + "e" && act()) {
+                rushDone = day + "e";
+                prioritize(sim, 0);
+            } else if (sim.clockH >= 5.6 && sim.clockH < 6 && rushDone !== day + "m" && act()) {
+                rushDone = day + "m";
+                prioritize(sim, level.floors - 1);
+            }
+        }
+        // the stops of the express car follow the demand
+        if (profile.expressManage && expressCarId(sim) >= 0 && t - lastExpress > 12) {
+            lastExpress = t;
+            const demand = expressDemand(sim);
+            let flips = 0;
+            for (let f = 1; f < level.floors && flips < 3; f++) {
+                const stops = expressStops(sim, f);
+                if ((!stops && demand[f] >= 3) || (stops && demand[f] === 0)) {
+                    if (act()) {
+                        toggleExpressStop(sim, f);
+                        flips++;
+                    }
+                }
             }
         }
 
@@ -200,10 +243,13 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             crowded[f] = n >= 4;
         });
         ticks++;
-        if (open > 3) {
-            overTicks++;
+        while (lo < ops.length && ops[lo] < t - 10) {
+            lo++;
         }
-        if (g.satisfaction >= 40 && g.satisfaction <= 85) {
+        const recent = ops.length - lo; // new things to decide within the last ten seconds
+        if (recent > 3) {
+            overTicks++;
+        } else if (recent >= 1) {
             flowTicks++;
         }
         minSat = Math.min(minSat, g.satisfaction);

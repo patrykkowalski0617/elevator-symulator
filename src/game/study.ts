@@ -23,6 +23,11 @@ export interface Profile {
     cheer: boolean;
     engineerMs: number | null; // how long until a broken car gets its engineer called
     send: boolean;
+    // the styles of play (long game)
+    expressManage?: boolean; // keeps the stops of the express car where the demand is
+    rushSend?: boolean; // sends a car to the lobby before the evening rush and up before the morning one
+    cheerBelow?: number; // cheers up whoever has less patience than this (0.3 by default)
+    apm?: number; // the most actions a minute a human can do (no limit by default)
 }
 
 const REST = ["car", "doors", "coffee", "music", "sensor", "maintenance", "parking", "vipkey", "indicator", "speed", "express"];
@@ -52,12 +57,20 @@ const MIXED = ["car", "indicator", "coffee", "doors", "car", "music", "sensor", 
 const LIFTS = ["car", "doors", "car", "doors", "speed", "car", "doors", "speed", "maintenance", "maintenance", "parking", "speed", "speed", "express"];
 const LOBBY = ["coffee", "music", "indicator", "coffee", "music", "sensor", "indicator", "coffee", "indicator", "doors", "car", "maintenance"];
 
+const EXPRESS = ["car", "doors", "car", "express", "indicator", "coffee", "express", "speed", "maintenance", "car", "speed"];
+const COMFORT = ["coffee", "music", "indicator", "coffee", "sensor", "music", "indicator", "coffee", "doors", "car", "maintenance", "indicator"];
+
 export const PROFILES: Profile[] = [
     { name: "passive", buy: false, order: [], cheer: false, engineerMs: null, send: false },
     { name: "casual", buy: true, order: full(MIXED), cheer: false, engineerMs: 9000, send: false },
     { name: "mixed", buy: true, order: full(MIXED), cheer: true, engineerMs: 3000, send: true },
     { name: "lifts", buy: true, order: full(LIFTS), cheer: true, engineerMs: 3000, send: true },
-    { name: "lobby", buy: true, order: full(LOBBY), cheer: true, engineerMs: 3000, send: true }
+    { name: "lobby", buy: true, order: full(LOBBY), cheer: true, engineerMs: 3000, send: true },
+    { name: "express", buy: true, order: full(EXPRESS), cheer: true, engineerMs: 3000, send: true, expressManage: true },
+    { name: "rush", buy: true, order: full(MIXED), cheer: true, engineerMs: 3000, send: true, rushSend: true },
+    { name: "comfort", buy: true, order: full(COMFORT), cheer: true, engineerMs: 3000, send: false, cheerBelow: 0.5 },
+    // a human: the mixed style, but with only so many actions a minute and a slower hand
+    { name: "human", buy: true, order: full(MIXED), cheer: true, engineerMs: 6000, send: true, apm: 10 }
 ];
 
 export interface Result {
