@@ -287,9 +287,16 @@ export const createSim = (floors: number, numberOfCars: number): Sim => ({
 const coin = (n: number, salt: number): boolean =>
     ((Math.imul(n + salt, 2654435761) >>> 16) & 1) === 1;
 
-// a reproducible number in [0, 1)
-const hash01 = (n: number): number =>
-    (Math.imul(n, 2654435761) >>> 8) / 16777216;
+// a reproducible number in [0, 1), well mixed (the neighbours differ a lot)
+const hash01 = (n: number): number => {
+    let h = n | 0;
+    h ^= h >>> 16;
+    h = Math.imul(h, 0x85ebca6b);
+    h ^= h >>> 13;
+    h = Math.imul(h, 0xc2b2ae35);
+    h ^= h >>> 16;
+    return (h >>> 8) / 16777216;
+};
 
 const dirOf = (p: { from: number; to: number }): Direction =>
     p.to > p.from ? "up" : "down";
@@ -342,10 +349,18 @@ const KID_PRESSES = 4;
 const kidPress = (sim: Sim, car: Car, p: Passenger) => {
     const here = Math.round(car.pos);
     const out = car.extra.slice();
-    for (let n = 0; n < KID_PRESSES; n++) {
-        out.push(Math.floor(hash01(p.id * 131 + n * 7919 + sim.floors) * sim.floors));
+    // random floors, lit or not; every press is a different floor, not this one
+    const free: number[] = [];
+    for (let f = 0; f < sim.floors; f++) {
+        if (f !== here && f !== p.to) {
+            free.push(f);
+        }
     }
-    car.extra = out.filter(f => f !== here);
+    for (let n = 0; n < KID_PRESSES && free.length; n++) {
+        const i = Math.floor(hash01(p.id * 977 + n * 131 + sim.time) * free.length);
+        out.push(free.splice(i, 1)[0]);
+    }
+    car.extra = out;
 };
 
 /** the lit buttons in a cabin: the floors the riders have pressed */

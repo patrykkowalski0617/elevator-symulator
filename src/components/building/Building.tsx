@@ -12,7 +12,8 @@ import ModeSwitch from "../roof/ModeSwitch";
  * TO DO
  * @Sizes to be removed and used from BuildingContext
  */
-const Building: React.FC = () => {
+/** the building itself; the catalog shows small copies of it (demo = pixel height) */
+export const BuildingView: React.FC<{ demo?: number }> = ({ demo }) => {
     const { numberOfFloors } = useContext(BuildingContext);
     // cars that are being taken out of service still stand in their shaft
     const numberOfCars = useContext(CarCountContext);
@@ -22,10 +23,8 @@ const Building: React.FC = () => {
     const floorWidth: string = ` calc((100% - ${carWidth} * ${numberOfCars}) / 2)`;
 
     return (
-        <>
-            <ModeSwitch />
-            <BuildingStyled numberOfFloors={numberOfFloors}>
-                <Roof />
+        <BuildingStyled numberOfFloors={numberOfFloors} demo={demo}>
+            {demo ? null : <Roof />}
                 <FloorsStack
                     side="left"
                     floorWidth={floorWidth}
@@ -39,10 +38,16 @@ const Building: React.FC = () => {
                     side="right"
                     floorWidth={floorWidth}
                 ></FloorsStack>
-            </BuildingStyled>
-            <Automation />
-        </>
+        </BuildingStyled>
     );
 };
+
+const Building: React.FC = () => (
+    <>
+        <ModeSwitch />
+        <BuildingView />
+        <Automation />
+    </>
+);
 
 export default Building;

@@ -33,3 +33,9 @@ html,
 body {
     overflow-x: hidden;
 }
+
+/* the catalog scene: where to click */
+@keyframes demoHint {
+    from { opacity: 0.45; }
+    to { opacity: 1; }
+}

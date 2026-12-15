@@ -1,4 +1,4 @@
-import { rec } from "../game/telemetry";
+import { rec as realRec } from "../game/telemetry";
 import React, {
     createContext,
     useContext,
@@ -63,6 +63,8 @@ export interface IGameApi {
     spawnSpecial: (kind: Kind) => boolean;
     breakCar: () => number | null;
     alarm: () => void;
+    // the test lab: make any guest or event appear right now; returns a message
+    lab: (what: string) => string;
     prioritize: (floor: number) => boolean;
 }
 
@@ -78,7 +80,9 @@ export const GameApiContext = createContext({} as IGameApi);
 
 const MAX_FRAME_MS = 100; // a stalled tab must not make cars teleport
 
-const ShaftContextProvider = (props: { children: React.ReactNode }) => {
+const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean }) => {
+    // a demo (the catalog's small building) never writes to the play log
+    const rec: typeof realRec = props.demo ? () => undefined : realRec;
     const { numberOfFloors, numberOfCars, paused } = useContext(BuildingContext);
     const pausedRef = useRef(paused);
     pausedRef.current = paused;
@@ -160,6 +164,49 @@ const ShaftContextProvider = (props: { children: React.ReactNode }) => {
             spawnSpecial: kind => spawnSpecial(simRef.current, kind),
             breakCar: () => breakDown(simRef.current),
             alarm: () => startAlarm(simRef.current),
+            lab: what => {
+                const sim = simRef.current;
+                const top = Math.max(1, sim.floors - 1);
+                const far = () => 1 + Math.floor(Math.random() * top);
+                rec("lab", what);
+                switch (what) {
+                    case "guest":
+                        return spawn(sim, 0, far(), 1) ? "A guest is on the ground floor." : "Not now.";
+                    case "vip":
+                        return spawn(sim, 0, far(), 1, true) ? "A VIP is on the ground floor." : "Not now.";
+                    case "late":
+                        return spawnLatecomer(sim)
+                            ? "A latecomer is sprinting for an open car."
+                            : "No car stands open right now. Try when one opens its doors.";
+                    case "wheelchair":
+                    case "stroller":
+                    case "cart":
+                    case "kid":
+                        return spawn(sim, 0, far(), 1, false, what as Kind)
+                            ? `A ${what} guest is on the ground floor.`
+                            : "Not now.";
+                    case "overload":
+                        return spawn(sim, 0, far(), 5)
+                            ? "Five people want the same car: watch the fifth."
+                            : "Not now.";
+                    case "rush":
+                        for (let i = 0; i < 6; i++) {
+                            spawn(sim, 0, far(), 1);
+                        }
+                        return "A crowd is in the lobby.";
+                    case "breakdown": {
+                        const id = breakDown(sim);
+                        return id === null
+                            ? "Needs two cars, and no other breakdown or alarm going on."
+                            : `Car ${id + 1} is broken. Click its shaft to call the engineer.`;
+                    }
+                    case "alarm":
+                        startAlarm(sim);
+                        return "Fire alarm!";
+                    default:
+                        return "";
+                }
+            },
             prioritize: floor => {
                 const ok = prioritize(simRef.current, floor);
                 rec("send", [floor, ok ? 1 : 0]);

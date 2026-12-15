@@ -204,9 +204,9 @@ const prankPulse = keyframes`
 `;
 
 const prankDot = keyframes`
-    0% { background: #ff3b30; box-shadow: 0 0 5px 1px #ff3b30; }
-    50% { background: #ffdd55; box-shadow: 0 0 5px 1px #ffdd55; }
-    100% { background: #ff3b30; box-shadow: 0 0 5px 1px #ff3b30; }
+    0% { transform: scale(1.9); background: #ff2d55; box-shadow: 0 0 0 1px #fff, 0 0 6px 2px #ff2d55; }
+    50% { transform: scale(1.5); background: #ffe14d; box-shadow: 0 0 0 1px #fff, 0 0 6px 2px #ffe14d; }
+    100% { transform: scale(1.9); background: #ff2d55; box-shadow: 0 0 0 1px #fff, 0 0 6px 2px #ff2d55; }
 `;
 
 // the kid slams a button: it flares up big and white, one after another
@@ -217,11 +217,21 @@ const kidFlash = keyframes`
     100% { transform: scale(1); }
 `;
 
+// when the kid starts pressing, the whole panel swells for a moment so that
+// nobody can miss it
+const panelPop = keyframes`
+    0% { transform: scale(1); }
+    12% { transform: scale(2.8); }
+    88% { transform: scale(2.8); }
+    100% { transform: scale(1); }
+`;
+
 export const ButtonPanel = styled.div<{ prank?: boolean }>`
     ${props =>
         props.prank
             ? css`
-                  animation: ${prankPulse} 0.25s ease-in-out infinite alternate;
+                  transform-origin: 0 0;
+                  animation: ${panelPop} 1.8s ease-in-out, ${prankPulse} 0.25s ease-in-out infinite alternate;
                   i.kid {
                       animation: ${kidFlash} 0.7s ease-out backwards, ${prankDot} 0.3s linear infinite;
                       animation-delay: var(--d, 0s), calc(var(--d, 0s) + 0.7s);

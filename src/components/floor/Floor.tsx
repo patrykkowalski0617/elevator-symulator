@@ -99,6 +99,8 @@ const Floor = ({
         <FloorStyled
             numberOfFloors={numberOfFloors}
             floorColor={floorColor}
+            sendable={gameIsOn}
+            title={gameIsOn ? "Right-click: send the nearest empty car here" : undefined}
             onContextMenu={
                 gameIsOn
                     ? (e: React.MouseEvent) => {

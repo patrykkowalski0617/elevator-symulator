@@ -1,6 +1,6 @@
 import styled from "styled-components";
 
-export const BuildingStyled = styled.div<{ numberOfFloors: number }>`
+export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number }>`
     /* room above for the roof */
     height: calc(95vh - 40px);
     /* as wide as the space between the side panels allows */
@@ -28,4 +28,19 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number }>`
         margin: 36px 14px 6px;
         max-width: none;
     }
+    /* a small copy of the same building, for the catalog: a fixed height */
+    ${props =>
+        props.demo
+            ? `
+        --floor-font: ${Math.round((props.demo / props.numberOfFloors) * 0.78)}px;
+        height: ${props.demo}px;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        min-height: 0;
+        margin: 0;
+        border-width: 4px;
+        flex-flow: row wrap;
+    `
+            : ""}
 `;

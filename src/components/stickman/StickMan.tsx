@@ -81,7 +81,6 @@ export const EXTRAS: { [mood: string]: string } = {
     confused: "❓",
     dizzy: "💫",
     pushy: "❗",
-    naughty: "🔘",
     working: "🔧",
     rushing: "💨",
     angry: "💢",

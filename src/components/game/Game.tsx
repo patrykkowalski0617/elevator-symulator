@@ -12,9 +12,10 @@ import {
     ShaftActionsContext
 } from "../../context";
 import { CATALOG, CATEGORIES, CatId } from "../../game/catalog";
-import CatalogArt from "./CatalogArt";
+import DemoStage from "./DemoStage";
+import { DEMOS } from "../../game/demos";
 import { rec, sample, startRun, endRun, abandonRun, setClock } from "../../game/telemetry";
-import { moodOf, ALL_MOODS, DEFAULT_PERKS, Kind } from "../../simulation/engine";
+import { moodOf, ALL_MOODS, DEFAULT_PERKS, Kind, PRIORITY_MS, PRIORITY_CD_MS } from "../../simulation/engine";
 import { LEVELS, Level } from "../../game/levels";
 import {
     GameState,
@@ -68,6 +69,8 @@ import {
 } from "./GameStyled";
 
 const TICK_MS = 250;
+// the test lab is a development tool: it does not exist in a production build
+const IS_DEV = process.env.NODE_ENV === "development";
 const SPECIAL_TOAST: { [k: string]: string } = {
     wheelchair: "A wheelchair user is waiting. No stairs for them, so be quick!",
     stroller: "A parent with a pram: it takes two places.",
@@ -100,6 +103,7 @@ const Game: React.FC = () => {
     const [screen, setScreen] = useState<Screen>("off");
     const [levelIndex, setLevelIndex] = useState(0);
     const [showFaces, setShowFaces] = useState(false);
+    const [showLab, setShowLab] = useState(false);
     // opening the catalog stops the game; closing it goes on where it was
     const resumeAfterCatalog = useRef(false);
     const openCatalog = () => {
@@ -119,6 +123,7 @@ const Game: React.FC = () => {
         }
     };
     const [catTab, setCatTab] = useState<CatId>("people");
+    const [demoId, setDemoId] = useState<string | null>(null);
     const [shopOpen, setShopOpen] = useState(false);
     const [difficulty, setDifficultyState] = useState<Difficulty>(() => {
         const d = loadProgress().difficulty;
@@ -530,7 +535,7 @@ const Game: React.FC = () => {
         }
     };
     const entriesSeen = CATALOG.filter(
-        e => e.cat !== "faces" && (e.always || (progress.current.seen || {})[e.id])
+        e => e.cat !== "faces" && (IS_DEV || e.always || (progress.current.seen || {})[e.id])
     ).length;
     const entriesAll = CATALOG.length;
     const seen = ALL_MOODS.filter(m => progress.current.faces[m] && FACE_HINTS[m]);
@@ -585,6 +590,18 @@ const Game: React.FC = () => {
                             </span>
                         </CarChip>
                     ))}
+                    {sim.cars.length ? (
+                        <CarChip
+                            holding={!!sim.priority}
+                            fill={sim.priority ? sim.priority.ms / PRIORITY_MS : 1 - sim.priorityCd / PRIORITY_CD_MS}
+                            title="Right-click a floor to send the nearest empty car there"
+                            onClick={() => toast("Right-click a floor to send the nearest empty car there.", "surge")}
+                        >
+                            <span>
+                                ★ {sim.priority ? "car sent" : sim.priorityCd > 0 ? "wait…" : "send: right-click a floor"}
+                            </span>
+                        </CarChip>
+                    ) : null}
                 </div>
     );
     const shopList = (
@@ -699,10 +716,56 @@ const Game: React.FC = () => {
                     <Btn small onClick={() => openCatalog()}>
                         📖 Catalog {seen.length + entriesSeen}/{allFaces.length + entriesAll}
                     </Btn>
+                    {IS_DEV ? (
+                        <Btn small onClick={() => setShowLab(v => !v)}>
+                            🧪 Lab
+                        </Btn>
+                    ) : null}
                     <Btn small onClick={() => setScreen(screen === "paused" ? "playing" : "paused")}>
                         {screen === "paused" ? "Resume" : "Pause"}
                     </Btn>
                 </Row>
+                {IS_DEV && showLab ? (
+                    <div
+                        style={{
+                            marginTop: 8,
+                            paddingTop: 6,
+                            borderTop: "1px solid #444",
+                            fontSize: 12
+                        }}
+                    >
+                        <b>🧪 Test lab</b> (everything appears now, in the lobby)
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 4, margin: "6px 0" }}>
+                            {[
+                                ["guest", "🧍 Guest"],
+                                ["vip", "👑 VIP"],
+                                ["late", "💨 Latecomer"],
+                                ["wheelchair", "♿ Wheelchair"],
+                                ["stroller", "👶 Pram"],
+                                ["cart", "📦 Trolley"],
+                                ["kid", "😜 Kid"],
+                                ["overload", "5️⃣ Overload"],
+                                ["rush", "👥 Crowd"],
+                                ["breakdown", "🔧 Breakdown"],
+                                ["alarm", "🔥 Alarm"]
+                            ].map(([id, label]) => (
+                                <Btn
+                                    key={id}
+                                    small
+                                    onClick={() => {
+                                        const msg = api.lab(id);
+                                        if (msg) {
+                                            toast(msg, "surge");
+                                        }
+                                    }}
+                                >
+                                    {label}
+                                </Btn>
+                            ))}
+                        </div>
+                        <Small>Lab guests count in the score. Close with the Lab button.</Small>
+                    </div>
+                ) : null}
                 {upcoming ? <Small style={{ marginTop: 4, color: "#ffb347" }}>⚠ {upcoming}</Small> : null}
                 {t < 14 ? <Small style={{ marginTop: 6 }}>💡 {level.tip}</Small> : null}
             </Hud>
@@ -911,21 +974,46 @@ const Game: React.FC = () => {
                                         ? "Everything you can buy, and what it changes in the building."
                                         : "Everything you can do with your hands."}
                                 </Small>
+                                {(() => {
+                                    const inTab = CATALOG.filter(e => e.cat === catTab);
+                                    const isKnown = (e: { id: string; always?: boolean }) =>
+                                        IS_DEV || e.always || !!(progress.current.seen || {})[e.id];
+                                    const chosen =
+                                        inTab.find(e => e.id === demoId && isKnown(e)) ||
+                                        inTab.find(isKnown);
+                                    return chosen ? (
+                                        // sticky: the scene stays in view while the list scrolls
+                                        <div
+                                            style={{
+                                                position: "sticky",
+                                                top: -20,
+                                                zIndex: 5,
+                                                padding: "10px 0 4px",
+                                                margin: "0 -4px",
+                                                background: "rgb(24, 24, 28)",
+                                                borderBottom: "1px solid #3a3a42"
+                                            }}
+                                        >
+                                            <b style={{ display: "block" }}>▶ {chosen.name}</b>
+                                            <DemoStage key={chosen.id} demo={DEMOS[chosen.id]} />
+                                        </div>
+                                    ) : null;
+                                })()}
                                 <Faces style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))" }}>
                                     {CATALOG.filter(e => e.cat === catTab).map(e => {
-                                        const known = e.always || !!(progress.current.seen || {})[e.id];
+                                        const known = IS_DEV || e.always || !!(progress.current.seen || {})[e.id];
+                                        const picked = known && demoId === e.id;
                                         return (
-                                            <FaceCard key={e.id} seen={known} style={{ textAlign: "left" }}>
-                                                {known ? (
-                                                    <CatalogArt id={e.id} />
-                                                ) : (
-                                                    <div
-                                                        className="face"
-                                                        style={{ textAlign: "center", height: 66, lineHeight: "66px" }}
-                                                    >
-                                                        ?
-                                                    </div>
-                                                )}
+                                            <FaceCard
+                                                key={e.id}
+                                                seen={known}
+                                                onClick={known ? () => setDemoId(e.id) : undefined}
+                                                style={{
+                                                    textAlign: "left",
+                                                    cursor: known ? "pointer" : undefined,
+                                                    outline: picked ? "2px solid #ffb347" : undefined
+                                                }}
+                                            >
                                                 <b>{known ? e.name : "???"}</b>
                                                 <div style={{ margin: "3px 0" }}>
                                                     {known ? e.text : "Not met yet."}
@@ -938,6 +1026,11 @@ const Game: React.FC = () => {
                                                 {e.chance ? (
                                                     <div style={{ color: "#8fb8ff", marginTop: 3 }}>
                                                         🎲 {e.chance}
+                                                    </div>
+                                                ) : null}
+                                                {known && DEMOS[e.id] ? (
+                                                    <div style={{ color: "#6aa7ff", marginTop: 3 }}>
+                                                        {picked ? "▶ playing above" : "▶ watch"}
                                                     </div>
                                                 ) : null}
                                             </FaceCard>

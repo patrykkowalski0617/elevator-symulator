@@ -97,12 +97,6 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                 transform: `translateY(-${car.pos * 100}%)`
             }}
         >
-            {car.oos ? <RepairBar v={repairV} color={repairColor} waiting={!car.called} /> : null}
-            {car.oos && passengers.length === 0 ? (
-                <OutOfService>
-                    <span>{sign}</span>
-                </OutOfService>
-            ) : null}
             <ButtonPanel title="Floor buttons" prank={pranked.length > 0}>
                 {Array.from({ length: Math.ceil(numberOfFloors / 3) * 3 }, (_, n) => {
                     // the highest floors on top, three to a row
@@ -147,10 +141,18 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
             ) : null}
         </CarStyled>
             <CarOverlay
-                z={Math.max(3, ...passengers.map(p => sayZ(p.id)))}
+                z={Math.max(car.oos ? 11 : 3, ...passengers.map(p => sayZ(p.id)))}
                 numberOfFloors={numberOfFloors}
-                style={{ transform: `translateY(-${car.pos * 100}%)` }}
+                // the overlay is 4px taller than a floor: do not let that add up with the floor number
+                style={{ transform: `translateY(calc(${-car.pos} * (100% - 4px)))` }}
             >
+                {/* the whole sign of a broken car is in front of the doors and the people */}
+                {car.oos ? <RepairBar v={repairV} color={repairColor} waiting={!car.called} /> : null}
+                {car.oos && passengers.length === 0 ? (
+                    <OutOfService>
+                        <span>{sign}</span>
+                    </OutOfService>
+                ) : null}
                 {passengers.map(p => (
                     <RiderSpeech
                         key={p.id}

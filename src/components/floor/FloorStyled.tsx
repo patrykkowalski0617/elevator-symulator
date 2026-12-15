@@ -3,7 +3,15 @@ import styled, { keyframes, css } from "styled-components";
 export const FloorStyled = styled.div<{
     numberOfFloors: number;
     floorColor: string;
+    // game mode: a right click sends a car here, so say so
+    sendable?: boolean;
 }>`
+    ${props =>
+        props.sendable
+            ? `
+        cursor: context-menu;
+    `
+            : ""}
     height: ${props => 100 / props.numberOfFloors}%;
     border-style: solid;
     border-color: #222;
@@ -136,11 +144,11 @@ export const FloorNumber = styled.div<{
     align-items: center;
     color: ${props => props.color};
     /* the digits are about 0.72 em tall: nearly the whole height of the wall */
-    font-size: ${props => (90 / props.numberOfFloors) * 1.08}vh;
+    font-size: var(--floor-font, ${props => (90 / props.numberOfFloors) * 1.08}vh);
     /* phone: the building fills the screen between the two bars */
     @media (max-width: 820px) {
-        font-size: calc((100vh - 160px) / ${props => props.numberOfFloors} * 1.08);
-        font-size: calc((100dvh - 160px) / ${props => props.numberOfFloors} * 1.08);
+        font-size: var(--floor-font, calc((100vh - 160px) / ${props => props.numberOfFloors} * 1.08));
+        font-size: var(--floor-font, calc((100dvh - 160px) / ${props => props.numberOfFloors} * 1.08));
     }
     line-height: 1;
     font-weight: 800;
