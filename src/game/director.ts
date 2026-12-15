@@ -21,14 +21,20 @@ export interface Era {
 export const OPENING_S = 90;
 
 export const ERAS: Era[] = [
-    { floors: 5, perFloor: 1.3, vip: 0, specials: ["wheelchair", "stroller"], kids: false, breakdowns: false, alarms: false },
-    { floors: 7, perFloor: 1.4, vip: 60, specials: ["wheelchair", "stroller"], kids: false, breakdowns: true, alarms: false },
-    { floors: 9, perFloor: 1.5, vip: 45, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: false },
-    { floors: 11, perFloor: 1.55, vip: 40, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true },
-    { floors: 13, perFloor: 1.6, vip: 35, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true }
+    { floors: 5, perFloor: 3.5, vip: 0, specials: ["wheelchair", "stroller"], kids: false, breakdowns: false, alarms: false },
+    { floors: 7, perFloor: 3.8, vip: 60, specials: ["wheelchair", "stroller"], kids: false, breakdowns: true, alarms: false },
+    { floors: 9, perFloor: 4.05, vip: 45, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: false },
+    { floors: 11, perFloor: 4.2, vip: 40, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true },
+    { floors: 13, perFloor: 4.3, vip: 35, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true }
 ];
 
 export const RUN_S = ERAS.length * ERA_S; // the whole run: thirty minutes
+
+// what every delivery pays in the long game (tuned with the bots: the whole shop is bought after 20-25 minutes)
+export const LONG_PAY = 0.75;
+
+// the hard difficulty of the long game is gentler than the old one: the old multipliers together made it impossible
+export const LONG_HARD = { crowd: 1.1, patience: 0.9, loss: 1.15, coins: 0.9 };
 
 export const eraIndexAt = (timeS: number) => Math.min(ERAS.length - 1, Math.floor(timeS / ERA_S));
 export const eraAt = (timeS: number): Era => ERAS[eraIndexAt(timeS)];

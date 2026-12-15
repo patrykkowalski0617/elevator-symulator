@@ -20,6 +20,7 @@ export interface LongResult {
     shopPct: number;
     ops: number[]; // new things to decide per minute, for every era
     maxGap: number; // the longest stretch (s) without a new thing to do, after the first minute
+    gapAt: number; // when that stretch began
     overload: number; // % of the time with more than three open things at once
     flow: number; // % of the time with satisfaction between 40 and 85
 }
@@ -226,12 +227,19 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         return b <= a ? 0 : Math.round((10 * ops.filter(x => x >= a && x < b).length) / ((b - a) / 60)) / 10;
     });
     let maxGap = 0;
+    let gapAt = 0;
     let last = 60;
     ops.filter(x => x >= 60).forEach(x => {
-        maxGap = Math.max(maxGap, x - last);
+        if (x - last > maxGap) {
+            maxGap = x - last;
+            gapAt = last;
+        }
         last = x;
     });
-    maxGap = Math.max(maxGap, end - last);
+    if (end - last > maxGap) {
+        maxGap = end - last;
+        gapAt = last;
+    }
     return {
         diff,
         profile: profile.name,
@@ -243,6 +251,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         shopPct: Math.round((100 * spent) / UPGRADES.reduce((n, u) => n + u.prices.reduce((x, y) => x + y, 0), 0)),
         ops: perEra,
         maxGap: Math.round(maxGap),
+        gapAt: Math.round(gapAt),
         overload: Math.round((100 * overTicks) / Math.max(1, ticks)),
         flow: Math.round((100 * flowTicks) / Math.max(1, ticks))
     };

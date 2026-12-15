@@ -126,3 +126,26 @@ In the development build the side panel has three buttons (and the keys B, T, F)
 Each press writes a `feel` row into the play log (`playlogs/*.json`) with the time of the game and a few numbers about
 the building: `{ k: boring|toomuch|fun, sat, coins, wait, low (people about to give up), broken, cars, floors, hour }`.
 Compare the moments with the attention probe of the bots (`opsEarly/opsMid/opsLate`, `maxGap`, `overload` in `study.ts`).
+
+## The long game: tuning of the director (bots, 6 seeds, medians)
+
+`src/game/director.ts` + `src/game/longstudy.ts`. Win = the whole run (30 minutes) and the whole shop bought.
+The crowd is `floors x perFloor x (0.85..1.15 inside an era) x rush hour`, the pay is `LONG_PAY`, `k` below is the factor of the first `perFloor` numbers (1.3 ... 1.6).
+
+| difficulty | k / pay | casual | mixed | lifts | the shop is complete |
+|---|---|---|---|---|---|
+| Easy | 2.4 / 0.7 | 6/6 | 6/6 | 6/6 | 1120-1170 s |
+| Normal | 2.7 / 0.75 | 5/6 | 5/6 | 3/6 | 1200-1480 s |
+| Normal | 3.0 / 0.85 | 4/6 | 5/6 | 3/6 | 1000-1370 s |
+| Hard (old multipliers) | 2.4 / 0.7 | 0/6 | 0/6 | 0/6 | never (lost after 5 minutes) |
+| Hard (gentler, `LONG_HARD`) | 2.4 / 0.75 | 3/6 | 4/6 | 3/6 | 1280-1430 s |
+| Hard (gentler) | 2.7 / 0.75 | 2/6 | 4/6 | 1/6 | 1270-1510 s |
+
+Chosen: k = 2.7 (baked into `ERAS`), `LONG_PAY` 0.75, `LONG_HARD`. That puts the typical player (casual) at about 80% on Normal and
+a third on Hard, the good player at 65-85%, and the whole shop after 20-25 minutes.
+
+Still open: the `lifts` strategy (cars and doors first) is clearly weaker than the other two (the spread is above the
+20 points we want), the longest quiet stretches are 35-50 s in the middle of the run (they must come down below 20 s), and
+every profile differs only by the order of the purchases: the real strategies will come with the perks to pick.
+Also the "satisfaction between 40 and 85" measure is useless (the satisfaction of a good player stays near 100), and the
+"overload" measure counts floors that stay crowded for a long time as open all the time.
