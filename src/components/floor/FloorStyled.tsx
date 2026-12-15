@@ -396,8 +396,9 @@ const starPulse = keyframes`
 `;
 export const PriorityMark = styled.div`
     position: absolute;
-    left: 56px;
-    top: 3px;
+    /* over the top right corner of the hall indicator */
+    right: 3px;
+    top: 1px;
     font-size: 11px;
     line-height: 1;
     color: #ffd27a;
@@ -548,10 +549,10 @@ export const SkyWindow = styled.div<{ at: number }>`
 `;
 
 // the clock on the wall of the top floor: small and quiet, a warmer tint in the rush hours
-export const ClockPlate = styled.div<{ rush: boolean }>`
+export const ClockPlate = styled.div<{ rush: boolean; at: number }>`
     position: absolute;
     top: 16%;
-    left: 33%;
+    left: ${props => props.at}%;
     transform: translateX(-50%);
     padding: 1px 4px;
     border-radius: 3px;

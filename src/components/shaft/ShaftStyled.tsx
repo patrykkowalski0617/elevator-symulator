@@ -1,4 +1,4 @@
-import styled from "styled-components";
+import styled, { keyframes, css } from "styled-components";
 import { FloorStyled } from "../floor/FloorStyled";
 
 export const ShaftStyled = styled.div<{ carWidth: string }>`
@@ -124,4 +124,61 @@ export const ExpressMark = styled.div<{ skip: boolean }>`
         props.skip
             ? "left: 4px; right: 4px; top: 10%; bottom: 0; background: repeating-linear-gradient(135deg, rgba(0,0,0,0.55) 0 3px, rgba(0,0,0,0.2) 3px 6px);"
             : "left: 50%; top: 3%; width: 4px; height: 3px; margin-left: 5px; border-radius: 2px; background: #ff3b30; box-shadow: 0 0 4px 1px #ff3b30;"}
+`;
+
+// the demand for the express car, above the doors: how many people would ride
+// it to or from this floor (a long bar on a dark floor: worth a stop)
+export const DemandBar = styled.div<{ level: number; hot: boolean }>`
+    position: absolute;
+    left: 14%;
+    width: 72%;
+    top: calc(10% + 10px);
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+    &::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: ${props => (props.level / 8) * 100}%;
+        border-radius: 2px;
+        background: ${props => (props.hot ? "#ffb347" : "#ff6a5f")};
+    }
+`;
+
+// the name of the express car, on its doors of every floor (the bar is under it)
+const turboShift = keyframes`
+    from { background-position: 0% 0; }
+    to { background-position: 200% 0; }
+`;
+
+export const ExpressLabel = styled.div<{ turbo?: boolean }>`
+    position: absolute;
+    left: 8%;
+    width: 84%;
+    top: calc(10% + 1px);
+    height: 8px;
+    border-radius: 2px;
+    background: #d8352a;
+    color: #fff;
+    font: 700 5px/8px Arial, sans-serif;
+    letter-spacing: 0.2px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    pointer-events: none;
+    /* level 2: the faster express car shines orange and runs a glint over the label three times */
+    ${props =>
+        props.turbo
+            ? css`
+                  background: linear-gradient(100deg, #d8352a 0%, #ff9d2e 25%, #fff0b8 40%, #ff9d2e 55%, #d8352a 100%);
+                  background-size: 200% 100%;
+                  color: #2a0a05;
+                  box-shadow: 0 0 5px 1px rgba(255, 150, 40, 0.85);
+                  animation: ${turboShift} 1.6s linear 3;
+              `
+            : ""}
 `;

@@ -25,7 +25,6 @@ import {
     PokeAction,
     resize,
     snapshot,
-    holdDoors,
     Perks,
     Sim,
     SimEvent
@@ -151,12 +150,15 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
                 simRef.current.perks = { ...perks };
             },
             drainEvents: () => simRef.current.log.splice(0),
-            // a click on a broken car calls the engineer; on a working one it holds the doors
+            // a click on a broken car calls the engineer; a working one does nothing
             hold: carId => {
                 const c = simRef.current.cars[carId];
                 const broken = !!(c && c.oos);
-                const ok = broken ? callEngineer(simRef.current, carId) : holdDoors(simRef.current, carId);
-                rec(broken ? "engineer" : "hold", [carId, ok ? 1 : 0, c ? Math.round(c.pos * 10) / 10 : null]);
+                if (!broken) {
+                    return false;
+                }
+                const ok = callEngineer(simRef.current, carId);
+                rec("engineer", [carId, ok ? 1 : 0, c ? Math.round(c.pos * 10) / 10 : null]);
                 return ok;
             },
             spawnVip: (from, to) => spawn(simRef.current, from, to, 1, true),

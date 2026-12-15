@@ -171,37 +171,6 @@ export const DEMOS: { [id: string]: Demo } = {
     tech: breakdownScene(),
 
     // ---- actions ----
-    hold: {
-        floors: 4,
-        cars: 1,
-        lengthS: 120,
-        look: "The shaft glows while its doors are held.",
-        hint: { shaft: true, text: "🖱 click the shaft" },
-        task: "Your turn: when somebody sprints for the car, click the shaft (the car) to hold its doors.",
-        done: (sim, st) => sim.cars[0].hold > 0,
-        // the runner has to be seen sprinting before the scene stops
-        ready: (sim, st, ms) => {
-            const runner = sim.passengers.find(p => p.late && p.state === "waiting" && p.arriveMs > 150);
-            if (!runner || sim.cars[0].phase !== "open") {
-                st.seen = undefined;
-                return false;
-            }
-            if (st.seen === undefined) {
-                st.seen = ms;
-            }
-            return ms - st.seen >= 500;
-        },
-        setup: sim => {
-            guest(sim, 0, 3);
-        },
-        tick: (sim, ms, st) => {
-            if (sim.cars[0].phase === "open" && ms - (st.at || 0) > 8000) {
-                if (spawnLatecomer(sim)) {
-                    st.at = ms;
-                }
-            }
-        }
-    },
     priority: {
         floors: 5,
         cars: 2,
@@ -283,6 +252,11 @@ export const DEMOS: { [id: string]: Demo } = {
     doors: upgradeScene(
         { doors: 3 },
         "The doors have a metal trim, slide faster and people board faster.",
+        { cars: 1 }
+    ),
+    speed: upgradeScene(
+        { speed: 4 },
+        "The car races between the floors and brakes late: with four levels it is twice as fast.",
         { cars: 1 }
     ),
     coffee: {

@@ -36,6 +36,6 @@ export const FACE_HINTS: { [mood: string]: { name: string; hint: string } } = {
     cutting: { name: "Pram first", hint: "A parent with a pram pushes to the front of the queue." },
     working: { name: "Engineer", hint: "Watch the engineer repair a broken lift." },
     pushy: { name: "Pushy", hint: "A full car, and somebody tries to squeeze in as one more." },
-    rushing: { name: "Running late", hint: "A latecomer sprints for a car that is about to leave. Hold the doors!" },
+    rushing: { name: "Running late", hint: "A latecomer sprints for a car that is about to leave. Polite riders would hold the door." },
     dizzy: { name: "Dizzy", hint: "Drop a person you picked up." }
 };

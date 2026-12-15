@@ -189,8 +189,9 @@ export const UPGRADES: Upgrade[] = [
     { id: "maintenance", name: "Maintenance contract", desc: "Breakdowns are shorter, and the engineers come sooner.", prices: [70, 120] },
     { id: "parking", name: "Group control", desc: "Idle cars wait spread over the building, the first one in the lobby.", prices: [80] },
     { id: "vipkey", name: "VIP service key", desc: "A car with a VIP inside runs non-stop, and waiting VIPs are served first.", prices: [90] },
-    { id: "express", name: "Express car", desc: "The last car skips the middle: it stops only in the lobby and from the hub upwards (you set the hub). Level 2 also makes it faster. Needs 2+ cars.", prices: [120, 160] },
-    { id: "indicator", name: "Hall indicators", desc: "Arrows over the doors, then floor numbers, then arrival times: people wait calmer once a car is on its way.", prices: [40, 80, 140] }
+    { id: "express", name: "Express car", desc: "The last car skips floors: it stops only in the lobby and on the floors you pick. Level 2 also makes it faster. Needs 2+ cars.", prices: [120, 160] },
+    { id: "indicator", name: "Hall indicators", desc: "Arrows over the doors, then floor numbers, then arrival times: people wait calmer once a car is on its way.", prices: [40, 80, 140] },
+    { id: "speed", name: "High-speed drives", desc: "Every car drives and brakes faster, a quarter more with each level.", prices: [150, 260, 420, 650] }
 ];
 
 export const perksFor = (bought: GameState["bought"]): Perks => {
@@ -207,7 +208,8 @@ export const perksFor = (bought: GameState["bought"]): Perks => {
         parking: n("parking") > 0,
         vipKey: n("vipkey") > 0,
         maintenance: n("maintenance"),
-        express: n("express")
+        express: n("express"),
+        speed: n("speed")
     };
 };
 

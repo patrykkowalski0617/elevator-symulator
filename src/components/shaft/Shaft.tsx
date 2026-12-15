@@ -8,13 +8,16 @@ import {
     Wall,
     Leaf,
     Lamp,
-    ExpressMark
+    ExpressMark,
+    DemandBar,
+    ExpressLabel
 } from "./ShaftStyled";
 import { FloorStyled } from "../floor/FloorStyled";
 import { floorColor } from "../../style_mixin";
 import { ShaftContext, BuildingContext, GameApiContext } from "../../context";
 import Car from "../car/Car";
-import { expressCarId, expressStops } from "../../simulation/engine";
+import { Burst, useRise } from "../floor/Burst";
+import { expressCarId, expressStops, expressDemand, toggleExpressStop } from "../../simulation/engine";
 
 type ShaftProps = {
     numberOfCars: number;
@@ -51,7 +54,9 @@ const DoorRow = React.memo(
         open,
         lit,
         fast,
-        express
+        express,
+        demand,
+        turbo
     }: {
         numberOfFloors: number;
         floorNumber: number;
@@ -59,10 +64,17 @@ const DoorRow = React.memo(
         lit: boolean;
         fast: number;
         express: 0 | 1 | 2; // 1: the express car stops here, 2: it skips this floor
+        demand: number; // the express car: people who would ride it to or from here
+        turbo: boolean; // express level 2: it also runs faster
     }) => {
         const color = floorColor({ numberOfFloors, floorNumber });
         return (
-            <DoorCell numberOfFloors={numberOfFloors} floorColor={color}>
+            <DoorCell
+                numberOfFloors={numberOfFloors}
+                floorColor={color}
+                data-stop={express && floorNumber > 0 ? floorNumber : undefined}
+                style={express && floorNumber > 0 ? { cursor: "pointer" } : undefined}
+            >
                 <Wall part="top" color={color} />
                 <Wall part="left" color={color} />
                 <Wall part="right" color={color} />
@@ -70,6 +82,8 @@ const DoorRow = React.memo(
                 <Leaf color={color} open={open} fast={fast} />
                 <Lamp lit={lit} />
                 {express ? <ExpressMark skip={express === 2} /> : null}
+                {express ? <ExpressLabel turbo={turbo}>{turbo ? "»EXPRESS»" : "EXPRESS"}</ExpressLabel> : null}
+                {express ? <DemandBar level={Math.min(8, demand)} hot={demand >= 4} title={`${demand} people would ride the express car to or from this floor`} /> : null}
             </DoorCell>
         );
     }
@@ -80,11 +94,14 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
     const { gameIsOn, bought } = useContext(BuildingContext);
     const fast = gameIsOn ? bought.doors || 0 : 0;
     const api = useContext(GameApiContext);
+    // a new car: a flash of light in its shaft, down by the lobby
+    const newCar = useRise(numberOfCars);
 
     const renderDoors = (carId: number) => {
         const car = sim.cars[carId];
         const cells: JSX.Element[] = [];
         const isExpress = carId === expressCarId(sim);
+        const demand = isExpress ? expressDemand(sim) : [];
         for (let i = 0; i < numberOfFloors; i++) {
             const floorNumber = numberOfFloors - i - 1;
             const open =
@@ -101,6 +118,8 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                     lit={lit}
                     fast={fast}
                     express={isExpress ? (expressStops(sim, floorNumber) ? 1 : 2) : 0}
+                    demand={isExpress ? demand[floorNumber] : 0}
+                    turbo={isExpress && sim.perks.express >= 2}
                 />
             );
         }
@@ -114,20 +133,32 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                 <ShaftStyled
                     key={i}
                     carWidth={carWidth}
-                    onClick={gameIsOn ? () => api.hold(i) : undefined}
-                    style={{
-                        cursor: gameIsOn ? "pointer" : undefined,
-                        boxShadow:
-                            sim.cars[i] && sim.cars[i].hold > 0
-                                ? "0 0 0 2px #ffb347, 0 0 14px 2px rgba(255,179,71,0.7)"
-                                : undefined
-                    }}
+                    onClick={
+                        gameIsOn
+                            ? (e: React.MouseEvent) => {
+                                  // the doors of the express car: switch that stop on or off
+                                  const door = (e.target as HTMLElement).closest("[data-stop]");
+                                  if (door && i === expressCarId(api.getSim())) {
+                                      toggleExpressStop(api.getSim(), Number(door.getAttribute("data-stop")));
+                                  } else {
+                                      // a broken car: call the engineer
+                                      api.hold(i);
+                                  }
+                              }
+                            : undefined
+                    }
+                    style={{ cursor: gameIsOn && sim.cars[i] && sim.cars[i].oos ? "pointer" : undefined }}
                 >
                     <Slabs>
                         <SlabStack numberOfFloors={numberOfFloors} />
                     </Slabs>
                     <Car carId={i} numberOfFloors={numberOfFloors} />
                     <DoorLayer>{renderDoors(i)}</DoorLayer>
+                    {newCar > 0 && i === numberOfCars - 1 ? (
+                        <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 70, pointerEvents: "none" }}>
+                            <Burst key={newCar} />
+                        </div>
+                    ) : null}
                 </ShaftStyled>
             );
         }

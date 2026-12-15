@@ -22,3 +22,17 @@ export const usePhone = () => {
     }, []);
     return phone;
 };
+
+/** a touch screen: no mouse, no right click */
+export const isTouch = () => window.matchMedia("(pointer: coarse)").matches;
+
+/** the texts of the game talk about clicks: on a touch screen it is taps and a long press */
+export const forTouch = (text: string): string =>
+    isTouch()
+        ? text
+              .replace(/Right-click/g, "Press and hold")
+              .replace(/right-click/g, "press and hold")
+              .replace(/\bClick\b/g, "Tap")
+              .replace(/\bclick\b/g, "tap")
+              .replace(/🖱/g, "👆")
+        : text;

@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
+import { forTouch } from "../../screen";
 import BuildingContextProvider, { BuildingContext } from "../../context/BuildingContext";
 import ShaftContextProvider, { GameApiContext } from "../../context/ShaftContext";
 import { BuildingView } from "../building/Building";
@@ -10,6 +11,8 @@ import { Btn, Small } from "./GameStyled";
 // (see game/demos.ts) only puts people and events into it.
 
 const FLOOR_PX = 84;
+// a phone has little room: the scene is lower, so that the cards stay in view
+const floorPx = () => (window.innerWidth <= 820 ? 56 : FLOOR_PX);
 
 const Scene = ({
     demo,
@@ -75,7 +78,7 @@ const Scene = ({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [run]);
 
-    return <BuildingView demo={demo.floors * FLOOR_PX + 12} />;
+    return <BuildingView demo={demo.floors * floorPx() + 12} />;
 };
 
 /** plays the scenario in a small building, and starts it over every now and then */
@@ -129,14 +132,14 @@ const DemoStage = ({ demo }: { demo: Demo | undefined }) => {
                                   return {
                                       left: 4,
                                       right: 4,
-                                      top: 4 + row * ((demo.floors * FLOOR_PX + 4) / demo.floors),
-                                      height: (demo.floors * FLOOR_PX + 4) / demo.floors
+                                      top: 4 + row * ((demo.floors * floorPx() + 4) / demo.floors),
+                                      height: (demo.floors * floorPx() + 4) / demo.floors
                                   };
                               })())
                     }}
                 >
                     <span style={{ background: "rgba(0,0,0,0.7)", padding: "2px 6px", borderRadius: 4, position: "absolute", top: 4, left: "50%", transform: "translateX(-50%)", whiteSpace: "nowrap" }}>
-                        {demo.hint.text}
+                        {forTouch(demo.hint.text)}
                     </span>
                 </div>
             ) : null}
@@ -154,11 +157,11 @@ const DemoStage = ({ demo }: { demo: Demo | undefined }) => {
                 >
                     {done
                         ? "✓ Done. That is all there is to it."
-                        : `${stopped ? "⏸ Stopped. " : ""}👉 ${demo.task}${stopped ? " The scene goes on when you do." : ""}`}
+                        : `${stopped ? "⏸ Stopped. " : ""}👉 ${forTouch(demo.task)}${stopped ? " The scene goes on when you do." : ""}`}
                 </div>
             ) : null}
             <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 4 }}>
-                <Small style={{ flex: 1 }}>👁 {demo.look}</Small>
+                <Small style={{ flex: 1 }}>👁 {forTouch(demo.look)}</Small>
                 <Btn small onClick={() => setRun(r => r + 1)}>
                     ↻ Again
                 </Btn>

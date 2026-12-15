@@ -652,3 +652,41 @@ test("a trolley that does not fit next to two riders does not make the car open 
     // everybody got where they wanted, the trolley too
     expect(sim.passengers.filter(p => p.state === "waiting" || p.state === "riding" || p.state === "boarding").length).toBe(0);
 });
+
+test("high-speed drives: the same trip takes less time", () => {
+    const trip = (level: number) => {
+        const sim = createSim(12, 1);
+        sim.perks.speed = level;
+        spawn(sim, 0, 11, 1);
+        let ms = 0;
+        while (ms < 120000 && sim.passengers.length > 0) {
+            step(sim, 50);
+            ms += 50;
+        }
+        return ms;
+    };
+    const slow = trip(0);
+    const fast = trip(4);
+    expect(slow - fast).toBeGreaterThan(2000);
+});
+
+test("after an alarm the cars wait in the lobby until the whole crowd has walked back in, and take it first", () => {
+    const sim = createSim(10, 2);
+    spawn(sim, 3, 0, 2);
+    spawn(sim, 4, 0, 2);
+    spawn(sim, 1, 6, 1);
+    run(sim, 1500);
+    startAlarm(sim, 6000);
+    run(sim, 6000);
+    let leftEmpty = false;
+    let tookLobby = 0;
+    run(sim, 40000, s => {
+        const returning = s.passengers.filter(p => p.state === "waiting" && p.from === 0 && p.arriveMs > 0).length;
+        if (returning > 0 && s.cars.some(c => c.pos > 0.6)) {
+            leftEmpty = true;
+        }
+        tookLobby = Math.max(tookLobby, s.passengers.filter(p => p.from === 0 && (p.state === "riding" || p.state === "boarding")).length);
+    });
+    expect(leftEmpty).toBe(false);
+    expect(tookLobby).toBeGreaterThan(0);
+});

@@ -15,7 +15,7 @@ import { CATALOG, CATEGORIES, CatId } from "../../game/catalog";
 import DemoStage from "./DemoStage";
 import { DEMOS } from "../../game/demos";
 import { rec, sample, startRun, endRun, abandonRun, setClock } from "../../game/telemetry";
-import { moodOf, expressCarId, expressStopList, toggleExpressStop, ALL_MOODS, DEFAULT_PERKS, Kind, PRIORITY_MS, PRIORITY_CD_MS } from "../../simulation/engine";
+import { moodOf, expressCarId, ALL_MOODS, DEFAULT_PERKS, Kind, PRIORITY_MS, PRIORITY_CD_MS } from "../../simulation/engine";
 import { LEVELS, Level } from "../../game/levels";
 import {
     GameState,
@@ -37,7 +37,7 @@ import {
 import { FACE_HINTS } from "../../game/faces";
 import { loadProgress, saveProgress, Progress } from "../../game/storage";
 import { FACES } from "../stickman/StickMan";
-import { maxCarsForScreen, usePhone } from "../../screen";
+import { maxCarsForScreen, usePhone, forTouch } from "../../screen";
 import {
     Hud,
     MiniBar,
@@ -343,7 +343,7 @@ const Game: React.FC = () => {
             g.coins = Math.max(0, g.coins + (netPerSecond(g, sim.cars.length) * TICK_MS) / 1000);
 
             // latecomers are staged: whenever a car opens, somebody may sprint
-            // up to it, so holding the doors matters
+            // up to it (only polite riders hold the door for them)
             sim.cars.forEach((c, i) => {
                 const was = prevPhase.current[i];
                 prevPhase.current[i] = c.phase;
@@ -351,10 +351,6 @@ const Game: React.FC = () => {
                     if (api.spawnLate()) {
                         rec("late");
                         markSeen("late");
-                    }
-                    if (!shown.current.late && c.phase === "open" && sim.passengers.some(p => p.late)) {
-                        shown.current.late = true;
-                        toast("Somebody is running for the lift! Click the shaft to hold the doors.", "surge");
                     }
                 }
             });
@@ -427,7 +423,7 @@ const Game: React.FC = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [screen, levelIndex]);
 
-    // keys: 1-6 hold the doors of that car, Esc pauses
+    // keys: Esc pauses
     useEffect(() => {
         if (screen !== "playing" && screen !== "paused") {
             return;
@@ -439,8 +435,6 @@ const Game: React.FC = () => {
                 }
             } else if (e.key === "Escape" || e.key === "p") {
                 setScreen(s => (s === "playing" ? "paused" : "playing"));
-            } else if (screen === "playing" && /^[1-6]$/.test(e.key)) {
-                api.hold(Number(e.key) - 1);
             }
         };
         window.addEventListener("keydown", onKey);
@@ -465,6 +459,35 @@ const Game: React.FC = () => {
         }
         rec("buy", { id: up.id, lvl: g.bought[up.id], coins: Math.round(g.coins) });
         toast(`Bought: ${up.name}`, "good");
+        redraw();
+    };
+
+    // the test lab: set any upgrade to any level, for free
+    const labLevel = (upId: string, delta: number) => {
+        const g = game.current;
+        const up = UPGRADES.find(u => u.id === upId)!;
+        const sim = api.getSim();
+        const have = g.bought[up.id] || 0;
+        const next = Math.max(0, Math.min(up.prices.length, have + delta));
+        if (next === have) {
+            return;
+        }
+        if (up.id === "car") {
+            const cars = sim.cars.length + delta;
+            if (cars < 1 || cars > carLimit()) {
+                return;
+            }
+            setNnmberOfCars(cars);
+        } else if (up.id === "express" && delta > 0 && sim.cars.length < 2) {
+            toast("The express car needs 2 or more cars.", "surge");
+            return;
+        }
+        g.bought[up.id] = next;
+        setBought({ ...g.bought });
+        if (up.id !== "car") {
+            api.setPerks(perksFor(g.bought));
+        }
+        rec("lab", "set " + up.id + " " + next);
         redraw();
     };
 
@@ -522,79 +545,31 @@ const Game: React.FC = () => {
                 ) : null}
             </MiniBar>
     );
-    const flipStop = (floor: number) => {
-        const s = api.getSim();
-        toggleExpressStop(s, floor);
-        rec("stops", expressStopList(s));
-        redraw();
-    };
     const chips = (
                 <div>
-                    {sim.cars.map((c, i) => (
-                        <CarChip
-                            key={i}
-                            holding={c.hold > 0}
-                            fill={
-                                c.hold > 0
-                                    ? c.hold / sim.perks.holdMs
-                                    : 1 - c.holdCd / sim.perks.holdCooldownMs
-                            }
-                            onClick={() => api.hold(i)}
-                        >
-                            <span>
-                                {i + 1} {c.hold > 0 ? "holding" : c.holdCd > 0 ? "wait…" : "hold"}
-                            </span>
-                        </CarChip>
-                    ))}
                     {sim.cars.length ? (
                         <CarChip
                             holding={!!sim.priority}
                             fill={sim.priority ? 1 : 1 - sim.priorityCd / PRIORITY_CD_MS}
-                            title="Right-click a floor to send a car there as soon as possible"
-                            onClick={() => toast("Right-click a floor to send a car there as soon as possible.", "surge")}
+                            title="Right-click (on a phone: press and hold) a floor to send a car there as soon as possible"
+                            onClick={() => toast(phone ? "Press and hold a floor to send a car there as soon as possible." : "Right-click a floor to send a car there as soon as possible.", "surge")}
                         >
                             <span>
-                                ★ {sim.priority ? `car ${sim.priority.car + 1} on its way` : sim.priorityCd > 0 ? "wait…" : "send: right-click a floor"}
+                                ★ {sim.priority ? `car ${sim.priority.car + 1} on its way` : sim.priorityCd > 0 ? "wait…" : (phone ? "send: hold a floor" : "send: right-click a floor")}
                             </span>
                         </CarChip>
                     ) : null}
                     {expressCarId(sim) >= 0 ? (
-                        <div
-                            title="Click a floor to switch the express stop on or off. The number is how many people wait there."
-                            style={{ margin: "2px 0 6px" }}
+                        <CarChip
+                            holding={false}
+                            fill={0}
+                            title="Click the doors of the express car on a floor to switch that stop on or off. The bar over the doors is the demand there."
+                            onClick={() => toast("Click the doors of the express car on a floor to switch that stop on or off. The bar over them is how many people would ride it.", "surge")}
                         >
-                            <div style={{ fontSize: 12, marginBottom: 3 }}>
-                                <b style={{ color: "#ff6a5f" }}>EXPRESS</b> car {expressCarId(sim) + 1} stops at:
-                            </div>
-                            <div style={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
-                                {Array.from({ length: sim.floors - 1 }, (_, n) => sim.floors - 1 - n).map(f => {
-                                    const stop = expressStopList(sim).includes(f);
-                                    const waiting = sim.passengers.filter(p => p.state === "waiting" && p.from === f).length;
-                                    return (
-                                        <button
-                                            key={f}
-                                            onClick={() => flipStop(f)}
-                                            style={{
-                                                font: "inherit",
-                                                fontSize: 11,
-                                                width: 34,
-                                                padding: "2px 0",
-                                                cursor: "pointer",
-                                                color: "#fff",
-                                                background: stop ? "#d8352a" : "#2c2c33",
-                                                border: "1px solid " + (stop ? "#ff6a5f" : "#444"),
-                                                borderRadius: 4
-                                            }}
-                                        >
-                                            {f}
-                                            <span style={{ marginLeft: 3, color: waiting >= 4 ? "#ffb347" : "#999", fontWeight: waiting >= 4 ? 700 : 400 }}>
-                                                {waiting || "·"}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
+                            <span>
+                                <b style={{ color: "#ff6a5f" }}>EXPRESS</b>: click its doors
+                            </span>
+                        </CarChip>
                     ) : null}
                 </div>
     );
@@ -744,16 +719,33 @@ const Game: React.FC = () => {
                                 </Btn>
                             ))}
                         </div>
+                        <b>🧪 Upgrades</b> (free, any level)
+                        <div style={{ margin: "6px 0" }}>
+                            {UPGRADES.map(up => (
+                                <div key={up.id} style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 3 }}>
+                                    <span style={{ flex: 1 }}>{up.name}</span>
+                                    <Btn small onClick={() => labLevel(up.id, -1)}>
+                                        -
+                                    </Btn>
+                                    <span style={{ width: 34, textAlign: "center" }}>
+                                        {g.bought[up.id] || 0}/{up.prices.length}
+                                    </span>
+                                    <Btn small onClick={() => labLevel(up.id, 1)}>
+                                        +
+                                    </Btn>
+                                </div>
+                            ))}
+                        </div>
                         <Small>Lab guests count in the score. Close with the Lab button.</Small>
                     </div>
                 ) : null}
-                {t < 14 ? <Small style={{ marginTop: 6 }}>💡 {level.tip}</Small> : null}
+                {t < 14 ? <Small style={{ marginTop: 6 }}>💡 {forTouch(level.tip)}</Small> : null}
             </Hud>
             <SidePanel>
-                <Title>Doors</Title>
+                <Title>Controls</Title>
                 <Small style={{ marginBottom: 6 }}>
-                    Click a shaft (or press 1–{Math.min(6, sim.cars.length)}) to hold the doors open.
-                    Right-click a floor to send the nearest empty car there (every 12 s).
+                    Click a broken car to call the engineer.
+                    Right-click a floor to send a car there as soon as possible.
                 </Small>
                 {chips}                {shopList}            </SidePanel>
         </>
@@ -780,7 +772,7 @@ const Game: React.FC = () => {
                     <Card>
                         <h1>🏢 Lift Manager</h1>
                         <Small>
-                            Keep the guests happy. Hold the doors, cheer people up, buy upgrades
+                            Keep the guests happy. Cheer people up, buy upgrades
                             and watch their faces: there is a lot to discover.
                         </Small>
                         <Row style={{ margin: "10px 0 4px" }}>
@@ -851,10 +843,10 @@ const Game: React.FC = () => {
                                 : "Survive as long as you can."}{" "}
                             If satisfaction hits zero, it is game over.
                         </Small>
-                        <Small style={{ margin: "8px 0" }}>💡 {level.tip}</Small>
+                        <Small style={{ margin: "8px 0" }}>💡 {forTouch(level.tip)}</Small>
                         <Small>
                             Click a waiting person: a kind word makes them wait longer, but do not
-                            overdo it. Press and drag to lift them. Click a shaft to hold its doors.
+                            overdo it. Press and drag to lift them. Click a broken car to call the engineer.
                             Crowned guests are VIPs.
                         </Small>
                         <Row style={{ marginTop: 14 }}>
@@ -995,16 +987,16 @@ const Game: React.FC = () => {
                                             >
                                                 <b>{known ? e.name : "???"}</b>
                                                 <div style={{ margin: "3px 0" }}>
-                                                    {known ? e.text : "Not met yet."}
+                                                    {known ? forTouch(e.text) : "Not met yet."}
                                                 </div>
                                                 <div style={{ color: "#ffb347" }}>
                                                     {e.cat === "upgrades"
                                                         ? `Price: ${(UPGRADES.find(u => u.id === e.id || (e.id === "vipkey" && u.id === "vipkey")) || { prices: [] }).prices.join(" / ")} coins`
-                                                        : e.where}
+                                                        : forTouch(e.where)}
                                                 </div>
                                                 {e.chance ? (
                                                     <div style={{ color: "#8fb8ff", marginTop: 3 }}>
-                                                        🎲 {e.chance}
+                                                        🎲 {forTouch(e.chance)}
                                                     </div>
                                                 ) : null}
                                                 {known && DEMOS[e.id] ? (

@@ -1,12 +1,13 @@
 import React, { useContext } from "react";
 import { stampSay, sayZ } from "../stickman/sayOrder";
-import { CarStyled, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express, ExpressTag } from "./CarStyled";
+import { CarStyled, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express, ExpressTag, SpeedMarks } from "./CarStyled";
 import { Above, MoodBubble, Say, Crown } from "../stickman/StickManStyled";
 import { EXTRAS, useHeldSay } from "../stickman/StickMan";
 import { CAR_PAD, SLOT } from "../../layout";
 import { ShaftContext } from "../../context";
 import { isDown, expressCarId, moodOf, cabinButtons, kidButtons, repairMs, REPAIR_WALK_MS } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
+import { Burst, useRise } from "../floor/Burst";
 
 type CarProps = { numberOfFloors: number; carId: number };
 
@@ -49,6 +50,9 @@ const RiderSpeech = ({
 const Car = ({ numberOfFloors, carId }: CarProps) => {
     const { sim } = useContext(ShaftContext);
     const car = sim.cars[carId];
+    const isExpressCar = carId === expressCarId(sim);
+    // a flash of light when this car gets a new look: the express band or a faster drive
+    const lookFlash = useRise((isExpressCar ? 1 + sim.perks.express : 0) + sim.perks.speed);
     if (!car) {
         return null;
     }
@@ -126,7 +130,8 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                     );
                 })}
             </ButtonPanel>
-            {carId === expressCarId(sim) ? <ExpressTag>EXPRESS</ExpressTag> : null}
+            {sim.perks.speed > 0 ? <SpeedMarks title="High-speed drives">{"›".repeat(sim.perks.speed)}</SpeedMarks> : null}
+            {lookFlash > 0 ? <Burst key={lookFlash} /> : null}
             {car.oos && !down ? <ExpressTag style={{ background: "#e0a020", color: "#222", top: "auto", bottom: 0 }}>LAST TRIP</ExpressTag> : null}
             {express ? <Express>VIP EXPRESS</Express> : null}
             {car.buzz > 0 ? <Buzzer title="Overload" /> : null}

@@ -213,6 +213,7 @@ export interface Perks {
     vipKey: boolean; // a car with a VIP inside runs non-stop; VIP calls come first
     maintenance: number; // 0-2: breakdowns are rarer and shorter
     express: number; // 0-2: one car serves only the lobby and the upper zone (2: and runs faster)
+    speed: number; // 0-4: every car drives and brakes faster
 }
 
 export const DEFAULT_PERKS: Perks = {
@@ -227,7 +228,8 @@ export const DEFAULT_PERKS: Perks = {
     parking: false,
     vipKey: false,
     maintenance: 0,
-    express: 0
+    express: 0,
+    speed: 0
 };
 
 export interface Sim {
@@ -358,8 +360,33 @@ export const toggleExpressStop = (sim: Sim, floor: number): void => {
     sim.expressSet = now.includes(floor) ? now.filter(f => f !== floor) : now.concat(floor).sort((a, b) => a - b);
 };
 
+/**
+ * The demand at every floor for the express car: how many people have a trip
+ * that starts or ends there and that the express car could carry (the other
+ * end of the trip is one of its stops). What switching the floor changes.
+ */
+export const expressDemand = (sim: Sim): number[] => {
+    const use: number[] = new Array(sim.floors).fill(0);
+    sim.passengers.forEach(p => {
+        if ((p.state === "waiting" || p.state === "riding" || p.state === "boarding") && p.from !== p.to) {
+            if (expressStops(sim, p.to)) {
+                use[p.from]++;
+            }
+            if (expressStops(sim, p.from)) {
+                use[p.to]++;
+            }
+        }
+    });
+    return use;
+};
+
+// faster motors: each level is a quarter more speed and a quarter more acceleration
+export const SPEED_STEP = 0.25;
+const driveScale = (sim: Sim): number => 1 + SPEED_STEP * (sim.perks.speed || 0);
+const accelOf = (sim: Sim): number => ACCELERATION * driveScale(sim);
+
 const speedOf = (sim: Sim, car: Car): number =>
-    car.id === expressCarId(sim) && sim.perks.express >= 2 ? MAX_SPEED * EXPRESS_SPEED : MAX_SPEED;
+    (car.id === expressCarId(sim) && sim.perks.express >= 2 ? MAX_SPEED * EXPRESS_SPEED : MAX_SPEED) * driveScale(sim);
 
 /** may this person ride in this car (the express car only takes whoever starts and ends at its stops) */
 const canRide = (sim: Sim, car: Car, p: { from: number; to: number }): boolean =>
@@ -582,7 +609,7 @@ const callCost = (sim: Sim, car: Car, floor: number, dir: Direction) => {
     } else if (car.phase === "idle" && targets.length === 0) {
         cost = Math.abs(car.pos - floor);
     } else {
-        const brake = (car.vel * car.vel) / (2 * ACCELERATION);
+        const brake = (car.vel * car.vel) / (2 * accelOf(sim));
         const ahead =
             car.dir === "up"
                 ? floor - car.pos
@@ -819,7 +846,7 @@ const stepMoving = (sim: Sim, car: Car, dt: number) => {
         car.dir = "down"; // the roof moved down while we were going up
     }
     const sign = car.dir === "up" ? 1 : -1;
-    const brake = (car.vel * car.vel) / (2 * ACCELERATION);
+    const brake = (car.vel * car.vel) / (2 * accelOf(sim));
     const targets = carTargets(sim, car);
     const seconds = dt / 1000;
 
@@ -852,9 +879,9 @@ const stepMoving = (sim: Sim, car: Car, dt: number) => {
     dest = Math.max(0, Math.min(sim.floors - 1, dest));
 
     const dist = Math.max(0, sign * (dest - car.pos));
-    let wanted = Math.min(speedOf(sim, car), Math.sqrt(2 * ACCELERATION * dist));
+    let wanted = Math.min(speedOf(sim, car), Math.sqrt(2 * accelOf(sim) * dist));
     wanted = Math.max(wanted, Math.min(0.2, dist / Math.max(seconds, EPS)));
-    const dv = ACCELERATION * seconds;
+    const dv = accelOf(sim) * seconds;
     // braking may be a little stronger than accelerating to hit the floor
     car.vel += Math.max(-3 * dv, Math.min(dv, wanted - car.vel));
 
@@ -1257,6 +1284,10 @@ export const step = (sim: Sim, dtMs: number): Sim => {
         p.slot = null;
         // those who come back from outside trickle in, they do not all arrive at once
         p.arriveMs = floor === 0 ? ARRIVE_MS + ((p.id * 7919) % 9000) : 0;
+        // the cars stay in the lobby until the last one of them has walked in
+        if (floor === 0) {
+            sim.regroupMs = Math.max(sim.regroupMs, p.arriveMs + 2500);
+        }
         p.waitedMs = 0;
         p.soothedMs = 0;
         p.snubs = 0;

@@ -253,6 +253,7 @@ const StickMan = ({ data, index }: StickManProps) => {
 
     return (
         <Container
+            data-person="1"
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerEnd}

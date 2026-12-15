@@ -196,6 +196,19 @@ export const ExpressTag = styled.div`
     pointer-events: none;
 `;
 
+// chevrons on the cabin, one for every level of the high-speed drives
+export const SpeedMarks = styled.div`
+    position: absolute;
+    left: 2px;
+    bottom: 1px;
+    font: 900 8px/6px Arial, sans-serif;
+    letter-spacing: -1px;
+    color: #6cd0ff;
+    text-shadow: 0 0 3px rgba(108, 208, 255, 0.8);
+    z-index: 4;
+    pointer-events: none;
+`;
+
 // the same box as the cabin but see-through: speech bubbles and symbols of
 // the riders stand here, in front of the doors
 export const CarOverlay = styled.div<{ numberOfFloors: number; z?: number }>`

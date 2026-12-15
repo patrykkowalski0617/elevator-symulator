@@ -47,7 +47,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Latecomer",
         text:
-            "Sprints for a car that is about to leave. Hold the doors (click the shaft) or buy Polite riders, or the doors close in their face and they are annoyed.",
+            "Sprints for a car that is about to leave. Buy Polite riders, or the doors close in their face and they are annoyed.",
         where: "Whenever a car opens",
         chance: "28% every time a car opens its doors (not in the first 6 seconds). With a busy car you will see several a minute."
     },
@@ -98,15 +98,6 @@ export const CATALOG: Entry[] = [
     },
 
     // ---- actions ---------------------------------------------------------
-    {
-        id: "hold",
-        cat: "actions",
-        name: "Hold the doors",
-        text:
-            "Click a shaft, or press 1 to 6 for that car. The doors stay open for 6 seconds, then need 9 seconds to recover. Saves latecomers and slow boarders.",
-        where: "Click a shaft",
-        always: true
-    },
     {
         id: "priority",
         cat: "actions",
@@ -226,12 +217,21 @@ export const CATALOG: Entry[] = [
         always: true
     },
     {
+        id: "speed",
+        cat: "upgrades",
+        name: "High-speed drives",
+        text:
+            "Every car drives and brakes faster: each of the four levels adds a quarter to the top speed and to the acceleration (level 4: twice as fast). Short hops get quicker too, so a crowded building empties faster. Every car wears one blue chevron per level on its cabin, and a flash of light shows the upgrade. The express car keeps its own bonus on top.",
+        where: "Shop",
+        always: true
+    },
+    {
         id: "express",
         cat: "upgrades",
         name: "Express car",
         text:
-            "The last car wears a red EXPRESS band and stops only in the lobby and on the floors you pick; its doors on the skipped floors are hatched dark, a red lamp marks the floors it serves. In the side panel there is a button for every floor: click it to switch that stop on or off (it shows how many people wait on that floor, in amber from four up). New express cars start with the upper half of the building. Only people whose trip starts and ends at its stops ride it, everybody else takes the other cars: it relieves a crowded upper zone but takes a car from the middle floors. Level 2: it also runs faster. Needs 2+ cars.",
-        where: "Shop, side panel",
+            "The last car is marked with a red EXPRESS label on its doors, on every floor, and stops only in the lobby and on the floors you pick; its doors on the skipped floors are hatched dark, a red lamp marks the floors it serves. Click the doors of the express car on any floor to switch that stop on or off. Above every one of its doors there is a bar: the demand, that is how many people have a trip to or from that floor that the express car could carry (amber from four up). A long bar over hatched doors means a floor worth adding, a long bar over a red lamp means what you would cut off by switching it off, and no bar means the stop is wasted. New express cars start with the upper half of the building. Only people whose trip starts and ends at its stops ride it, everybody else takes the other cars: it relieves a crowded upper zone but takes a car from the middle floors. Level 2: it also runs faster (its label turns orange with a glint running over it and reads »EXPRESS»). It is always one car, the last. Needs 2+ cars.",
+        where: "Shop, the express car doors",
         always: true
     },
     {
@@ -250,7 +250,7 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Rush hours",
         text:
-            "A residential house with a clock on the wall of the top floor, and windows. The day of a level runs from 4:00 to 20:00. 6:00-9:00: everybody leaves for work, the crowd is bigger and heads for the lobby. 15:00-18:00: everybody comes home, the crowd is bigger and heads up. In between it is calmer. In the rush hours the plate of the clock turns red, like the band of the express car. All windows show the same: blue-grey by day, grey at night. When the sun is down (before 6:20 and after 17:40) the hall lamps switch on (on or off, nothing in between) and the house dims slightly.",
+            "A residential house with a clock on the wall of the top floor, and windows. The day of a level runs from 4:00 to 20:00. 6:00-9:00: everybody leaves for work, the crowd is bigger and heads for the lobby. 15:00-18:00: everybody comes home, the crowd is bigger and heads up. In between it is calmer. In the rush hours the plate of the clock turns red, like the label of the express car. All windows show the same: blue-grey by day, grey at night. When the sun is down (before 6:20 and after 17:40) the hall lamps switch on (on or off, nothing in between) and the house dims slightly.",
         where: "Every level",
         chance: "Always. In the endless tower a day lasts four minutes and comes round again."
     },

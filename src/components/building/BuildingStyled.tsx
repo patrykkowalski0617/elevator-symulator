@@ -32,6 +32,8 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number
     ${props =>
         props.demo
             ? `
+        /* (&& so that it also wins over the phone rules above) */
+        && {
         --floor-font: ${Math.round((props.demo / props.numberOfFloors) * 0.78)}px;
         height: ${props.demo}px;
         width: 100%;
@@ -41,6 +43,7 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number
         margin: 0;
         border-width: 4px;
         flex-flow: row wrap;
+        }
     `
             : ""}
 `;
