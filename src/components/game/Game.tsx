@@ -15,7 +15,7 @@ import { CATALOG, CATEGORIES, CatId } from "../../game/catalog";
 import DemoStage from "./DemoStage";
 import { DEMOS } from "../../game/demos";
 import { rec, sample, startRun, endRun, abandonRun, setClock } from "../../game/telemetry";
-import { moodOf, ALL_MOODS, DEFAULT_PERKS, Kind, PRIORITY_MS, PRIORITY_CD_MS } from "../../simulation/engine";
+import { moodOf, expressCarId, expressStopList, toggleExpressStop, ALL_MOODS, DEFAULT_PERKS, Kind, PRIORITY_MS, PRIORITY_CD_MS } from "../../simulation/engine";
 import { LEVELS, Level } from "../../game/levels";
 import {
     GameState,
@@ -29,8 +29,8 @@ import {
     UPGRADES,
     crowdAt,
     netPerSecond,
-    flowAt,
-    surgeAt,
+    hourAt,
+    rushAt,
     newArrival,
     minDelivered
 } from "../../game/game";
@@ -63,7 +63,6 @@ import {
     FaceCard,
     Toasts,
     Toast,
-    Banner,
     AlarmBanner,
     Stars
 } from "./GameStyled";
@@ -136,17 +135,13 @@ const Game: React.FC = () => {
     const game = useRef<GameState>(newGame(LEVELS[0]));
     const progress = useRef<Progress>(loadProgress());
     const toastId = useRef(0);
-    const lastSurge = useRef<string | null>(null);
     const couldBuy = useRef(false);
     // the events of a day
     const prevPhase = useRef<string[]>([]);
     const shown = useRef<{ [k: string]: boolean }>({});
     const alarmDone = useRef(false);
     const lastAlarmAt = useRef(-9999);
-    // events that have been announced and are about to happen
-    const pending = useRef<{ at: number; kind: "alarm" | "breakdown" }[]>([]);
     const wasAlarm = useRef(false);
-    const lastFlow = useRef<string | null>(null);
     const level: Level = LEVELS[levelIndex];
 
     const toast = useCallback((text: string, tone: string) => {
@@ -198,15 +193,12 @@ const Game: React.FC = () => {
         setLevelIndex(index);
         game.current = newGame(lv, difficulty);
         setBought({});
-        lastSurge.current = null;
         couldBuy.current = false;
         prevPhase.current = [];
         shown.current = {};
         alarmDone.current = false;
-        pending.current = [];
         lastAlarmAt.current = -9999;
         wasAlarm.current = false;
-        lastFlow.current = null;
         setToasts([]);
         setNumberOfFloors(lv.floors);
         setNnmberOfCars(lv.cars);
@@ -382,87 +374,46 @@ const Game: React.FC = () => {
                 if (api.spawnSpecial("kid")) {
                     rec("sp", "kid");
                     markSeen("kid");
-                    toast("A kid is about to press all the buttons...", "surge");
                 }
             }
-            // a car goes for maintenance; the plan is announced 10 s ahead
+            // a car goes for maintenance, a fire alarm: no warning
             if (
                 levelIndex >= 2 &&
-                !pending.current.some(p => p.kind === "breakdown") &&
+                !sim.cars.some(c => c.oos) &&
                 Math.random() < TICK_MS / (75000 * (1 + 0.5 * (g.bought.maintenance || 0)))
             ) {
-                pending.current.push({ at: t + 10, kind: "breakdown" });
-                rec("warn", "breakdown");
-                toast("⚠ In 10 s one car goes out of service. Keep it empty if you can.", "surge");
+                const out = api.breakCar();
+                rec("break", out);
+                if (out !== null) {
+                    markSeen("breakdown");
+                }
             }
-            // a fire alarm: everybody out, the cars go down (announced 15 s ahead)
             if (
                 levelIndex >= 4 &&
                 !alarmDone.current &&
-                !pending.current.some(p => p.kind === "alarm") &&
+                sim.alarmMs <= 0 &&
                 t > 60 &&
                 t - lastAlarmAt.current > 240 &&
                 Math.random() < TICK_MS / 220000
             ) {
-                pending.current.push({ at: t + 15, kind: "alarm" });
-                rec("warn", "alarm");
-                toast("⚠ Fire drill in 15 s: the cars will return to the ground floor.", "surge");
+                api.alarm();
+                rec("alarm");
+                lastAlarmAt.current = t;
+                markSeen("alarm");
+                alarmDone.current = level.durationS > 0;
+                toast("🔥 Fire alarm! The cars go down, everybody out!", "bad");
             }
-            pending.current = pending.current.filter(p => {
-                if (t < p.at) {
-                    return true;
-                }
-                if (p.kind === "breakdown") {
-                    const out = api.breakCar();
-                    rec("break", out);
-                    if (out !== null) {
-                        markSeen("breakdown");
-                        toast(`Car ${out + 1} is out of service. Click it to call the engineer.`, "bad");
-                    }
-                } else {
-                    api.alarm();
-                    rec("alarm");
-                    lastAlarmAt.current = t;
-                    markSeen("alarm");
-                    alarmDone.current = level.durationS > 0;
-                    toast("🔥 Fire alarm! The cars go down, everybody out!", "bad");
-                }
-                return false;
-            });
-            // a rush is announced too
-            level.surges.forEach(sg => {
-                const key = "rush" + sg.atS;
-                if (t >= sg.atS - 15 && t < sg.atS && !shown.current[key]) {
-                    shown.current[key] = true;
-                    toast(`⚠ In 15 s: ${sg.label}`, "surge");
-                }
-            });
             if (wasAlarm.current && sim.alarmMs <= 0) {
                 g.coins += 20;
                 toast("All clear. Well handled: +20 coins", "good");
             }
             wasAlarm.current = sim.alarmMs > 0;
 
-            // the rhythm of the day
-            const flow = flowAt(level, t);
-            if (flow && flow !== lastFlow.current) {
+            // the clock on the wall; the rush hours are written into the catalog
+            const hour = hourAt(level, t);
+            sim.clockH = hour;
+            if (rushAt(hour)) {
                 markSeen("flow");
-                lastFlow.current = flow;
-                toast(
-                    flow === "morning"
-                        ? "Morning: everybody comes in and goes up."
-                        : flow === "evening"
-                        ? "Evening: everybody heads for the exit."
-                        : "Midday: people go every which way.",
-                    "surge"
-                );
-            }
-
-            const surge = surgeAt(level, t);
-            if (surge && lastSurge.current !== surge.label) {
-                markSeen("surge");
-                lastSurge.current = surge.label;
-                toast(surge.label, "surge");
             }
 
             sample(sim, g);
@@ -524,7 +475,6 @@ const Game: React.FC = () => {
     const g = game.current;
     const sim = api.getSim();
     const t = sim.time / 1000;
-    const surge = surgeAt(level, t);
     // people and events are written into the catalog when you meet them
     const markSeen = (id: string) => {
         const p = progress.current;
@@ -572,6 +522,12 @@ const Game: React.FC = () => {
                 ) : null}
             </MiniBar>
     );
+    const flipStop = (floor: number) => {
+        const s = api.getSim();
+        toggleExpressStop(s, floor);
+        rec("stops", expressStopList(s));
+        redraw();
+    };
     const chips = (
                 <div>
                     {sim.cars.map((c, i) => (
@@ -593,14 +549,52 @@ const Game: React.FC = () => {
                     {sim.cars.length ? (
                         <CarChip
                             holding={!!sim.priority}
-                            fill={sim.priority ? sim.priority.ms / PRIORITY_MS : 1 - sim.priorityCd / PRIORITY_CD_MS}
-                            title="Right-click a floor to send the nearest empty car there"
-                            onClick={() => toast("Right-click a floor to send the nearest empty car there.", "surge")}
+                            fill={sim.priority ? 1 : 1 - sim.priorityCd / PRIORITY_CD_MS}
+                            title="Right-click a floor to send a car there as soon as possible"
+                            onClick={() => toast("Right-click a floor to send a car there as soon as possible.", "surge")}
                         >
                             <span>
-                                ★ {sim.priority ? "car sent" : sim.priorityCd > 0 ? "wait…" : "send: right-click a floor"}
+                                ★ {sim.priority ? `car ${sim.priority.car + 1} on its way` : sim.priorityCd > 0 ? "wait…" : "send: right-click a floor"}
                             </span>
                         </CarChip>
+                    ) : null}
+                    {expressCarId(sim) >= 0 ? (
+                        <div
+                            title="Click a floor to switch the express stop on or off. The number is how many people wait there."
+                            style={{ margin: "2px 0 6px" }}
+                        >
+                            <div style={{ fontSize: 12, marginBottom: 3 }}>
+                                <b style={{ color: "#ff6a5f" }}>EXPRESS</b> car {expressCarId(sim) + 1} stops at:
+                            </div>
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
+                                {Array.from({ length: sim.floors - 1 }, (_, n) => sim.floors - 1 - n).map(f => {
+                                    const stop = expressStopList(sim).includes(f);
+                                    const waiting = sim.passengers.filter(p => p.state === "waiting" && p.from === f).length;
+                                    return (
+                                        <button
+                                            key={f}
+                                            onClick={() => flipStop(f)}
+                                            style={{
+                                                font: "inherit",
+                                                fontSize: 11,
+                                                width: 34,
+                                                padding: "2px 0",
+                                                cursor: "pointer",
+                                                color: "#fff",
+                                                background: stop ? "#d8352a" : "#2c2c33",
+                                                border: "1px solid " + (stop ? "#ff6a5f" : "#444"),
+                                                borderRadius: 4
+                                            }}
+                                        >
+                                            {f}
+                                            <span style={{ marginLeft: 3, color: waiting >= 4 ? "#ffb347" : "#999", fontWeight: waiting >= 4 ? 700 : 400 }}>
+                                                {waiting || "·"}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
                     ) : null}
                 </div>
     );
@@ -618,11 +612,13 @@ const Game: React.FC = () => {
                             >
                                 <Row style={{ margin: 0 }}>
                                     <b>{up.name}</b>
-                                    <span>{price === null ? "MAX" : `💰 ${price}`}</span>
+                                    <span>
+                                        {have ? <em style={{ opacity: 0.7, fontStyle: "normal", marginRight: 8 }}>Lv {have}</em> : null}
+                                        {price === null ? (have >= up.prices.length ? "MAX" : "needs 2 cars") : `💰 ${price}`}
+                                    </span>
                                 </Row>
                                 <Small>
                                     {up.desc}
-                                    {have ? ` (you have level ${have})` : ""}
                                 </Small>
                             </ShopItem>
                         );
@@ -634,21 +630,6 @@ const Game: React.FC = () => {
         return price !== null && g.coins >= price;
     }).length;
 
-    // what is about to happen, for the HUD
-    const upcoming = (() => {
-        const now = api.getSim().time / 1000;
-        const list: { at: number; text: string }[] = pending.current.map(p => ({
-            at: p.at,
-            text: p.kind === "alarm" ? "Fire drill" : "Car out of service"
-        }));
-        level.surges.forEach(sg => {
-            if (sg.atS > now && sg.atS - now <= 15) {
-                list.push({ at: sg.atS, text: sg.label });
-            }
-        });
-        list.sort((a, b) => a.at - b.at);
-        return list.length ? `${list[0].text} in ${Math.max(1, Math.ceil(list[0].at - now))} s` : "";
-    })();
     const hud = phone ? (
         <>
             {miniBar}
@@ -766,7 +747,6 @@ const Game: React.FC = () => {
                         <Small>Lab guests count in the score. Close with the Lab button.</Small>
                     </div>
                 ) : null}
-                {upcoming ? <Small style={{ marginTop: 4, color: "#ffb347" }}>⚠ {upcoming}</Small> : null}
                 {t < 14 ? <Small style={{ marginTop: 6 }}>💡 {level.tip}</Small> : null}
             </Hud>
             <SidePanel>
@@ -788,7 +768,6 @@ const Game: React.FC = () => {
                 </AlarmBanner>
             ) : null}
             <Toasts>
-                {surge && screen === "playing" ? <Banner>{surge.label.toUpperCase()}</Banner> : null}
                 {toasts.map(x => (
                     <Toast key={x.id} tone={x.tone}>
                         {x.text}

@@ -5,6 +5,7 @@ import { BuildingStyled } from "./BuildingStyled";
 import Shaft from "../shaft/Shaft";
 import Automation from "../automation/Automation";
 import { CAR_W } from "../../layout";
+import BuildingSky from "./BuildingSky";
 import Roof from "../roof/Roof";
 import ModeSwitch from "../roof/ModeSwitch";
 
@@ -22,9 +23,12 @@ export const BuildingView: React.FC<{ demo?: number }> = ({ demo }) => {
     const carWidth: string = `${CAR_W}px`;
     const floorWidth: string = ` calc((100% - ${carWidth} * ${numberOfCars}) / 2)`;
 
+    // the catalog's small buildings stay in daylight
+    const Sky = demo ? React.Fragment : BuildingSky;
     return (
         <BuildingStyled numberOfFloors={numberOfFloors} demo={demo}>
             {demo ? null : <Roof />}
+            <Sky>
                 <FloorsStack
                     side="left"
                     floorWidth={floorWidth}
@@ -38,6 +42,7 @@ export const BuildingView: React.FC<{ demo?: number }> = ({ demo }) => {
                     side="right"
                     floorWidth={floorWidth}
                 ></FloorsStack>
+            </Sky>
         </BuildingStyled>
     );
 };

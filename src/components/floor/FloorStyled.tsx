@@ -493,3 +493,104 @@ export const Utility = styled.div`
         }
     }
 `;
+
+// ---- day and night --------------------------------------------------------
+// The building root sets the variables (--night, --sunx ...), see BuildingSky.
+// Without them (sandbox, catalog) the floors stay as they are.
+
+// a dark tint at night with the warm glow of the ceiling lamps on top
+export const NightShade = styled.div`
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    /* soft and wide: a faint dimming and a gentle warm light from above */
+    background: radial-gradient(
+            ellipse 95% 120% at 50% 0%,
+            rgba(255, 214, 150, calc(var(--night, 0) * 0.14)),
+            rgba(255, 214, 150, 0) 100%
+        ),
+        linear-gradient(
+            rgba(8, 12, 44, calc(var(--night, 0) * 0.2)),
+            rgba(8, 12, 44, calc(var(--night, 0) * 0.2))
+        );
+`;
+
+// All windows show exactly the same: a plain gradient, blue-grey by day and
+// grey at night (see BuildingSky). Nothing fancy: it has to be cheap.
+export const SkyWindow = styled.div<{ at: number }>`
+    display: var(--sky-on, none);
+    position: absolute;
+    top: 14%;
+    height: 36%;
+    /* at: the middle of the window, in percent of the lobby */
+    left: ${props => props.at}%;
+    margin-left: -13px;
+    width: 26px;
+    box-sizing: border-box;
+    border: 2px solid rgba(24, 24, 30, 0.75);
+    background: linear-gradient(var(--sky-top, #688498), var(--sky-bot, #98acb6));
+    overflow: hidden;
+    pointer-events: none;
+    box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.45);
+    &::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(rgba(24, 24, 30, 0.55), rgba(24, 24, 30, 0.55)) center / 1px 100% no-repeat,
+            linear-gradient(rgba(24, 24, 30, 0.55), rgba(24, 24, 30, 0.55)) center / 100% 1px no-repeat;
+    }
+`;
+
+// the clock on the wall of the top floor: small and quiet, a warmer tint in the rush hours
+export const ClockPlate = styled.div<{ rush: boolean }>`
+    position: absolute;
+    top: 16%;
+    left: 33%;
+    transform: translateX(-50%);
+    padding: 1px 4px;
+    border-radius: 3px;
+    font: 600 9px/1.2 "Courier New", monospace;
+    letter-spacing: 0.5px;
+    /* in the rush hours the plate wears the colours of the express car */
+    color: ${props => (props.rush ? "#fff" : "rgba(220, 230, 235, 0.65)")};
+    background: ${props => (props.rush ? "#d8352a" : "rgba(0, 0, 0, 0.28)")};
+    transition: background 1s;
+    pointer-events: none;
+    user-select: none;
+    z-index: 1;
+`;
+
+// the lamp of a hall: the same dome as the fire alarm lamp, but it only
+// switches on or off (on while it is dark outside, see BuildingSky)
+export const HallLamp = styled.div<{ at: number }>`
+    display: var(--sky-on, none);
+    position: absolute;
+    top: 0;
+    left: ${props => props.at}%;
+    margin-left: -5px;
+    width: 10px;
+    height: 7px;
+    box-sizing: border-box;
+    /* a dome hanging under the ceiling, on a small grey mount */
+    border-top: 2px solid #555;
+    border-radius: 0 0 6px 6px;
+    background: var(--lamp-bg, #3d3d46);
+    box-shadow: var(--lamp-glow, none);
+    pointer-events: none;
+    &::before {
+        content: "";
+        position: absolute;
+        left: 2px;
+        bottom: 1px;
+        width: 3px;
+        height: 2px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.45);
+    }
+`;

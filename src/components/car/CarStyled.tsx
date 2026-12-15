@@ -181,6 +181,21 @@ export const Express = styled.div`
     z-index: 4;
 `;
 
+// the express car wears a red band on top
+export const ExpressTag = styled.div`
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    background: #d8352a;
+    color: #fff;
+    font: 700 5px/6px Arial, sans-serif;
+    text-align: center;
+    letter-spacing: 0.3px;
+    z-index: 4;
+    pointer-events: none;
+`;
+
 // the same box as the cabin but see-through: speech bubbles and symbols of
 // the riders stand here, in front of the doors
 export const CarOverlay = styled.div<{ numberOfFloors: number; z?: number }>`

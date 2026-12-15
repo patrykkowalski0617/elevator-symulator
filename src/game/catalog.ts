@@ -92,7 +92,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Engineer",
         text:
-            "Comes when a lift breaks, climbs the stairs to the floor where it stands, repairs it there and walks back down.",
+            "Comes when you call him to a broken lift, climbs the stairs to the floor where it stands and repairs it there. Then the repaired car is his: it answers nobody else, he boards first and rides non-stop straight to the ground floor. Only somebody who is going to the ground floor too may get in with him; whoever waits to go up has to wait for another car. He never gives up waiting and does not count for the score.",
         where: "When a car breaks down",
         chance: "Appears after every breakdown, always."
     },
@@ -112,7 +112,7 @@ export const CATALOG: Entry[] = [
         cat: "actions",
         name: "Send a car",
         text:
-            "Right-click a floor: the nearest empty car runs there without stopping for anything else, and a gold star shows where. Works every 12 seconds, one car at a time. Use it before a rush, or for somebody who is about to give up.",
+            "Right-click a floor: it always works while the skill is ready. The car that can be there first (an empty one at once, a loaded one after it has delivered its riders, taking nobody new) runs there without stopping for anything else, and a gold star shows where, until the car arrives. Only then does the skill start to recharge (12 seconds). Use it before a rush hour, or for somebody who is about to give up.",
         where: "Right-click a floor",
         always: true
     },
@@ -221,8 +221,17 @@ export const CATALOG: Entry[] = [
         cat: "upgrades",
         name: "Group control",
         text:
-            "Idle cars wait spread over the building, the first one in the lobby. A panel in the lobby shows a lamp per car: amber moving, green parked, red broken.",
+            "Idle cars wait where the next calls will come from. 15:00-18:00 (everybody comes home) all of them wait in the lobby, 6:00-9:00 (everybody leaves) they wait higher up, otherwise they are spread over the building with the first one in the lobby. After a fire alarm they stay in the lobby until the crowd is back. A panel in the lobby shows a lamp per car: amber moving, green parked, red broken.",
         where: "Shop",
+        always: true
+    },
+    {
+        id: "express",
+        cat: "upgrades",
+        name: "Express car",
+        text:
+            "The last car wears a red EXPRESS band and stops only in the lobby and on the floors you pick; its doors on the skipped floors are hatched dark, a red lamp marks the floors it serves. In the side panel there is a button for every floor: click it to switch that stop on or off (it shows how many people wait on that floor, in amber from four up). New express cars start with the upper half of the building. Only people whose trip starts and ends at its stops ride it, everybody else takes the other cars: it relieves a crowded upper zone but takes a car from the middle floors. Level 2: it also runs faster. Needs 2+ cars.",
+        where: "Shop, side panel",
         always: true
     },
     {
@@ -237,21 +246,13 @@ export const CATALOG: Entry[] = [
 
     // ---- events ----------------------------------------------------------
     {
-        id: "surge",
-        cat: "events",
-        name: "Rush",
-        text: "A busy spell: for a while the crowd is much bigger. It is announced 15 seconds ahead, in the message corner and on the panel.",
-        where: "Most levels",
-        chance: "Planned: every level has its rushes at fixed times."
-    },
-    {
         id: "flow",
         cat: "events",
-        name: "Rhythm of the day",
+        name: "Rush hours",
         text:
-            "In the morning everybody comes in and goes up, at midday people go every which way, in the evening everybody heads for the exit.",
-        where: "Tall levels",
-        chance: "Always, on timed levels with 8 floors or more: the first 30% of the day is morning, the last 30% is evening."
+            "A residential house with a clock on the wall of the top floor, and windows. The day of a level runs from 4:00 to 20:00. 6:00-9:00: everybody leaves for work, the crowd is bigger and heads for the lobby. 15:00-18:00: everybody comes home, the crowd is bigger and heads up. In between it is calmer. In the rush hours the plate of the clock turns red, like the band of the express car. All windows show the same: blue-grey by day, grey at night. When the sun is down (before 6:20 and after 17:40) the hall lamps switch on (on or off, nothing in between) and the house dims slightly.",
+        where: "Every level",
+        chance: "Always. In the endless tower a day lasts four minutes and comes round again."
     },
     {
         id: "overload",
@@ -267,16 +268,16 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Breakdown",
         text:
-            "A car goes out of service (announced 10 seconds ahead). It delivers its riders first. Then it is your job: click the broken car to call the engineer. The sign tells what happens: click to call, engineer called, on the way, repair in progress. Without a contract he takes a while to arrive. Left alone, a car comes back by itself after a very long time.",
+            "A car goes out of service without warning. It delivers its riders first, wearing a yellow LAST TRIP strip. Then it is your job: click the broken car to call the engineer. The sign tells what happens: click to call, engineer called, on the way, repair in progress. Without a contract he takes a while to arrive. Left alone, a car comes back by itself after a very long time.",
         where: "From level 3, with more than one car",
-        chance: "From level 3, with 2 or more cars: on average once every 75 seconds (with a maintenance contract 110 or 150 seconds). Only one car at a time."
+        chance: "From level 3, with 2 or more cars: on average once every 75 seconds (with a maintenance contract 110 or 150 seconds). Only one car at a time, and never within a minute of a repair."
     },
     {
         id: "alarm",
         cat: "events",
         name: "Fire alarm",
         text:
-            "A fire drill is announced 15 seconds ahead. Then red strobe lamps shine on every floor. All cars go to the ground floor, nobody comes in and everybody waiting leaves by the stairs. Riders get out on the ground floor too. When it is over, whoever is still on the stairs goes to the lift on the floor they have reached, and whoever got out comes back to the lobby: everybody goes on to the floor they were heading for. No penalty, and 20 coins for handling it.",
+            "A fire drill starts without warning: red strobe lamps shine on every floor. All cars go to the ground floor, nobody comes in and everybody waiting leaves by the stairs. Riders get out on the ground floor too. When it is over, whoever is still on the stairs goes to the lift on the floor they have reached, and whoever got out comes back to the lobby: everybody goes on to the floor they were heading for. No penalty, and 20 coins for handling it.",
         where: "From level 5",
         chance: "From level 5: about a 35% to 45% chance that it happens once in a level (never in the first minute). On the endless level it comes about every 7 minutes."
     },

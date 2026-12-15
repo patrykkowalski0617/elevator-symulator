@@ -7,12 +7,14 @@ import {
     DoorCell,
     Wall,
     Leaf,
-    Lamp
+    Lamp,
+    ExpressMark
 } from "./ShaftStyled";
 import { FloorStyled } from "../floor/FloorStyled";
 import { floorColor } from "../../style_mixin";
 import { ShaftContext, BuildingContext, GameApiContext } from "../../context";
 import Car from "../car/Car";
+import { expressCarId, expressStops } from "../../simulation/engine";
 
 type ShaftProps = {
     numberOfCars: number;
@@ -48,13 +50,15 @@ const DoorRow = React.memo(
         floorNumber,
         open,
         lit,
-        fast
+        fast,
+        express
     }: {
         numberOfFloors: number;
         floorNumber: number;
         open: boolean;
         lit: boolean;
         fast: number;
+        express: 0 | 1 | 2; // 1: the express car stops here, 2: it skips this floor
     }) => {
         const color = floorColor({ numberOfFloors, floorNumber });
         return (
@@ -65,6 +69,7 @@ const DoorRow = React.memo(
                 <Leaf left color={color} open={open} fast={fast} />
                 <Leaf color={color} open={open} fast={fast} />
                 <Lamp lit={lit} />
+                {express ? <ExpressMark skip={express === 2} /> : null}
             </DoorCell>
         );
     }
@@ -79,6 +84,7 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
     const renderDoors = (carId: number) => {
         const car = sim.cars[carId];
         const cells: JSX.Element[] = [];
+        const isExpress = carId === expressCarId(sim);
         for (let i = 0; i < numberOfFloors; i++) {
             const floorNumber = numberOfFloors - i - 1;
             const open =
@@ -94,6 +100,7 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                     open={open}
                     lit={lit}
                     fast={fast}
+                    express={isExpress ? (expressStops(sim, floorNumber) ? 1 : 2) : 0}
                 />
             );
         }

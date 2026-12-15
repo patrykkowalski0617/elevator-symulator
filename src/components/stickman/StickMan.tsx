@@ -23,7 +23,8 @@ import {
     Gear,
     Hat,
     STAIR_X,
-    STAIR_W
+    STAIR_W,
+    spotVars
 } from "./StickManStyled";
 
 // what the head looks like for each mood
@@ -267,11 +268,12 @@ const StickMan = ({ data, index }: StickManProps) => {
             frac={frac}
             flip={floor !== undefined && floor % 2 === 1}
             atFloor={floor}
-            style={
-                lifeState === "stairs"
+            style={{
+                ...spotVars(index, (id !== undefined ? id : index) % 9),
+                ...(lifeState === "stairs"
                     ? stairsPlace(frac || 0, floor !== undefined && floor % 2 === 1)
-                    : undefined
-            }
+                    : null)
+            }}
             side={side || "left"}
             kind={data.kind}
             speaking={talk ? sayZ(id !== undefined ? id : -1 - index) || 12 : 0}

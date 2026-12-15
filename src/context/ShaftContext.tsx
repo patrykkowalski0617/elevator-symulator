@@ -195,7 +195,7 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
                         }
                         return "A crowd is in the lobby.";
                     case "breakdown": {
-                        const id = breakDown(sim);
+                        const id = breakDown(sim, true);
                         return id === null
                             ? "Needs two cars, and no other breakdown or alarm going on."
                             : `Car ${id + 1} is broken. Click its shaft to call the engineer.`;

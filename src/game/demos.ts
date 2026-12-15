@@ -64,7 +64,7 @@ const breakdownScene = (bought?: { [k: string]: number }): Demo => ({
     cars: 2,
     bought,
     lengthS: 60,
-    look: "The sign and the bar over the broken car show where the repair is.",
+    look: "The sign and the bar over the broken car show where the repair is. When it runs again the engineer rides it down, non-stop.",
     task: "Your turn: click the broken car (the striped one) to call the engineer.",
     done: sim => sim.cars.some(c => c.oos && c.called),
     ready: (sim, st, ms) => ms >= 2500,
@@ -206,7 +206,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 5,
         cars: 2,
         lengthS: 40,
-        look: "A gold star over the floor, and the nearest empty car runs there without stopping. The group that arrives later finds it waiting.",
+        look: "A gold star over the floor, and the car that can be there first runs there without stopping. Only when it arrives does the skill recharge. The group that arrives later finds it waiting.",
         task:
             "Your turn: a group is about to arrive on the top floor. Right-click that floor now, so that a car is already waiting there.",
         done: sim => !!sim.priority || sim.priorityCd > 0,
@@ -331,6 +331,22 @@ export const DEMOS: { [id: string]: Demo } = {
             guest(sim, 0, 4);
         }
     },
+    express: {
+        floors: 7,
+        cars: 2,
+        bought: { express: 2 },
+        lengthS: 30,
+        look: "The red car (EXPRESS) flies from the lobby to the upper floors and skips the hatched ones; the other car takes the middle floors.",
+        setup: sim => {
+            guest(sim, 0, 5, 2);
+            guest(sim, 0, 2, 1);
+        },
+        tick: (sim, ms, st) => {
+            once(st, "a", ms, 6000, () => guest(sim, 0, 6, 2));
+            once(st, "b", ms, 9000, () => guest(sim, 0, 1, 1));
+            once(st, "c", ms, 13000, () => guest(sim, 6, 0, 1));
+        }
+    },
     vipkey: {
         floors: 4,
         cars: 1,
@@ -342,20 +358,6 @@ export const DEMOS: { [id: string]: Demo } = {
     },
 
     // ---- events ----
-    surge: {
-        floors: 4,
-        cars: 1,
-        look: "A busy spell: the lobby fills up.",
-        setup: sim => {
-            guest(sim, 0, 3, 3);
-        },
-        tick: (sim, ms, st) => {
-            if (Math.floor(ms / 3000) !== st.round) {
-                st.round = Math.floor(ms / 3000);
-                guest(sim, 0, 1 + (st.round % 3), 2);
-            }
-        }
-    },
     overload: {
         floors: 4,
         cars: 1,

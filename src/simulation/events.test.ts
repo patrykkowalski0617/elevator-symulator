@@ -8,10 +8,12 @@ import {
     prioritize,
     callEngineer,
     holdDoors,
+    expressStops,
+    toggleExpressStop,
     CAR_CAPACITY,
     Sim
 } from "./engine";
-import { newArrival, flowAt } from "../game/game";
+import { newArrival, flowAt, hourAt, rushAt, crowdAt } from "../game/game";
 import { LEVELS } from "../game/levels";
 
 const run = (sim: Sim, ms: number, each?: (s: Sim) => void) => {
@@ -156,28 +158,6 @@ test("the VIP key: a car with a VIP inside skips other hall calls", () => {
     expect(run2(true)).toBe(false);
 });
 
-test("the day has a rhythm: in the morning people come from the ground floor", () => {
-    const level = LEVELS[3]; // a tall level with a day
-    expect(flowAt(level, 1)).toBe("morning");
-    expect(flowAt(level, level.durationS - 1)).toBe("evening");
-    let fromLobby = 0;
-    let toLobby = 0;
-    let seed = 1;
-    const rnd = () => {
-        seed = (seed * 16807) % 2147483647;
-        return seed / 2147483647;
-    };
-    for (let i = 0; i < 400; i++) {
-        if (newArrival(level, rnd, 1).from === 0) {
-            fromLobby++;
-        }
-        if (newArrival(level, rnd, level.durationS - 1).to === 0) {
-            toLobby++;
-        }
-    }
-    expect(fromLobby).toBeGreaterThan(250);
-    expect(toLobby).toBeGreaterThan(220);
-});
 
 test("special people can be spawned", () => {
     const sim = createSim(5, 1);
@@ -293,13 +273,57 @@ test("a priority call sends the nearest empty car straight to the floor, then ne
     expect(sim.priority!.car).toBe(1);
     expect(prioritize(sim, 3)).toBe(false); // too soon
     let opened = -1;
+    let cdWhenServed = 0;
     run(sim, 20000, s => {
         if (opened < 0 && s.cars[1].phase === "open") {
             opened = Math.round(s.cars[1].pos);
         }
+        if (!cdWhenServed && !s.priority) {
+            cdWhenServed = s.priorityCd;
+        }
     });
     expect(opened).toBe(8);
     expect(sim.priority).toBeNull();
+    // the pause starts only now that it has been carried out
+    expect(cdWhenServed).toBeGreaterThan(0);
+});
+
+test("a priority call works even when every car is loaded: it is carried out as soon as possible", () => {
+    const sim = createSim(10, 2);
+    spawn(sim, 0, 5, 2);
+    spawn(sim, 0, 6, 2);
+    run(sim, 4000); // both cars go up with riders
+    expect(sim.passengers.filter(p => p.state === "riding" || p.state === "boarding").length).toBeGreaterThan(0);
+    spawn(sim, 8, 2, 1); // somebody up there would like to ride, too
+    expect(prioritize(sim, 9)).toBe(true);
+    expect(sim.priorityCd).toBe(0); // not recharging yet
+    const car = sim.priority!.car;
+    let took = false;
+    let opened = -1;
+    run(sim, 40000, s => {
+        // nobody new gets in on the way
+        const c = s.cars[car];
+        if (opened < 0 && s.priority && s.passengers.some(p => p.carId === car && p.state === "boarding" && p.from !== 0)) {
+            took = true;
+        }
+        if (opened < 0 && !s.priority && s.priorityCd > 0) {
+            opened = Math.round(c.pos);
+        }
+    });
+    expect(took).toBe(false);
+    expect(opened).toBe(9);
+});
+
+test("a priority call is cancelled without using up the skill when the car breaks down", () => {
+    const sim = createSim(10, 2);
+    sim.cars[0].pos = 0;
+    sim.cars[1].pos = 9;
+    expect(prioritize(sim, 1)).toBe(true);
+    const car = sim.priority!.car;
+    sim.cars[car].oos = true;
+    run(sim, 100);
+    expect(sim.priority).toBeNull();
+    expect(sim.priorityCd).toBe(0);
 });
 
 test("a kid presses four random buttons: he gets off at his floor, the car visits the rest", () => {
@@ -324,4 +348,307 @@ test("a kid presses four random buttons: he gets off at his floor, the car visit
     expect(kidGotOffAt).toBe(6);
     pressed.forEach(f => expect(stops.has(f)).toBe(true));
     expect(sim.cars[0].extra.length).toBe(0);
+});
+
+// ---- express car ----
+
+const expressSim = (level = 1) => {
+    const sim = createSim(10, 2);
+    sim.perks.express = level;
+    sim.expressSet = [5, 6, 7, 8, 9];
+    step(sim, 33);
+    return sim;
+};
+
+test("the last car becomes the express car and only stops in the lobby and the upper zone", () => {
+    const sim = expressSim();
+    expect(sim.expressId).toBe(1);
+    const stops = new Set<number>();
+    spawn(sim, 0, 7, 2);
+    spawn(sim, 0, 8, 2);
+    spawn(sim, 0, 3, 3);
+    run(sim, 60000, s => {
+        const c = s.cars[1];
+        if (c.phase === "open") {
+            stops.add(Math.round(c.pos));
+        }
+    });
+    stops.forEach(f => expect(f === 0 || f >= 5).toBe(true));
+    // everybody got where they wanted anyway
+    expect(sim.passengers.filter(p => p.state === "waiting" || p.state === "riding").length).toBe(0);
+});
+
+test("nobody whose trip is outside the express zone rides the express car", () => {
+    const sim = expressSim();
+    spawn(sim, 0, 3, 2);
+    spawn(sim, 2, 6, 1);
+    const seen = new Set<number>();
+    run(sim, 60000, s =>
+        s.passengers.forEach(p => {
+            if (p.carId === 1 && (p.state === "riding" || p.state === "boarding")) {
+                seen.add(p.id);
+            }
+        })
+    );
+    expect(seen.size).toBe(0);
+});
+
+test("a guest of the upper zone is taken by the express car when it is the nearest", () => {
+    const sim = expressSim();
+    sim.cars[0].pos = 9;
+    sim.cars[0].phase = "idle";
+    spawn(sim, 0, 7, 1);
+    let rode = false;
+    run(sim, 30000, s =>
+        s.passengers.forEach(p => {
+            if (p.carId === 1 && p.state === "riding") {
+                rode = true;
+            }
+        })
+    );
+    expect(rode).toBe(true);
+});
+
+test("level 2 makes the express car faster than the others", () => {
+    const a = expressSim(1);
+    const b = expressSim(2);
+    let va = 0;
+    let vb = 0;
+    [a, b].forEach((sim, i) => {
+        sim.cars[0].pos = 9;
+        spawn(sim, 0, 9, 1);
+        run(sim, 15000, s => {
+            if (i === 0) {
+                va = Math.max(va, s.cars[1].vel);
+            } else {
+                vb = Math.max(vb, s.cars[1].vel);
+            }
+        });
+    });
+    expect(vb).toBeGreaterThan(va + 0.5);
+});
+
+test("a send-car order to a skipped floor never uses the express car", () => {
+    const sim = expressSim();
+    sim.cars[0].pos = 9; // the express car is the nearer one to floor 1
+    prioritize(sim, 1);
+    expect(sim.priority && sim.priority.car).toBe(0);
+});
+
+// ---- the day: a residential house ----
+
+test("the day of a level runs from 4:00 to 20:00 and the endless tower loops", () => {
+    const level = LEVELS[1];
+    expect(hourAt(level, 0)).toBe(4);
+    expect(hourAt(level, level.durationS)).toBe(20);
+    const endless = LEVELS[LEVELS.length - 1];
+    expect(hourAt(endless, 0)).toBeGreaterThan(4);
+    expect(hourAt(endless, 240)).toBeCloseTo(hourAt(endless, 0) % 24, 5);
+    expect(hourAt(endless, 1000)).toBeLessThan(24);
+});
+
+test("rush hours are 6-9 and 15-18", () => {
+    expect(rushAt(5.9)).toBe(null);
+    expect(rushAt(6)).toBe("morning");
+    expect(rushAt(8.9)).toBe("morning");
+    expect(rushAt(9)).toBe(null);
+    expect(rushAt(14.9)).toBe(null);
+    expect(rushAt(15)).toBe("evening");
+    expect(rushAt(18)).toBe(null);
+});
+
+test("in the morning rush the residents go down, in the evening rush they come home", () => {
+    const level = LEVELS[3];
+    // the times at which the clock shows 7:30 and 16:30
+    const at = (h: number) => ((h - 4) / 16) * level.durationS;
+    expect(flowAt(level, at(7.5))).toBe("morning");
+    expect(flowAt(level, at(16.5))).toBe("evening");
+    expect(flowAt(level, at(12))).toBe("day");
+    let seed = 1;
+    const rnd = () => {
+        seed = (seed * 16807) % 2147483647;
+        return seed / 2147483647;
+    };
+    let toLobby = 0;
+    let fromLobby = 0;
+    for (let i = 0; i < 400; i++) {
+        if (newArrival(level, rnd, at(7.5)).to === 0) {
+            toLobby++;
+        }
+        if (newArrival(level, rnd, at(16.5)).from === 0) {
+            fromLobby++;
+        }
+    }
+    expect(toLobby).toBeGreaterThan(240);
+    expect(fromLobby).toBeGreaterThan(240);
+    // and it is busier than in between
+    expect(crowdAt(level, at(7.5))).toBeGreaterThan(crowdAt(level, at(12)) * 2);
+});
+
+test("the engineer goes down in the repaired car, alone and non-stop", () => {
+    const sim = createSim(8, 2);
+    sim.cars[0].pos = 5;
+    breakDown(sim); // the least busy car: make sure it is car 0
+    const broken = sim.cars.findIndex(c => c.oos);
+    sim.cars[broken].pos = 5;
+    run(sim, 3000);
+    expect(callEngineer(sim, broken)).toBe(true);
+    let rode = false;
+    const stops: number[] = [];
+    let repaired = false;
+    run(sim, 120000, s => {
+        const tech = s.passengers.find(p => p.kind === "tech");
+        if (tech && tech.state === "riding") {
+            rode = true;
+        }
+        if (!s.cars[broken].oos) {
+            repaired = true;
+        }
+        const c = s.cars[broken];
+        if (repaired && c.phase === "open" && tech && tech.state === "riding") {
+            stops.push(Math.round(c.pos));
+        }
+    });
+    expect(rode).toBe(true);
+    // the doors never opened between the repair floor and the ground floor with him inside
+    expect(stops.every(f => f === 5 || f === 0)).toBe(true);
+    expect(sim.passengers.find(p => p.kind === "tech")).toBeUndefined();
+});
+
+test("the repaired car is the engineer's: nobody going up gets in, somebody going down may", () => {
+    const sim = createSim(8, 2);
+    breakDown(sim);
+    const broken = sim.cars.findIndex(c => c.oos);
+    sim.cars[broken].pos = 5;
+    sim.cars[1 - broken].pos = 5; // another car is at hand, too
+    run(sim, 3000);
+    callEngineer(sim, broken);
+    let spawned = false;
+    let upRode = false;
+    let downRode = false;
+    let techRode = false;
+    let upId = -1;
+    let downId = -1;
+    run(sim, 120000, s => {
+        const tech = s.passengers.find(p => p.kind === "tech");
+        if (!spawned && tech && tech.state === "waiting") {
+            spawned = true;
+            spawn(s, 5, 7, 1);
+            upId = s.passengers[s.passengers.length - 1].id;
+            spawn(s, 5, 0, 1);
+            downId = s.passengers[s.passengers.length - 1].id;
+        }
+        s.passengers.forEach(p => {
+            const inCar = p.carId === broken && (p.state === "riding" || p.state === "boarding");
+            if (inCar && p.id === upId && tech && tech.state !== "exiting") {
+                upRode = true;
+            }
+            if (inCar && p.id === downId) {
+                downRode = true;
+            }
+            if (inCar && p.kind === "tech") {
+                techRode = true;
+            }
+        });
+    });
+    expect(spawned).toBe(true);
+    expect(techRode).toBe(true);
+    expect(upRode).toBe(false);
+    expect(downRode).toBe(true);
+});
+
+test("nothing breaks right after a repair", () => {
+    const sim = createSim(8, 2);
+    breakDown(sim);
+    const broken = sim.cars.findIndex(c => c.oos);
+    sim.cars[broken].pos = 4;
+    run(sim, 3000);
+    callEngineer(sim, broken);
+    let blocked = false;
+    run(sim, 100000, s => {
+        if (!s.cars[broken].oos && s.calmMs > 0 && breakDown(s) === null) {
+            blocked = true;
+        }
+    });
+    expect(blocked).toBe(true);
+    // a minute later it may break again
+    sim.calmMs = 0;
+    sim.passengers = [];
+    run(sim, 3000);
+    expect(breakDown(sim)).not.toBeNull();
+});
+
+test("the player picks the express stops floor by floor", () => {
+    const sim = createSim(10, 2);
+    sim.perks.express = 1;
+    step(sim, 33);
+    // the default: the upper half
+    expect(expressStops(sim, 0)).toBe(true);
+    expect(expressStops(sim, 2)).toBe(false);
+    expect(expressStops(sim, 7)).toBe(true);
+    toggleExpressStop(sim, 7); // off
+    toggleExpressStop(sim, 3); // on
+    toggleExpressStop(sim, 0); // the lobby cannot be switched off
+    expect(expressStops(sim, 7)).toBe(false);
+    expect(expressStops(sim, 3)).toBe(true);
+    expect(expressStops(sim, 0)).toBe(true);
+    // somebody going to a floor that is not a stop never rides it
+    spawn(sim, 0, 7, 1);
+    let rode = false;
+    run(sim, 60000, s =>
+        s.passengers.forEach(p => {
+            if (p.carId === 1 && p.state === "riding") {
+                rode = true;
+            }
+        })
+    );
+    expect(rode).toBe(false);
+});
+
+test("group control: in the evening rush the idle cars wait in the lobby, in the morning rush higher up", () => {
+    const where = (hour: number) => {
+        const sim = createSim(12, 3);
+        sim.perks.parking = true;
+        sim.clockH = hour;
+        sim.cars.forEach(c => (c.pos = 6));
+        run(sim, 30000);
+        return sim.cars.map(c => Math.round(c.pos));
+    };
+    expect(where(16)).toEqual([0, 0, 0]);
+    const morning = where(7);
+    expect(morning[0]).toBe(0);
+    expect(morning[1]).toBeGreaterThanOrEqual(5);
+    expect(morning[2]).toBeGreaterThan(morning[1]);
+});
+
+test("group control does not send the cars away from the lobby while the alarm crowd comes back", () => {
+    const sim = createSim(10, 3);
+    sim.perks.parking = true;
+    run(sim, 2000);
+    run(sim, 8000); // the cars have gone up to their parking floors
+    startAlarm(sim, 12000);
+    run(sim, 12000 + 500); // the alarm is over, the crowd is coming back
+    expect(sim.regroupMs).toBeGreaterThan(0);
+    expect(sim.cars.map(c => Math.round(c.pos))).toEqual([0, 0, 0]);
+    run(sim, 3000);
+    expect(sim.cars.map(c => Math.round(c.pos))).toEqual([0, 0, 0]);
+});
+
+test("a trolley that does not fit next to two riders does not make the car open and close its doors for ever", () => {
+    const sim = createSim(10, 1);
+    spawn(sim, 0, 9, 2); // two riders to the top
+    run(sim, 3000);
+    spawn(sim, 4, 8, 1, false, "cart"); // takes three places
+    let opens4 = 0;
+    let was = "";
+    run(sim, 90000, s => {
+        const c = s.cars[0];
+        if (Math.round(c.pos) === 4 && c.phase === "opening" && was !== "opening") {
+            opens4++;
+        }
+        was = c.phase;
+    });
+    expect(opens4).toBeLessThan(4);
+    // everybody got where they wanted, the trolley too
+    expect(sim.passengers.filter(p => p.state === "waiting" || p.state === "riding" || p.state === "boarding").length).toBe(0);
 });

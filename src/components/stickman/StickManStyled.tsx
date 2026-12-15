@@ -1,11 +1,21 @@
+import React from "react";
 import styled, { css, keyframes } from "styled-components";
 import { CAR_W, SLOT, CAR_PAD } from "../../layout";
 
 // How far from the doors the person number `index` of a crowd stands: `step`
 // pixels apart, but never further than half the lobby, so a big crowd packs
 // closer together instead of spilling out of the building.
-const spot = (index: number, step: number) =>
-    `(min(${step * index}px, 50%) + ${Math.min(index, 60) * 0.4}px)`;
+// The distance itself is a CSS variable set inline on the person (see spotVars):
+// every queue position would otherwise be a new class, and every new class is
+// a stylesheet insertion.
+const spot = (_index: number, step: number) => `var(--spot${step})`;
+export const spotVars = (index: number, seed: number) =>
+    ({
+        "--spot12": `(min(${12 * index}px, 50%) + ${Math.min(index, 60) * 0.4}px)`,
+        "--spot14": `(min(${14 * index}px, 50%) + ${Math.min(index, 60) * 0.4}px)`,
+        "--spot15": `(min(${15 * index}px, 50%) + ${Math.min(index, 60) * 0.4}px)`,
+        "--delay": `${-0.37 * seed}s`
+    } as React.CSSProperties);
 
 // people queue next to the shafts: left side stands left of them (the first
 // in line closest to the doors), right side stands right of them
@@ -218,7 +228,7 @@ const swing = keyframes`
 `;
 // the delay differs per person so a crowd does not move in lockstep
 const moodCss = ({ mood, seed }: { mood?: string; seed: number }) => {
-    const delay = `animation-delay: ${-0.37 * seed}s;`;
+    const delay = `animation-delay: var(--delay);`;
     switch (mood) {
         case "bored":
             return css`

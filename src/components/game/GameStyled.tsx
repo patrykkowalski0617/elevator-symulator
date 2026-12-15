@@ -30,13 +30,19 @@ export const Hud = styled.div`
     top: 62px;
     width: 236px;
     z-index: 50;
+    /* taller than the window: scroll inside the panel */
+    max-height: calc(100vh - 76px);
+    overflow-y: auto;
     @media (max-width: 1180px) {
+        max-height: calc((100vh - 76px) / 0.82);
         transform: scale(0.82);
         transform-origin: top left;
     }
     @media (max-width: 820px) {
         position: static;
         transform: none;
+        max-height: none;
+        overflow: visible;
         width: auto;
         margin: 8px;
     }
@@ -50,13 +56,19 @@ export const SidePanel = styled.div`
     top: 62px;
     width: 250px;
     z-index: 50;
+    /* taller than the window: scroll inside the panel */
+    max-height: calc(100vh - 76px);
+    overflow-y: auto;
     @media (max-width: 1180px) {
+        max-height: calc((100vh - 76px) / 0.82);
         transform: scale(0.82);
         transform-origin: top right;
     }
     @media (max-width: 820px) {
         position: static;
         transform: none;
+        max-height: none;
+        overflow: visible;
         width: auto;
         margin: 8px;
     }

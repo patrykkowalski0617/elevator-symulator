@@ -189,6 +189,7 @@ export const UPGRADES: Upgrade[] = [
     { id: "maintenance", name: "Maintenance contract", desc: "Breakdowns are shorter, and the engineers come sooner.", prices: [70, 120] },
     { id: "parking", name: "Group control", desc: "Idle cars wait spread over the building, the first one in the lobby.", prices: [80] },
     { id: "vipkey", name: "VIP service key", desc: "A car with a VIP inside runs non-stop, and waiting VIPs are served first.", prices: [90] },
+    { id: "express", name: "Express car", desc: "The last car skips the middle: it stops only in the lobby and from the hub upwards (you set the hub). Level 2 also makes it faster. Needs 2+ cars.", prices: [120, 160] },
     { id: "indicator", name: "Hall indicators", desc: "Arrows over the doors, then floor numbers, then arrival times: people wait calmer once a car is on its way.", prices: [40, 80, 140] }
 ];
 
@@ -205,7 +206,8 @@ export const perksFor = (bought: GameState["bought"]): Perks => {
         coffee: n("coffee"),
         parking: n("parking") > 0,
         vipKey: n("vipkey") > 0,
-        maintenance: n("maintenance")
+        maintenance: n("maintenance"),
+        express: n("express")
     };
 };
 
@@ -229,6 +231,9 @@ export const priceOf = (
     if (up.id === "car" && carsNow >= maxCars) {
         return null;
     }
+    if (up.id === "express" && carsNow < 2) {
+        return null;
+    }
     return up.prices[have];
 };
 
@@ -237,35 +242,47 @@ export const priceOf = (
 const randomInt = (rnd: () => number, min: number, max: number) =>
     Math.floor(rnd() * (max - min + 1)) + min;
 
-/** groups per minute at this moment (rushes make it busier) */
-export const crowdAt = (level: Level, timeS: number): number => {
-    let rate = level.crowd + (level.rampPerMin || 0) * (timeS / 60);
-    level.surges.forEach(s => {
-        if (timeS >= s.atS && timeS < s.atS + s.lenS) {
-            rate *= s.mult;
-        }
-    });
-    return rate;
-};
+// ---- the day ------------------------------------------------------------
+// A residential building. The day of a level runs from 4:00 to 20:00; the
+// endless tower lives through a whole day in four minutes, again and again.
+// People leave for work between 6 and 9 and come home between 15 and 18.
+export const DAY_START_H = 4;
+export const DAY_END_H = 20;
+export const ENDLESS_S_PER_H = 10;
+export const MORNING_RUSH: [number, number] = [6, 9];
+export const EVENING_RUSH: [number, number] = [15, 18];
+const RUSH_MULT = 1.8; // busier than usual in the rush hours...
+const QUIET_MULT = 0.7; // ...and calmer in between
 
-export const surgeAt = (level: Level, timeS: number) =>
-    level.surges.find(s => timeS >= s.atS && timeS < s.atS + s.lenS) || null;
+/** the hour of the day (0..24) this many seconds into a level */
+export const hourAt = (level: Level, timeS: number): number =>
+    level.durationS
+        ? DAY_START_H + ((DAY_END_H - DAY_START_H) * Math.min(1, timeS / level.durationS))
+        : (DAY_START_H + 1 + timeS / ENDLESS_S_PER_H) % 24;
+
+export const rushAt = (hour: number): "morning" | "evening" | null =>
+    hour >= MORNING_RUSH[0] && hour < MORNING_RUSH[1]
+        ? "morning"
+        : hour >= EVENING_RUSH[0] && hour < EVENING_RUSH[1]
+        ? "evening"
+        : null;
+
+/** morning: everybody leaves for work, evening: everybody comes home */
+export const flowAt = (level: Level, timeS: number): "morning" | "day" | "evening" =>
+    rushAt(hourAt(level, timeS)) || "day";
+
+/** groups per minute at this moment */
+export const crowdAt = (level: Level, timeS: number): number => {
+    const rate = level.crowd + (level.rampPerMin || 0) * (timeS / 60);
+    return rate * (flowAt(level, timeS) === "day" ? QUIET_MULT : RUSH_MULT);
+};
 
 /** a new group of people: where they stand and where they want to go */
-/** the day has a rhythm: everybody comes in, goes about, then leaves */
-export const flowAt = (level: Level, timeS: number): "morning" | "day" | "evening" | null => {
-    if (!level.durationS || level.floors < 8) {
-        return null;
-    }
-    const f = timeS / level.durationS;
-    return f < 0.3 ? "morning" : f > 0.7 ? "evening" : "day";
-};
-
 export const newArrival = (level: Level, rnd: () => number, timeS = 0) => {
     const floors = level.floors;
     const flow = flowAt(level, timeS);
-    const lobbyUp = flow === "morning" ? 0.7 : flow === "evening" ? 0.08 : level.lobbyUp;
-    const lobbyDown = flow === "morning" ? 0.05 : flow === "evening" ? 0.65 : level.lobbyDown;
+    const lobbyUp = flow === "evening" ? 0.7 : flow === "morning" ? 0.03 : level.lobbyUp;
+    const lobbyDown = flow === "morning" ? 0.7 : flow === "evening" ? 0.05 : level.lobbyDown;
     let from = randomInt(rnd, 0, floors - 1);
     let to = randomInt(rnd, 0, floors - 1);
     const r = rnd();

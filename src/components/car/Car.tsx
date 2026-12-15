@@ -1,11 +1,11 @@
 import React, { useContext } from "react";
 import { stampSay, sayZ } from "../stickman/sayOrder";
-import { CarStyled, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express } from "./CarStyled";
+import { CarStyled, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express, ExpressTag } from "./CarStyled";
 import { Above, MoodBubble, Say, Crown } from "../stickman/StickManStyled";
 import { EXTRAS, useHeldSay } from "../stickman/StickMan";
 import { CAR_PAD, SLOT } from "../../layout";
 import { ShaftContext } from "../../context";
-import { moodOf, cabinButtons, kidButtons, repairMs, REPAIR_WALK_MS } from "../../simulation/engine";
+import { isDown, expressCarId, moodOf, cabinButtons, kidButtons, repairMs, REPAIR_WALK_MS } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
 
 type CarProps = { numberOfFloors: number; carId: number };
@@ -62,6 +62,8 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
     const express = sim.perks.vipKey && passengers.length === 1 && passengers[0].vip;
     // what the sign on a broken car says
     const tech = sim.passengers.find(p => p.kind === "tech" && p.fixCar === carId);
+    // taken out of service, but still finishing its last trip: not broken yet
+    const down = isDown(sim, car);
     const sign = !car.tech
         ? car.called
             ? "ENGINEER CALLED"
@@ -73,12 +75,13 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
     // 0..1 over three parts: the engineer arrives, climbs, repairs
     let repairV = 0;
     let repairColor = "#ffb347";
-    if (car.oos) {
+    if (down) {
         const floor = Math.max(1, Math.round(car.pos));
         if (!car.called) {
             repairV = 0;
         } else if (!car.tech) {
-            repairV = (1 - car.svcMs / Math.max(1, car.svcTotal)) / 3;
+            // a first stretch is filled at once, so that the click is seen
+            repairV = 0.08 + (0.92 * (1 - car.svcMs / Math.max(1, car.svcTotal))) / 3;
             repairColor = "#6aa7ff";
         } else if (tech && tech.state === "repairing") {
             repairV = (2 + Math.max(0, 1 - tech.timer / (REPAIR_WALK_MS + repairMs(sim)))) / 3;
@@ -123,6 +126,8 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                     );
                 })}
             </ButtonPanel>
+            {carId === expressCarId(sim) ? <ExpressTag>EXPRESS</ExpressTag> : null}
+            {car.oos && !down ? <ExpressTag style={{ background: "#e0a020", color: "#222", top: "auto", bottom: 0 }}>LAST TRIP</ExpressTag> : null}
             {express ? <Express>VIP EXPRESS</Express> : null}
             {car.buzz > 0 ? <Buzzer title="Overload" /> : null}
             {passengers.length ? (
@@ -141,14 +146,14 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
             ) : null}
         </CarStyled>
             <CarOverlay
-                z={Math.max(car.oos ? 11 : 3, ...passengers.map(p => sayZ(p.id)))}
+                z={Math.max(down ? 11 : 3, ...passengers.map(p => sayZ(p.id)))}
                 numberOfFloors={numberOfFloors}
                 // the overlay is 4px taller than a floor: do not let that add up with the floor number
                 style={{ transform: `translateY(calc(${-car.pos} * (100% - 4px)))` }}
             >
                 {/* the whole sign of a broken car is in front of the doors and the people */}
-                {car.oos ? <RepairBar v={repairV} color={repairColor} waiting={!car.called} /> : null}
-                {car.oos && passengers.length === 0 ? (
+                {down ? <RepairBar v={repairV} color={repairColor} waiting={!car.called} /> : null}
+                {down ? (
                     <OutOfService>
                         <span>{sign}</span>
                     </OutOfService>

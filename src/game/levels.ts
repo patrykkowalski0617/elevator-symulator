@@ -1,12 +1,5 @@
 // The game levels. Texts are shown to the player, so they are in English.
 
-export interface Surge {
-    atS: number; // when the rush starts (seconds into the level)
-    lenS: number;
-    mult: number; // how many times busier it gets
-    label: string;
-}
-
 export interface Level {
     id: string;
     name: string;
@@ -22,14 +15,13 @@ export interface Level {
     lobbyUp: number; // chance that a group starts on the ground floor
     lobbyDown: number; // chance that a group goes to the ground floor
     vipEveryS: number; // 0 = no VIPs
-    surges: Surge[];
 }
 
 export const LEVELS: Level[] = [
     {
         id: "first-day",
         name: "First Day",
-        blurb: "A small office. One car, a few people. Learn the basics.",
+        blurb: "A small apartment house. One car, a few residents. Learn the basics.",
         tip: "Click a waiting person to cheer them up: the bar shows their patience, the number next to it the kind words left. Click a shaft to hold its doors.",
         floors: 5,
         cars: 1,
@@ -39,14 +31,13 @@ export const LEVELS: Level[] = [
         patienceScale: 1,
         lobbyUp: 0.3,
         lobbyDown: 0.2,
-        vipEveryS: 0,
-        surges: []
+        vipEveryS: 0
     },
     {
         id: "morning-rush",
-        name: "Morning Rush",
-        blurb: "Everybody arrives at once and wants to go up from the lobby.",
-        tip: "Buy a second car in the shop before the rush hits.",
+        name: "Commuters",
+        blurb: "Residents leave for work in the morning and come home in the evening.",
+        tip: "Rush hours are 6-9 and 15-18, the clock is on the top floor. Buy a second car before they hit.",
         floors: 8,
         cars: 1,
         crowd: 12,
@@ -55,13 +46,12 @@ export const LEVELS: Level[] = [
         patienceScale: 1,
         lobbyUp: 0.6,
         lobbyDown: 0.05,
-        vipEveryS: 0,
-        surges: [{ atS: 40, lenS: 25, mult: 2, label: "Everyone is arriving!" }]
+        vipEveryS: 0
     },
     {
         id: "lunch-break",
-        name: "Lunch Break",
-        blurb: "Traffic goes both ways, and the first VIP guests show up.",
+        name: "VIP Visits",
+        blurb: "Busier days, and the first VIP guests show up.",
         tip: "A crown means a VIP: very short patience, a big reward.",
         floors: 10,
         cars: 2,
@@ -71,8 +61,7 @@ export const LEVELS: Level[] = [
         patienceScale: 0.9,
         lobbyUp: 0.15,
         lobbyDown: 0.35,
-        vipEveryS: 35,
-        surges: [{ atS: 55, lenS: 20, mult: 2, label: "Lunch time!" }]
+        vipEveryS: 35
     },
     {
         id: "grumpy-monday",
@@ -87,13 +76,12 @@ export const LEVELS: Level[] = [
         patienceScale: 0.65,
         lobbyUp: 0.25,
         lobbyDown: 0.25,
-        vipEveryS: 50,
-        surges: [{ atS: 60, lenS: 20, mult: 1.8, label: "The coffee queue is over!" }]
+        vipEveryS: 50
     },
     {
         id: "skyscraper",
         name: "Skyscraper",
-        blurb: "Fourteen floors, long trips, VIPs and two big rushes.",
+        blurb: "Fourteen floors, long trips, VIPs and two big rush hours.",
         tip: "Long trips make people patient. Short hops do not.",
         floors: 14,
         cars: 2,
@@ -103,11 +91,7 @@ export const LEVELS: Level[] = [
         patienceScale: 0.85,
         lobbyUp: 0.25,
         lobbyDown: 0.3,
-        vipEveryS: 30,
-        surges: [
-            { atS: 40, lenS: 20, mult: 2, label: "The meeting is over!" },
-            { atS: 100, lenS: 25, mult: 2.2, label: "Everyone goes home!" }
-        ]
+        vipEveryS: 30
     },
     {
         id: "rush-hour",
@@ -122,11 +106,7 @@ export const LEVELS: Level[] = [
         patienceScale: 0.8,
         lobbyUp: 0.3,
         lobbyDown: 0.3,
-        vipEveryS: 25,
-        surges: [
-            { atS: 45, lenS: 25, mult: 1.8, label: "Rush!" },
-            { atS: 110, lenS: 30, mult: 2, label: "Another rush!" }
-        ]
+        vipEveryS: 25
     },
     {
         id: "endless",
@@ -142,7 +122,6 @@ export const LEVELS: Level[] = [
         patienceScale: 0.9,
         lobbyUp: 0.25,
         lobbyDown: 0.3,
-        vipEveryS: 40,
-        surges: []
+        vipEveryS: 40
     }
 ];

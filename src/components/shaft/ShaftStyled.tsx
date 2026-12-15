@@ -114,3 +114,14 @@ export const Lamp = styled.div<{ lit: boolean }>`
     box-shadow: ${props => (props.lit ? "0 0 5px 1px #ffb347" : "none")};
     transition: 0.15s;
 `;
+
+// the express car: a red lamp on the doors of the floors it serves, and a
+// dark hatch over the doors of the floors it skips
+export const ExpressMark = styled.div<{ skip: boolean }>`
+    position: absolute;
+    pointer-events: none;
+    ${props =>
+        props.skip
+            ? "left: 4px; right: 4px; top: 10%; bottom: 0; background: repeating-linear-gradient(135deg, rgba(0,0,0,0.55) 0 3px, rgba(0,0,0,0.2) 3px 6px);"
+            : "left: 50%; top: 3%; width: 4px; height: 3px; margin-left: 5px; border-radius: 2px; background: #ff3b30; box-shadow: 0 0 4px 1px #ff3b30;"}
+`;

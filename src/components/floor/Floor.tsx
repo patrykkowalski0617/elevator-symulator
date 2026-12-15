@@ -12,12 +12,16 @@ import {
     Speaker,
     AlarmLamp,
     AlarmGlow,
+    NightShade,
+    HallLamp,
+    SkyWindow,
     Utility,
     PriorityMark
 } from "./FloorStyled";
 import { ShaftActionsContext, BuildingContext, GameApiContext } from "../../context";
 import { floorNumberColor } from "../../style_mixin";
 import { coffeeAt } from "../../simulation/engine";
+import WallClock from "../building/WallClock";
 import StickManSet from "../stickman_set/StickManSet";
 
 export type PersonItem = {
@@ -111,6 +115,11 @@ const Floor = ({
                     : undefined
             }
         >
+            <NightShade />
+            <HallLamp at={side === "left" ? 52 : 33} />
+            <SkyWindow at={side === "left" ? 32 : 12} />
+            <SkyWindow at={side === "left" ? 72 : 54} />
+            {gameIsOn && side === "right" && floorNumber === numberOfFloors - 1 ? <WallClock /> : null}
             {prio && side === "left" ? <PriorityMark title="A car is on its way, sent by you">★</PriorityMark> : null}
             {alarm ? (
                 <>
