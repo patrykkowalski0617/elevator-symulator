@@ -31,5 +31,11 @@ export const FACE_HINTS: { [mood: string]: { name: string; hint: string } } = {
     unamused: { name: "Unamused", hint: "Click somebody in a car more than once." },
     eyeroll: { name: "Eye roll", hint: "Keep bothering a waiting person." },
     irritated: { name: "Irritated", hint: "Keep poking the same person." },
+    coffee: { name: "Coffee break", hint: "Buy the lobby coffee, then let somebody lose patience near a coffee corner." },
+    naughty: { name: "Naughty kid", hint: "A kid rides along and has pressed all the buttons." },
+    cutting: { name: "Pram first", hint: "A parent with a pram pushes to the front of the queue." },
+    working: { name: "Engineer", hint: "Watch the engineer repair a broken lift." },
+    pushy: { name: "Pushy", hint: "A full car, and somebody tries to squeeze in as one more." },
+    rushing: { name: "Running late", hint: "A latecomer sprints for a car that is about to leave. Hold the doors!" },
     dizzy: { name: "Dizzy", hint: "Drop a person you picked up." }
 };

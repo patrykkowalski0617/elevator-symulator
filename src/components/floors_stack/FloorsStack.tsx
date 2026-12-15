@@ -10,6 +10,7 @@ import {
     isCalling,
     patienceLeft,
     cheersLeft,
+    coffeePhase,
     CHEER_TEASE_LIMIT
 } from "../../simulation/engine";
 
@@ -23,14 +24,18 @@ const EMPTY: FloorView = {
     onFloor: [],
     exiting: [],
     onStairs: [],
-    lit: { up: false, down: false }
+    lit: { up: false, down: false },
+    display: null,
+    alarm: false,
+    leds: null,
+    prio: false
 };
 
 const signature = (items: PersonItem[]) =>
     items
         .map(
             i =>
-                `${i.id}|${i.mood}|${i.lifeState}|${i.carId}|${i.placeInCar}|${i.frac}|${i.patience}|${i.cheers}|${i.cheerReady}`
+                `${i.id}|${i.kind}|${i.mood}|${i.lifeState}|${i.carId}|${i.placeInCar}|${i.frac}|${i.patience}|${i.cheers}|${i.cheerReady}`
         )
         .join(";");
 
@@ -40,17 +45,58 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
     const get = (floor: number) => {
         let v = views.get(floor);
         if (!v) {
-            v = { onFloor: [], exiting: [], onStairs: [], lit: { up: false, down: false } };
+            v = { onFloor: [], exiting: [], onStairs: [], lit: { up: false, down: false }, display: null, alarm: sim.alarmMs > 0, leds: null, prio: !!sim.priority && sim.priority.floor === floor };
             views.set(floor, v);
         }
         return v;
     };
+    // hall indicators: lanterns over the doors (a car is coming up / down),
+    // the nearest car's floor, and how long until the coming car arrives
+    if (sim.perks.indicator > 0 && side === "left") {
+        for (let fl = 0; fl < sim.floors; fl++) {
+            let best: Sim["cars"][number] | null = null;
+            for (const c of sim.cars) {
+                if (!best || Math.abs(c.pos - fl) < Math.abs(best.pos - fl)) {
+                    best = c;
+                }
+            }
+            const upCar = sim.assign[`${fl}:up`];
+            const downCar = sim.assign[`${fl}:down`];
+            const coming = upCar !== undefined ? upCar : downCar;
+            const cc = coming !== undefined ? sim.cars[coming] : null;
+            const dist = cc ? Math.abs(cc.pos - fl) : 0;
+            if (best) {
+                get(fl).display = {
+                    level: sim.perks.indicator,
+                    up: upCar !== undefined,
+                    down: downCar !== undefined,
+                    floor: Math.round(best.pos),
+                    dir: best.phase === "moving" ? best.dir : null,
+                    eta: cc && dist > 0.4 ? Math.min(99, Math.round(dist / 1.5) + 1) : null
+                };
+            }
+        }
+    }
+    if (sim.priority) {
+        get(sim.priority.floor);
+    }
+    // the alarm lamps shine on every floor
+    if (sim.alarmMs > 0) {
+        for (let fl = 0; fl < sim.floors; fl++) {
+            get(fl);
+        }
+    }
+    // group control: the lamps of the cars, in the lobby
+    if (sim.perks.parking && side === "right") {
+        get(0).leds = sim.cars.map(c => (c.oos ? "x" : c.phase === "idle" ? "p" : "m"));
+    }
     const people = sim.passengers.slice().sort((a, b) => a.id - b.id);
     people.forEach(p => {
         const base = {
             id: p.id,
             vip: p.vip,
             mood: moodOf(sim, p),
+            kind: p.kind,
             carId: p.carId,
             placeInCar: p.place,
             // the patience bar and the kind words left, only while queueing
@@ -73,6 +119,7 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
             p.side === side &&
             (p.state === "waiting" ||
                 p.state === "boarding" ||
+                p.state === "repairing" ||
                 p.state === "leaving")
         ) {
             get(p.from).onFloor.push({
@@ -81,10 +128,18 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
                 floor: p.from,
                 destination: p.to,
                 lifeState:
-                    p.state === "boarding"
+                    coffeePhase(p) === "walk"
+                        ? "to-coffee"
+                        : coffeePhase(p) === "drink"
+                        ? "at-coffee"
+                        : coffeePhase(p) === "back"
+                        ? "from-coffee"
+                        : p.state === "boarding"
                         ? "get-into-car"
                         : p.state === "leaving"
                         ? "give-up"
+                        : p.state === "repairing"
+                        ? "repair"
                         : "wait-for-car"
             });
         } else if (p.state === "exiting" && p.exitSide === side) {
@@ -125,7 +180,11 @@ const Floors = ({ side, floorWidth }: FloorsProps) => {
             signature(v.exiting),
             signature(v.onStairs),
             v.lit.up,
-            v.lit.down
+            v.lit.down,
+            v.alarm,
+            v.prio,
+            v.leds ? v.leds.join("") : "",
+            v.display ? `${v.display.level}${v.display.up}${v.display.down}${v.display.floor}${v.display.dir}${v.display.eta}` : ""
         ].join("#");
         const old = cache.current.get(floor);
         if (old && old.key === key) {

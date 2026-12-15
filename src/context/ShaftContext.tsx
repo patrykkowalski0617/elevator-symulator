@@ -1,3 +1,4 @@
+import { rec } from "../game/telemetry";
 import React, {
     createContext,
     useContext,
@@ -12,7 +13,15 @@ import {
     createSim,
     step,
     spawn,
+    spawnLatecomer,
+    prioritize,
+    callEngineer,
+    spawnSpecial,
+    breakDown,
+    startAlarm,
+    Kind,
     poke,
+    patienceLeft,
     PokeAction,
     resize,
     snapshot,
@@ -50,6 +59,11 @@ export interface IGameApi {
     drainEvents: () => SimEvent[];
     hold: (carId: number) => boolean;
     spawnVip: (from: number, to: number) => number;
+    spawnLate: () => boolean;
+    spawnSpecial: (kind: Kind) => boolean;
+    breakCar: () => number | null;
+    alarm: () => void;
+    prioritize: (floor: number) => boolean;
 }
 
 export const ShaftContext = createContext({} as IContextProps);
@@ -104,7 +118,13 @@ const ShaftContextProvider = (props: { children: React.ReactNode }) => {
     }) => spawn(simRef.current, floorNumber, destination, howMany), []);
 
     const pokePassenger = useCallback((id: number, action: PokeAction) => {
-        poke(simRef.current, id, action);
+        const sim = simRef.current;
+        const p = sim.passengers.find(q => q.id === id);
+        const before = p ? Math.round(patienceLeft(p, sim) * 100) / 100 : 0;
+        const mood = poke(sim, id, action);
+        if (p && (action !== "click" || p.state === "waiting")) {
+            rec("poke", [action, p.id, p.from, p.kind, before, p.cheers, mood]);
+        }
     }, []);
 
     const actions = useMemo(() => ({ spawnPassengers, pokePassenger }), [
@@ -127,8 +147,24 @@ const ShaftContextProvider = (props: { children: React.ReactNode }) => {
                 simRef.current.perks = { ...perks };
             },
             drainEvents: () => simRef.current.log.splice(0),
-            hold: carId => holdDoors(simRef.current, carId),
-            spawnVip: (from, to) => spawn(simRef.current, from, to, 1, true)
+            // a click on a broken car calls the engineer; on a working one it holds the doors
+            hold: carId => {
+                const c = simRef.current.cars[carId];
+                const broken = !!(c && c.oos);
+                const ok = broken ? callEngineer(simRef.current, carId) : holdDoors(simRef.current, carId);
+                rec(broken ? "engineer" : "hold", [carId, ok ? 1 : 0, c ? Math.round(c.pos * 10) / 10 : null]);
+                return ok;
+            },
+            spawnVip: (from, to) => spawn(simRef.current, from, to, 1, true),
+            spawnLate: () => spawnLatecomer(simRef.current),
+            spawnSpecial: kind => spawnSpecial(simRef.current, kind),
+            breakCar: () => breakDown(simRef.current),
+            alarm: () => startAlarm(simRef.current),
+            prioritize: floor => {
+                const ok = prioritize(simRef.current, floor);
+                rec("send", [floor, ok ? 1 : 0]);
+                return ok;
+            }
         }),
         []
     );

@@ -1,0 +1,301 @@
+// The catalog: everything the game can do, in categories. People and events
+// are discovered while playing (like the faces); actions and upgrades are
+// always readable.
+export type CatId = "people" | "actions" | "upgrades" | "events" | "faces";
+
+export const CATEGORIES: { id: CatId; name: string; icon: string }[] = [
+    { id: "people", name: "People", icon: "🧍" },
+    { id: "actions", name: "Your actions", icon: "🖐" },
+    { id: "upgrades", name: "Upgrades", icon: "🛠" },
+    { id: "events", name: "Events", icon: "⚡" },
+    { id: "faces", name: "Emotions", icon: "😀" }
+];
+
+export interface Entry {
+    id: string;
+    cat: CatId;
+    name: string;
+    text: string; // how it works
+    where: string; // when you meet it, or how to find it
+    chance?: string; // how likely it is, with the real numbers
+    always?: boolean; // readable from the start
+}
+
+export const CATALOG: Entry[] = [
+    // ---- people ----------------------------------------------------------
+    {
+        id: "guest",
+        cat: "people",
+        name: "Guest",
+        text:
+            "Comes in, presses the button and waits. The further they travel, the more patience they have. The colour of the body shows the destination floor. The bar over the head is the patience left.",
+        where: "Everywhere",
+        always: true,
+        chance: "Always: they are most of the crowd."
+    },
+    {
+        id: "vip",
+        cat: "people",
+        name: "VIP",
+        text:
+            "Wears a crown and has little patience. Delivered within 40 seconds in total (waiting plus riding) pays 25 coins and a lot of points. A trip over 75 seconds costs you satisfaction.",
+        where: "Some levels, every now and then",
+        chance: "Levels 3 to 7: on average one every 35, 50, 30, 25 and 40 seconds. None on levels 1 and 2."
+    },
+    {
+        id: "late",
+        cat: "people",
+        name: "Latecomer",
+        text:
+            "Sprints for a car that is about to leave. Hold the doors (click the shaft) or buy Polite riders, or the doors close in their face and they are annoyed.",
+        where: "Whenever a car opens",
+        chance: "28% every time a car opens its doors (not in the first 6 seconds). With a busy car you will see several a minute."
+    },
+    {
+        id: "wheelchair",
+        cat: "people",
+        name: "Wheelchair user",
+        text:
+            "Takes 2 of the 4 places in a car and boards slowly. Cannot take the stairs: when the wait is too long they stay and file a complaint.",
+        where: "From level 2",
+        chance: "From level 2: on average one special guest every 38 seconds, each kind equally likely. Level 2 has two kinds, so about one wheelchair per 76 seconds."
+    },
+    {
+        id: "stroller",
+        cat: "people",
+        name: "Parent with a pram",
+        text:
+            "Takes 2 places and pushes to the front of the queue. Whoever was there first is not amused and gets annoyed.",
+        where: "From level 2",
+        chance: "From level 2: the same draw as the wheelchair, about one pram per 76 seconds on level 2 and per 115 seconds from level 3."
+    },
+    {
+        id: "cart",
+        cat: "people",
+        name: "Courier with a trolley",
+        text:
+            "Takes 3 of the 4 places and boards slowly. Cannot take the stairs. Think twice before sending them with a crowd.",
+        where: "From level 3",
+        chance: "From level 3 only: about one courier per 115 seconds."
+    },
+    {
+        id: "kid",
+        cat: "people",
+        name: "Naughty kid",
+        text:
+            "Gets in and slams four buttons at random, whether or not they are already lit, on any floor, up or down. Each button flares up in the cabin panel. He gets off at his own floor; the car visits the pressed floors on the way and then the ones that are left.",
+        where: "From level 3",
+        chance: "From level 3: on average one every 70 seconds."
+    },
+    {
+        id: "tech",
+        cat: "people",
+        name: "Engineer",
+        text:
+            "Comes when a lift breaks, climbs the stairs to the floor where it stands, repairs it there and walks back down.",
+        where: "When a car breaks down",
+        chance: "Appears after every breakdown, always."
+    },
+
+    // ---- actions ---------------------------------------------------------
+    {
+        id: "hold",
+        cat: "actions",
+        name: "Hold the doors",
+        text:
+            "Click a shaft, or press 1 to 6 for that car. The doors stay open for 6 seconds, then need 9 seconds to recover. Saves latecomers and slow boarders.",
+        where: "Click a shaft",
+        always: true
+    },
+    {
+        id: "priority",
+        cat: "actions",
+        name: "Send a car",
+        text:
+            "Right-click a floor: the nearest empty car runs there without stopping for anything else, and a gold star shows where. Works every 12 seconds, one car at a time. Use it before a rush, or for somebody who is about to give up.",
+        where: "Right-click a floor",
+        always: true
+    },
+    {
+        id: "cheer",
+        cat: "actions",
+        name: "Cheer somebody up",
+        text:
+            "Click a waiting person: a kind word makes the patience bar grow. Everybody takes at most two, and the number next to the bar shows how many are left. Do not overdo it: too much and they scold and curse.",
+        where: "Click a person",
+        always: true
+    },
+    {
+        id: "lift",
+        cat: "actions",
+        name: "Pick somebody up",
+        text:
+            "Press and drag a person: they dangle in the air and the lift cannot take them. Put them down and they are dizzy. Nobody can be held for long.",
+        where: "Press and drag a person",
+        always: true
+    },
+    {
+        id: "panel",
+        cat: "actions",
+        name: "Cabin buttons",
+        text:
+            "The dots in the top left corner of a cabin are its floor buttons: one per floor, three to a row, the highest floors on top. A lit dot is a floor somebody has pressed. A naughty kid lights several at once.",
+        where: "Every cabin",
+        always: true
+    },
+    {
+        id: "shop",
+        cat: "actions",
+        name: "Shop",
+        text:
+            "Spend coins on upgrades. Coins come from deliveries, VIPs, new faces and the rent from happy tenants, minus the electricity of the cars. Each level of an upgrade costs more.",
+        where: "The shop panel",
+        always: true
+    },
+
+    // ---- upgrades (names and prices come from the shop) ----------------
+    {
+        id: "car",
+        cat: "upgrades",
+        name: "Extra car",
+        text: "A new shaft with its own car. The strongest upgrade, and each car costs electricity.",
+        where: "Shop",
+        always: true
+    },
+    {
+        id: "doors",
+        cat: "upgrades",
+        name: "Faster door operators",
+        text:
+            "People get in and out faster. The doors get a metal trim (silver, then bright, then gold) and slide quicker.",
+        where: "Shop",
+        always: true
+    },
+    {
+        id: "coffee",
+        cat: "upgrades",
+        name: "Lobby seating & coffee",
+        text:
+            "A coffee machine and a bench in the lobby: on the ground floor, then on every third floor, then on every floor. Whoever is nearly out of patience walks over, drinks a coffee (one at a time) and comes back calm.",
+        where: "Shop",
+        always: true
+    },
+    {
+        id: "music",
+        cat: "upgrades",
+        name: "Elevator music",
+        text:
+            "A speaker on the ceiling of every lobby with notes floating out. Missed cars and teasing bother people less.",
+        where: "Shop",
+        always: true
+    },
+    {
+        id: "sensor",
+        cat: "upgrades",
+        name: "Polite riders",
+        text:
+            "A plaque on the wall: please hold the door. Riders wait for people who are still walking up to the car.",
+        where: "Shop",
+        always: true
+    },
+    {
+        id: "indicator",
+        cat: "upgrades",
+        name: "Hall indicators",
+        text:
+            "Level 1: arrows over the doors show which way a car comes. Level 2: also the floor of the nearest car. Level 3: also the time until it arrives. People wait calmer once a car is coming.",
+        where: "Shop",
+        always: true
+    },
+    {
+        id: "maintenance",
+        cat: "upgrades",
+        name: "Maintenance contract",
+        text:
+            "A service closet in the lobby: the engineer is on site, so repairs start at once instead of after a call-out. Level 2: and he works faster.",
+        where: "Shop",
+        always: true
+    },
+    {
+        id: "parking",
+        cat: "upgrades",
+        name: "Group control",
+        text:
+            "Idle cars wait spread over the building, the first one in the lobby. A panel in the lobby shows a lamp per car: amber moving, green parked, red broken.",
+        where: "Shop",
+        always: true
+    },
+    {
+        id: "vipkey",
+        cat: "upgrades",
+        name: "VIP service key",
+        text:
+            "A key plate in the lobby. A car carrying only a VIP wears a gold EXPRESS strip and runs non-stop, and waiting VIPs are served first.",
+        where: "Shop",
+        always: true
+    },
+
+    // ---- events ----------------------------------------------------------
+    {
+        id: "surge",
+        cat: "events",
+        name: "Rush",
+        text: "A busy spell: for a while the crowd is much bigger. It is announced 15 seconds ahead, in the message corner and on the panel.",
+        where: "Most levels",
+        chance: "Planned: every level has its rushes at fixed times."
+    },
+    {
+        id: "flow",
+        cat: "events",
+        name: "Rhythm of the day",
+        text:
+            "In the morning everybody comes in and goes up, at midday people go every which way, in the evening everybody heads for the exit.",
+        where: "Tall levels",
+        chance: "Always, on timed levels with 8 floors or more: the first 30% of the day is morning, the last 30% is evening."
+    },
+    {
+        id: "overload",
+        cat: "events",
+        name: "Overload",
+        text:
+            "When a car is full, a fifth person may try to squeeze in. A red lamp flashes in the cabin and the doors stay open for a couple of seconds.",
+        where: "Full cars",
+        chance: "When a car is full and somebody waits at the floor: each waiting person has a 50% chance to try, once."
+    },
+    {
+        id: "breakdown",
+        cat: "events",
+        name: "Breakdown",
+        text:
+            "A car goes out of service (announced 10 seconds ahead). It delivers its riders first. Then it is your job: click the broken car to call the engineer. The sign tells what happens: click to call, engineer called, on the way, repair in progress. Without a contract he takes a while to arrive. Left alone, a car comes back by itself after a very long time.",
+        where: "From level 3, with more than one car",
+        chance: "From level 3, with 2 or more cars: on average once every 75 seconds (with a maintenance contract 110 or 150 seconds). Only one car at a time."
+    },
+    {
+        id: "alarm",
+        cat: "events",
+        name: "Fire alarm",
+        text:
+            "A fire drill is announced 15 seconds ahead. Then red strobe lamps shine on every floor. All cars go to the ground floor, nobody comes in and everybody waiting leaves by the stairs. Riders get out on the ground floor too. When it is over, whoever is still on the stairs goes to the lift on the floor they have reached, and whoever got out comes back to the lobby: everybody goes on to the floor they were heading for. No penalty, and 20 coins for handling it.",
+        where: "From level 5",
+        chance: "From level 5: about a 35% to 45% chance that it happens once in a level (never in the first minute). On the endless level it comes about every 7 minutes."
+    },
+    {
+        id: "gaveup",
+        cat: "events",
+        name: "Taking the stairs",
+        text:
+            "Somebody runs out of patience and walks. It costs satisfaction, more when they were furious. Prevent it with coffee, kind words, indicators and faster lifts.",
+        where: "When people wait too long",
+        chance: "Whenever somebody's patience bar runs out."
+    },
+    {
+        id: "complaint",
+        cat: "events",
+        name: "Complaint",
+        text:
+            "A guest on wheels who cannot take the stairs waited far too long and complains. It costs satisfaction.",
+        where: "Wheelchairs, prams and trolleys",
+        chance: "Whenever a guest who cannot take the stairs runs out of patience (once per guest)."
+    }
+];

@@ -1,6 +1,12 @@
 import styled, { css, keyframes } from "styled-components";
 import { CAR_W, SLOT, CAR_PAD } from "../../layout";
 
+// How far from the doors the person number `index` of a crowd stands: `step`
+// pixels apart, but never further than half the lobby, so a big crowd packs
+// closer together instead of spilling out of the building.
+const spot = (index: number, step: number) =>
+    `(min(${step * index}px, 50%) + ${Math.min(index, 60) * 0.4}px)`;
+
 // people queue next to the shafts: left side stands left of them (the first
 // in line closest to the doors), right side stands right of them
 const waitForCarCass = ({
@@ -12,10 +18,10 @@ const waitForCarCass = ({
 }) =>
     side === "right"
         ? css`
-              left: calc(10px + 15px * ${index});
+              left: calc(10px + ${spot(index, 15)});
           `
         : css`
-              left: calc(100% - 24px - 15px * ${index});
+              left: calc(100% - 24px - ${spot(index, 15)});
           `;
 
 const getIntoCss = ({
@@ -110,7 +116,7 @@ const exitingCss = ({
     side === "right"
         ? css`
               --exit-from: ${-carsToRight * CAR_W + 1 + CAR_PAD + SLOT * (placeInCar || 0)}px;
-              --exit-to: calc(10px + 14px * ${index});
+              --exit-to: calc(10px + ${spot(index, 14)});
               --exit-drift: calc(100% - 20px);
               left: var(--exit-from);
               transition: none;
@@ -118,7 +124,7 @@ const exitingCss = ({
           `
         : css`
               --exit-from: calc(100% + ${4 + CAR_PAD}px + ${CAR_W}px * ${carId || 0} + ${SLOT}px * ${placeInCar || 0});
-              --exit-to: calc(100% - 24px - 14px * ${index});
+              --exit-to: calc(100% - 24px - ${spot(index, 14)});
               --exit-drift: calc(-100% + 20px);
               left: var(--exit-from);
               transition: none;
@@ -350,6 +356,19 @@ const moodCss = ({ mood, seed }: { mood?: string; seed: number }) => {
 export const STAIR_X = 4;
 export const STAIR_W = 40;
 
+// the engineer steps off the stairs and walks to the lift before he works
+const walkToLift = keyframes`
+    from { left: var(--from); }
+    to { left: var(--to); }
+`;
+const repairCss = ({ side, flip }: { side: string; flip: boolean }) => css`
+    --from: ${flip ? STAIR_X + STAIR_W : STAIR_X}px;
+    --to: calc(100% - 24px);
+    left: var(--to);
+    transition: none;
+    animation: ${walkToLift} 2.6s ease-in-out;
+`;
+
 // where a flight starts at its bottom (frac 0): left end on even floors
 const flightStartX = (floor: number) =>
     floor % 2 === 0 ? STAIR_X : STAIR_X + STAIR_W;
@@ -386,14 +405,38 @@ const onStairsCss = () => {
 // arrived on foot: step off the stairs and wander into the lobby
 const exitStairsCss = ({ index, flip }: { index: number; flip: boolean }) => css`
     --exit-from: ${flip ? STAIR_X + STAIR_W : STAIR_X}px;
-    --exit-to: ${STAIR_X + STAIR_W + 16 + index * 14}px;
-    --exit-drift: -${STAIR_X + STAIR_W + 26 + index * 14}px;
+    --exit-to: calc(${STAIR_X + STAIR_W + 16}px + ${spot(index, 14)});
+    --exit-drift: calc(-${STAIR_X + STAIR_W + 26}px - ${spot(index, 14)});
     left: var(--exit-from);
     transition: none;
     animation: ${walkAway} 5s linear forwards;
 `;
 
 const waitForDead = ({ index }: { index: number }) => css``;
+
+// ---- coffee ------------------------------------------------------------
+// The coffee corner stands at the far right end of the right lobby. People
+// from the left lobby cross the shafts to get there.
+const COFFEE_X = 30; // px from the right wall
+const toCoffeeCss = ({
+    side,
+    carsToRight,
+    index,
+    walk
+}: {
+    side: string;
+    carsToRight: number;
+    index: number;
+    walk: boolean;
+}) => {
+    const x = `calc(100% - ${COFFEE_X}px - ${spot(index, 12)})`;
+    const target =
+        side === "right" ? x : `calc(100% + ${carsToRight * CAR_W}px + ${x})`;
+    return css`
+        left: ${target};
+        transition: left ${walk ? 2.6 : 0.2}s ease-in-out;
+    `;
+};
 
 export const Container = styled.div<{
     lifeState: string;
@@ -405,6 +448,8 @@ export const Container = styled.div<{
     mood?: string;
     seed: number;
     side: string;
+    kind?: string;
+    speaking?: number; // the layer of the bubble: the last to speak is on top
     // true for the first moment of someone who has just come in from outside
     arriving?: boolean;
     // on the stairs: how far along the current flight (0..1) and which way
@@ -416,7 +461,8 @@ export const Container = styled.div<{
 }>`
     position: absolute;
     bottom: 0;
-    z-index: 1;
+    /* somebody who speaks stands in front of everybody */
+    z-index: ${props => props.speaking || 1};
     width: 10px;
     touch-action: none;
     cursor: ${props => (props.mood === "lifted" ? "grabbing" : "grab")};
@@ -440,11 +486,25 @@ export const Container = styled.div<{
             flip,
             atFloor
         } = props;
-        return lifeState === "wait-for-car"
+        return lifeState === "to-coffee" || lifeState === "at-coffee"
+            ? toCoffeeCss({
+                  side,
+                  carsToRight,
+                  index,
+                  walk: lifeState === "to-coffee"
+              })
+            : lifeState === "from-coffee"
+            ? css`
+                  ${waitForCarCass({ index, side })}
+                  transition: left 2.6s ease-in-out;
+              `
+            : lifeState === "wait-for-car"
             ? css`
                   ${waitForCarCass({ index, side })}
                   ${moodCss({ mood, seed })}
               `
+            : lifeState === "repair"
+            ? repairCss({ side, flip: !!flip })
             : lifeState === "give-up"
             ? toStairsCss({ side, carsToRight, atFloor: atFloor || 0 })
             : lifeState === "stairs"
@@ -477,8 +537,8 @@ export const Container = styled.div<{
                       opacity 0.5s;
                   margin-left: ${props.arriving
                       ? props.side === "right"
-                          ? `calc(100% - 15px * ${props.index})`
-                          : `calc(-100% + 4px + 15px * ${props.index})`
+                          ? `calc(100% - ${spot(props.index, 15)})`
+                          : `calc(-100% + 4px + ${spot(props.index, 15)})`
                       : "0px"};
                   opacity: ${props.arriving ? 0 : 1};
               `
@@ -497,6 +557,7 @@ export const FloorInfo = styled.p`
 
 // the head is a face: it shows what the person feels
 export const StickManHead = styled.div`
+    position: relative;
     width: 14px;
     height: 12px;
     margin-left: -2px;
@@ -532,11 +593,22 @@ export const StickManStyled = styled.div<{ color: string }>`
 
 
 // the face / feeling shown above somebody's head
-export const MoodBubble = styled.span`
+// everything above a head stands in one column, so nothing covers anything:
+// from the head up: patience bar, mood symbol, crown, speech bubble
+export const Above = styled.div`
     position: absolute;
     bottom: 100%;
     left: 50%;
     transform: translateX(-50%);
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 1px;
+    margin-bottom: 1px;
+    pointer-events: none;
+`;
+
+export const MoodBubble = styled.span`
     font-size: 11px;
     line-height: 1;
     white-space: nowrap;
@@ -565,16 +637,12 @@ export const Walk = styled.div<{ walking: boolean; climbing?: boolean }>`
 
 
 const pop = keyframes`
-    from { transform: translateX(-50%) scale(0.4); opacity: 0; }
-    to { transform: translateX(-50%) scale(1); opacity: 1; }
+    from { transform: scale(0.4); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
 `;
 
 // a speech bubble above somebody's head
 export const Say = styled.span`
-    position: absolute;
-    bottom: calc(100% + 11px);
-    left: 50%;
-    transform: translateX(-50%);
     padding: 1px 4px;
     border-radius: 6px;
     background: #fff;
@@ -591,10 +659,6 @@ export const Say = styled.span`
 
 // VIP guests wear a crown above the destination number
 export const Crown = styled.span`
-    position: absolute;
-    left: 50%;
-    top: -20px;
-    transform: translateX(-50%);
     font-size: 11px;
     line-height: 1;
     pointer-events: none;
@@ -603,11 +667,8 @@ export const Crown = styled.span`
 
 // patience left, and how many kind words this person would still accept
 export const PatienceBox = styled.div`
-    position: absolute;
-    left: 50%;
-    bottom: calc(100% + 1px);
+    position: relative;
     width: 18px;
-    margin-left: -9px;
     pointer-events: none;
 `;
 
@@ -629,15 +690,202 @@ export const PatienceBar = styled.div<{ nearEnd: boolean }>`
             : ""}
 `;
 
-export const Cheers = styled.div`
-    display: flex;
-    justify-content: center;
-    gap: 2px;
-    margin-top: 2px;
-    i {
-        width: 4px;
-        height: 4px;
-        border-radius: 50%;
-        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+// kind words this person would still accept: a number next to the bar
+// (nothing at all when there are none left)
+export const Cheers = styled.span`
+    position: absolute;
+    left: 100%;
+    top: -3px;
+    margin-left: 2px;
+    font-size: 9px;
+    line-height: 1;
+    font-weight: 800;
+    text-shadow: 0 0 2px #000, 0 0 2px #000;
+`;
+
+const steam = keyframes`
+    0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+    30% { opacity: 0.8; }
+    100% { transform: translate(2px, -11px) scale(1.2); opacity: 0; }
+`;
+
+// a coffee cup in the hand of somebody on a coffee break, with steam rising
+export const Cup = styled.div`
+    position: absolute;
+    left: 10px;
+    bottom: 9px;
+    width: 6px;
+    height: 5px;
+    background: #f2efe4;
+    border-radius: 0 0 3px 3px;
+    border-top: 1px solid #7a4a22;
+    pointer-events: none;
+    /* the handle */
+    &::after {
+        content: "";
+        position: absolute;
+        right: -3px;
+        top: 0;
+        width: 3px;
+        height: 3px;
+        border: 1px solid #f2efe4;
+        border-left: 0;
+        border-radius: 0 3px 3px 0;
     }
+    i {
+        position: absolute;
+        bottom: 5px;
+        width: 2px;
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.75);
+        animation: ${steam} 1.8s ease-out infinite;
+    }
+    i:nth-child(1) { left: 0; }
+    i:nth-child(2) { left: 2px; animation-delay: 0.6s; }
+    i:nth-child(3) { left: 4px; animation-delay: 1.2s; }
+`;
+
+// what some people bring along: a wheelchair, a pram, a trolley
+export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
+    position: absolute;
+    pointer-events: none;
+    z-index: 2;
+    /* mirrored around the person when he goes to the left */
+    ${props =>
+        props.faceLeft && props.kind === "wheelchair"
+            ? "transform: scaleX(-1); transform-origin: 9px 50%;"
+            : props.faceLeft && props.kind === "stroller"
+            ? "transform: scaleX(-1); transform-origin: -6px 50%;"
+            : ""}
+    ${props =>
+        props.kind === "wheelchair"
+            ? css`
+                  /* a wheelchair: a big wheel, the seat with a backrest, a caster
+                     and a footrest, outlined so it reads on any wall colour */
+                  box-sizing: border-box;
+                  left: -4px;
+                  bottom: -1px;
+                  width: 16px;
+                  height: 16px;
+                  border: 2px solid #d5dce2;
+                  border-radius: 50%;
+                  background: radial-gradient(circle, #d5dce2 0 1px, transparent 1.5px);
+                  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);
+                  /* the seat (bottom) and the backrest (left) */
+                  &::before {
+                      content: "";
+                      position: absolute;
+                      box-sizing: border-box;
+                      left: 0;
+                      top: -5px;
+                      width: 14px;
+                      height: 10px;
+                      border-left: 2px solid #4b5560;
+                      border-bottom: 2px solid #4b5560;
+                  }
+                  /* the front caster and the footrest */
+                  &::after {
+                      content: "";
+                      position: absolute;
+                      box-sizing: border-box;
+                      left: 12px;
+                      top: 8px;
+                      width: 6px;
+                      height: 6px;
+                      border-radius: 50%;
+                      border: 2px solid #d5dce2;
+                      box-shadow: 0 -4px 0 -1px #4b5560;
+                  }
+              `
+            : props.kind === "tech"
+            ? css`
+                  /* the toolbox */
+                  left: 11px;
+                  bottom: 2px;
+                  width: 9px;
+                  height: 6px;
+                  background: #c0392b;
+                  border: 1px solid #6e1f17;
+                  &::before {
+                      content: "";
+                      position: absolute;
+                      left: 2px;
+                      top: -3px;
+                      width: 3px;
+                      height: 2px;
+                      border: 1px solid #333;
+                      border-bottom: 0;
+                  }
+              `
+            : props.kind === "kid"
+            ? css`
+                  /* a balloon on a string */
+                  left: 11px;
+                  bottom: 12px;
+                  width: 1px;
+                  height: 14px;
+                  background: #ddd;
+                  &::before {
+                      content: "";
+                      position: absolute;
+                      left: -4px;
+                      top: -9px;
+                      width: 9px;
+                      height: 11px;
+                      border-radius: 50%;
+                      background: #e5533d;
+                  }
+              `
+            : props.kind === "stroller"
+            ? css`
+                  left: 11px;
+                  bottom: 0;
+                  width: 12px;
+                  height: 8px;
+                  background: #e8a0b8;
+                  border-radius: 0 0 6px 6px;
+                  box-shadow: 0 3px 0 -1px #333;
+                  &::before {
+                      content: "";
+                      position: absolute;
+                      left: -1px;
+                      top: -5px;
+                      width: 7px;
+                      height: 7px;
+                      border-radius: 7px 7px 0 0;
+                      background: #c97b97;
+                  }
+              `
+            : css`
+                  left: 11px;
+                  bottom: 0;
+                  width: 14px;
+                  height: 13px;
+                  background: #a8794a;
+                  border: 1px solid #5c3d1f;
+                  box-shadow: 0 3px 0 -1px #333;
+                  &::before {
+                      content: "";
+                      position: absolute;
+                      left: 2px;
+                      top: 3px;
+                      width: 8px;
+                      height: 3px;
+                      background: #f2efe4;
+                  }
+              `}
+`;
+
+// the engineer's hard hat
+export const Hat = styled.i`
+    position: absolute;
+    left: 1px;
+    top: -3px;
+    width: 12px;
+    height: 5px;
+    border-radius: 6px 6px 0 0;
+    background: #ffd21f;
+    border-bottom: 1px solid #b38f00;
+    pointer-events: none;
 `;

@@ -1,10 +1,28 @@
 import { SimEvent, Perks, HOLD_MS, HOLD_COOLDOWN_MS } from "../simulation/engine";
 import { Level } from "./levels";
 
+export type Difficulty = "easy" | "normal" | "hard";
+
+export const DIFFICULTIES: {
+    [d in Difficulty]: {
+        name: string;
+        blurb: string;
+        crowd: number; // more or fewer people
+        patience: number; // how long they wait
+        loss: number; // how much a fed-up guest hurts satisfaction
+        coins: number; // what a delivery pays
+    };
+} = {
+    easy: { name: "Easy", blurb: "Fewer people, more patience, kinder losses, more coins.", crowd: 0.75, patience: 1.25, loss: 0.75, coins: 1.25 },
+    normal: { name: "Normal", blurb: "The way it was meant to be.", crowd: 1, patience: 1, loss: 1, coins: 1 },
+    hard: { name: "Hard", blurb: "A bigger crowd, less patience, harsher losses, fewer coins.", crowd: 1.3, patience: 0.8, loss: 1.3, coins: 0.85 }
+};
+
 export type Status = "playing" | "won" | "lost";
 
 export interface GameState {
     levelId: string;
+    diff: Difficulty;
     status: Status;
     why: string; // shown on the result screen
     satisfaction: number; // 0..100, the game ends at 0
@@ -21,8 +39,9 @@ export interface GameState {
 
 export const START_SATISFACTION = 80;
 
-export const newGame = (level: Level): GameState => ({
+export const newGame = (level: Level, diff: Difficulty = "normal"): GameState => ({
     levelId: level.id,
+    diff,
     status: "playing",
     why: "",
     satisfaction: START_SATISFACTION,
@@ -50,6 +69,7 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
     if (g.status !== "playing") {
         return null;
     }
+    const d = DIFFICULTIES[g.diff || "normal"];
     if (e.kind === "delivered") {
         const waited = e.waitedMs / 1000;
         g.delivered++;
@@ -58,13 +78,19 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
             g.satisfaction +
                 (waited < 15 ? 2.5 : waited < 35 ? 1.5 : waited < 60 ? 0.5 : -0.5)
         );
-        g.coins += 4 + (waited < 20 ? 3 : 0);
+        g.coins += Math.round((4 + (waited < 20 ? 3 : 0)) * d.coins);
         g.score += 10 + Math.max(0, 40 - Math.round(waited));
         if (e.vip) {
             g.vipDelivered++;
-            const quick = waited < 30;
-            g.satisfaction = clamp(g.satisfaction + 4);
-            g.coins += quick ? 25 : 10;
+            // a VIP counts the whole trip: waiting plus riding
+            const total = (e.waitedMs + e.rideMs) / 1000;
+            if (total > 75) {
+                g.satisfaction = clamp(g.satisfaction - 4 * d.loss);
+                return { text: "The VIP arrived far too late. The boss noticed.", tone: "bad" };
+            }
+            const quick = total < 40;
+            g.satisfaction = clamp(g.satisfaction + (quick ? 4 : 1));
+            g.coins += Math.round((quick ? 25 : 10) * d.coins);
             g.score += quick ? 150 : 60;
             return {
                 text: quick
@@ -75,12 +101,20 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
         }
         return null;
     }
+    if (e.kind === "complaint") {
+        // somebody who cannot take the stairs has waited far too long
+        g.satisfaction = clamp(g.satisfaction - 7 * d.loss);
+        g.score = Math.max(0, g.score - 15);
+        return { text: "A guest on wheels waited far too long. A complaint!", tone: "bad" };
+    }
     g.gaveUp++;
-    g.satisfaction = clamp(g.satisfaction - (e.angry ? 9 : 6));
+    // walking one or two floors is no disaster; a long climb is
+    const far = e.floors <= 1 ? 0.4 : e.floors === 2 ? 0.6 : e.floors <= 4 ? 0.85 : 1;
+    g.satisfaction = clamp(g.satisfaction - (e.angry ? 9 : 6) * d.loss * far);
     g.score = Math.max(0, g.score - 20);
     if (e.vip) {
         g.vipLost++;
-        g.satisfaction = clamp(g.satisfaction - 8);
+        g.satisfaction = clamp(g.satisfaction - 8 * d.loss);
         return { text: "A VIP took the stairs! The boss is not happy.", tone: "bad" };
     }
     return {
@@ -91,15 +125,23 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
     };
 };
 
+// Two ways to do well, so that no single build wins by default: more lifts
+// carry more people (the goal), calmer lobbies keep them happy (satisfaction).
+// The day is won with a decent number of deliveries; the stars reward either
+// a very happy house or a very busy one.
+// (a smaller crowd on Easy means fewer people to carry)
+export const minDelivered = (level: Level, diff: Difficulty = "normal") =>
+    Math.ceil(level.goal * 0.55 * Math.min(1, DIFFICULTIES[diff].crowd));
+
 export const starsOf = (g: GameState, level: Level): number => {
-    if (g.delivered < level.goal) {
+    if (g.delivered < minDelivered(level, g.diff)) {
         return 0;
     }
     let s = 1;
-    if (g.satisfaction >= 55) {
+    if (g.satisfaction >= 55 || g.delivered >= level.goal) {
         s++;
     }
-    if (g.satisfaction >= 75 && g.delivered >= Math.ceil(level.goal * 1.2)) {
+    if (g.satisfaction >= 70 && g.delivered >= level.goal) {
         s++;
     }
     return s;
@@ -124,7 +166,7 @@ export const checkEnd = (g: GameState, level: Level, timeS: number) => {
             g.why = "The day is over and the building is still standing.";
         } else {
             g.status = "lost";
-            g.why = `Only ${g.delivered} of ${level.goal} people were delivered.`;
+            g.why = `Only ${g.delivered} people were delivered, at least ${minDelivered(level, g.diff)} were needed.`;
         }
     }
 };
@@ -139,11 +181,15 @@ export interface Upgrade {
 }
 
 export const UPGRADES: Upgrade[] = [
-    { id: "car", name: "Extra car", desc: "Another lift joins the building.", prices: [70, 130, 200] },
-    { id: "doors", name: "Wide doors", desc: "People get in and out faster.", prices: [40, 70, 100] },
-    { id: "coffee", name: "Coffee machine", desc: "Everybody waits longer.", prices: [50, 80, 110] },
-    { id: "music", name: "Calming music", desc: "Missed cars and teasing annoy people less.", prices: [45, 75] },
-    { id: "sensor", name: "Polite riders", desc: "Riders hold the door for people who are still walking up to the car.", prices: [60] }
+    { id: "car", name: "Extra car", desc: "Another lift joins the building.", prices: [110, 200, 320] },
+    { id: "doors", name: "Faster door operators", desc: "Doors and boarding are faster.", prices: [60, 100, 150] },
+    { id: "coffee", name: "Lobby seating & coffee", desc: "Comfy lobby, and coffee corners: people losing patience grab a coffee and calm down.", prices: [50, 90, 150] },
+    { id: "music", name: "Elevator music", desc: "Missed cars and teasing bother people less.", prices: [30, 55] },
+    { id: "sensor", name: "Polite riders", desc: "Riders hold the door for people who are still walking up to the car.", prices: [55] },
+    { id: "maintenance", name: "Maintenance contract", desc: "Breakdowns are shorter, and the engineers come sooner.", prices: [70, 120] },
+    { id: "parking", name: "Group control", desc: "Idle cars wait spread over the building, the first one in the lobby.", prices: [80] },
+    { id: "vipkey", name: "VIP service key", desc: "A car with a VIP inside runs non-stop, and waiting VIPs are served first.", prices: [90] },
+    { id: "indicator", name: "Hall indicators", desc: "Arrows over the doors, then floor numbers, then arrival times: people wait calmer once a car is on its way.", prices: [40, 80, 140] }
 ];
 
 export const perksFor = (bought: GameState["bought"]): Perks => {
@@ -154,9 +200,20 @@ export const perksFor = (bought: GameState["bought"]): Perks => {
         calm: Math.pow(0.75, n("music")),
         holdMs: HOLD_MS,
         holdCooldownMs: HOLD_COOLDOWN_MS,
-        sensor: n("sensor") > 0
+        sensor: n("sensor") > 0,
+        indicator: n("indicator"),
+        coffee: n("coffee"),
+        parking: n("parking") > 0,
+        vipKey: n("vipkey") > 0,
+        maintenance: n("maintenance")
     };
 };
+
+// ---- running costs -----------------------------------------------------
+
+/** coins per second: rent from happy tenants minus the electricity of the cars */
+export const netPerSecond = (g: GameState, cars: number): number =>
+    0.3 * (g.satisfaction / 100) - 0.07 * cars;
 
 /** price of the next level of an upgrade, or null when maxed out (or no room for another car) */
 export const priceOf = (
@@ -195,14 +252,26 @@ export const surgeAt = (level: Level, timeS: number) =>
     level.surges.find(s => timeS >= s.atS && timeS < s.atS + s.lenS) || null;
 
 /** a new group of people: where they stand and where they want to go */
-export const newArrival = (level: Level, rnd: () => number) => {
+/** the day has a rhythm: everybody comes in, goes about, then leaves */
+export const flowAt = (level: Level, timeS: number): "morning" | "day" | "evening" | null => {
+    if (!level.durationS || level.floors < 8) {
+        return null;
+    }
+    const f = timeS / level.durationS;
+    return f < 0.3 ? "morning" : f > 0.7 ? "evening" : "day";
+};
+
+export const newArrival = (level: Level, rnd: () => number, timeS = 0) => {
     const floors = level.floors;
+    const flow = flowAt(level, timeS);
+    const lobbyUp = flow === "morning" ? 0.7 : flow === "evening" ? 0.08 : level.lobbyUp;
+    const lobbyDown = flow === "morning" ? 0.05 : flow === "evening" ? 0.65 : level.lobbyDown;
     let from = randomInt(rnd, 0, floors - 1);
     let to = randomInt(rnd, 0, floors - 1);
     const r = rnd();
-    if (r < level.lobbyUp) {
+    if (r < lobbyUp) {
         from = 0;
-    } else if (r < level.lobbyUp + level.lobbyDown) {
+    } else if (r < lobbyUp + lobbyDown) {
         to = 0;
     }
     if (to === from) {

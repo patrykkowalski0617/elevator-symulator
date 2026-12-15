@@ -5,8 +5,9 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number }>`
     height: calc(95vh - 40px);
     /* as wide as the space between the side panels allows */
     width: calc(100vw - 600px);
-    max-width: 1000px;
-    min-width: 600px;
+    /* not too wide: people walk across the lobby to the coffee corner */
+    max-width: 720px;
+    min-width: 560px;
     margin: 40px auto 5vh;
     background: #222;
     position: relative;

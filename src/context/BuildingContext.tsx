@@ -21,6 +21,10 @@ interface IContextProps {
     // the simulation stands still (menus, briefings, pause)
     paused: boolean;
     setPaused: (paused: boolean) => void;
+    // what the player has bought in the shop (level of each upgrade): the
+    // building shows it
+    bought: { [upgradeId: string]: number };
+    setBought: (bought: { [upgradeId: string]: number }) => void;
 }
 
 export const BuildingContext = createContext({} as IContextProps);
@@ -33,6 +37,7 @@ const BuildingContextProvider = (props: { children: React.ReactNode }) => {
     const [crowd, setCrowd] = useState<number>(8);
     const [gameIsOn, setGameIsOn] = useState<boolean>(false);
     const [paused, setPaused] = useState<boolean>(false);
+    const [bought, setBought] = useState<{ [upgradeId: string]: number }>({});
 
     const carWidth: string = `${CAR_W}px`;
     const floorWidth: string = `calc((100% - ${carWidth} * ${numberOfCars}) / 2)`;
@@ -55,7 +60,9 @@ const BuildingContextProvider = (props: { children: React.ReactNode }) => {
                 gameIsOn,
                 setGameIsOn,
                 paused,
-                setPaused
+                setPaused,
+                bought,
+                setBought
             }}
         >
             {props.children}

@@ -1,4 +1,4 @@
-import styled from "styled-components";
+import styled, { keyframes, css } from "styled-components";
 
 export const CarStyled = styled.div<{ numberOfFloors: number }>`
     text-align: center;
@@ -45,4 +45,211 @@ export const Door = styled.div<{
     border-right-width: ${props => (props.left ? "0.5px" : "")};
     position: absolute;
     z-index: 2;
+`;
+
+// the cabin is closed for maintenance
+export const OutOfService = styled.div`
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background: repeating-linear-gradient(
+        45deg,
+        rgba(240, 190, 40, 0.85) 0 6px,
+        rgba(30, 30, 30, 0.9) 6px 12px
+    );
+    color: #fff;
+    font: 700 6px/1.1 Arial, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    z-index: 5;
+    span {
+        background: rgba(0, 0, 0, 0.75);
+        padding: 1px 2px;
+    }
+`;
+
+// the progress of a repair, above a broken car: three parts (the engineer
+// arrives, climbs the stairs, repairs), cut by two ticks
+const wait = keyframes`
+    from { opacity: 1; }
+    to { opacity: 0.3; }
+`;
+export const RepairBar = styled.div<{ v: number; color: string; waiting?: boolean }>`
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -6px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(0, 0, 0, 0.65);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+    z-index: 6;
+    pointer-events: none;
+    ${props =>
+        props.waiting
+            ? css`
+                  animation: ${wait} 0.7s ease-in-out infinite alternate;
+              `
+            : ""}
+    &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: ${props => Math.round(Math.max(0, Math.min(1, props.v)) * 100)}%;
+        border-radius: 2px;
+        background: ${props => props.color};
+    }
+    &::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 33.3%;
+        width: 33.4%;
+        border-left: 1px solid rgba(255, 255, 255, 0.5);
+        border-right: 1px solid rgba(255, 255, 255, 0.5);
+    }
+`;
+
+const flash = keyframes`
+    from { opacity: 1; }
+    to { opacity: 0.2; }
+`;
+
+// the overload buzzer: a flashing lamp
+export const Buzzer = styled.div`
+    position: absolute;
+    top: 1px;
+    left: 50%;
+    margin-left: -4px;
+    width: 8px;
+    height: 4px;
+    border-radius: 2px;
+    background: #ff3b30;
+    box-shadow: 0 0 6px 2px rgba(255, 59, 48, 0.8);
+    animation: ${flash} 0.25s ease-in-out infinite alternate;
+    z-index: 5;
+`;
+
+const blinkBtn = keyframes`
+    from { opacity: 1; }
+    to { opacity: 0.3; }
+`;
+
+// the button panel of the cabin: lit buttons are the stops a kid has pressed
+export const Buttons = styled.div`
+    position: absolute;
+    top: 3px;
+    right: 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 2px;
+    background: #1b1c20;
+    border-radius: 2px;
+    z-index: 4;
+    i {
+        display: block;
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: #555;
+    }
+    i.on {
+        background: #ffb347;
+        box-shadow: 0 0 3px #ffb347;
+        animation: ${blinkBtn} 0.4s ease-in-out infinite alternate;
+    }
+`;
+
+// VIP service key: the car runs non-stop
+export const Express = styled.div`
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: #ffd27a;
+    color: #4a3300;
+    font: 700 6px/8px Arial, sans-serif;
+    text-align: center;
+    z-index: 4;
+`;
+
+// the same box as the cabin but see-through: speech bubbles and symbols of
+// the riders stand here, in front of the doors
+export const CarOverlay = styled.div<{ numberOfFloors: number; z?: number }>`
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    bottom: 0;
+    box-sizing: border-box;
+    height: calc(${props => 100 / props.numberOfFloors}% + 4px);
+    border: solid transparent;
+    border-width: 2px 1px;
+    z-index: ${props => props.z || 3};
+    pointer-events: none;
+`;
+
+// the floor buttons, very symbolic: one dot per floor, three to a row, the
+// highest floors on top. A lit dot is a floor somebody has pressed.
+const prankPulse = keyframes`
+    from { box-shadow: 0 0 3px 2px rgba(255, 122, 0, 0.55); }
+    to { box-shadow: 0 0 8px 4px rgba(255, 221, 85, 0.9); }
+`;
+
+const prankDot = keyframes`
+    0% { background: #ff3b30; box-shadow: 0 0 5px 1px #ff3b30; }
+    50% { background: #ffdd55; box-shadow: 0 0 5px 1px #ffdd55; }
+    100% { background: #ff3b30; box-shadow: 0 0 5px 1px #ff3b30; }
+`;
+
+// the kid slams a button: it flares up big and white, one after another
+const kidFlash = keyframes`
+    0% { transform: scale(1); background: #fff; box-shadow: 0 0 0 0 #fff; }
+    25% { transform: scale(3.2); background: #fff; box-shadow: 0 0 8px 4px #fff; }
+    60% { transform: scale(2); background: #ff3b30; box-shadow: 0 0 8px 3px #ff3b30; }
+    100% { transform: scale(1); }
+`;
+
+export const ButtonPanel = styled.div<{ prank?: boolean }>`
+    ${props =>
+        props.prank
+            ? css`
+                  animation: ${prankPulse} 0.25s ease-in-out infinite alternate;
+                  i.kid {
+                      animation: ${kidFlash} 0.7s ease-out backwards, ${prankDot} 0.3s linear infinite;
+                      animation-delay: var(--d, 0s), calc(var(--d, 0s) + 0.7s);
+                  }
+              `
+            : ""}
+    position: absolute;
+    /* inside the door opening: the doors start 10% below the top of the floor */
+    top: calc(10% + 3px);
+    left: 3px;
+    display: grid;
+    grid-template-columns: repeat(3, 2px);
+    gap: 1px;
+    border-radius: 2px;
+    z-index: 4;
+    pointer-events: none;
+    i {
+        display: block;
+        width: 2px;
+        height: 2px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.3);
+    }
+    i.on {
+        background: #ffb347;
+        box-shadow: 0 0 3px 1px rgba(255, 179, 71, 0.8);
+    }
+    i.none {
+        background: transparent;
+    }
 `;

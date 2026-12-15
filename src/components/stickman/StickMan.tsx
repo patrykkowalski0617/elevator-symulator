@@ -1,3 +1,4 @@
+import { stampSay, sayZ } from "./sayOrder";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import {
     BuildingContext,
@@ -10,6 +11,7 @@ import {
     StickManStyled,
     StickManHead,
     FloorInfo,
+    Above,
     MoodBubble,
     Say,
     Crown,
@@ -17,6 +19,9 @@ import {
     PatienceBar,
     Cheers,
     Walk,
+    Cup,
+    Gear,
+    Hat,
     STAIR_X,
     STAIR_W
 } from "./StickManStyled";
@@ -54,11 +59,17 @@ export const FACES: { [mood: string]: string } = {
     unamused: "😑",
     eyeroll: "🙄",
     irritated: "😒",
-    dizzy: "😵"
+    dizzy: "😵",
+    rushing: "😅",
+    coffee: "😌",
+    pushy: "😏",
+    naughty: "😜",
+    cutting: "😇",
+    working: "🙂"
 };
 
 // extra symbol floating next to the head
-const EXTRAS: { [mood: string]: string } = {
+export const EXTRAS: { [mood: string]: string } = {
     chatting: "💬",
     furious: "💢",
     hopeful: "👀",
@@ -69,6 +80,10 @@ const EXTRAS: { [mood: string]: string } = {
     flattered: "💕",
     confused: "❓",
     dizzy: "💫",
+    pushy: "❗",
+    naughty: "🔘",
+    working: "🔧",
+    rushing: "💨",
     angry: "💢",
     quitting: "💨",
     stormoff: "💢",
@@ -81,6 +96,11 @@ const EXTRAS: { [mood: string]: string } = {
 // words said out loud: giving up gets its own, unmistakable line
 // (a list: each person has their own words)
 const SAYS: { [mood: string]: string | string[] } = {
+    rushing: ["Wait!", "Hold the door!", "One second!"],
+    naughty: ["Hehe!", "I press them all!", "Look, buttons!"],
+    cutting: ["Excuse me, baby on board!", "Sorry, the pram!", "Coming through!"],
+    irritated: ["Hey, we were first!", "The queue is there!", "Seriously?"],
+    pushy: ["Just one more!", "Room for one?", "I'll squeeze in!"],
     quitting: "Stairs, then.",
     stormoff: "Taking the stairs!",
     cheered: ["Thanks, that helps!", "Oh, thanks!", "Nice of you!"],
@@ -89,7 +109,23 @@ const SAYS: { [mood: string]: string | string[] } = {
     cursing: ["#@%&!", "You pest!", "Get lost!", "Bleep off!", "Go away!!"]
 };
 
-const say = (mood: string | undefined, seed: number) => {
+// a speech bubble stays on for a good while after the words were said
+const SAY_HOLD_MS = 5000;
+export const useHeldSay = (mood: string | undefined, seed: number) => {
+    const now = say(mood, seed);
+    const [held, setHeld] = useState<string | undefined>(now);
+    useEffect(() => {
+        if (now) {
+            setHeld(now);
+            return;
+        }
+        const t = window.setTimeout(() => setHeld(undefined), SAY_HOLD_MS);
+        return () => window.clearTimeout(t);
+    }, [now]);
+    return now || held;
+};
+
+export const say = (mood: string | undefined, seed: number) => {
     const s = mood ? SAYS[mood] : undefined;
     return Array.isArray(s) ? s[seed % s.length] : s;
 };
@@ -102,6 +138,7 @@ type StickManProps = {
         frac?: number;
         floor?: number;
         vip?: boolean;
+        kind?: string;
         patience?: number;
         cheers?: number;
         cheerReady?: boolean;
@@ -150,7 +187,14 @@ const StickMan = ({ data, index }: StickManProps) => {
         cheers,
         cheerReady
     } = data;
-    const color = floorColor({ numberOfFloors, floorNumber: destination });
+    const talk = useHeldSay(mood, id !== undefined ? id : index);
+    stampSay(id !== undefined ? id : -1 - index, talk);
+
+    // the engineer wears orange overalls
+    const color =
+        data.kind === "tech"
+            ? "#e8791c"
+            : floorColor({ numberOfFloors, floorNumber: destination });
 
     // somebody who shows up on a floor walks in from the edge of the building
     const cameFromOutside = useRef(lifeState === "wait-for-car").current;
@@ -230,13 +274,18 @@ const StickMan = ({ data, index }: StickManProps) => {
                     : undefined
             }
             side={side || "left"}
+            kind={data.kind}
+            speaking={talk ? sayZ(id !== undefined ? id : -1 - index) || 12 : 0}
             seed={(id !== undefined ? id : index) % 9}
         >
-            {say(mood, id !== undefined ? id : index) ? (
-                <Say>{say(mood, id !== undefined ? id : index)}</Say>
+            {lifeState === "at-coffee" ? (
+                <Cup>
+                    <i />
+                    <i />
+                    <i />
+                </Cup>
             ) : null}
-            {mood && EXTRAS[mood] ? <MoodBubble>{EXTRAS[mood]}</MoodBubble> : null}
-            {vip ? <Crown>👑</Crown> : null}
+            <Above>
             {patience !== undefined ? (
                 <PatienceBox>
                     <PatienceBar
@@ -251,36 +300,82 @@ const StickMan = ({ data, index }: StickManProps) => {
                                     : "#e5533d"
                         }}
                     />
-                    <Cheers>
-                        {[0, 1].map(i => (
-                            <i
-                                key={i}
-                                style={{
-                                    background:
-                                        i < (cheers || 0)
-                                            ? cheerReady
-                                                ? "#ff6fa5"
-                                                : "#a07a8a"
-                                            : "#4a4a52"
-                                }}
-                            />
-                        ))}
-                    </Cheers>
+                    {cheers ? (
+                        <Cheers style={{ color: cheerReady ? "#ff6fa5" : "#a07a8a" }}>
+                            {cheers}
+                        </Cheers>
+                    ) : null}
                 </PatienceBox>
             ) : null}
+            {/* in a cabin these are drawn by the cabin, in front of the doors */}
+            {lifeState === "in-car" ? null : (
+                <>
+                {mood && EXTRAS[mood] ? <MoodBubble>{EXTRAS[mood]}</MoodBubble> : null}
+                {vip ? <Crown>👑</Crown> : null}
+                {talk ? <Say>{talk}</Say> : null}
+
+                </>
+            )}
+            </Above>
+            {data.kind === "wheelchair" ||
+            data.kind === "stroller" ||
+            data.kind === "cart" ||
+            data.kind === "tech" ||
+            data.kind === "kid" ? (
+                <Gear
+                    kind={data.kind}
+                    faceLeft={(() => {
+                        // the front of a chair or pram points the way the person goes
+                        if (lifeState === "stairs") {
+                            const up = data.destination > (floor || 0);
+                            const flipped = floor !== undefined && floor % 2 === 1;
+                            return !(up !== flipped);
+                        }
+                        if (lifeState === "give-up") {
+                            return true; // the stairs are on the left
+                        }
+                        if (lifeState === "exiting") {
+                            return side !== "right";
+                        }
+                        if (lifeState === "wait-for-car" || lifeState === "get-into-car") {
+                            return side === "right"; // towards the shafts
+                        }
+                        return false;
+                    })()}
+                />
+            ) : null}
             <Walk
-                walking={cameFromOutside || lifeState === "give-up"}
-                climbing={lifeState === "stairs" || lifeState.indexOf("exiting") === 0}
+                walking={
+                    cameFromOutside ||
+                    lifeState === "give-up" ||
+                    lifeState === "to-coffee" ||
+                    lifeState === "from-coffee"
+                }
+                climbing={
+                    lifeState === "stairs" ||
+                    lifeState === "repair" ||
+                    lifeState.indexOf("exiting") === 0
+                }
             >
                 {/* in the game the colour of the body says enough */}
                 {gameIsOn || lifeState === "in-car" ? null : (
                     <FloorInfo>{destination}</FloorInfo>
                 )}
-                <StickManStyled color={color}>
-                    <StickManHead>
-                        {FACES[mood || "calm"] || FACES.calm}
-                    </StickManHead>
-                </StickManStyled>
+                {/* a kid is smaller: scaled inside, so mood animations do not undo it */}
+                <div
+                    style={
+                        data.kind === "kid"
+                            ? { transform: "scale(0.75)", transformOrigin: "bottom center" }
+                            : undefined
+                    }
+                >
+                    <StickManStyled color={color}>
+                        <StickManHead>
+                            {data.kind === "tech" ? <Hat /> : null}
+                            {FACES[mood || "calm"] || FACES.calm}
+                        </StickManHead>
+                    </StickManStyled>
+                </div>
             </Walk>
         </Container>
     );

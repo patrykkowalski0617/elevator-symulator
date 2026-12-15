@@ -404,3 +404,24 @@ export const ShopBtn = styled(Btn)<{ ready: boolean }>`
               `
             : ""}
 `;
+
+const alarmBlink = keyframes`
+    from { background: #8c0f0a; }
+    to { background: #e0261b; }
+`;
+
+// the fire alarm: a red strip across the top of the screen
+export const AlarmBanner = styled.div`
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    padding: 3px 8px;
+    text-align: center;
+    font: 700 11px/14px Arial, sans-serif;
+    letter-spacing: 0.08em;
+    color: #fff;
+    animation: ${alarmBlink} 0.5s ease-in-out infinite alternate;
+    pointer-events: none;
+`;

@@ -11,19 +11,27 @@ import {
     GameApiContext,
     ShaftActionsContext
 } from "../../context";
-import { moodOf, ALL_MOODS, DEFAULT_PERKS } from "../../simulation/engine";
+import { CATALOG, CATEGORIES, CatId } from "../../game/catalog";
+import CatalogArt from "./CatalogArt";
+import { rec, sample, startRun, endRun, abandonRun, setClock } from "../../game/telemetry";
+import { moodOf, ALL_MOODS, DEFAULT_PERKS, Kind } from "../../simulation/engine";
 import { LEVELS, Level } from "../../game/levels";
 import {
     GameState,
     newGame,
+    DIFFICULTIES,
+    Difficulty,
     applyEvent,
     checkEnd,
     perksFor,
     priceOf,
     UPGRADES,
     crowdAt,
+    netPerSecond,
+    flowAt,
     surgeAt,
-    newArrival
+    newArrival,
+    minDelivered
 } from "../../game/game";
 import { FACE_HINTS } from "../../game/faces";
 import { loadProgress, saveProgress, Progress } from "../../game/storage";
@@ -55,10 +63,16 @@ import {
     Toasts,
     Toast,
     Banner,
+    AlarmBanner,
     Stars
 } from "./GameStyled";
 
 const TICK_MS = 250;
+const SPECIAL_TOAST: { [k: string]: string } = {
+    wheelchair: "A wheelchair user is waiting. No stairs for them, so be quick!",
+    stroller: "A parent with a pram: it takes two places.",
+    cart: "A courier with a trolley takes three places!"
+};
 const MAX_CARS = 6;
 const carLimit = () => Math.min(MAX_CARS, maxCarsForScreen());
 
@@ -77,7 +91,8 @@ const Game: React.FC = () => {
         setPaused,
         setNumberOfFloors,
         setNnmberOfCars,
-        setAutomationIsOn
+        setAutomationIsOn,
+        setBought
     } = useContext(BuildingContext);
     const api = useContext(GameApiContext);
     const { spawnPassengers } = useContext(ShaftActionsContext);
@@ -85,7 +100,30 @@ const Game: React.FC = () => {
     const [screen, setScreen] = useState<Screen>("off");
     const [levelIndex, setLevelIndex] = useState(0);
     const [showFaces, setShowFaces] = useState(false);
+    // opening the catalog stops the game; closing it goes on where it was
+    const resumeAfterCatalog = useRef(false);
+    const openCatalog = () => {
+        rec("catalog", "open");
+        resumeAfterCatalog.current = screen === "playing";
+        if (screen === "playing") {
+            setScreen("paused");
+        }
+        setShowFaces(true);
+    };
+    const closeCatalog = () => {
+        rec("catalog", "close");
+        setShowFaces(false);
+        if (resumeAfterCatalog.current) {
+            resumeAfterCatalog.current = false;
+            setScreen("playing");
+        }
+    };
+    const [catTab, setCatTab] = useState<CatId>("people");
     const [shopOpen, setShopOpen] = useState(false);
+    const [difficulty, setDifficultyState] = useState<Difficulty>(() => {
+        const d = loadProgress().difficulty;
+        return d === "easy" || d === "hard" ? d : "normal";
+    });
     const phone = usePhone();
     const [toasts, setToasts] = useState<ToastItem[]>([]);
     const [, redraw] = useReducer((n: number) => n + 1, 0);
@@ -95,6 +133,15 @@ const Game: React.FC = () => {
     const toastId = useRef(0);
     const lastSurge = useRef<string | null>(null);
     const couldBuy = useRef(false);
+    // the events of a day
+    const prevPhase = useRef<string[]>([]);
+    const shown = useRef<{ [k: string]: boolean }>({});
+    const alarmDone = useRef(false);
+    const lastAlarmAt = useRef(-9999);
+    // events that have been announced and are about to happen
+    const pending = useRef<{ at: number; kind: "alarm" | "breakdown" }[]>([]);
+    const wasAlarm = useRef(false);
+    const lastFlow = useRef<string | null>(null);
     const level: Level = LEVELS[levelIndex];
 
     const toast = useCallback((text: string, tone: string) => {
@@ -128,6 +175,7 @@ const Game: React.FC = () => {
             wasOn.current = true;
         } else if (wasOn.current) {
             wasOn.current = false;
+            setBought({});
             setNumberOfFloors(11);
             setNnmberOfCars(2);
             api.resetSim({
@@ -138,28 +186,61 @@ const Game: React.FC = () => {
                 collect: false
             });
         }
-    }, [gameIsOn, api, setNumberOfFloors, setNnmberOfCars]);
+    }, [gameIsOn, api, setNumberOfFloors, setNnmberOfCars, setBought]);
 
     const openBriefing = (index: number) => {
         const lv = LEVELS[index];
         setLevelIndex(index);
-        game.current = newGame(lv);
+        game.current = newGame(lv, difficulty);
+        setBought({});
         lastSurge.current = null;
         couldBuy.current = false;
+        prevPhase.current = [];
+        shown.current = {};
+        alarmDone.current = false;
+        pending.current = [];
+        lastAlarmAt.current = -9999;
+        wasAlarm.current = false;
+        lastFlow.current = null;
         setToasts([]);
         setNumberOfFloors(lv.floors);
         setNnmberOfCars(lv.cars);
         api.resetSim({
             floors: lv.floors,
             cars: lv.cars,
-            patienceScale: lv.patienceScale,
+            patienceScale: lv.patienceScale * DIFFICULTIES[difficulty].patience,
             perks: perksFor({}),
             collect: true
+        });
+        setClock(() => api.getSim().time);
+        startRun({
+            level: lv.id,
+            diff: difficulty,
+            floors: lv.floors,
+            cars: lv.cars,
+            goal: lv.goal,
+            durationS: lv.durationS,
+            patienceScale: lv.patienceScale
         });
         setScreen("briefing");
     };
 
     const finish = () => {
+        const gg = game.current;
+        endRun({
+            status: gg.status,
+            why: gg.why,
+            stars: gg.stars,
+            sat: Math.round(gg.satisfaction * 10) / 10,
+            delivered: gg.delivered,
+            gaveUp: gg.gaveUp,
+            score: gg.score,
+            coins: Math.round(gg.coins),
+            bought: gg.bought,
+            vipDelivered: gg.vipDelivered,
+            vipLost: gg.vipLost,
+            avgWaitS: gg.delivered ? Math.round(gg.waitTotalMs / gg.delivered / 100) / 10 : 0
+        });
         const g = game.current;
         const p = progress.current;
         const score = g.score;
@@ -174,6 +255,15 @@ const Game: React.FC = () => {
         setScreen("result");
     };
 
+    // play log: where the player pauses, and when the tab is closed mid-level
+    useEffect(() => {
+        rec("screen", screen);
+    }, [screen]);
+    useEffect(() => {
+        window.addEventListener("pagehide", abandonRun);
+        return () => window.removeEventListener("pagehide", abandonRun);
+    }, []);
+
     // the heartbeat of the game: score, arrivals, faces, the end
     useEffect(() => {
         if (screen !== "playing") {
@@ -185,6 +275,10 @@ const Game: React.FC = () => {
             const t = sim.time / 1000;
 
             api.drainEvents().forEach(e => {
+                rec("ev", e.kind === "delivered" ? ["d", e.id, Math.round(e.waitedMs), Math.round(e.rideMs), e.vip ? 1 : 0] : e.kind === "gaveup" ? ["g", e.id, e.vip ? 1 : 0, e.angry ? 1 : 0, e.floors] : ["c", e.id]);
+                if (e.kind === "gaveup" || e.kind === "complaint") {
+                    markSeen(e.kind);
+                }
                 const fb = applyEvent(g, e);
                 if (fb) {
                     toast(fb.text, fb.tone);
@@ -213,9 +307,11 @@ const Game: React.FC = () => {
             });
 
             // people arriving: the same random rhythm as in automation
-            const perTick = (crowdAt(level, t) / 60000) * TICK_MS;
+            const perTick =
+                ((crowdAt(level, t) * DIFFICULTIES[g.diff].crowd) / 60000) * TICK_MS;
             if (t < 0.6 || Math.random() < perTick) {
-                const a = newArrival(level, Math.random);
+                const a = newArrival(level, Math.random, t);
+                rec("arr", [a.from, a.to, a.count]);
                 spawnPassengers({
                     floorNumber: a.from,
                     destination: a.to,
@@ -229,16 +325,142 @@ const Game: React.FC = () => {
             ) {
                 const a = newArrival(level, Math.random);
                 if (api.spawnVip(a.from, a.to)) {
+                    rec("vip", [a.from, a.to]);
+                    markSeen("vip");
                     toast("A VIP has arrived! Look for the crown.", "vip");
                 }
             }
 
+            // things we have seen with our own eyes
+            if (sim.cars.some(c => c.buzz > 0)) {
+                markSeen("overload");
+            }
+            if (sim.passengers.some(p => p.kind === "tech")) {
+                markSeen("tech");
+            }
+            if (sim.passengers.some(p => p.kind === "stroller" && p.pushyMs > 0)) {
+                markSeen("stroller");
+            }
+
+            // running costs: rent from the tenants, electricity for the cars
+            g.coins = Math.max(0, g.coins + (netPerSecond(g, sim.cars.length) * TICK_MS) / 1000);
+
+            // latecomers are staged: whenever a car opens, somebody may sprint
+            // up to it, so holding the doors matters
+            sim.cars.forEach((c, i) => {
+                const was = prevPhase.current[i];
+                prevPhase.current[i] = c.phase;
+                if (c.phase === "open" && was !== "open" && t > 6 && Math.random() < 0.28) {
+                    if (api.spawnLate()) {
+                        rec("late");
+                        markSeen("late");
+                    }
+                    if (!shown.current.late && c.phase === "open" && sim.passengers.some(p => p.late)) {
+                        shown.current.late = true;
+                        toast("Somebody is running for the lift! Click the shaft to hold the doors.", "surge");
+                    }
+                }
+            });
+
+            // the people who need more than a quick ride
+            if (levelIndex >= 1 && Math.random() < TICK_MS / 38000) {
+                const kinds: Kind[] =
+                    levelIndex >= 2 ? ["wheelchair", "stroller", "cart"] : ["wheelchair", "stroller"];
+                const k = kinds[Math.floor(Math.random() * kinds.length)];
+                if (api.spawnSpecial(k)) {
+                    rec("sp", k);
+                    markSeen(k);
+                    toast(SPECIAL_TOAST[k], "surge");
+                }
+            }
+            if (levelIndex >= 2 && Math.random() < TICK_MS / 70000) {
+                if (api.spawnSpecial("kid")) {
+                    rec("sp", "kid");
+                    markSeen("kid");
+                    toast("A kid is about to press all the buttons...", "surge");
+                }
+            }
+            // a car goes for maintenance; the plan is announced 10 s ahead
+            if (
+                levelIndex >= 2 &&
+                !pending.current.some(p => p.kind === "breakdown") &&
+                Math.random() < TICK_MS / (75000 * (1 + 0.5 * (g.bought.maintenance || 0)))
+            ) {
+                pending.current.push({ at: t + 10, kind: "breakdown" });
+                rec("warn", "breakdown");
+                toast("⚠ In 10 s one car goes out of service. Keep it empty if you can.", "surge");
+            }
+            // a fire alarm: everybody out, the cars go down (announced 15 s ahead)
+            if (
+                levelIndex >= 4 &&
+                !alarmDone.current &&
+                !pending.current.some(p => p.kind === "alarm") &&
+                t > 60 &&
+                t - lastAlarmAt.current > 240 &&
+                Math.random() < TICK_MS / 220000
+            ) {
+                pending.current.push({ at: t + 15, kind: "alarm" });
+                rec("warn", "alarm");
+                toast("⚠ Fire drill in 15 s: the cars will return to the ground floor.", "surge");
+            }
+            pending.current = pending.current.filter(p => {
+                if (t < p.at) {
+                    return true;
+                }
+                if (p.kind === "breakdown") {
+                    const out = api.breakCar();
+                    rec("break", out);
+                    if (out !== null) {
+                        markSeen("breakdown");
+                        toast(`Car ${out + 1} is out of service. Click it to call the engineer.`, "bad");
+                    }
+                } else {
+                    api.alarm();
+                    rec("alarm");
+                    lastAlarmAt.current = t;
+                    markSeen("alarm");
+                    alarmDone.current = level.durationS > 0;
+                    toast("🔥 Fire alarm! The cars go down, everybody out!", "bad");
+                }
+                return false;
+            });
+            // a rush is announced too
+            level.surges.forEach(sg => {
+                const key = "rush" + sg.atS;
+                if (t >= sg.atS - 15 && t < sg.atS && !shown.current[key]) {
+                    shown.current[key] = true;
+                    toast(`⚠ In 15 s: ${sg.label}`, "surge");
+                }
+            });
+            if (wasAlarm.current && sim.alarmMs <= 0) {
+                g.coins += 20;
+                toast("All clear. Well handled: +20 coins", "good");
+            }
+            wasAlarm.current = sim.alarmMs > 0;
+
+            // the rhythm of the day
+            const flow = flowAt(level, t);
+            if (flow && flow !== lastFlow.current) {
+                markSeen("flow");
+                lastFlow.current = flow;
+                toast(
+                    flow === "morning"
+                        ? "Morning: everybody comes in and goes up."
+                        : flow === "evening"
+                        ? "Evening: everybody heads for the exit."
+                        : "Midday: people go every which way.",
+                    "surge"
+                );
+            }
+
             const surge = surgeAt(level, t);
             if (surge && lastSurge.current !== surge.label) {
+                markSeen("surge");
                 lastSurge.current = surge.label;
                 toast(surge.label, "surge");
             }
 
+            sample(sim, g);
             checkEnd(g, level, t);
             if (g.status !== "playing") {
                 finish();
@@ -255,7 +477,11 @@ const Game: React.FC = () => {
             return;
         }
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape" || e.key === "p") {
+            if (showFaces) {
+                if (e.key === "Escape") {
+                    closeCatalog();
+                }
+            } else if (e.key === "Escape" || e.key === "p") {
                 setScreen(s => (s === "playing" ? "paused" : "playing"));
             } else if (screen === "playing" && /^[1-6]$/.test(e.key)) {
                 api.hold(Number(e.key) - 1);
@@ -275,11 +501,13 @@ const Game: React.FC = () => {
         }
         g.coins -= price;
         g.bought[up.id] = (g.bought[up.id] || 0) + 1;
+        setBought({ ...g.bought });
         if (up.id === "car") {
             setNnmberOfCars(sim.cars.length + 1);
         } else {
             api.setPerks(perksFor(g.bought));
         }
+        rec("buy", { id: up.id, lvl: g.bought[up.id], coins: Math.round(g.coins) });
         toast(`Bought: ${up.name}`, "good");
         redraw();
     };
@@ -292,6 +520,19 @@ const Game: React.FC = () => {
     const sim = api.getSim();
     const t = sim.time / 1000;
     const surge = surgeAt(level, t);
+    // people and events are written into the catalog when you meet them
+    const markSeen = (id: string) => {
+        const p = progress.current;
+        p.seen = p.seen || {};
+        if (!p.seen[id]) {
+            p.seen[id] = true;
+            saveProgress(p);
+        }
+    };
+    const entriesSeen = CATALOG.filter(
+        e => e.cat !== "faces" && (e.always || (progress.current.seen || {})[e.id])
+    ).length;
+    const entriesAll = CATALOG.length;
     const seen = ALL_MOODS.filter(m => progress.current.faces[m] && FACE_HINTS[m]);
     const allFaces = ALL_MOODS.filter(m => FACE_HINTS[m]);
     const satColor =
@@ -311,7 +552,7 @@ const Game: React.FC = () => {
                         {g.delivered}
                         {level.goal ? `/${level.goal}` : ""} delivered
                     </span>
-                    <span>💰 {g.coins}</span>
+                    <span>💰 {Math.floor(g.coins)}</span>
                     <Btn small onClick={() => setScreen(screen === "paused" ? "playing" : "paused")}>
                         {screen === "paused" ? "▶" : "❚❚"}
                     </Btn>
@@ -376,6 +617,21 @@ const Game: React.FC = () => {
         return price !== null && g.coins >= price;
     }).length;
 
+    // what is about to happen, for the HUD
+    const upcoming = (() => {
+        const now = api.getSim().time / 1000;
+        const list: { at: number; text: string }[] = pending.current.map(p => ({
+            at: p.at,
+            text: p.kind === "alarm" ? "Fire drill" : "Car out of service"
+        }));
+        level.surges.forEach(sg => {
+            if (sg.atS > now && sg.atS - now <= 15) {
+                list.push({ at: sg.atS, text: sg.label });
+            }
+        });
+        list.sort((a, b) => a.at - b.at);
+        return list.length ? `${list[0].text} in ${Math.max(1, Math.ceil(list[0].at - now))} s` : "";
+    })();
     const hud = phone ? (
         <>
             {miniBar}
@@ -385,14 +641,14 @@ const Game: React.FC = () => {
                 <ShopBtn small ready={affordableCount > 0} onClick={() => setShopOpen(true)}>
                     🛒 Shop{affordableCount ? ` (${affordableCount})` : ""}
                 </ShopBtn>
-                <Btn small onClick={() => setShowFaces(true)}>
-                    😀 {seen.length}/{allFaces.length}
+                <Btn small onClick={() => openCatalog()}>
+                    📖 {seen.length + entriesSeen}/{allFaces.length + entriesAll}
                 </Btn>
             </Bar>
             {shopOpen ? (
                 <Sheet>
                     <Row>
-                        <b>💰 {g.coins}</b>
+                        <b>💰 {Math.floor(g.coins)}</b>
                         <Btn small onClick={() => setShopOpen(false)}>
                             Close
                         </Btn>
@@ -432,7 +688,7 @@ const Game: React.FC = () => {
                     <Small>Delivered {g.delivered}</Small>
                 )}
                 <Row>
-                    <span>💰 {g.coins}</span>
+                    <span>💰 {Math.floor(g.coins)}</span>
                     <span>Score {g.score}</span>
                 </Row>
                 <Small>
@@ -440,19 +696,21 @@ const Game: React.FC = () => {
                     {g.delivered ? ` · avg wait ${avgWait.toFixed(0)} s` : ""}
                 </Small>
                 <Row>
-                    <Btn small onClick={() => setShowFaces(true)}>
-                        😀 Faces {seen.length}/{allFaces.length}
+                    <Btn small onClick={() => openCatalog()}>
+                        📖 Catalog {seen.length + entriesSeen}/{allFaces.length + entriesAll}
                     </Btn>
                     <Btn small onClick={() => setScreen(screen === "paused" ? "playing" : "paused")}>
                         {screen === "paused" ? "Resume" : "Pause"}
                     </Btn>
                 </Row>
+                {upcoming ? <Small style={{ marginTop: 4, color: "#ffb347" }}>⚠ {upcoming}</Small> : null}
                 {t < 14 ? <Small style={{ marginTop: 6 }}>💡 {level.tip}</Small> : null}
             </Hud>
             <SidePanel>
                 <Title>Doors</Title>
                 <Small style={{ marginBottom: 6 }}>
                     Click a shaft (or press 1–{Math.min(6, sim.cars.length)}) to hold the doors open.
+                    Right-click a floor to send the nearest empty car there (every 12 s).
                 </Small>
                 {chips}                {shopList}            </SidePanel>
         </>
@@ -461,6 +719,11 @@ const Game: React.FC = () => {
     return (
         <>
             {screen === "playing" || screen === "paused" || (screen === "result" && !phone) ? hud : null}
+            {screen === "playing" && api.getSim().alarmMs > 0 ? (
+                <AlarmBanner>
+                    🔥 FIRE ALARM: the cars are returning to the ground floor. Everybody out by the stairs!
+                </AlarmBanner>
+            ) : null}
             <Toasts>
                 {surge && screen === "playing" ? <Banner>{surge.label.toUpperCase()}</Banner> : null}
                 {toasts.map(x => (
@@ -478,6 +741,23 @@ const Game: React.FC = () => {
                             Keep the guests happy. Hold the doors, cheer people up, buy upgrades
                             and watch their faces: there is a lot to discover.
                         </Small>
+                        <Row style={{ margin: "10px 0 4px" }}>
+                            {(Object.keys(DIFFICULTIES) as Difficulty[]).map(d => (
+                                <Btn
+                                    key={d}
+                                    small
+                                    primary={difficulty === d}
+                                    onClick={() => {
+                                        setDifficultyState(d);
+                                        progress.current.difficulty = d;
+                                        saveProgress(progress.current);
+                                    }}
+                                >
+                                    {DIFFICULTIES[d].name}
+                                </Btn>
+                            ))}
+                        </Row>
+                        <Small style={{ marginBottom: 8 }}>{DIFFICULTIES[difficulty].blurb}</Small>
                         <LevelGrid>
                             {LEVELS.map((lv, i) => {
                                 const locked = i > progress.current.unlocked;
@@ -506,8 +786,8 @@ const Game: React.FC = () => {
                             })}
                         </LevelGrid>
                         <Row>
-                            <Btn small onClick={() => setShowFaces(true)}>
-                                😀 Faces {seen.length}/{allFaces.length}
+                            <Btn small onClick={() => openCatalog()}>
+                                📖 Catalog {seen.length + entriesSeen}/{allFaces.length + entriesAll}
                             </Btn>
                             <Btn onClick={() => setGameIsOn(false)}>Back to the sandbox</Btn>
                         </Row>
@@ -522,9 +802,10 @@ const Game: React.FC = () => {
                             Level {levelIndex + 1}: {level.name}
                         </h2>
                         <p>{level.blurb}</p>
+                        <Small>Difficulty: {DIFFICULTIES[difficulty].name}</Small>
                         <Small>
                             {level.durationS
-                                ? `Deliver ${level.goal} people in ${level.durationS} seconds.`
+                                ? `Survive ${level.durationS} seconds and deliver at least ${minDelivered(level, difficulty)} people. Stars: ${level.goal} delivered, or a happy house (satisfaction 55+/70+).`
                                 : "Survive as long as you can."}{" "}
                             If satisfaction hits zero, it is game over.
                         </Small>
@@ -544,7 +825,7 @@ const Game: React.FC = () => {
                 </Overlay>
             ) : null}
 
-            {screen === "paused" ? (
+            {screen === "paused" && !showFaces ? (
                 <Overlay style={{ background: "rgba(10,10,14,0.45)" }}>
                     <Card>
                         <h2>Paused</h2>
@@ -587,28 +868,86 @@ const Game: React.FC = () => {
             ) : null}
 
             {showFaces ? (
-                <Overlay onClick={() => setShowFaces(false)}>
-                    <Card onClick={e => e.stopPropagation()}>
-                        <h2>
-                            Faces you have seen: {seen.length}/{allFaces.length}
-                        </h2>
-                        <Small>
-                            Every new face gives you 5 coins. Grey ones show how to find them.
-                        </Small>
-                        <Faces>
-                            {allFaces.map(m => {
-                                const known = !!progress.current.faces[m];
-                                return (
-                                    <FaceCard key={m} seen={known}>
-                                        <div className="face">{known ? FACES[m] : "?"}</div>
-                                        <b>{known ? FACE_HINTS[m].name : "???"}</b>
-                                        <div>{FACE_HINTS[m].hint}</div>
-                                    </FaceCard>
-                                );
-                            })}
-                        </Faces>
+                <Overlay onClick={() => closeCatalog()}>
+                    <Card onClick={e => e.stopPropagation()} style={{ maxWidth: 640 }}>
+                        <h2>📖 Catalog</h2>
+                        <Row style={{ flexWrap: "wrap", gap: 6, justifyContent: "flex-start" }}>
+                            {CATEGORIES.map(c => (
+                                <Btn
+                                    key={c.id}
+                                    small
+                                    primary={catTab === c.id}
+                                    onClick={() => setCatTab(c.id)}
+                                >
+                                    {c.icon} {c.name}
+                                </Btn>
+                            ))}
+                        </Row>
+                        {catTab === "faces" ? (
+                            <>
+                                <Small style={{ marginTop: 8 }}>
+                                    Faces you have seen: {seen.length}/{allFaces.length}. Every new
+                                    face gives you 5 coins. Grey ones show how to find them.
+                                </Small>
+                                <Faces>
+                                    {allFaces.map(m => {
+                                        const known = !!progress.current.faces[m];
+                                        return (
+                                            <FaceCard key={m} seen={known}>
+                                                <div className="face">{known ? FACES[m] : "?"}</div>
+                                                <b>{known ? FACE_HINTS[m].name : "???"}</b>
+                                                <div>{FACE_HINTS[m].hint}</div>
+                                            </FaceCard>
+                                        );
+                                    })}
+                                </Faces>
+                            </>
+                        ) : (
+                            <>
+                                <Small style={{ marginTop: 8 }}>
+                                    {catTab === "people" || catTab === "events"
+                                        ? "These are written down when you meet them. Grey ones show where to find them."
+                                        : catTab === "upgrades"
+                                        ? "Everything you can buy, and what it changes in the building."
+                                        : "Everything you can do with your hands."}
+                                </Small>
+                                <Faces style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))" }}>
+                                    {CATALOG.filter(e => e.cat === catTab).map(e => {
+                                        const known = e.always || !!(progress.current.seen || {})[e.id];
+                                        return (
+                                            <FaceCard key={e.id} seen={known} style={{ textAlign: "left" }}>
+                                                {known ? (
+                                                    <CatalogArt id={e.id} />
+                                                ) : (
+                                                    <div
+                                                        className="face"
+                                                        style={{ textAlign: "center", height: 66, lineHeight: "66px" }}
+                                                    >
+                                                        ?
+                                                    </div>
+                                                )}
+                                                <b>{known ? e.name : "???"}</b>
+                                                <div style={{ margin: "3px 0" }}>
+                                                    {known ? e.text : "Not met yet."}
+                                                </div>
+                                                <div style={{ color: "#ffb347" }}>
+                                                    {e.cat === "upgrades"
+                                                        ? `Price: ${(UPGRADES.find(u => u.id === e.id || (e.id === "vipkey" && u.id === "vipkey")) || { prices: [] }).prices.join(" / ")} coins`
+                                                        : e.where}
+                                                </div>
+                                                {e.chance ? (
+                                                    <div style={{ color: "#8fb8ff", marginTop: 3 }}>
+                                                        🎲 {e.chance}
+                                                    </div>
+                                                ) : null}
+                                            </FaceCard>
+                                        );
+                                    })}
+                                </Faces>
+                            </>
+                        )}
                         <Row style={{ justifyContent: "center", marginTop: 12 }}>
-                            <Btn onClick={() => setShowFaces(false)}>Close</Btn>
+                            <Btn onClick={() => closeCatalog()}>Close</Btn>
                         </Row>
                     </Card>
                 </Overlay>

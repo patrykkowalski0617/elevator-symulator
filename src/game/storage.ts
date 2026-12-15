@@ -6,6 +6,8 @@ export interface Progress {
     stars: { [levelId: string]: number };
     best: { [levelId: string]: number }; // best score
     faces: { [mood: string]: boolean };
+    difficulty?: string; // the last one chosen
+    seen?: { [entry: string]: boolean }; // catalog entries met while playing
 }
 
 const KEY = "elevator-game-v1";

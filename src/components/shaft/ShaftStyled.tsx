@@ -82,18 +82,23 @@ export const Wall = styled.div<{ color: string; part: "top" | "left" | "right" }
             : "right: 0; width: 4px; top: 0; bottom: 0;"}
 `;
 
-export const Leaf = styled.div<{ color: string; left?: boolean; open: boolean }>`
+// faster door operators: a metal trim on the doors, and they slide quicker
+const TRIM = ["", "#aab4be", "#dde3e8", "#ffd27a"];
+
+export const Leaf = styled.div<{ color: string; left?: boolean; open: boolean; fast?: number }>`
     position: absolute;
     top: 10%;
     bottom: 0;
     ${props => (props.left ? "left: 4px;" : "right: 4px;")}
     width: ${props => (props.open ? "3px" : "calc(50% - 4px)")};
-    transition: 1s 0.2s ease-in-out width;
+    transition: ${props => (1 - 0.2 * (props.fast || 0)).toFixed(2)}s 0.2s ease-in-out width;
     ${props => solid(props.color)}
     box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.12);
     border: 0 solid rgba(0, 0, 0, 0.35);
     border-width: 0 ${props => (props.left ? "1px" : "0")} 0 ${props =>
     props.left ? "0" : "1px"};
+    ${props =>
+        props.fast ? `border-top: 2px solid ${TRIM[Math.min(3, props.fast)]};` : ""}
 `;
 
 // travelling light: shows where the cabin is right now

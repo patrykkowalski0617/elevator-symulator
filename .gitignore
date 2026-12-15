@@ -24,3 +24,6 @@ yarn-error.log*
 
 # local logs
 *.log
+
+# local play logs
+/playlogs

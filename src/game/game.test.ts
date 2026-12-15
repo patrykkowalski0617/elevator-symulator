@@ -3,13 +3,15 @@ import {
     step,
     spawn,
     holdDoors,
+    spawnLatecomer,
+    moodOf,
     poke,
     patienceLeft,
     Sim,
     SimEvent
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
-import { newGame, applyEvent, checkEnd, newArrival, perksFor, priceOf, UPGRADES, crowdAt } from "./game";
+import { newGame, applyEvent, checkEnd, newArrival, perksFor, minDelivered, priceOf, UPGRADES, crowdAt } from "./game";
 
 const run = (sim: Sim, ms: number, each?: (s: Sim) => void) => {
     for (let t = 0; t < ms; t += 33) {
@@ -36,7 +38,7 @@ test("the simulation reports deliveries and give-ups only when asked", () => {
     lonely.collect = true;
     spawn(lonely, 1, 4, 1, true);
     run(lonely, 200000);
-    const e = lonely.log[0] as SimEvent;
+    const e = lonely.log[0] as Extract<SimEvent, { kind: "gaveup" }>;
     expect(e.kind).toBe("gaveup");
     expect(e.vip).toBe(true);
 });
@@ -110,7 +112,7 @@ test("scoring: quick deliveries please the guests, give-ups do not", () => {
     expect(g.satisfaction).toBeGreaterThan(start);
     expect(g.coins).toBeGreaterThan(40);
     const mid = g.satisfaction;
-    const fb = applyEvent(g, { kind: "gaveup", time: 0, id: 2, vip: true, angry: true });
+    const fb = applyEvent(g, { kind: "gaveup", time: 0, id: 2, vip: true, angry: true, floors: 6 });
     expect(fb && fb.tone).toBe("bad");
     expect(g.satisfaction).toBeLessThan(mid - 15);
     expect(g.vipLost).toBe(1);
@@ -132,7 +134,7 @@ test("game ends: fed-up guests lose, deliveries at the end win with stars", () =
     expect(won.stars).toBeGreaterThanOrEqual(2);
 
     const short = newGame(level);
-    short.delivered = level.goal - 1;
+    short.delivered = minDelivered(level) - 1;
     checkEnd(short, level, level.durationS);
     expect(short.status).toBe("lost");
 });
@@ -154,7 +156,7 @@ test("levels are consistent and arrivals stay inside the building", () => {
 test("the shop: prices run out and upgrades change the perks", () => {
     const g = newGame(LEVELS[0]);
     const doors = UPGRADES.find(u => u.id === "doors")!;
-    expect(priceOf(g, doors, 1, 6)).toBe(40);
+    expect(priceOf(g, doors, 1, 6)).toBe(60);
     g.bought.doors = 3;
     expect(priceOf(g, doors, 1, 6)).toBeNull();
     const car = UPGRADES.find(u => u.id === "car")!;
@@ -162,6 +164,7 @@ test("the shop: prices run out and upgrades change the perks", () => {
     expect(perksFor({ doors: 2 }).boardScale).toBeCloseTo(0.64);
     expect(perksFor({ sensor: 1 }).sensor).toBe(true);
     expect(perksFor({}).sensor).toBe(false);
+    expect(perksFor({ indicator: 2 }).indicator).toBe(2);
 });
 
 test("a door sensor waits for people who are still walking in", () => {
@@ -180,4 +183,70 @@ test("a door sensor waits for people who are still walking in", () => {
         return sim.passengers.filter(p => p.snubs > 0).length;
     };
     expect(run2(true)).toBe(0);
+});
+
+// picks the first car, the first other floor, then the slowest runner
+const seq = () => {
+    const v = [0, 0, 0.999];
+    return () => v.shift() || 0;
+};
+
+test("a latecomer sprints for an open car and misses it unless the doors are held", () => {
+    const attempt = (hold: boolean) => {
+        const sim = createSim(5, 1);
+        spawn(sim, 2, 0, 1);
+        let guard = 0;
+        while (!(sim.cars[0].phase === "open" && sim.passengers[0].state === "riding") && guard++ < 6000) {
+            step(sim, 33);
+        }
+        expect(spawnLatecomer(sim, seq())).toBe(true);
+        const late = sim.passengers.find(p => p.late)!;
+        expect(moodOf(sim, late)).toBe("rushing");
+        if (hold) {
+            holdDoors(sim, 0);
+        }
+        run(sim, 4000);
+        return { snubs: late.snubs, in: late.state !== "waiting" };
+    };
+    expect(attempt(false).snubs).toBeGreaterThan(0);
+    const held = attempt(true);
+    expect(held.snubs).toBe(0);
+    expect(held.in).toBe(true);
+});
+
+test("somebody losing patience near a coffee corner grabs a coffee and calms down", () => {
+    const sim = createSim(5, 1);
+    sim.perks.coffee = 3; // coffee corners on every floor
+    spawn(sim, 3, 0, 1);
+    const p = sim.passengers[0];
+    p.arriveMs = 0;
+    p.waitedMs = p.patienceMs * 0.7;
+    const before = patienceLeft(p, sim);
+    step(sim, 33);
+    expect(p.coffeed).toBe(true);
+    expect(moodOf(sim, p)).toBe("coffee");
+    // the waiting time stands still during the break, and the person
+    // comes back calmer than they left
+    run(sim, 9500);
+    expect(p.coffeeMs).toBe(0);
+    expect(p.state).toBe("waiting");
+    expect(patienceLeft(p, sim)).toBeGreaterThan(before + 0.3);
+});
+
+test("there is one coffee machine per floor: one person at a time, the most fed-up first", () => {
+    const sim = createSim(5, 1);
+    sim.perks.coffee = 3;
+    sim.cars = []; // no car comes: only the machine matters here
+    spawn(sim, 3, 0, 2);
+    const [a, b] = sim.passengers;
+    [a, b].forEach(p => (p.arriveMs = 0));
+    a.waitedMs = a.patienceMs * 0.65; // fed up
+    b.waitedMs = a.patienceMs * 0.75; // even more fed up
+    step(sim, 33);
+    expect(b.coffeed).toBe(true);
+    expect(a.coffeed).toBe(false);
+    run(sim, 1000); // b is still walking or drinking: a has to wait
+    expect(a.coffeed).toBe(false);
+    run(sim, 8000); // b is on the way back, the machine is free again
+    expect(a.coffeed).toBe(true);
 });

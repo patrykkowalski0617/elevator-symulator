@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { BuildingContext, ShaftActionsContext } from "../../context";
+import { BuildingContext, ShaftActionsContext, GameApiContext } from "../../context";
 import { Hud, Title, Small, Btn, Row, Bar, Sheet } from "../game/GameStyled";
 import { Control, Tips } from "./AutomationStyled";
 import { maxCarsForScreen, usePhone } from "../../screen";
@@ -37,13 +37,14 @@ const Automation: React.FC = () => {
         setGameIsOn
     } = useContext(BuildingContext);
     const { spawnPassengers } = useContext(ShaftActionsContext);
+    const { spawnLate } = useContext(GameApiContext);
     const phone = usePhone();
     const [sheet, setSheet] = useState(false);
 
     // the timer below always reads the newest values, so moving a slider
     // takes effect at once without restarting anything
-    const latest = useRef({ spawnPassengers, numberOfFloors, crowd });
-    latest.current = { spawnPassengers, numberOfFloors, crowd };
+    const latest = useRef({ spawnPassengers, spawnLate, numberOfFloors, crowd });
+    latest.current = { spawnPassengers, spawnLate, numberOfFloors, crowd };
 
     useEffect(() => {
         if (!automationIsOn) {
@@ -76,6 +77,10 @@ const Automation: React.FC = () => {
             const perTick = (latest.current.crowd / 60000) * TICK_MS;
             if (Math.random() < perTick) {
                 newArrival();
+            }
+            // now and then somebody sprints for a car that stands open
+            if (Math.random() < TICK_MS / 20000) {
+                latest.current.spawnLate();
             }
         }, TICK_MS);
 

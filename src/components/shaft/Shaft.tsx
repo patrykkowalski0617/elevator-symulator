@@ -47,12 +47,14 @@ const DoorRow = React.memo(
         numberOfFloors,
         floorNumber,
         open,
-        lit
+        lit,
+        fast
     }: {
         numberOfFloors: number;
         floorNumber: number;
         open: boolean;
         lit: boolean;
+        fast: number;
     }) => {
         const color = floorColor({ numberOfFloors, floorNumber });
         return (
@@ -60,8 +62,8 @@ const DoorRow = React.memo(
                 <Wall part="top" color={color} />
                 <Wall part="left" color={color} />
                 <Wall part="right" color={color} />
-                <Leaf left color={color} open={open} />
-                <Leaf color={color} open={open} />
+                <Leaf left color={color} open={open} fast={fast} />
+                <Leaf color={color} open={open} fast={fast} />
                 <Lamp lit={lit} />
             </DoorCell>
         );
@@ -70,7 +72,8 @@ const DoorRow = React.memo(
 
 const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
     const { sim } = useContext(ShaftContext);
-    const { gameIsOn } = useContext(BuildingContext);
+    const { gameIsOn, bought } = useContext(BuildingContext);
+    const fast = gameIsOn ? bought.doors || 0 : 0;
     const api = useContext(GameApiContext);
 
     const renderDoors = (carId: number) => {
@@ -90,6 +93,7 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                     floorNumber={floorNumber}
                     open={open}
                     lit={lit}
+                    fast={fast}
                 />
             );
         }

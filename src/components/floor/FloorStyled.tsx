@@ -164,3 +164,324 @@ export const Flight = styled.svg<{ flip: boolean }>`
     pointer-events: none;
     ${props => (props.flip ? "transform: scaleX(-1);" : "")}
 `;
+
+
+// hall indicator next to the call panel. Level 1: lantern arrows over the
+// door; level 2: plus the floor the nearest car is at; level 3: plus the
+// time until the coming car arrives.
+export const HallDisplay = styled.div`
+    position: absolute;
+    right: 4px;
+    top: 14%;
+    /* a fixed size: the digits change all the time but the box never does */
+    box-sizing: border-box;
+    width: 26px;
+    padding: 2px 0;
+    border-radius: 3px;
+    background: #14100a;
+    border: 1px solid rgba(0, 0, 0, 0.6);
+    color: #ff9a2e;
+    text-shadow: 0 0 3px #ff7a00;
+    font: 700 9px/10px "Courier New", monospace;
+    text-align: center;
+    white-space: nowrap;
+    z-index: 0;
+    pointer-events: none;
+    user-select: none;
+    b {
+        display: block;
+        font-weight: 700;
+        overflow: hidden;
+    }
+    u {
+        display: flex;
+        justify-content: center;
+        gap: 3px;
+        text-decoration: none;
+    }
+    s {
+        display: block;
+        width: 0;
+        height: 0;
+        text-decoration: none;
+        border-left: 4px solid transparent;
+        border-right: 4px solid transparent;
+        border-bottom: 6px solid #4a3a22;
+        &.dn {
+            border-bottom: 0;
+            border-top: 6px solid #4a3a22;
+        }
+        &.on {
+            border-bottom-color: #ffb347;
+            filter: drop-shadow(0 0 3px #ff7a00);
+        }
+        &.dn.on {
+            border-top-color: #ffb347;
+        }
+    }
+`;
+
+// "please hold the door" plaque on the wall
+export const HoldSign = styled.div`
+    position: absolute;
+    right: 30px;
+    top: 14%;
+    width: 14px;
+    height: 11px;
+    border-radius: 2px;
+    background: #f2efe4;
+    border: 1px solid rgba(0, 0, 0, 0.5);
+    font-size: 8px;
+    line-height: 11px;
+    text-align: center;
+    z-index: 0;
+    pointer-events: none;
+    user-select: none;
+`;
+
+// lobby seating and a coffee corner, in the right lobby: a small coffee
+// machine and a bench, drawn with CSS so they stay small on any floor
+export const Decor = styled.div`
+    position: absolute;
+    right: 6px;
+    bottom: 2px;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    gap: 4px;
+    z-index: 0;
+    pointer-events: none;
+    user-select: none;
+    /* the coffee machine */
+    b {
+        position: relative;
+        display: block;
+        width: 9px;
+        height: 15px;
+        border-radius: 2px;
+        background: #3b3f46;
+        border: 1px solid rgba(0, 0, 0, 0.6);
+        &::before {
+            content: "";
+            position: absolute;
+            left: 1px;
+            top: 2px;
+            width: 5px;
+            height: 3px;
+            background: #ff9a2e;
+            box-shadow: 0 0 3px #ff7a00;
+        }
+        &::after {
+            content: "";
+            position: absolute;
+            left: 2px;
+            bottom: 1px;
+            width: 3px;
+            height: 3px;
+            background: #f2efe4;
+            border-radius: 0 0 2px 2px;
+        }
+    }
+    /* a little bench */
+    i {
+        display: block;
+        width: 16px;
+        height: 5px;
+        border-radius: 2px 2px 0 0;
+        background: #7a5a3a;
+        box-shadow: 0 3px 0 -1px #4a3520;
+    }
+`;
+
+const drift = keyframes`
+    0% { transform: translateY(3px); opacity: 0; }
+    25% { opacity: 0.9; }
+    100% { transform: translateY(-9px); opacity: 0; }
+`;
+
+// elevator music: a speaker on the lobby ceiling, notes drift out of it
+export const Speaker = styled.div`
+    position: absolute;
+    left: 7%;
+    top: 3px;
+    width: 12px;
+    height: 6px;
+    border-radius: 0 0 4px 4px;
+    background: #3b3f46;
+    border: 1px solid rgba(0, 0, 0, 0.6);
+    z-index: 0;
+    pointer-events: none;
+    user-select: none;
+    span {
+        position: absolute;
+        top: 4px;
+        left: 14px;
+        font-size: 9px;
+        line-height: 1;
+        color: #ffd27a;
+        animation: ${drift} 2.6s ease-out infinite;
+    }
+    span + span {
+        left: 22px;
+        animation-delay: 1.1s;
+    }
+`;
+
+// ---- fire alarm: a red strobe lamp on the wall and a red glow on the floor
+const strobe = keyframes`
+    0%, 49% { opacity: 1; box-shadow: 0 0 8px 3px rgba(255, 40, 30, 0.95); }
+    50%, 100% { opacity: 0.35; box-shadow: 0 0 2px 0 rgba(255, 40, 30, 0.4); }
+`;
+
+const redPulse = keyframes`
+    from { opacity: 0.25; }
+    to { opacity: 1; }
+`;
+
+export const AlarmGlow = styled.div`
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: radial-gradient(
+        ellipse at 50% 15%,
+        rgba(255, 30, 20, 0.3),
+        rgba(255, 30, 20, 0.08) 70%
+    );
+    animation: ${redPulse} 0.5s ease-in-out infinite alternate;
+    pointer-events: none;
+    /* a red tint over the whole floor, people included */
+    z-index: 2;
+`;
+
+// the lamp: a red dome on a small grey base
+export const AlarmLamp = styled.div<{ side: string }>`
+    position: absolute;
+    top: 3px;
+    ${props => (props.side === "right" ? "left: 6px;" : "right: 6px;")}
+    width: 9px;
+    height: 7px;
+    border-radius: 5px 5px 1px 1px;
+    background: #ff2d20;
+    border-bottom: 2px solid #555;
+    animation: ${strobe} 0.9s steps(1) infinite;
+    pointer-events: none;
+    /* on the wall in front of everything, speech bubbles too */
+    z-index: 14;
+    &::before {
+        content: "";
+        position: absolute;
+        left: 2px;
+        top: 1px;
+        width: 3px;
+        height: 2px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.6);
+    }
+`;
+
+// the star over a floor to which you have sent a car
+const starPulse = keyframes`
+    from { opacity: 0.5; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1.15); }
+`;
+export const PriorityMark = styled.div`
+    position: absolute;
+    left: 56px;
+    top: 3px;
+    font-size: 11px;
+    line-height: 1;
+    color: #ffd27a;
+    text-shadow: 0 0 5px #ff9a2e;
+    animation: ${starPulse} 0.6s ease-in-out infinite alternate;
+    pointer-events: none;
+    z-index: 13;
+`;
+
+// the lobby's utility corner: service closet, VIP key plate, group control
+export const Utility = styled.div`
+    position: absolute;
+    left: 6%;
+    bottom: 2px;
+    display: flex;
+    align-items: flex-end;
+    gap: 7px;
+    z-index: 0;
+    pointer-events: none;
+    /* the service closet door with a wrench sign */
+    b {
+        position: relative;
+        display: block;
+        width: 13px;
+        height: 24px;
+        background: #6d6f75;
+        border: 1px solid #2c2d31;
+        u {
+            position: absolute;
+            left: 3px;
+            top: 4px;
+            width: 5px;
+            height: 5px;
+            background: #f2efe4;
+            border-radius: 50% 50% 1px 1px;
+        }
+        &.gold {
+            border-color: #ffd27a;
+        }
+    }
+    /* the VIP key plate: a gold key */
+    i {
+        position: relative;
+        display: block;
+        width: 11px;
+        height: 14px;
+        background: #35363c;
+        border: 1px solid #1c1d20;
+        border-radius: 2px;
+        &::before {
+            content: "";
+            position: absolute;
+            left: 2px;
+            top: 2px;
+            width: 4px;
+            height: 4px;
+            border: 1px solid #ffd27a;
+            border-radius: 50%;
+        }
+        &::after {
+            content: "";
+            position: absolute;
+            left: 4px;
+            top: 7px;
+            width: 1px;
+            height: 5px;
+            background: #ffd27a;
+            box-shadow: 1px 3px 0 0 #ffd27a;
+        }
+    }
+    /* group control: one lamp per car */
+    s {
+        display: flex;
+        gap: 2px;
+        padding: 2px;
+        height: 7px;
+        text-decoration: none;
+        background: #1b1c20;
+        border: 1px solid #000;
+        border-radius: 2px;
+        span {
+            display: block;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: #ff9a2e;
+            &.p {
+                background: #4ad66d;
+            }
+            &.x {
+                background: #e5533d;
+            }
+        }
+    }
+`;

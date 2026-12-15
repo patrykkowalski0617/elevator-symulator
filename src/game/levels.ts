@@ -30,7 +30,7 @@ export const LEVELS: Level[] = [
         id: "first-day",
         name: "First Day",
         blurb: "A small office. One car, a few people. Learn the basics.",
-        tip: "Click a waiting person to cheer them up: the bar shows their patience, pink dots the kind words left. Click a shaft to hold its doors.",
+        tip: "Click a waiting person to cheer them up: the bar shows their patience, the number next to it the kind words left. Click a shaft to hold its doors.",
         floors: 5,
         cars: 1,
         crowd: 6,

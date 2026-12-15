@@ -9,6 +9,7 @@ type StickManSetProps = {
         frac?: number;
         floor?: number;
         vip?: boolean;
+        kind?: string;
         patience?: number;
         cheers?: number;
         cheerReady?: boolean;
