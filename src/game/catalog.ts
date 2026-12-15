@@ -38,7 +38,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "VIP",
         text:
-            "Wears a crown and has little patience. Delivered within 40 seconds in total (waiting plus riding) pays 25 coins and a lot of points. A trip over 75 seconds costs you satisfaction.",
+            "Wears a crown and has little patience. Delivered within 40 seconds in total (waiting plus riding) pays 25 coins (more in the endless tower) and a lot of points. A trip over 75 seconds costs you satisfaction.",
         where: "Some levels, every now and then",
         chance: "Levels 3 to 7: on average one every 35, 50, 30, 25 and 40 seconds. None on levels 1 and 2."
     },
@@ -139,7 +139,7 @@ export const CATALOG: Entry[] = [
         cat: "actions",
         name: "Shop",
         text:
-            "Spend coins on upgrades. Coins come from deliveries, VIPs, new faces and the rent from happy tenants, minus the electricity of the cars. Each level of an upgrade costs more.",
+            "Spend coins on upgrades. Coins come from deliveries, VIPs, new faces and the rent from happy tenants, minus the electricity of the cars (4 coins a minute each). The small green or red number next to your coins is that running income per minute, without deliveries. Each level of an upgrade costs more. In the endless tower deliveries and VIPs pay two and a half times as much, so you can buy the whole shop on the way.",
         where: "The shop panel",
         always: true
     },
@@ -149,7 +149,7 @@ export const CATALOG: Entry[] = [
         id: "car",
         cat: "upgrades",
         name: "Extra car",
-        text: "A new shaft with its own car. The strongest upgrade, and each car costs electricity.",
+        text: "A new shaft with its own car. The strongest upgrade, and each car (the first one too) costs 4 coins a minute in electricity.",
         where: "Shop",
         always: true
     },

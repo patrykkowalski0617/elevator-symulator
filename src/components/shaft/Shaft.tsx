@@ -136,13 +136,15 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                     onClick={
                         gameIsOn
                             ? (e: React.MouseEvent) => {
-                                  // the doors of the express car: switch that stop on or off
+                                  const live = api.getSim();
                                   const door = (e.target as HTMLElement).closest("[data-stop]");
-                                  if (door && i === expressCarId(api.getSim())) {
-                                      toggleExpressStop(api.getSim(), Number(door.getAttribute("data-stop")));
-                                  } else {
-                                      // a broken car: call the engineer
+                                  if (live.cars[i] && live.cars[i].oos) {
+                                      // a broken car (also the express one, whose doors are
+                                      // in front of it): call the engineer
                                       api.hold(i);
+                                  } else if (door && i === expressCarId(live)) {
+                                      // the doors of the express car: switch that stop on or off
+                                      toggleExpressStop(live, Number(door.getAttribute("data-stop")));
                                   }
                               }
                             : undefined

@@ -1,0 +1,15 @@
+const fs=require("fs");
+const rows=[].concat(...["a","b","c","d"].filter(n=>fs.existsSync(n+".json")).map(n=>JSON.parse(fs.readFileSync(n+".json"))));
+const levels=[...new Set(rows.map(r=>r.level))];
+const med=a=>{a=a.slice().sort((x,y)=>x-y);return a[Math.floor(a.length/2)];};
+console.log("rows",rows.length);
+const profs=["passive","casual","mixed","lifts","lobby"];
+for(const d of ["easy","normal","hard"]){
+  console.log("\n== "+d+"  (win% per profile; med time; shop%)");
+  for(const l of levels){
+    const cells=profs.map(p=>{const r=rows.filter(x=>x.level===l&&x.diff===d&&x.profile===p);if(!r.length)return "  -  ";
+      const w=r.filter(x=>x.status==="won"||x.status==="shop").length;
+      return String(Math.round(100*w/r.length)).padStart(3)+"%/"+String(med(r.map(x=>x.t))).padStart(4)+"s";});
+    console.log(l.padEnd(14),cells.join("  "));
+  }
+}

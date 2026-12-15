@@ -65,11 +65,20 @@ export interface Feedback {
 }
 
 /** score one thing that happened in the building; returns a message for big moments */
+// The endless tower is a long game with the whole shop to buy on the way up:
+// everything pays more there.
+export let ENDLESS_PAY = 2.5;
+// (the balance study changes it)
+export const setEndlessPay = (n: number) => {
+    ENDLESS_PAY = n;
+};
+
 export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
     if (g.status !== "playing") {
         return null;
     }
     const d = DIFFICULTIES[g.diff || "normal"];
+    const pay = d.coins * (g.levelId === "endless" ? ENDLESS_PAY : 1);
     if (e.kind === "delivered") {
         const waited = e.waitedMs / 1000;
         g.delivered++;
@@ -78,7 +87,7 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
             g.satisfaction +
                 (waited < 15 ? 2.5 : waited < 35 ? 1.5 : waited < 60 ? 0.5 : -0.5)
         );
-        g.coins += Math.round((4 + (waited < 20 ? 3 : 0)) * d.coins);
+        g.coins += Math.round((4 + (waited < 20 ? 3 : 0)) * pay);
         g.score += 10 + Math.max(0, 40 - Math.round(waited));
         if (e.vip) {
             g.vipDelivered++;
@@ -90,12 +99,13 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
             }
             const quick = total < 40;
             g.satisfaction = clamp(g.satisfaction + (quick ? 4 : 1));
-            g.coins += Math.round((quick ? 25 : 10) * d.coins);
+            const prize = Math.round((quick ? 25 : 10) * pay);
+            g.coins += prize;
             g.score += quick ? 150 : 60;
             return {
                 text: quick
-                    ? "VIP delivered in style! +25 coins"
-                    : "VIP delivered. Late, but fine. +10 coins",
+                    ? `VIP delivered in style! +${prize} coins`
+                    : `VIP delivered. Late, but fine. +${prize} coins`,
                 tone: "vip"
             };
         }
@@ -181,7 +191,7 @@ export interface Upgrade {
 }
 
 export const UPGRADES: Upgrade[] = [
-    { id: "car", name: "Extra car", desc: "Another lift joins the building.", prices: [110, 200, 320] },
+    { id: "car", name: "Extra car", desc: "Another lift joins the building. Every car costs 4 coins a minute in electricity.", prices: [110, 200, 320] },
     { id: "doors", name: "Faster door operators", desc: "Doors and boarding are faster.", prices: [60, 100, 150] },
     { id: "coffee", name: "Lobby seating & coffee", desc: "Comfy lobby, and coffee corners: people losing patience grab a coffee and calm down.", prices: [50, 90, 150] },
     { id: "music", name: "Elevator music", desc: "Missed cars and teasing bother people less.", prices: [30, 55] },

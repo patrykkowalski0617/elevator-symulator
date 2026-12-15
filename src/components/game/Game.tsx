@@ -15,7 +15,7 @@ import { CATALOG, CATEGORIES, CatId } from "../../game/catalog";
 import DemoStage from "./DemoStage";
 import { DEMOS } from "../../game/demos";
 import { rec, sample, startRun, endRun, abandonRun, setClock } from "../../game/telemetry";
-import { moodOf, expressCarId, ALL_MOODS, DEFAULT_PERKS, Kind, PRIORITY_MS, PRIORITY_CD_MS } from "../../simulation/engine";
+import { moodOf, patienceLeft, expressCarId, ALL_MOODS, DEFAULT_PERKS, Kind, PRIORITY_MS, PRIORITY_CD_MS } from "../../simulation/engine";
 import { LEVELS, Level } from "../../game/levels";
 import {
     GameState,
@@ -423,7 +423,26 @@ const Game: React.FC = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [screen, levelIndex]);
 
-    // keys: Esc pauses
+    // development: how the game feels right now, written into the play log together with
+    // a few numbers about the building, so that it can be compared with the bots
+    const feel = (kind: "boring" | "toomuch" | "fun") => {
+        const sim = api.getSim();
+        const gg = game.current;
+        rec("feel", {
+            k: kind,
+            sat: Math.round(gg.satisfaction),
+            coins: Math.round(gg.coins),
+            wait: sim.passengers.filter(p => p.state === "waiting" && p.arriveMs <= 0).length,
+            low: sim.passengers.filter(p => p.state === "waiting" && patienceLeft(p, sim) < 0.3).length,
+            broken: sim.cars.filter(c => c.oos).length,
+            cars: sim.cars.length,
+            floors: sim.floors,
+            hour: Math.round(sim.clockH * 10) / 10
+        });
+        toast(kind === "boring" ? "Noted: boring" : kind === "toomuch" ? "Noted: too much" : "Noted: fun", "good");
+    };
+
+    // keys: Esc pauses (in development also: B boring, T too much, F fun)
     useEffect(() => {
         if (screen !== "playing" && screen !== "paused") {
             return;
@@ -435,6 +454,14 @@ const Game: React.FC = () => {
                 }
             } else if (e.key === "Escape" || e.key === "p") {
                 setScreen(s => (s === "playing" ? "paused" : "playing"));
+            } else if (IS_DEV && screen === "playing" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                if (e.key === "b") {
+                    feel("boring");
+                } else if (e.key === "t") {
+                    feel("toomuch");
+                } else if (e.key === "f") {
+                    feel("fun");
+                }
             }
         };
         window.addEventListener("keydown", onKey);
@@ -517,6 +544,19 @@ const Game: React.FC = () => {
         g.satisfaction > 60 ? "#5cc47a" : g.satisfaction > 30 ? "#e6b035" : "#d9534f";
     const avgWait = g.delivered ? g.waitTotalMs / g.delivered / 1000 : 0;
 
+    // the running income (rent minus the electricity of the cars), per minute
+    const rentTag = (gg: typeof g, cars: number) => {
+        const perMin = Math.round(netPerSecond(gg, cars) * 60);
+        return (
+            <small
+                title="Rent from happy tenants minus the electricity of the cars (4 coins a minute per car), per minute. Deliveries come on top."
+                style={{ marginLeft: 5, opacity: 0.85, color: perMin < 0 ? "#ff8a80" : "#9ad8a6" }}
+            >
+                {perMin >= 0 ? "+" : ""}
+                {perMin}/min
+            </small>
+        );
+    };
     const miniBar = (
             <MiniBar>
                 <MiniRow>
@@ -530,7 +570,7 @@ const Game: React.FC = () => {
                         {g.delivered}
                         {level.goal ? `/${level.goal}` : ""} delivered
                     </span>
-                    <span>💰 {Math.floor(g.coins)}</span>
+                    <span>💰 {Math.floor(g.coins)}{rentTag(g, sim.cars.length)}</span>
                     <Btn small onClick={() => setScreen(screen === "paused" ? "playing" : "paused")}>
                         {screen === "paused" ? "▶" : "❚❚"}
                     </Btn>
@@ -661,7 +701,7 @@ const Game: React.FC = () => {
                     <Small>Delivered {g.delivered}</Small>
                 )}
                 <Row>
-                    <span>💰 {Math.floor(g.coins)}</span>
+                    <span>💰 {Math.floor(g.coins)}{rentTag(g, sim.cars.length)}</span>
                     <span>Score {g.score}</span>
                 </Row>
                 <Small>
@@ -681,6 +721,19 @@ const Game: React.FC = () => {
                         {screen === "paused" ? "Resume" : "Pause"}
                     </Btn>
                 </Row>
+                {IS_DEV ? (
+                    <Row>
+                        <Btn small title="Dev: nothing to do right now (key B)" onClick={() => feel("boring")}>
+                            😴 Boring
+                        </Btn>
+                        <Btn small title="Dev: too many things at once (key T)" onClick={() => feel("toomuch")}>
+                            🤯 Too much
+                        </Btn>
+                        <Btn small title="Dev: this is fun (key F)" onClick={() => feel("fun")}>
+                            👍 Fun
+                        </Btn>
+                    </Row>
+                ) : null}
                 {IS_DEV && showLab ? (
                     <div
                         style={{
