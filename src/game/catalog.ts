@@ -255,6 +255,15 @@ export const CATALOG: Entry[] = [
         chance: "Always. In the endless tower a day lasts four minutes and comes round again."
     },
     {
+        id: "growth",
+        cat: "events",
+        name: "The tower grows",
+        text:
+            "In the Long Day the building grows by itself every six minutes: two more floors on top (5, 7, 9, 11, 13) and more people living in it. The crowd grows with it, and with the new floors come new guests: VIPs, people with prams and trolleys, kids, breakdowns and, in the tall tower, fire alarms. The first minute and a half is always the same and calm.",
+        where: "The Long Day",
+        chance: "Every six minutes, for thirty minutes."
+    },
+    {
         id: "overload",
         cat: "events",
         name: "Overload",

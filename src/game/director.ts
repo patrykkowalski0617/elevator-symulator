@@ -1,5 +1,5 @@
 import { Level, LEVELS } from "./levels";
-import { flowAt } from "./game";
+import { flowAt, DIFFICULTIES, setEndlessPay, ENDLESS_PAY } from "./game";
 
 // The director of the one long game (see DESIGN_LONG_GAME.md): it decides, from the
 // time of the run alone, how big the building is, how many people come and which
@@ -36,6 +36,15 @@ export const LONG_PAY = 0.75;
 // the hard difficulty of the long game is gentler than the old one: the old multipliers together made it impossible
 export const LONG_HARD = { crowd: 1.05, patience: 1, loss: 1.1, coins: 0.95 };
 
+const PAY_ORIGINAL = ENDLESS_PAY;
+const HARD_ORIGINAL = { ...DIFFICULTIES.hard };
+
+/** the long game has its own pay and its own Hard; the old levels get theirs back */
+export const setLongRules = (on: boolean) => {
+    setEndlessPay(on ? LONG_PAY : PAY_ORIGINAL);
+    Object.assign(DIFFICULTIES.hard, on ? LONG_HARD : HARD_ORIGINAL);
+};
+
 export const eraIndexAt = (timeS: number) => Math.min(ERAS.length - 1, Math.floor(timeS / ERA_S));
 export const eraAt = (timeS: number): Era => ERAS[eraIndexAt(timeS)];
 
@@ -43,6 +52,9 @@ export const eraAt = (timeS: number): Era => ERAS[eraIndexAt(timeS)];
 export const levelAt = (timeS: number): Level => ({
     ...LEVELS[LEVELS.length - 1],
     id: "endless",
+    name: "The Long Day",
+    blurb: "One day in a tower that keeps growing: it starts with five floors and ends with thirteen.",
+    tip: "Cheer up whoever is about to give up, buy upgrades when you can, and keep up: the building grows every six minutes.",
     floors: eraAt(timeS).floors,
     durationS: 0,
     goal: 0

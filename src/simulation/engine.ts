@@ -1139,7 +1139,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                 }
             }
             if (sim.perks.indicator > 0 && sim.assign[callKey(p.from, dirOf(p))] !== undefined) {
-                p.soothedMs += dtMs * [0, 0.2, 0.4, 0.55][Math.min(3, sim.perks.indicator)];
+                p.soothedMs += dtMs * [0, 0.15, 0.3, 0.4][Math.min(3, sim.perks.indicator)];
             }
         } else if (p.state === "boarding") {
             p.timer -= dtMs;

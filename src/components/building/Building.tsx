@@ -3,11 +3,9 @@ import { BuildingContext, CarCountContext } from "../../context";
 import FloorsStack from "../floors_stack/FloorsStack";
 import { BuildingStyled } from "./BuildingStyled";
 import Shaft from "../shaft/Shaft";
-import Automation from "../automation/Automation";
 import { CAR_W } from "../../layout";
 import BuildingSky from "./BuildingSky";
 import Roof from "../roof/Roof";
-import ModeSwitch from "../roof/ModeSwitch";
 
 /**
  * TO DO
@@ -49,9 +47,7 @@ export const BuildingView: React.FC<{ demo?: number }> = ({ demo }) => {
 
 const Building: React.FC = () => (
     <>
-        <ModeSwitch />
         <BuildingView />
-        <Automation />
     </>
 );
 

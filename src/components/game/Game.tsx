@@ -17,6 +17,7 @@ import { DEMOS } from "../../game/demos";
 import { rec, sample, startRun, endRun, abandonRun, setClock } from "../../game/telemetry";
 import { moodOf, patienceLeft, expressCarId, ALL_MOODS, DEFAULT_PERKS, Kind, PRIORITY_MS, PRIORITY_CD_MS } from "../../simulation/engine";
 import { LEVELS, Level } from "../../game/levels";
+import { OPENING_S, RUN_S, eraAt, eraIndexAt, levelAt, crowdLong, setLongRules } from "../../game/director";
 import {
     GameState,
     newGame,
@@ -30,6 +31,7 @@ import {
     crowdAt,
     netPerSecond,
     hourAt,
+    flowAt,
     rushAt,
     newArrival,
     minDelivered
@@ -101,6 +103,10 @@ const Game: React.FC = () => {
 
     const [screen, setScreen] = useState<Screen>("off");
     const [levelIndex, setLevelIndex] = useState(0);
+    // the long game (one day, the building grows) or one of the old levels
+    const [long, setLong] = useState(false);
+    const longRef = useRef(false);
+    const eraRef = useRef(0);
     const [showFaces, setShowFaces] = useState(false);
     const [showLab, setShowLab] = useState(false);
     // opening the catalog stops the game; closing it goes on where it was
@@ -142,7 +148,8 @@ const Game: React.FC = () => {
     const alarmDone = useRef(false);
     const lastAlarmAt = useRef(-9999);
     const wasAlarm = useRef(false);
-    const level: Level = LEVELS[levelIndex];
+    const level: Level = long ? levelAt(api.getSim().time / 1000) : LEVELS[levelIndex];
+    const durS = long ? RUN_S : level.durationS;
 
     const toast = useCallback((text: string, tone: string) => {
         const id = ++toastId.current;
@@ -153,7 +160,11 @@ const Game: React.FC = () => {
         );
     }, []);
 
-    // entering / leaving the game mode
+    // the game is the only mode: it is on from the start
+    useEffect(() => {
+        setGameIsOn(true);
+    }, [setGameIsOn]);
+
     useEffect(() => {
         if (gameIsOn) {
             setAutomationIsOn(false);
@@ -168,30 +179,14 @@ const Game: React.FC = () => {
         setPaused(screen !== "playing" && screen !== "off");
     }, [screen, setPaused]);
 
-    // leaving the game: a clean sandbox building
-    const wasOn = useRef(false);
-    useEffect(() => {
-        if (gameIsOn) {
-            wasOn.current = true;
-        } else if (wasOn.current) {
-            wasOn.current = false;
-            setBought({});
-            setNumberOfFloors(11);
-            setNnmberOfCars(2);
-            api.resetSim({
-                floors: 11,
-                cars: 2,
-                patienceScale: 1,
-                perks: DEFAULT_PERKS,
-                collect: false
-            });
-        }
-    }, [gameIsOn, api, setNumberOfFloors, setNnmberOfCars, setBought]);
-
-    const openBriefing = (index: number) => {
-        const lv = LEVELS[index];
+    const openBriefing = (index: number, isLong = false) => {
+        setLongRules(isLong);
+        longRef.current = isLong;
+        eraRef.current = 0;
+        setLong(isLong);
+        const lv = isLong ? levelAt(0) : LEVELS[index];
         setLevelIndex(index);
-        game.current = newGame(lv, difficulty);
+        game.current = newGame(isLong ? LEVELS[LEVELS.length - 1] : lv, difficulty);
         setBought({});
         couldBuy.current = false;
         prevPhase.current = [];
@@ -201,20 +196,20 @@ const Game: React.FC = () => {
         wasAlarm.current = false;
         setToasts([]);
         setNumberOfFloors(lv.floors);
-        setNnmberOfCars(lv.cars);
+        setNnmberOfCars(isLong ? 1 : lv.cars);
         api.resetSim({
             floors: lv.floors,
-            cars: lv.cars,
-            patienceScale: lv.patienceScale * DIFFICULTIES[difficulty].patience,
+            cars: isLong ? 1 : lv.cars,
+            patienceScale: (isLong ? LEVELS[LEVELS.length - 1] : lv).patienceScale * DIFFICULTIES[difficulty].patience,
             perks: perksFor({}),
             collect: true
         });
         setClock(() => api.getSim().time);
         startRun({
-            level: lv.id,
+            level: isLong ? "long" : lv.id,
             diff: difficulty,
             floors: lv.floors,
-            cars: lv.cars,
+            cars: isLong ? 1 : lv.cars,
             goal: lv.goal,
             durationS: lv.durationS,
             patienceScale: lv.patienceScale
@@ -241,10 +236,11 @@ const Game: React.FC = () => {
         const g = game.current;
         const p = progress.current;
         const score = g.score;
-        if (score > (p.best[level.id] || 0)) {
-            p.best[level.id] = score;
+        const bestId = longRef.current ? "long" : level.id;
+        if (score > (p.best[bestId] || 0)) {
+            p.best[bestId] = score;
         }
-        if (g.status === "won") {
+        if (g.status === "won" && !longRef.current) {
             p.stars[level.id] = Math.max(p.stars[level.id] || 0, g.stars);
             p.unlocked = Math.max(p.unlocked, levelIndex + 1);
         }
@@ -270,6 +266,17 @@ const Game: React.FC = () => {
             const g = game.current;
             const sim = api.getSim();
             const t = sim.time / 1000;
+            const isLong = longRef.current;
+            const lv = isLong ? levelAt(t) : level;
+            const era = eraAt(t);
+            const calm = isLong && t < OPENING_S;
+            if (isLong && eraIndexAt(t) !== eraRef.current) {
+                eraRef.current = eraIndexAt(t);
+                setNumberOfFloors(lv.floors);
+                toast(`The building grows: now ${lv.floors} floors, and more people live here.`, "surge");
+                rec("era", [eraRef.current, lv.floors]);
+                markSeen("growth");
+            }
 
             api.drainEvents().forEach(e => {
                 rec("ev", e.kind === "delivered" ? ["d", e.id, Math.round(e.waitedMs), Math.round(e.rideMs), e.vip ? 1 : 0] : e.kind === "gaveup" ? ["g", e.id, e.vip ? 1 : 0, e.angry ? 1 : 0, e.floors] : ["c", e.id]);
@@ -305,9 +312,9 @@ const Game: React.FC = () => {
 
             // people arriving: the same random rhythm as in automation
             const perTick =
-                ((crowdAt(level, t) * DIFFICULTIES[g.diff].crowd) / 60000) * TICK_MS;
+                (((isLong ? crowdLong(t) : crowdAt(level, t)) * DIFFICULTIES[g.diff].crowd) / 60000) * TICK_MS;
             if (t < 0.6 || Math.random() < perTick) {
-                const a = newArrival(level, Math.random, t);
+                const a = newArrival(lv, Math.random, t);
                 rec("arr", [a.from, a.to, a.count]);
                 spawnPassengers({
                     floorNumber: a.from,
@@ -315,12 +322,13 @@ const Game: React.FC = () => {
                     howMany: a.count
                 });
             }
+            const vipEvery = isLong ? (calm ? 0 : era.vip) : level.vipEveryS;
             if (
-                level.vipEveryS &&
+                vipEvery &&
                 t > 12 &&
-                Math.random() < TICK_MS / (level.vipEveryS * 1000)
+                Math.random() < TICK_MS / (vipEvery * 1000)
             ) {
-                const a = newArrival(level, Math.random);
+                const a = newArrival(lv, Math.random);
                 if (api.spawnVip(a.from, a.to)) {
                     rec("vip", [a.from, a.to]);
                     markSeen("vip");
@@ -347,7 +355,7 @@ const Game: React.FC = () => {
             sim.cars.forEach((c, i) => {
                 const was = prevPhase.current[i];
                 prevPhase.current[i] = c.phase;
-                if (c.phase === "open" && was !== "open" && t > 6 && Math.random() < 0.28) {
+                if (c.phase === "open" && was !== "open" && t > (isLong ? OPENING_S : 6) && Math.random() < 0.28) {
                     if (api.spawnLate()) {
                         rec("late");
                         markSeen("late");
@@ -356,9 +364,11 @@ const Game: React.FC = () => {
             });
 
             // the people who need more than a quick ride
-            if (levelIndex >= 1 && Math.random() < TICK_MS / 38000) {
-                const kinds: Kind[] =
-                    levelIndex >= 2 ? ["wheelchair", "stroller", "cart"] : ["wheelchair", "stroller"];
+            const specialEvery = isLong && flowAt(lv, t) === "day" ? 19000 : 38000; // between the rush hours there are more guests with their own needs
+            if ((isLong ? !calm : levelIndex >= 1) && Math.random() < TICK_MS / specialEvery) {
+                const kinds: Kind[] = isLong
+                    ? era.specials
+                    : levelIndex >= 2 ? ["wheelchair", "stroller", "cart"] : ["wheelchair", "stroller"];
                 const k = kinds[Math.floor(Math.random() * kinds.length)];
                 if (api.spawnSpecial(k)) {
                     rec("sp", k);
@@ -366,7 +376,7 @@ const Game: React.FC = () => {
                     toast(SPECIAL_TOAST[k], "surge");
                 }
             }
-            if (levelIndex >= 2 && Math.random() < TICK_MS / 70000) {
+            if ((isLong ? !calm && era.kids : levelIndex >= 2) && Math.random() < TICK_MS / 70000) {
                 if (api.spawnSpecial("kid")) {
                     rec("sp", "kid");
                     markSeen("kid");
@@ -374,7 +384,7 @@ const Game: React.FC = () => {
             }
             // a car goes for maintenance, a fire alarm: no warning
             if (
-                levelIndex >= 2 &&
+                (isLong ? !calm && era.breakdowns : levelIndex >= 2) &&
                 !sim.cars.some(c => c.oos) &&
                 Math.random() < TICK_MS / (75000 * (1 + 0.5 * (g.bought.maintenance || 0)))
             ) {
@@ -385,7 +395,7 @@ const Game: React.FC = () => {
                 }
             }
             if (
-                levelIndex >= 4 &&
+                (isLong ? era.alarms : levelIndex >= 4) &&
                 !alarmDone.current &&
                 sim.alarmMs <= 0 &&
                 t > 60 &&
@@ -396,7 +406,7 @@ const Game: React.FC = () => {
                 rec("alarm");
                 lastAlarmAt.current = t;
                 markSeen("alarm");
-                alarmDone.current = level.durationS > 0;
+                alarmDone.current = !isLong && level.durationS > 0;
                 toast("🔥 Fire alarm! The cars go down, everybody out!", "bad");
             }
             if (wasAlarm.current && sim.alarmMs <= 0) {
@@ -406,14 +416,21 @@ const Game: React.FC = () => {
             wasAlarm.current = sim.alarmMs > 0;
 
             // the clock on the wall; the rush hours are written into the catalog
-            const hour = hourAt(level, t);
+            const hour = hourAt(lv, t);
             sim.clockH = hour;
             if (rushAt(hour)) {
                 markSeen("flow");
             }
 
             sample(sim, g);
-            checkEnd(g, level, t);
+            checkEnd(g, lv, t);
+            if (isLong && g.status === "playing" && t >= RUN_S) {
+                // the day is over: three stars for a happy house and a complete shop
+                const shopDone = UPGRADES.every(u => (g.bought[u.id] || 0) >= u.prices.length);
+                g.status = "won";
+                g.stars = 1 + (g.satisfaction >= 50 ? 1 : 0) + (shopDone ? 1 : 0);
+                g.why = "The day is over and the tower is still standing.";
+            }
             if (g.status !== "playing") {
                 finish();
             }
@@ -437,6 +454,8 @@ const Game: React.FC = () => {
             broken: sim.cars.filter(c => c.oos).length,
             cars: sim.cars.length,
             floors: sim.floors,
+            t: Math.round(sim.time / 1000),
+            long: longRef.current ? 1 : 0,
             hour: Math.round(sim.clockH * 10) / 10
         });
         toast(kind === "boring" ? "Noted: boring" : kind === "toomuch" ? "Noted: too much" : "Noted: fun", "good");
@@ -562,8 +581,8 @@ const Game: React.FC = () => {
                 <MiniRow>
                     <b>{level.name}</b>
                     <span>
-                        {level.durationS
-                            ? `${fmt(Math.max(0, level.durationS - t))}`
+                        {durS
+                            ? `${fmt(Math.max(0, durS - t))}`
                             : fmt(t)}
                     </span>
                     <span>
@@ -676,8 +695,8 @@ const Game: React.FC = () => {
                 <Title>
                     <span>{level.name}</span>
                     <Small>
-                        {level.durationS
-                            ? `${fmt(Math.max(0, level.durationS - t))} left`
+                        {durS
+                            ? `${fmt(Math.max(0, durS - t))} left`
                             : `${fmt(t)} survived`}
                     </Small>
                 </Title>
@@ -845,6 +864,12 @@ const Game: React.FC = () => {
                             ))}
                         </Row>
                         <Small style={{ marginBottom: 8 }}>{DIFFICULTIES[difficulty].blurb}</Small>
+                        <LevelCard locked={false} onClick={() => openBriefing(LEVELS.length - 1, true)} style={{ marginBottom: 10, borderColor: "#ffb347" }}>
+                            <b>🕰️ The Long Day</b>
+                            <Small>One run of 30 minutes. The tower grows by itself, from 5 to 13 floors.</Small>
+                            <Small>Best: {progress.current.best.long || 0}</Small>
+                        </LevelCard>
+                        <Small style={{ margin: "4px 0" }}>The first levels, one by one:</Small>
                         <LevelGrid>
                             {LEVELS.map((lv, i) => {
                                 const locked = i > progress.current.unlocked;
@@ -876,7 +901,6 @@ const Game: React.FC = () => {
                             <Btn small onClick={() => openCatalog()}>
                                 📖 Catalog {seen.length + entriesSeen}/{allFaces.length + entriesAll}
                             </Btn>
-                            <Btn onClick={() => setGameIsOn(false)}>Back to the sandbox</Btn>
                         </Row>
                     </Card>
                 </Overlay>
@@ -886,12 +910,14 @@ const Game: React.FC = () => {
                 <Overlay>
                     <Card>
                         <h2>
-                            Level {levelIndex + 1}: {level.name}
+                            {long ? level.name : `Level ${levelIndex + 1}: ${level.name}`}
                         </h2>
                         <p>{level.blurb}</p>
                         <Small>Difficulty: {DIFFICULTIES[difficulty].name}</Small>
                         <Small>
-                            {level.durationS
+                            {long
+                                ? "Survive the whole day: 30 minutes. Every six minutes the building grows by two floors."
+                                : level.durationS
                                 ? `Survive ${level.durationS} seconds and deliver at least ${minDelivered(level, difficulty)} people. Stars: ${level.goal} delivered, or a happy house (satisfaction 55+/70+).`
                                 : "Survive as long as you can."}{" "}
                             If satisfaction hits zero, it is game over.
@@ -920,7 +946,7 @@ const Game: React.FC = () => {
                             <Btn primary onClick={() => setScreen("playing")}>
                                 Resume
                             </Btn>
-                            <Btn onClick={() => openBriefing(levelIndex)}>Restart</Btn>
+                            <Btn onClick={() => openBriefing(levelIndex, long)}>Restart</Btn>
                             <Btn onClick={() => setScreen("menu")}>Menu</Btn>
                         </Row>
                     </Card>
@@ -930,20 +956,22 @@ const Game: React.FC = () => {
             {screen === "result" ? (
                 <Overlay style={{ background: "rgba(10,10,14,0.55)" }}>
                     <Card style={{ textAlign: "center" }}>
-                        <h1>{g.status === "won" ? "Level complete!" : "Game over"}</h1>
+                        <h1>{g.status === "won" ? (long ? "The day is done!" : "Level complete!") : "Game over"}</h1>
                         <Small>{g.why}</Small>
                         {g.status === "won" ? <Stars>{starText(g.stars)}</Stars> : null}
                         <p>
                             Score <b>{g.score}</b> · delivered {g.delivered} · stairs taken {g.gaveUp}
                             <br />
                             VIPs delivered {g.vipDelivered}, lost {g.vipLost}
-                            {level.durationS === 0
+                            {long
+                                ? ` · best ${progress.current.best.long || 0} · ${fmt(Math.min(t, RUN_S))} of ${fmt(RUN_S)}`
+                                : level.durationS === 0
                                 ? ` · best ${progress.current.best[level.id] || 0}`
                                 : ""}
                         </p>
                         <Row style={{ justifyContent: "center" }}>
-                            <Btn onClick={() => openBriefing(levelIndex)}>Try again</Btn>
-                            {g.status === "won" && levelIndex + 1 < LEVELS.length ? (
+                            <Btn onClick={() => openBriefing(levelIndex, long)}>Try again</Btn>
+                            {g.status === "won" && !long && levelIndex + 1 < LEVELS.length ? (
                                 <Btn primary onClick={() => openBriefing(levelIndex + 1)}>
                                     Next level
                                 </Btn>
