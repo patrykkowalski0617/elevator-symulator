@@ -1,3 +1,23 @@
+# Lift Manager
+
+A game about keeping the guests of a growing tower happy. One run is **The Long Day**: 30 minutes, the building grows by itself from 5 to 13 floors
+(see DESIGN_LONG_GAME.md), you cheer people up, send cars, repair breakdowns and spend coins in the shop. Everything the player reads is in English.
+
+## Where things are
+
+| path | what |
+|---|---|
+| `src/simulation/engine.ts` | the pure simulation: `step(sim, dtMs)`, people, cars, perks (no React) |
+| `src/game/game.ts` | rules: scoring (`applyEvent`), the shop (`UPGRADES`), difficulties, the clock of the day |
+| `src/game/director.ts` | the Long Day: eras, the crowd, `planTick` (what happens in one tick: the game and the bots both use it) |
+| `src/game/levels.ts`, `catalog.ts`, `demos.ts`, `faces.ts` | the base level, the catalog of everything in the game and its demo scenes, faces |
+| `src/game/longstudy.ts`, `study.ts`, `long.driver.ts` | the bots (styles of play) and the balance study, see BALANCE_STUDY.md |
+| `src/context/` | `BuildingContext` (floors, cars, what is bought), `ShaftContext` (the simulation loop and the actions) |
+| `src/components/game/` | the game UI: `Game.tsx` (state and layout), `useHeartbeat.ts` (one beat of the game every 250 ms), `Screens.tsx`, `Panels.tsx` (chips, shop, test lab), `CatalogOverlay.tsx` |
+| `src/components/{building,floor,shaft,car,stickman}/` | the building and the people |
+
+Tests: `yarn test` (simulation, rules, director, the catalog scenes and a smoke test of the whole app). The balance drivers are not run by `yarn test`.
+
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
 ## Available Scripts
