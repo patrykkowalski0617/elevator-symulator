@@ -11,31 +11,29 @@ import {
     GameApiContext,
     ShaftActionsContext
 } from "../../context";
-import { CATALOG, CATEGORIES, CatId } from "../../game/catalog";
-import DemoStage from "./DemoStage";
-import { DEMOS } from "../../game/demos";
-import { rec, sample, startRun, endRun, abandonRun, setClock } from "../../game/telemetry";
-import { moodOf, patienceLeft, expressCarId, ALL_MOODS, PRIORITY_CD_MS } from "../../simulation/engine";
+import { CATALOG } from "../../game/catalog";
+import { CatalogOverlay } from "./CatalogOverlay";
+import { BriefingScreen, MenuScreen, PausedScreen, ResultScreen } from "./Screens";
+import { Chips, ShopPanel, TestLab } from "./Panels";
+import { IS_DEV, carLimit, fmt } from "./shared";
+import { useHeartbeat } from "./useHeartbeat";
+import { rec, startRun, endRun, abandonRun, setClock } from "../../game/telemetry";
+import { patienceLeft, ALL_MOODS } from "../../simulation/engine";
 import { LEVELS, Level } from "../../game/levels";
-import { RUN_S, eraIndexAt, levelAt, latecomerChance, planTick, setLongRules } from "../../game/director";
+import { RUN_S, levelAt, setLongRules } from "../../game/director";
 import {
     GameState,
     newGame,
     DIFFICULTIES,
     Difficulty,
-    applyEvent,
-    checkEnd,
     perksFor,
     priceOf,
     UPGRADES,
-    netPerSecond,
-    hourAt,
-    rushAt
+    netPerSecond
 } from "../../game/game";
 import { FACE_HINTS } from "../../game/faces";
 import { loadProgress, saveProgress, Progress } from "../../game/storage";
-import { FACES } from "../stickman/StickMan";
-import { maxCarsForScreen, usePhone, forTouch } from "../../screen";
+import { usePhone, forTouch } from "../../screen";
 import {
     Hud,
     MiniBar,
@@ -50,38 +48,13 @@ import {
     Meter,
     MeterFill,
     Btn,
-    Shop,
-    ShopItem,
-    CarChip,
-    Overlay,
-    Card,
-    LevelCard,
-    Faces,
-    FaceCard,
     Toasts,
     Toast,
-    AlarmBanner,
-    Stars
+    AlarmBanner
 } from "./GameStyled";
-
-const TICK_MS = 250;
-// the test lab is a development tool: it does not exist in a production build
-const IS_DEV = process.env.NODE_ENV === "development";
-const SPECIAL_TOAST: { [k: string]: string } = {
-    wheelchair: "A wheelchair user is waiting. No stairs for them, so be quick!",
-    stroller: "A parent with a pram: it takes two places.",
-    cart: "A courier with a trolley takes three places!"
-};
-const MAX_CARS = 6;
-const carLimit = () => Math.min(MAX_CARS, maxCarsForScreen());
 
 type Screen = "off" | "menu" | "briefing" | "playing" | "paused" | "result";
 type ToastItem = { id: number; text: string; tone: string };
-
-const fmt = (s: number) =>
-    `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-
-const starText = (n: number) => "★".repeat(n) + "☆".repeat(3 - n);
 
 const Game: React.FC = () => {
     const {
@@ -116,8 +89,6 @@ const Game: React.FC = () => {
             setScreen("playing");
         }
     };
-    const [catTab, setCatTab] = useState<CatId>("people");
-    const [demoId, setDemoId] = useState<string | null>(null);
     const [shopOpen, setShopOpen] = useState(false);
     const [difficulty, setDifficultyState] = useState<Difficulty>(() => {
         const d = loadProgress().difficulty;
@@ -227,162 +198,28 @@ const Game: React.FC = () => {
         return () => window.removeEventListener("pagehide", abandonRun);
     }, []);
 
-    // the heartbeat of the game: score, arrivals, faces, the end
-    useEffect(() => {
-        if (screen !== "playing") {
-            return;
+    // people and events are written into the catalog when you meet them
+    const markSeen = useCallback((id: string) => {
+        const p = progress.current;
+        p.seen = p.seen || {};
+        if (!p.seen[id]) {
+            p.seen[id] = true;
+            saveProgress(p);
         }
-        const id = window.setInterval(() => {
-            const g = game.current;
-            const sim = api.getSim();
-            const t = sim.time / 1000;
-            const lv = levelAt(t);
-            if (eraIndexAt(t) !== eraRef.current) {
-                eraRef.current = eraIndexAt(t);
-                setNumberOfFloors(lv.floors);
-                toast(`The building grows: now ${lv.floors} floors, and more people live here.`, "surge");
-                rec("era", [eraRef.current, lv.floors]);
-                markSeen("growth");
-            }
+    }, []);
 
-            api.drainEvents().forEach(e => {
-                rec("ev", e.kind === "delivered" ? ["d", e.id, Math.round(e.waitedMs), Math.round(e.rideMs), e.vip ? 1 : 0] : e.kind === "gaveup" ? ["g", e.id, e.vip ? 1 : 0, e.angry ? 1 : 0, e.floors] : ["c", e.id]);
-                if (e.kind === "gaveup" || e.kind === "complaint") {
-                    markSeen(e.kind);
-                }
-                const fb = applyEvent(g, e);
-                if (fb) {
-                    toast(fb.text, fb.tone);
-                }
-            });
-
-            // tell the player when something becomes affordable
-            const canBuy = UPGRADES.filter(up => {
-                const price = priceOf(g, up, sim.cars.length, carLimit());
-                return price !== null && g.coins >= price;
-            }).length;
-            if (canBuy > 0 && !couldBuy.current) {
-                toast("You can afford an upgrade! Open the Shop.", "surge");
-            }
-            couldBuy.current = canBuy > 0;
-
-            // new faces in the collection
-            sim.passengers.forEach(p => {
-                const m = moodOf(sim, p);
-                if (FACE_HINTS[m] && !progress.current.faces[m]) {
-                    progress.current.faces[m] = true;
-                    g.coins += 5;
-                    saveProgress(progress.current);
-                    toast(`New face: ${FACES[m] || ""} ${FACE_HINTS[m].name}  +5 coins`, "face");
-                }
-            });
-
-            // what the day brings in this tick (the same plan the bots follow)
-            const plan = planTick(
-                {
-                    t,
-                    tickMs: TICK_MS,
-                    crowd: DIFFICULTIES[g.diff].crowd,
-                    broken: sim.cars.some(c => c.oos),
-                    alarmActive: sim.alarmMs > 0,
-                    lastAlarmAt: lastAlarmAt.current,
-                    maintenance: g.bought.maintenance || 0
-                },
-                Math.random
-            );
-            if (plan.arrival) {
-                const a = plan.arrival;
-                rec("arr", [a.from, a.to, a.count]);
-                spawnPassengers({ floorNumber: a.from, destination: a.to, howMany: a.count });
-            }
-            if (plan.vip && api.spawnVip(plan.vip.from, plan.vip.to)) {
-                rec("vip", [plan.vip.from, plan.vip.to]);
-                markSeen("vip");
-                toast("A VIP has arrived! Look for the crown.", "vip");
-            }
-
-            // things we have seen with our own eyes
-            if (sim.cars.some(c => c.buzz > 0)) {
-                markSeen("overload");
-            }
-            if (sim.passengers.some(p => p.kind === "tech")) {
-                markSeen("tech");
-            }
-            if (sim.passengers.some(p => p.kind === "stroller" && p.pushyMs > 0)) {
-                markSeen("stroller");
-            }
-
-            // running costs: rent from the tenants, electricity for the cars
-            g.coins = Math.max(0, g.coins + (netPerSecond(g, sim.cars.length) * TICK_MS) / 1000);
-
-            // latecomers are staged: whenever a car opens, somebody may sprint
-            // up to it (only polite riders hold the door for them)
-            sim.cars.forEach((c, i) => {
-                const was = prevPhase.current[i];
-                prevPhase.current[i] = c.phase;
-                if (c.phase === "open" && was !== "open" && Math.random() < latecomerChance(t)) {
-                    if (api.spawnLate()) {
-                        rec("late");
-                        markSeen("late");
-                    }
-                }
-            });
-
-            // the people who need more than a quick ride
-            if (plan.special && api.spawnSpecial(plan.special)) {
-                rec("sp", plan.special);
-                markSeen(plan.special);
-                toast(SPECIAL_TOAST[plan.special], "surge");
-            }
-            if (plan.kid && api.spawnSpecial("kid")) {
-                rec("sp", "kid");
-                markSeen("kid");
-            }
-            // a car goes for maintenance, a fire alarm: no warning
-            if (plan.breakdown) {
-                const out = api.breakCar();
-                rec("break", out);
-                if (out !== null) {
-                    markSeen("breakdown");
-                }
-            }
-            if (plan.alarm) {
-                api.alarm();
-                rec("alarm");
-                lastAlarmAt.current = t;
-                markSeen("alarm");
-                toast("🔥 Fire alarm! The cars go down, everybody out!", "bad");
-            }
-            if (wasAlarm.current && sim.alarmMs <= 0) {
-                g.coins += 20;
-                toast("All clear. Well handled: +20 coins", "good");
-            }
-            wasAlarm.current = sim.alarmMs > 0;
-
-            // the clock on the wall; the rush hours are written into the catalog
-            const hour = hourAt(t);
-            sim.clockH = hour;
-            if (rushAt(hour)) {
-                markSeen("flow");
-            }
-
-            sample(sim, g);
-            checkEnd(g);
-            if (g.status === "playing" && t >= RUN_S) {
-                // the day is over: three stars for a happy house and a complete shop
-                const shopDone = UPGRADES.every(u => (g.bought[u.id] || 0) >= u.prices.length);
-                g.status = "won";
-                g.stars = 1 + (g.satisfaction >= 50 ? 1 : 0) + (shopDone ? 1 : 0);
-                g.why = "The day is over and the tower is still standing.";
-            }
-            if (g.status !== "playing") {
-                finish();
-            }
-            redraw();
-        }, TICK_MS);
-        return () => window.clearInterval(id);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [screen]);
+    // the heartbeat of the game: score, arrivals, faces, the end
+    useHeartbeat({
+        active: screen === "playing",
+        api,
+        spawnPassengers,
+        refs: { game, progress, couldBuy, prevPhase, lastAlarmAt, wasAlarm, era: eraRef },
+        setNumberOfFloors,
+        toast,
+        markSeen,
+        finish,
+        redraw
+    });
 
     // development: how the game feels right now, written into the play log together with
     // a few numbers about the building, so that it can be compared with the bots
@@ -487,15 +324,6 @@ const Game: React.FC = () => {
     const g = game.current;
     const sim = api.getSim();
     const t = sim.time / 1000;
-    // people and events are written into the catalog when you meet them
-    const markSeen = (id: string) => {
-        const p = progress.current;
-        p.seen = p.seen || {};
-        if (!p.seen[id]) {
-            p.seen[id] = true;
-            saveProgress(p);
-        }
-    };
     const entriesSeen = CATALOG.filter(
         e => e.cat !== "faces" && (IS_DEV || e.always || (progress.current.seen || {})[e.id])
     ).length;
@@ -535,61 +363,8 @@ const Game: React.FC = () => {
                 </Meter>
             </MiniBar>
     );
-    const chips = (
-                <div>
-                    {sim.cars.length ? (
-                        <CarChip
-                            holding={!!sim.priority}
-                            fill={sim.priority ? 1 : 1 - sim.priorityCd / PRIORITY_CD_MS}
-                            title="Right-click (on a phone: press and hold) a floor to send a car there as soon as possible"
-                            onClick={() => toast(phone ? "Press and hold a floor to send a car there as soon as possible." : "Right-click a floor to send a car there as soon as possible.", "surge")}
-                        >
-                            <span>
-                                ★ {sim.priority ? `car ${sim.priority.car + 1} on its way` : sim.priorityCd > 0 ? "wait…" : (phone ? "send: hold a floor" : "send: right-click a floor")}
-                            </span>
-                        </CarChip>
-                    ) : null}
-                    {expressCarId(sim) >= 0 ? (
-                        <CarChip
-                            holding={false}
-                            fill={0}
-                            title="Click the doors of the express car on a floor to switch that stop on or off. The bar over the doors is the demand there."
-                            onClick={() => toast("Click the doors of the express car on a floor to switch that stop on or off. The bar over them is how many people would ride it.", "surge")}
-                        >
-                            <span>
-                                <b style={{ color: "#ff6a5f" }}>EXPRESS</b>: click its doors
-                            </span>
-                        </CarChip>
-                    ) : null}
-                </div>
-    );
-    const shopList = (
-                <Shop>
-                    <Title>Shop</Title>
-                    {UPGRADES.map(up => {
-                        const price = priceOf(g, up, sim.cars.length, carLimit());
-                        const have = g.bought[up.id] || 0;
-                        return (
-                            <ShopItem
-                                key={up.id}
-                                affordable={price !== null && g.coins >= price}
-                                onClick={() => buy(up.id)}
-                            >
-                                <Row style={{ margin: 0 }}>
-                                    <b>{up.name}</b>
-                                    <span>
-                                        {have ? <em style={{ opacity: 0.7, fontStyle: "normal", marginRight: 8 }}>Lv {have}</em> : null}
-                                        {price === null ? (have >= up.prices.length ? "MAX" : "needs 2 cars") : `💰 ${price}`}
-                                    </span>
-                                </Row>
-                                <Small>
-                                    {up.desc}
-                                </Small>
-                            </ShopItem>
-                        );
-                    })}
-                </Shop>
-    );
+    const chips = <Chips sim={sim} phone={phone} toast={toast} />;
+    const shopList = <ShopPanel g={g} cars={sim.cars.length} onBuy={buy} />;
     const affordableCount = UPGRADES.filter(up => {
         const price = priceOf(g, up, sim.cars.length, carLimit());
         return price !== null && g.coins >= price;
@@ -666,64 +441,7 @@ const Game: React.FC = () => {
                         </Btn>
                     </Row>
                 ) : null}
-                {IS_DEV && showLab ? (
-                    <div
-                        style={{
-                            marginTop: 8,
-                            paddingTop: 6,
-                            borderTop: "1px solid #444",
-                            fontSize: 12
-                        }}
-                    >
-                        <b>🧪 Test lab</b> (everything appears now, in the lobby)
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 4, margin: "6px 0" }}>
-                            {[
-                                ["guest", "🧍 Guest"],
-                                ["vip", "👑 VIP"],
-                                ["late", "💨 Latecomer"],
-                                ["wheelchair", "♿ Wheelchair"],
-                                ["stroller", "👶 Pram"],
-                                ["cart", "📦 Trolley"],
-                                ["kid", "😜 Kid"],
-                                ["overload", "5️⃣ Overload"],
-                                ["rush", "👥 Crowd"],
-                                ["breakdown", "🔧 Breakdown"],
-                                ["alarm", "🔥 Alarm"]
-                            ].map(([id, label]) => (
-                                <Btn
-                                    key={id}
-                                    small
-                                    onClick={() => {
-                                        const msg = api.lab(id);
-                                        if (msg) {
-                                            toast(msg, "surge");
-                                        }
-                                    }}
-                                >
-                                    {label}
-                                </Btn>
-                            ))}
-                        </div>
-                        <b>🧪 Upgrades</b> (free, any level)
-                        <div style={{ margin: "6px 0" }}>
-                            {UPGRADES.map(up => (
-                                <div key={up.id} style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 3 }}>
-                                    <span style={{ flex: 1 }}>{up.name}</span>
-                                    <Btn small onClick={() => labLevel(up.id, -1)}>
-                                        -
-                                    </Btn>
-                                    <span style={{ width: 34, textAlign: "center" }}>
-                                        {g.bought[up.id] || 0}/{up.prices.length}
-                                    </span>
-                                    <Btn small onClick={() => labLevel(up.id, 1)}>
-                                        +
-                                    </Btn>
-                                </div>
-                            ))}
-                        </div>
-                        <Small>Lab guests count in the score. Close with the Lab button.</Small>
-                    </div>
-                ) : null}
+                {IS_DEV && showLab ? <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} /> : null}
                 {t < 14 ? <Small style={{ marginTop: 6 }}>💡 {forTouch(level.tip)}</Small> : null}
             </Hud>
             <SidePanel>
@@ -753,220 +471,32 @@ const Game: React.FC = () => {
             </Toasts>
 
             {screen === "menu" ? (
-                <Overlay>
-                    <Card>
-                        <h1>🏢 Lift Manager</h1>
-                        <Small>
-                            Keep the guests happy. Cheer people up, buy upgrades
-                            and watch their faces: there is a lot to discover.
-                        </Small>
-                        <Row style={{ margin: "10px 0 4px" }}>
-                            {(Object.keys(DIFFICULTIES) as Difficulty[]).map(d => (
-                                <Btn
-                                    key={d}
-                                    small
-                                    primary={difficulty === d}
-                                    onClick={() => {
-                                        setDifficultyState(d);
-                                        progress.current.difficulty = d;
-                                        saveProgress(progress.current);
-                                    }}
-                                >
-                                    {DIFFICULTIES[d].name}
-                                </Btn>
-                            ))}
-                        </Row>
-                        <Small style={{ marginBottom: 8 }}>{DIFFICULTIES[difficulty].blurb}</Small>
-                        <LevelCard locked={false} onClick={() => openBriefing()} style={{ margin: "6px 0 10px", borderColor: "#ffb347", width: "100%" }}>
-                            <b>🕰️ The Long Day</b>
-                            <Small>One run of 30 minutes. The tower grows by itself, from 5 to 13 floors.</Small>
-                            <Small>Best: {progress.current.best.long || 0} · {starText(progress.current.stars.long || 0)}</Small>
-                        </LevelCard>
-                        <Row>
-                            <Btn small onClick={() => openCatalog()}>
-                                📖 Catalog {seen.length + entriesSeen}/{allFaces.length + entriesAll}
-                            </Btn>
-                        </Row>
-                    </Card>
-                </Overlay>
+                <MenuScreen
+                    difficulty={difficulty}
+                    progress={progress.current}
+                    onDifficulty={d => {
+                        setDifficultyState(d);
+                        progress.current.difficulty = d;
+                        saveProgress(progress.current);
+                    }}
+                    onStart={() => openBriefing()}
+                    onCatalog={openCatalog}
+                />
             ) : null}
 
             {screen === "briefing" ? (
-                <Overlay>
-                    <Card>
-                        <h2>{level.name}</h2>
-                        <p>{level.blurb}</p>
-                        <Small>Difficulty: {DIFFICULTIES[difficulty].name}</Small>
-                        <Small>
-                            Survive the whole day: 30 minutes. Every six minutes the building grows by two floors.{" "}
-                            If satisfaction hits zero, it is game over.
-                        </Small>
-                        <Small style={{ margin: "8px 0" }}>💡 {forTouch(level.tip)}</Small>
-                        <Small>
-                            Click a waiting person: a kind word makes them wait longer, but do not
-                            overdo it. Press and drag to lift them. Click a broken car to call the engineer.
-                            Crowned guests are VIPs.
-                        </Small>
-                        <Row style={{ marginTop: 14 }}>
-                            <Btn onClick={() => setScreen("menu")}>Back</Btn>
-                            <Btn primary onClick={() => setScreen("playing")}>
-                                Start
-                            </Btn>
-                        </Row>
-                    </Card>
-                </Overlay>
+                <BriefingScreen level={level} difficulty={difficulty} onBack={() => setScreen("menu")} onStart={() => setScreen("playing")} />
             ) : null}
 
             {screen === "paused" && !showFaces ? (
-                <Overlay style={{ background: "rgba(10,10,14,0.45)" }}>
-                    <Card>
-                        <h2>Paused</h2>
-                        <Row>
-                            <Btn primary onClick={() => setScreen("playing")}>
-                                Resume
-                            </Btn>
-                            <Btn onClick={() => openBriefing()}>Restart</Btn>
-                            <Btn onClick={() => setScreen("menu")}>Menu</Btn>
-                        </Row>
-                    </Card>
-                </Overlay>
+                <PausedScreen onResume={() => setScreen("playing")} onRestart={() => openBriefing()} onMenu={() => setScreen("menu")} />
             ) : null}
 
             {screen === "result" ? (
-                <Overlay style={{ background: "rgba(10,10,14,0.55)" }}>
-                    <Card style={{ textAlign: "center" }}>
-                        <h1>{g.status === "won" ? "The day is done!" : "Game over"}</h1>
-                        <Small>{g.why}</Small>
-                        {g.status === "won" ? <Stars>{starText(g.stars)}</Stars> : null}
-                        <p>
-                            Score <b>{g.score}</b> · delivered {g.delivered} · stairs taken {g.gaveUp}
-                            <br />
-                            VIPs delivered {g.vipDelivered}, lost {g.vipLost}
-                            {` · best ${progress.current.best.long || 0} · ${fmt(Math.min(t, RUN_S))} of ${fmt(RUN_S)}`}
-                        </p>
-                        <Row style={{ justifyContent: "center" }}>
-                            <Btn onClick={() => openBriefing()}>Try again</Btn>
-                            <Btn onClick={() => setScreen("menu")}>Menu</Btn>
-                        </Row>
-                    </Card>
-                </Overlay>
+                <ResultScreen g={g} progress={progress.current} t={t} onAgain={() => openBriefing()} onMenu={() => setScreen("menu")} />
             ) : null}
 
-            {showFaces ? (
-                <Overlay onClick={() => closeCatalog()}>
-                    <Card onClick={e => e.stopPropagation()} style={{ maxWidth: 640 }}>
-                        <h2>📖 Catalog</h2>
-                        <Row style={{ flexWrap: "wrap", gap: 6, justifyContent: "flex-start" }}>
-                            {CATEGORIES.map(c => (
-                                <Btn
-                                    key={c.id}
-                                    small
-                                    primary={catTab === c.id}
-                                    onClick={() => setCatTab(c.id)}
-                                >
-                                    {c.icon} {c.name}
-                                </Btn>
-                            ))}
-                        </Row>
-                        {catTab === "faces" ? (
-                            <>
-                                <Small style={{ marginTop: 8 }}>
-                                    Faces you have seen: {seen.length}/{allFaces.length}. Every new
-                                    face gives you 5 coins. Grey ones show how to find them.
-                                </Small>
-                                <Faces>
-                                    {allFaces.map(m => {
-                                        const known = !!progress.current.faces[m];
-                                        return (
-                                            <FaceCard key={m} seen={known}>
-                                                <div className="face">{known ? FACES[m] : "?"}</div>
-                                                <b>{known ? FACE_HINTS[m].name : "???"}</b>
-                                                <div>{FACE_HINTS[m].hint}</div>
-                                            </FaceCard>
-                                        );
-                                    })}
-                                </Faces>
-                            </>
-                        ) : (
-                            <>
-                                <Small style={{ marginTop: 8 }}>
-                                    {catTab === "people" || catTab === "events"
-                                        ? "These are written down when you meet them. Grey ones show where to find them."
-                                        : catTab === "upgrades"
-                                        ? "Everything you can buy, and what it changes in the building."
-                                        : "Everything you can do with your hands."}
-                                </Small>
-                                {(() => {
-                                    const inTab = CATALOG.filter(e => e.cat === catTab);
-                                    const isKnown = (e: { id: string; always?: boolean }) =>
-                                        IS_DEV || e.always || !!(progress.current.seen || {})[e.id];
-                                    const chosen =
-                                        inTab.find(e => e.id === demoId && isKnown(e)) ||
-                                        inTab.find(isKnown);
-                                    return chosen ? (
-                                        // sticky: the scene stays in view while the list scrolls
-                                        <div
-                                            style={{
-                                                position: "sticky",
-                                                top: -20,
-                                                zIndex: 5,
-                                                padding: "10px 0 4px",
-                                                margin: "0 -4px",
-                                                background: "rgb(24, 24, 28)",
-                                                borderBottom: "1px solid #3a3a42"
-                                            }}
-                                        >
-                                            <b style={{ display: "block" }}>▶ {chosen.name}</b>
-                                            <DemoStage key={chosen.id} demo={DEMOS[chosen.id]} />
-                                        </div>
-                                    ) : null;
-                                })()}
-                                <Faces style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))" }}>
-                                    {CATALOG.filter(e => e.cat === catTab).map(e => {
-                                        const known = IS_DEV || e.always || !!(progress.current.seen || {})[e.id];
-                                        const picked = known && demoId === e.id;
-                                        return (
-                                            <FaceCard
-                                                key={e.id}
-                                                seen={known}
-                                                onClick={known ? () => setDemoId(e.id) : undefined}
-                                                style={{
-                                                    textAlign: "left",
-                                                    cursor: known ? "pointer" : undefined,
-                                                    outline: picked ? "2px solid #ffb347" : undefined
-                                                }}
-                                            >
-                                                <b>{known ? e.name : "???"}</b>
-                                                <div style={{ margin: "3px 0" }}>
-                                                    {known ? forTouch(e.text) : "Not met yet."}
-                                                </div>
-                                                <div style={{ color: "#ffb347" }}>
-                                                    {e.cat === "upgrades"
-                                                        ? `Price: ${(UPGRADES.find(u => u.id === e.id || (e.id === "vipkey" && u.id === "vipkey")) || { prices: [] }).prices.join(" / ")} coins`
-                                                        : forTouch(e.where)}
-                                                </div>
-                                                {e.chance ? (
-                                                    <div style={{ color: "#8fb8ff", marginTop: 3 }}>
-                                                        🎲 {forTouch(e.chance)}
-                                                    </div>
-                                                ) : null}
-                                                {known && DEMOS[e.id] ? (
-                                                    <div style={{ color: "#6aa7ff", marginTop: 3 }}>
-                                                        {picked ? "▶ playing above" : "▶ watch"}
-                                                    </div>
-                                                ) : null}
-                                            </FaceCard>
-                                        );
-                                    })}
-                                </Faces>
-                            </>
-                        )}
-                        <Row style={{ justifyContent: "center", marginTop: 12 }}>
-                            <Btn onClick={() => closeCatalog()}>Close</Btn>
-                        </Row>
-                    </Card>
-                </Overlay>
-            ) : null}
+            {showFaces ? <CatalogOverlay progress={progress.current} onClose={closeCatalog} /> : null}
         </>
     );
 };
