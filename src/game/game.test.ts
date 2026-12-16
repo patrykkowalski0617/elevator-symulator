@@ -10,7 +10,7 @@ import {
     Sim,
     SimEvent
 } from "../simulation/engine";
-import { LEVELS } from "./levels";
+import { OLD_LEVELS as LEVELS } from "./fixtures";
 import { newGame, applyEvent, checkEnd, newArrival, perksFor, minDelivered, priceOf, UPGRADES, crowdAt } from "./game";
 
 const run = (sim: Sim, ms: number, each?: (s: Sim) => void) => {

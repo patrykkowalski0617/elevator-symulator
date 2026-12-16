@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import { play, PROFILES } from "./study";
-import { LEVELS } from "./levels";
+import { OLD_LEVELS as LEVELS } from "./fixtures";
 import { DIFFICULTIES, setEndlessPay } from "./game";
 
 // candidates: [{ level: index, set: { crowd, goal, ... }, diff?: { hard: {...} }, pay?: number }]

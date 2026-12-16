@@ -1,5 +1,5 @@
 import { play, PROFILES } from "./study";
-import { LEVELS } from "./levels";
+import { OLD_LEVELS as LEVELS } from "./fixtures";
 import { setEndlessPay } from "./game";
 import * as fs from "fs";
 

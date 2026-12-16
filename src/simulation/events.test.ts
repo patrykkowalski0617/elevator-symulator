@@ -14,7 +14,7 @@ import {
     Sim
 } from "./engine";
 import { newArrival, flowAt, hourAt, rushAt, crowdAt } from "../game/game";
-import { LEVELS } from "../game/levels";
+import { OLD_LEVELS as LEVELS } from "../game/fixtures";
 
 const run = (sim: Sim, ms: number, each?: (s: Sim) => void) => {
     for (let t = 0; t < ms; t += 33) {

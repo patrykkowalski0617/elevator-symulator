@@ -2,7 +2,7 @@ import {
     createSim, step, spawn, spawnLatecomer, spawnSpecial, breakDown, startAlarm, poke, patienceLeft,
     resize, prioritize, isDown, callEngineer, Sim, Kind
 } from "../simulation/engine";
-import { LEVELS } from "./levels";
+import { OLD_LEVELS as LEVELS } from "./fixtures";
 import {
     newGame, applyEvent, checkEnd, newArrival, perksFor, priceOf, UPGRADES, crowdAt, hourAt,
     netPerSecond, DIFFICULTIES, Difficulty, GameState
