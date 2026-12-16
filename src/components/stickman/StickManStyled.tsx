@@ -249,7 +249,6 @@ const moodCss = ({ mood, seed }: { mood?: string; seed: number }) => {
         case "angry":
             return css`
                 animation: ${shake} 0.14s linear infinite alternate;
-                filter: drop-shadow(0 0 2px #f33);
                 ${delay}
             `;
         case "lifted":
@@ -319,13 +318,11 @@ const moodCss = ({ mood, seed }: { mood?: string; seed: number }) => {
         case "cursing":
             return css`
                 animation: ${shake} 0.1s linear infinite alternate;
-                filter: drop-shadow(0 0 2px #f33);
             `;
         case "furious":
             return css`
                 transform-origin: 50% 100%;
                 animation: ${rage} 0.55s linear infinite;
-                filter: drop-shadow(0 0 3px #f22);
                 ${delay}
             `;
         case "hopeful":

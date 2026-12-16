@@ -270,6 +270,8 @@ const StickMan = ({ data, index }: StickManProps) => {
             flip={floor !== undefined && floor % 2 === 1}
             atFloor={floor}
             style={{
+                // red only when the patience is nearly gone (the bar is red), whatever the mood
+                ...(patience !== undefined && patience < 0.25 ? { filter: "drop-shadow(0 0 3px #f22)" } : null),
                 ...spotVars(index, (id !== undefined ? id : index) % 9),
                 ...(lifeState === "stairs"
                     ? stairsPlace(frac || 0, floor !== undefined && floor % 2 === 1)
