@@ -19,7 +19,7 @@ import { AutoMemory, runAutomatics, runBreakdown, runEvent, spawnTourGroup } fro
 import { rec, sample } from "../../game/telemetry";
 import { moodOf } from "../../simulation/engine";
 import { FACES } from "../stickman/StickMan";
-import { carLimit, TICK_MS } from "./shared";
+import { carLimit, starText, TICK_MS } from "./shared";
 
 const SPECIAL_TOAST: { [k: string]: string } = {
     wheelchair: "A wheelchair user is waiting. No stairs for them, so be quick!",
@@ -32,6 +32,7 @@ export interface RunRef {
     eventIdx: number; // the planned events that have been handed out
     mem: AutoMemory; // what the automatic helpers remember
     lastT: number; // the time of the previous beat (for the new shelves of the shop)
+    done: boolean; // the thirty minutes are behind us (the game goes on)
 }
 
 type Api = React.ContextType<typeof GameApiContext>;
@@ -240,12 +241,18 @@ const beat = (d: HeartbeatDeps) => {
 
     sample(sim, g);
     checkEnd(g);
-    if (g.status === "playing" && t >= RUN_S) {
-        // the day is over: three stars for a happy house and a complete shop
+    if (g.status === "playing" && t >= RUN_S && !run.current.done) {
+        // everything planned has been reached: three stars for a happy house and a complete shop.
+        // The game is never stopped: the tower goes on until the guests are fed up.
+        run.current.done = true;
         const shopDone = UPGRADES.every(u => (g.bought[u.id] || 0) >= u.prices.length);
-        g.status = "won";
         g.stars = 1 + (g.satisfaction >= 50 ? 1 : 0) + (shopDone ? 1 : 0);
-        g.why = "The day is over and the tower is still standing.";
+        const p = progress.current;
+        p.stars.long = Math.max(p.stars.long || 0, g.stars);
+        p.best.long = Math.max(p.best.long || 0, g.score);
+        saveProgress(p);
+        rec("milestone", [g.stars, Math.round(g.score)]);
+        toast(`🏆 The whole day is done: ${starText(g.stars)}. The game goes on, as long as the guests stay happy.`, "good");
     }
     if (g.status !== "playing") {
         finish();

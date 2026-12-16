@@ -2,7 +2,6 @@ import React from "react";
 import { DIFFICULTIES, Difficulty, GameState } from "../../game/game";
 import { Level } from "../../game/levels";
 import { Progress } from "../../game/storage";
-import { RUN_S } from "../../game/director";
 import { forTouch } from "../../screen";
 import { PICKS } from "../../game/runplan";
 import { Btn, Card, LevelCard, Overlay, Row, Small, Stars } from "./GameStyled";
@@ -38,11 +37,14 @@ export const MenuScreen: React.FC<{
                     ))}
                 </Row>
                 <Small style={{ marginBottom: 8 }}>{DIFFICULTIES[difficulty].blurb}</Small>
-                <LevelCard locked={false} onClick={() => onStart()} style={{ margin: "6px 0 10px", borderColor: "#ffb347", width: "100%" }}>
-                    <b>🕰️ The Long Day</b>
-                    <Small>One run of 30 minutes. The tower grows by itself, from 5 to 13 floors.</Small>
-                    <Small>Best: {progress.best.long || 0} · {starText(progress.stars.long || 0)}</Small>
-                </LevelCard>
+                <Row style={{ justifyContent: "center", margin: "10px 0 2px" }}>
+                    <Btn primary onClick={() => onStart()}>
+                        Start
+                    </Btn>
+                </Row>
+                <Small style={{ textAlign: "center", marginBottom: 10 }}>
+                    Best: {progress.best.long || 0} · {starText(progress.stars.long || 0)}
+                </Small>
                 <Row style={{ margin: "0 0 8px", alignItems: "center" }}>
                     <Small>Seed of the day (optional):</Small>
                     <input
@@ -77,8 +79,8 @@ export const BriefingScreen: React.FC<{
                 <p>{level.blurb}</p>
                 <Small>Difficulty: {DIFFICULTIES[difficulty].name} · seed {seed}</Small>
                 <Small>
-                    Survive the whole day: 30 minutes. Every six minutes the building grows by two floors.{" "}
-                    If satisfaction hits zero, it is game over.
+                    Keep the tower running. Every six minutes the building grows by two floors, up to thirteen; after the first thirty minutes
+                    you have seen it all, but the game goes on. If satisfaction hits zero, it is game over.
                 </Small>
                 <Small style={{ margin: "8px 0" }}>💡 {forTouch(level.tip)}</Small>
                 <Small>
@@ -123,14 +125,15 @@ export const ResultScreen: React.FC<{
 }> = ({ g, progress, t, seed, onAgain, onMenu }) => (
         <Overlay style={{ background: "rgba(10,10,14,0.55)" }}>
             <Card style={{ textAlign: "center" }}>
-                <h1>{g.status === "won" ? "The day is done!" : "Game over"}</h1>
+                <h1>Game over</h1>
                 <Small>{g.why}</Small>
-                {g.status === "won" ? <Stars>{starText(g.stars)}</Stars> : null}
+                {g.stars > 0 ? <Stars>{starText(g.stars)}</Stars> : null}
+                {g.stars > 0 ? <Small>You finished the whole day and kept going.</Small> : null}
                 <p>
                     Score <b>{g.score}</b> · delivered {g.delivered} · stairs taken {g.gaveUp}
                     <br />
                     VIPs delivered {g.vipDelivered}, lost {g.vipLost}
-                    {` · best ${progress.best.long || 0} · ${fmt(Math.min(t, RUN_S))} of ${fmt(RUN_S)}`}
+                    {` · best ${progress.best.long || 0} · lasted ${fmt(t)}`}
                 </p>
                 <Small style={{ margin: "6px 0 10px" }}>
                     Seed of this day: <b>{seed}</b> (type it in the menu to play the same day again)

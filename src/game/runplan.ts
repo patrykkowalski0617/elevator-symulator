@@ -131,7 +131,7 @@ export const makeRunPlan = (seed: number): RunPlan => {
     let t = 200 + rnd() * 40;
     let deck: EventId[] = [];
     let guard = 0;
-    while (t < 1800 - 60 && guard++ < 100) {
+    while (t < 5400 && guard++ < 400) {
         const era = Math.floor(t / ERA);
         if (!deck.length) {
             deck = shuffled(Object.keys(EVENT_FROM) as EventId[], rnd);

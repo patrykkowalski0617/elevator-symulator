@@ -20,9 +20,9 @@ beforeAll(() => {
     }
 });
 
-test("the game opens at the menu with the Long Day and the difficulties", () => {
+test("the game opens at the menu with a Start button and the difficulties", () => {
     render(<App />);
-    expect(screen.getByText(/The Long Day/)).toBeTruthy();
+    expect(screen.getByText("Start")).toBeTruthy();
     expect(screen.getByText("Easy")).toBeTruthy();
     expect(screen.getByText("Normal")).toBeTruthy();
     expect(screen.getByText("Hard")).toBeTruthy();
@@ -30,8 +30,8 @@ test("the game opens at the menu with the Long Day and the difficulties", () => 
 
 test("the menu leads to the briefing and the briefing to the game with its shop", () => {
     render(<App />);
-    fireEvent.click(screen.getByText(/The Long Day/));
-    expect(screen.getByText(/Survive the whole day/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Start"));
+    expect(screen.getByText(/Keep the tower running/)).toBeTruthy();
     fireEvent.click(screen.getByText("Start"));
     expect(screen.getByText("Satisfaction")).toBeTruthy();
     expect(screen.getByText("Shop")).toBeTruthy();
@@ -41,7 +41,7 @@ test("the heartbeat runs for a while without trouble: the first people arrive", 
     jest.useFakeTimers();
     try {
         render(<App />);
-        fireEvent.click(screen.getByText(/The Long Day/));
+        fireEvent.click(screen.getByText("Start"));
         fireEvent.click(screen.getByText("Start"));
         act(() => {
             jest.advanceTimersByTime(8000);

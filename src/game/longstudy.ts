@@ -1,5 +1,5 @@
 import {
-    createSim, step, spawn, spawnLatecomer, spawnSpecial, breakDown, startAlarm, poke, patienceLeft,
+    createSim, step, spawn, spawnLatecomer, spawnSpecial, startAlarm, poke, patienceLeft,
     resize, prioritize, isDown, callEngineer, expressCarId, expressDemand, expressStops, toggleExpressStop, Sim
 } from "../simulation/engine";
 import { LEVELS } from "./levels";

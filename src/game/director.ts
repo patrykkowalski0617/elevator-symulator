@@ -68,7 +68,7 @@ export const levelAt = (timeS: number): Level => ({
 const WARM_UP_S = 150;
 const RUSH = 1.7;
 const QUIET = 0.8;
-const NIGHT = 0.3; // 23:00-5:00 of the clock on the wall
+const NIGHT = 0.3; // 1:00-5:00 of the clock on the wall
 
 /**
  * groups of people per minute: it grows with the size of the building, and a little

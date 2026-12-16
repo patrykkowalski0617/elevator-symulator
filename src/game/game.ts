@@ -251,8 +251,8 @@ export const rushAt = (hour: number): "morning" | "evening" | null =>
         ? "evening"
         : null;
 
-/** the dead of the night: from 23:00 to 5:00 hardly anybody uses the lift */
-export const isNight = (hour: number): boolean => hour >= 23 || hour < 5;
+/** the dead of the night: from 1:00 to 5:00 hardly anybody uses the lift */
+export const isNight = (hour: number): boolean => hour >= 1 && hour < 5;
 
 /** morning: everybody leaves for work, evening: everybody comes home */
 export const flowAt = (timeS: number): "morning" | "day" | "evening" => rushAt(hourAt(timeS)) || "day";

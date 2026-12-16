@@ -110,7 +110,7 @@ const Game: React.FC = () => {
     const shown = useRef<{ [k: string]: boolean }>({});
     const lastAlarmAt = useRef(-9999);
     // the plan of this run: decided by the seed
-    const run = useRef<RunRef>({ plan: makeRunPlan(1), eventIdx: 0, mem: newAutoMemory(), lastT: 0 });
+    const run = useRef<RunRef>({ plan: makeRunPlan(1), eventIdx: 0, mem: newAutoMemory(), lastT: 0, done: false });
     const [seedText, setSeedText] = useState("");
     const [pickOffer, setPickOffer] = useState<string[]>([]);
     const wasAlarm = useRef(false);
@@ -140,7 +140,7 @@ const Game: React.FC = () => {
         setLongRules(true);
         eraRef.current = 0;
         const seed = parseSeed(seedText) || newSeed();
-        run.current = { plan: makeRunPlan(seed), eventIdx: 0, mem: newAutoMemory(), lastT: 0 };
+        run.current = { plan: makeRunPlan(seed), eventIdx: 0, mem: newAutoMemory(), lastT: 0, done: false };
         const lv = levelAt(0);
         game.current = newGame(LEVELS[0], difficulty);
         setBought({});
@@ -192,7 +192,7 @@ const Game: React.FC = () => {
         if (g.score > (p.best.long || 0)) {
             p.best.long = g.score;
         }
-        if (g.status === "won") {
+        if (g.stars > 0) {
             p.stars.long = Math.max(p.stars.long || 0, g.stars);
         }
         saveProgress(p);
@@ -368,7 +368,7 @@ const Game: React.FC = () => {
             <MiniBar>
                 <MiniRow>
                     <b>{level.name}</b>
-                    <span>{fmt(Math.max(0, durS - t))}</span>
+                    <span>{t < durS ? fmt(durS - t) : `☀ ${fmt(t)}`}</span>
                     <span>{g.delivered} delivered</span>
                     <span>💰 {Math.floor(g.coins)}{rentTag(g, sim.cars.length)}</span>
                     <Btn small onClick={() => setScreen(screen === "paused" ? "playing" : "paused")}>
@@ -420,7 +420,7 @@ const Game: React.FC = () => {
             <Hud>
                 <Title>
                     <span>{level.name}</span>
-                    <Small>{fmt(Math.max(0, durS - t))} left</Small>
+                    <Small>{t < durS ? `${fmt(durS - t)} left` : `☀ day done · ${fmt(t)}`}</Small>
                 </Title>
                 <Small>Satisfaction</Small>
                 <Meter>

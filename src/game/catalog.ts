@@ -315,7 +315,7 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Rush hours",
         text:
-            "A residential house with a clock on the wall of the top floor, and windows. The day of a level runs from 4:00 to 20:00. 6:00-9:00: everybody leaves for work, the crowd is bigger and heads for the lobby. 15:00-18:00: everybody comes home, the crowd is bigger and heads up. In between it is calmer, and from 23:00 to 5:00 hardly anybody uses the lift: a quiet night to catch your breath (and to spend the money). In the rush hours the plate of the clock turns red, like the label of the express car. All windows show the same: blue-grey by day, grey at night. When the sun is down (before 6:20 and after 17:40) the hall lamps switch on (on or off, nothing in between) and the house dims slightly.",
+            "A residential house with a clock on the wall of the top floor, and windows. The day of a level runs from 4:00 to 20:00. 6:00-9:00: everybody leaves for work, the crowd is bigger and heads for the lobby. 15:00-18:00: everybody comes home, the crowd is bigger and heads up. In between it is calmer, and from 1:00 to 5:00 hardly anybody uses the lift: a quiet night to catch your breath (and to spend the money). In the rush hours the plate of the clock turns red, like the label of the express car. All windows show the same: blue-grey by day, grey at night. When the sun is down (before 6:20 and after 17:40) the hall lamps switch on (on or off, nothing in between) and the house dims slightly.",
         where: "Every level",
         chance: "Always. In the endless tower a day lasts four minutes and comes round again."
     },

@@ -69,7 +69,7 @@ test("events: one about every two to three minutes, no kind twice before all kin
                 expect(e.t).toBeGreaterThanOrEqual(ERA_S);
             }
         });
-        expect(events[events.length - 1].t).toBeLessThan(1800);
+        expect(events[events.length - 1].t).toBeGreaterThan(1800); // the game goes on after thirty minutes
     }
 });
 

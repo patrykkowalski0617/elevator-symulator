@@ -113,10 +113,10 @@ test("only one car is out of service at a time, and an alarm needs a quiet minut
     expect(eraAt(3 * ERA_S).alarms).toBe(true);
 });
 
-test("the night is quiet: from 23:00 to 5:00 there is far less traffic than in the day or the rush hours", () => {
+test("the night is quiet: from 1:00 to 5:00 there is far less traffic than in the day or the rush hours", () => {
     // the clock starts at 5:00 and a clock hour is ten seconds; a day is 240 seconds
     const at = (h: number) => 3 * 240 + ((h - 5 + 24) % 24) * 10;
-    expect([isNight(2), isNight(23), isNight(5), isNight(12)]).toEqual([true, true, false, false]);
+    expect([isNight(2), isNight(23), isNight(0.5), isNight(5), isNight(12)]).toEqual([true, false, false, false, false]);
     expect(crowdLong(at(2))).toBeLessThan(crowdLong(at(12)) * 0.5);
     expect(crowdLong(at(2))).toBeLessThan(crowdLong(at(7.5)) * 0.25);
     expect(crowdLong(at(5.5))).toBeGreaterThan(crowdLong(at(2)));
