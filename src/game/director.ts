@@ -1,5 +1,6 @@
 import { Level, LEVELS } from "./levels";
-import { flowAt, DIFFICULTIES, setEndlessPay, ENDLESS_PAY } from "./game";
+import { Kind } from "../simulation/engine";
+import { flowAt, newArrival, DIFFICULTIES, setEndlessPay, ENDLESS_PAY } from "./game";
 
 // The director of the one long game (see DESIGN_LONG_GAME.md): it decides, from the
 // time of the run alone, how big the building is, how many people come and which
@@ -71,4 +72,53 @@ export const crowdLong = (timeS: number): number => {
     const within = i === ERAS.length - 1 && timeS >= RUN_S ? 1 : (timeS % ERA_S) / ERA_S;
     const rhythm = flowAt(timeS) === "day" ? QUIET : RUSH;
     return era.floors * era.perFloor * (0.85 + 0.3 * within) * rhythm;
+};
+
+// ---- what happens in one tick -------------------------------------------------------------
+// The game (Game.tsx) and the bots (longstudy.ts) both ask this one function, so that they play by the same rules.
+
+/** a car that opens its doors lets a latecomer sprint to it with this chance (never in the calm opening) */
+export const latecomerChance = (timeS: number): number => (timeS > OPENING_S ? 0.28 : 0);
+
+export interface DayState {
+    t: number; // seconds of the run
+    tickMs: number;
+    crowd: number; // the multiplier of the difficulty
+    broken: boolean; // a car is already out of service
+    alarmActive: boolean;
+    lastAlarmAt: number; // seconds of the run, -9999 = never
+    maintenance: number; // level of the maintenance contract
+}
+
+export interface DayPlan {
+    arrival: { from: number; to: number; count: number } | null;
+    vip: { from: number; to: number } | null;
+    special: Kind | null;
+    kid: boolean;
+    breakdown: boolean;
+    alarm: boolean;
+}
+
+export const planTick = (s: DayState, rnd: () => number): DayPlan => {
+    const { t, tickMs } = s;
+    const level = levelAt(t);
+    const era = eraAt(t);
+    const calm = t < OPENING_S;
+    const plan: DayPlan = { arrival: null, vip: null, special: null, kid: false, breakdown: false, alarm: false };
+
+    if (t < 0.6 || rnd() < ((crowdLong(t) * s.crowd) / 60000) * tickMs) {
+        plan.arrival = newArrival(level, rnd, t);
+    }
+    if (!calm && era.vip && rnd() < tickMs / (era.vip * 1000)) {
+        const a = newArrival(level, rnd);
+        plan.vip = { from: a.from, to: a.to };
+    }
+    // between the rush hours there are more guests with their own needs
+    if (!calm && rnd() < tickMs / (flowAt(t) === "day" ? 19000 : 38000)) {
+        plan.special = era.specials[Math.floor(rnd() * era.specials.length)];
+    }
+    plan.kid = !calm && era.kids && rnd() < tickMs / 70000;
+    plan.breakdown = !calm && era.breakdowns && !s.broken && rnd() < tickMs / (75000 * (1 + 0.5 * s.maintenance));
+    plan.alarm = era.alarms && !s.alarmActive && t > 60 && t - s.lastAlarmAt > 240 && rnd() < tickMs / 220000;
+    return plan;
 };

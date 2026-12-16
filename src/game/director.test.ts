@@ -1,0 +1,110 @@
+import { ERA_S, ERAS, OPENING_S, RUN_S, crowdLong, eraAt, eraIndexAt, latecomerChance, levelAt, planTick, DayState } from "./director";
+
+// a small deterministic random generator
+const seeded = (seed: number) => () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+};
+
+const state = (t: number, extra: Partial<DayState> = {}): DayState => ({
+    t,
+    tickMs: 250,
+    crowd: 1,
+    broken: false,
+    alarmActive: false,
+    lastAlarmAt: -9999,
+    maintenance: 0,
+    ...extra
+});
+
+// everything that happens in `seconds` seconds starting at `from`
+const run = (from: number, seconds: number, seed = 1) => {
+    const rnd = seeded(seed);
+    const total = { arrivals: 0, vip: 0, special: 0, kid: 0, breakdown: 0, alarm: 0 };
+    for (let t = from; t < from + seconds; t += 0.25) {
+        const p = planTick(state(t), rnd);
+        total.arrivals += p.arrival ? 1 : 0;
+        total.vip += p.vip ? 1 : 0;
+        total.special += p.special ? 1 : 0;
+        total.kid += p.kid ? 1 : 0;
+        total.breakdown += p.breakdown ? 1 : 0;
+        total.alarm += p.alarm ? 1 : 0;
+    }
+    return total;
+};
+
+test("the run is thirty minutes: five eras of six, the building grows by two floors", () => {
+    expect(RUN_S).toBe(1800);
+    expect(ERAS.map(e => e.floors)).toEqual([5, 7, 9, 11, 13]);
+    expect(eraIndexAt(0)).toBe(0);
+    expect(eraIndexAt(ERA_S - 0.1)).toBe(0);
+    expect(eraIndexAt(ERA_S)).toBe(1);
+    expect(eraIndexAt(RUN_S + 600)).toBe(ERAS.length - 1); // after the end the last era goes on
+    expect(levelAt(2 * ERA_S).floors).toBe(9);
+});
+
+test("the opening is calm: only ordinary people, no VIPs, no special guests, no accidents", () => {
+    for (let seed = 1; seed <= 20; seed++) {
+        const r = run(0, OPENING_S, seed);
+        expect(r.arrivals).toBeGreaterThan(0);
+        expect(r.vip + r.special + r.kid + r.breakdown + r.alarm).toBe(0);
+    }
+    expect(latecomerChance(OPENING_S - 1)).toBe(0);
+    expect(latecomerChance(OPENING_S + 1)).toBeGreaterThan(0);
+});
+
+test("things come in their era: breakdowns from the second, kids from the third, alarms from the fourth", () => {
+    const sum = (era: number) => {
+        let t = { vip: 0, special: 0, kid: 0, breakdown: 0, alarm: 0 };
+        for (let seed = 1; seed <= 6; seed++) {
+            const r = run(era * ERA_S, ERA_S, seed);
+            t = {
+                vip: t.vip + r.vip,
+                special: t.special + r.special,
+                kid: t.kid + r.kid,
+                breakdown: t.breakdown + r.breakdown,
+                alarm: t.alarm + r.alarm
+            };
+        }
+        return t;
+    };
+    const first = sum(0);
+    expect(first.vip + first.kid + first.breakdown + first.alarm).toBe(0);
+    expect(sum(1).breakdown).toBeGreaterThan(0);
+    expect(sum(1).kid + sum(1).alarm).toBe(0);
+    expect(sum(2).kid).toBeGreaterThan(0);
+    expect(sum(2).alarm).toBe(0);
+    expect(sum(3).alarm).toBeGreaterThan(0);
+    expect(sum(4).vip).toBeGreaterThan(sum(1).vip);
+});
+
+test("the crowd follows crowdLong and the multiplier of the difficulty", () => {
+    const rnd = seeded(7);
+    let n = 0;
+    const from = 2 * ERA_S;
+    for (let t = from; t < from + 120; t += 0.25) {
+        n += planTick(state(t, { crowd: 1 }), rnd).arrival ? 1 : 0;
+    }
+    let expected = 0;
+    for (let t = from; t < from + 120; t += 0.25) {
+        expected += (crowdLong(t) * 0.25) / 60;
+    }
+    expect(n).toBeGreaterThan(expected * 0.7);
+    expect(n).toBeLessThan(expected * 1.3);
+    let double = 0;
+    for (let t = from; t < from + 120; t += 0.25) {
+        double += planTick(state(t, { crowd: 2 }), rnd).arrival ? 1 : 0;
+    }
+    expect(double).toBeGreaterThan(n * 1.5);
+});
+
+test("only one car is out of service at a time, and an alarm needs a quiet minute after the last one", () => {
+    const rnd = seeded(3);
+    for (let t = 3 * ERA_S; t < 3 * ERA_S + 600; t += 0.25) {
+        const p = planTick(state(t, { broken: true, alarmActive: true }), rnd);
+        expect(p.breakdown).toBe(false);
+        expect(p.alarm).toBe(false);
+        expect(planTick(state(t, { lastAlarmAt: t - 100 }), rnd).alarm).toBe(false);
+    }
+    expect(eraAt(3 * ERA_S).alarms).toBe(true);
+});

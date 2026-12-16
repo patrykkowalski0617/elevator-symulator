@@ -1,10 +1,10 @@
 import {
     createSim, step, spawn, spawnLatecomer, spawnSpecial, breakDown, startAlarm, poke, patienceLeft,
-    resize, prioritize, isDown, callEngineer, expressCarId, expressDemand, expressStops, toggleExpressStop, Sim, Kind
+    resize, prioritize, isDown, callEngineer, expressCarId, expressDemand, expressStops, toggleExpressStop, Sim
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
-import { newGame, applyEvent, newArrival, perksFor, priceOf, UPGRADES, hourAt, flowAt, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
-import { ERA_S, ERAS, OPENING_S, RUN_S, eraAt, eraIndexAt, levelAt, crowdLong } from "./director";
+import { newGame, applyEvent, perksFor, priceOf, UPGRADES, hourAt, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
+import { ERA_S, ERAS, RUN_S, eraIndexAt, levelAt, latecomerChance, planTick } from "./director";
 import { seeded, Profile } from "./study";
 
 // The one long game, played by a bot (see DESIGN_LONG_GAME.md and BALANCE_STUDY.md).
@@ -81,42 +81,47 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         if (profile.apm) {
             tokens = Math.min(3, tokens + (profile.apm * TICK) / 60000);
         }
-        const e = eraAt(t);
         if (eraIndexAt(t) !== era) {
             era = eraIndexAt(t);
             resize(sim, level.floors, sim.cars.length);
         }
         sim.clockH = hourAt(t);
         sim.log.splice(0).forEach(ev => applyEvent(g, ev));
-        const perTick = ((crowdLong(t) * DIFFICULTIES[diff].crowd) / 60000) * TICK;
-        if (t < 0.6 || rnd() < perTick) {
-            const a = newArrival(level, rnd, t);
-            spawn(sim, a.from, a.to, a.count);
+        const plan = planTick(
+            {
+                t,
+                tickMs: TICK,
+                crowd: DIFFICULTIES[diff].crowd,
+                broken: sim.cars.some(c => c.oos),
+                alarmActive: sim.alarmMs > 0,
+                lastAlarmAt: lastAlarm,
+                maintenance: g.bought.maintenance || 0
+            },
+            rnd
+        );
+        if (plan.arrival) {
+            spawn(sim, plan.arrival.from, plan.arrival.to, plan.arrival.count);
         }
-        const calm = t < OPENING_S;
-        if (!calm && e.vip && rnd() < TICK / (e.vip * 1000)) {
-            const a = newArrival(level, rnd);
-            spawn(sim, a.from, a.to, 1, true);
+        if (plan.vip) {
+            spawn(sim, plan.vip.from, plan.vip.to, 1, true);
         }
         g.coins = Math.max(0, g.coins + (netPerSecond(g, sim.cars.length) * TICK) / 1000);
         sim.cars.forEach((c, i) => {
-            if (!calm && c.phase === "open" && prev[i] !== "open" && rnd() < 0.28) {
+            if (c.phase === "open" && prev[i] !== "open" && rnd() < latecomerChance(t)) {
                 spawnLatecomer(sim, rnd);
             }
             prev[i] = c.phase;
         });
-        const offPeak = flowAt(t) === "day"; // between the rush hours there are more guests with their own needs
-        if (!calm && rnd() < TICK / (offPeak ? 19000 : 38000)) {
-            const kinds: Kind[] = e.specials;
-            spawnSpecial(sim, kinds[Math.floor(rnd() * kinds.length)], rnd);
+        if (plan.special) {
+            spawnSpecial(sim, plan.special, rnd);
         }
-        if (!calm && e.kids && rnd() < TICK / 70000) {
+        if (plan.kid) {
             spawnSpecial(sim, "kid", rnd);
         }
-        if (!calm && e.breakdowns && !sim.cars.some(c => c.oos) && rnd() < TICK / (75000 * (1 + 0.5 * (g.bought.maintenance || 0)))) {
+        if (plan.breakdown) {
             breakDown(sim);
         }
-        if (e.alarms && sim.alarmMs <= 0 && t - lastAlarm > 240 && rnd() < TICK / 220000) {
+        if (plan.alarm) {
             startAlarm(sim);
             lastAlarm = t;
         }
@@ -227,10 +232,8 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             ops.push(t);
         }
         affordable = canBuy;
-        let open = canBuy ? 1 : 0;
         sim.passengers.forEach(p => {
             if (p.state === "waiting" && p.arriveMs <= 0 && p.cheers < 2 && patienceLeft(p, sim) < 0.3) {
-                open++;
                 if (!lowSeen.has(p.id)) {
                     lowSeen.add(p.id);
                     ops.push(t);
@@ -239,7 +242,6 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         });
         const broken = sim.cars.some(c => isDown(sim, c) && !c.called);
         if (broken) {
-            open++;
             if (!brokenSeen) {
                 ops.push(t);
             }
@@ -247,7 +249,6 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         brokenSeen = broken;
         count.forEach((n, f) => {
             if (n >= 4) {
-                open++;
                 if (!crowded[f]) {
                     ops.push(t);
                 }

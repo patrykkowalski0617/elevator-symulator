@@ -1,5 +1,5 @@
 import React, { useContext } from "react";
-import { BuildingContext, ShaftContext } from "../../context";
+import { ShaftContext } from "../../context";
 
 /**
  * The light of the hour as CSS variables. Day or night, nothing in between,

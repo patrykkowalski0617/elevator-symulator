@@ -15,9 +15,9 @@ import { CATALOG, CATEGORIES, CatId } from "../../game/catalog";
 import DemoStage from "./DemoStage";
 import { DEMOS } from "../../game/demos";
 import { rec, sample, startRun, endRun, abandonRun, setClock } from "../../game/telemetry";
-import { moodOf, patienceLeft, expressCarId, ALL_MOODS, DEFAULT_PERKS, Kind, PRIORITY_MS, PRIORITY_CD_MS } from "../../simulation/engine";
+import { moodOf, patienceLeft, expressCarId, ALL_MOODS, PRIORITY_CD_MS } from "../../simulation/engine";
 import { LEVELS, Level } from "../../game/levels";
-import { OPENING_S, RUN_S, eraAt, eraIndexAt, levelAt, crowdLong, setLongRules } from "../../game/director";
+import { RUN_S, eraIndexAt, levelAt, latecomerChance, planTick, setLongRules } from "../../game/director";
 import {
     GameState,
     newGame,
@@ -30,9 +30,7 @@ import {
     UPGRADES,
     netPerSecond,
     hourAt,
-    flowAt,
-    rushAt,
-    newArrival
+    rushAt
 } from "../../game/game";
 import { FACE_HINTS } from "../../game/faces";
 import { loadProgress, saveProgress, Progress } from "../../game/storage";
@@ -239,8 +237,6 @@ const Game: React.FC = () => {
             const sim = api.getSim();
             const t = sim.time / 1000;
             const lv = levelAt(t);
-            const era = eraAt(t);
-            const calm = t < OPENING_S;
             if (eraIndexAt(t) !== eraRef.current) {
                 eraRef.current = eraIndexAt(t);
                 setNumberOfFloors(lv.floors);
@@ -281,30 +277,28 @@ const Game: React.FC = () => {
                 }
             });
 
-            // people arriving: the same random rhythm as in automation
-            const perTick =
-                ((crowdLong(t) * DIFFICULTIES[g.diff].crowd) / 60000) * TICK_MS;
-            if (t < 0.6 || Math.random() < perTick) {
-                const a = newArrival(lv, Math.random, t);
+            // what the day brings in this tick (the same plan the bots follow)
+            const plan = planTick(
+                {
+                    t,
+                    tickMs: TICK_MS,
+                    crowd: DIFFICULTIES[g.diff].crowd,
+                    broken: sim.cars.some(c => c.oos),
+                    alarmActive: sim.alarmMs > 0,
+                    lastAlarmAt: lastAlarmAt.current,
+                    maintenance: g.bought.maintenance || 0
+                },
+                Math.random
+            );
+            if (plan.arrival) {
+                const a = plan.arrival;
                 rec("arr", [a.from, a.to, a.count]);
-                spawnPassengers({
-                    floorNumber: a.from,
-                    destination: a.to,
-                    howMany: a.count
-                });
+                spawnPassengers({ floorNumber: a.from, destination: a.to, howMany: a.count });
             }
-            const vipEvery = calm ? 0 : era.vip;
-            if (
-                vipEvery &&
-                t > 12 &&
-                Math.random() < TICK_MS / (vipEvery * 1000)
-            ) {
-                const a = newArrival(lv, Math.random);
-                if (api.spawnVip(a.from, a.to)) {
-                    rec("vip", [a.from, a.to]);
-                    markSeen("vip");
-                    toast("A VIP has arrived! Look for the crown.", "vip");
-                }
+            if (plan.vip && api.spawnVip(plan.vip.from, plan.vip.to)) {
+                rec("vip", [plan.vip.from, plan.vip.to]);
+                markSeen("vip");
+                toast("A VIP has arrived! Look for the crown.", "vip");
             }
 
             // things we have seen with our own eyes
@@ -326,7 +320,7 @@ const Game: React.FC = () => {
             sim.cars.forEach((c, i) => {
                 const was = prevPhase.current[i];
                 prevPhase.current[i] = c.phase;
-                if (c.phase === "open" && was !== "open" && t > OPENING_S && Math.random() < 0.28) {
+                if (c.phase === "open" && was !== "open" && Math.random() < latecomerChance(t)) {
                     if (api.spawnLate()) {
                         rec("late");
                         markSeen("late");
@@ -335,42 +329,24 @@ const Game: React.FC = () => {
             });
 
             // the people who need more than a quick ride
-            const specialEvery = flowAt(t) === "day" ? 19000 : 38000; // between the rush hours there are more guests with their own needs
-            if (!calm && Math.random() < TICK_MS / specialEvery) {
-                const kinds: Kind[] = era.specials;
-                const k = kinds[Math.floor(Math.random() * kinds.length)];
-                if (api.spawnSpecial(k)) {
-                    rec("sp", k);
-                    markSeen(k);
-                    toast(SPECIAL_TOAST[k], "surge");
-                }
+            if (plan.special && api.spawnSpecial(plan.special)) {
+                rec("sp", plan.special);
+                markSeen(plan.special);
+                toast(SPECIAL_TOAST[plan.special], "surge");
             }
-            if (!calm && era.kids && Math.random() < TICK_MS / 70000) {
-                if (api.spawnSpecial("kid")) {
-                    rec("sp", "kid");
-                    markSeen("kid");
-                }
+            if (plan.kid && api.spawnSpecial("kid")) {
+                rec("sp", "kid");
+                markSeen("kid");
             }
             // a car goes for maintenance, a fire alarm: no warning
-            if (
-                !calm &&
-                era.breakdowns &&
-                !sim.cars.some(c => c.oos) &&
-                Math.random() < TICK_MS / (75000 * (1 + 0.5 * (g.bought.maintenance || 0)))
-            ) {
+            if (plan.breakdown) {
                 const out = api.breakCar();
                 rec("break", out);
                 if (out !== null) {
                     markSeen("breakdown");
                 }
             }
-            if (
-                era.alarms &&
-                sim.alarmMs <= 0 &&
-                t > 60 &&
-                t - lastAlarmAt.current > 240 &&
-                Math.random() < TICK_MS / 220000
-            ) {
+            if (plan.alarm) {
                 api.alarm();
                 rec("alarm");
                 lastAlarmAt.current = t;
