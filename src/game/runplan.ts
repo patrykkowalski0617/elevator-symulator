@@ -119,6 +119,9 @@ export const makeRunPlan = (seed: number): RunPlan => {
         const base = 120 + n * 105; // 2:00 ... 17:15
         unlock[id] = Math.round(base + rnd() * 50);
     });
+    // breakdowns start with the second era: the contract is not on offer before them, and the engineer on duty comes after the contract
+    unlock.maintenance = Math.max(unlock.maintenance, ERA - 60);
+    unlock.engineer = Math.max(unlock.engineer, unlock.maintenance + 45);
     const picks: string[][] = [];
     for (let e = 1; e < 5; e++) {
         picks.push(shuffled(PICKS.map(p => p.id), rnd).slice(0, 3));

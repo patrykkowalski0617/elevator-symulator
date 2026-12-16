@@ -1,7 +1,7 @@
 import styled from "styled-components";
 
 // a floor is never taller than this (in a small building the floors would be stretched over the whole screen)
-export const MAX_FLOOR_PX = 130;
+export const MAX_FLOOR_PX = 93;
 
 export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number }>`
     /* room above for the roof; a small building does not stretch to the top: it stands on the ground */

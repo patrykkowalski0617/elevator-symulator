@@ -235,3 +235,11 @@ test("sending a car to a floor where a car already stands does nothing and costs
     expect(sim.priorityCd).toBe(0);
     expect(prioritize(sim, 4)).toBe(true);
 });
+
+test("the engineer on duty never comes before the maintenance contract, and neither before the first breakdowns", () => {
+    for (let seed = 1; seed <= 60; seed++) {
+        const { unlock } = makeRunPlan(seed);
+        expect(unlock.engineer).toBeGreaterThan(unlock.maintenance);
+        expect(unlock.maintenance).toBeGreaterThanOrEqual(ERA_S - 60);
+    }
+});
