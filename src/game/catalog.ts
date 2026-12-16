@@ -295,7 +295,7 @@ export const CATALOG: Entry[] = [
         cat: "upgrades",
         name: "Concierge",
         text:
-            "A concierge in a suit walks the stairs from the lobby to the top floor and back (level 2: almost twice as fast). On every floor he passes he stops and waves at the guest who is about to give up (less than half of the patience left, and who still takes cheering): a kind word each time. He does not have to come close, but he only cheers up the floor he is on, so the guests of the other floors wait for his next round. Uses up the cheers of that guest just like you do.",
+            "A concierge in a suit picks the floor where the most guests need a kind word (the ones who wait longest count most), walks the stairs there, waves at two of them from a distance and gives each a kind word, then picks the next floor. With nobody to cheer he waits in the lobby. Level 2: almost twice as fast, and four guests at every stop. Uses up the cheers of a guest just like you do.",
         where: "Shop, once it appears on the shelf",
         always: true
     },
@@ -389,11 +389,110 @@ export const CATALOG: Entry[] = [
         chance: "One event about every 130 to 180 seconds, from 3:20 on; each kind comes once in a drawn order before any comes again."
     },
     {
+        id: "ambient",
+        cat: "events",
+        name: "Life in the sky",
+        text:
+            "Now and then something crosses the sky behind the tower: a bird, a flock, a plane, a balloon drifting up. At night bats fly, and very rarely something stranger. It changes nothing in the game: it is there so that the quiet minutes are never empty.",
+        where: "Around the tower, any time while you play",
+        chance: "Part of the little surprises: see that entry. At night the strange one is rare."
+    },
+    {
+        id: "curiosities",
+        cat: "events",
+        name: "Surprises",
+        text:
+            "Small harmless things that make the building feel alive: a bird, a plane, a balloon, a bat at night, a lamp that burns out, an open window, the red railing, a quarrel, shopping, somebody on the phone, somebody jumping over the railing. Each of them is shown for the first time in the first minutes of a run, when there is nothing to fix yet: about one every half minute. After that they only come back when you have already seen them, and only when things are quiet. Later they thin out to one every minute and a half, then every few minutes, so that they stay a surprise. They never come while you are busy, and the same one never comes twice in a row.",
+        where: "Anywhere, mostly at the beginning of a run",
+        chance: "From 0:22 on. Every 15 to 35 seconds in the first four minutes, about every 1 to 2 minutes at ten minutes."
+    },
+    {
+        id: "bulb",
+        cat: "events",
+        name: "The lamp that burns out",
+        text:
+            "At night a lamp in one of the lobbies flickers and goes dark. Somebody comes with a ladder, changes the bulb and goes away. It changes nothing in the game.",
+        where: "One lobby, at night",
+        chance: "One of the little surprises: see that entry."
+    },
+    {
+        id: "window",
+        cat: "events",
+        name: "The window",
+        text:
+            "Somebody walks up to a window and opens it. It stays open for a minute or two, then somebody else comes and closes it. Only for the eyes.",
+        where: "A queue of two or more people, any floor",
+        chance: "One of the little surprises: see that entry."
+    },
+    {
+        id: "painter",
+        cat: "events",
+        name: "The painter",
+        text:
+            "Somebody with a bucket and a brush climbs the stairs and paints the railing of every flight red, from the ground floor to the top. When he is done he takes the lift down like everybody else. The railings stay red for the rest of the run.",
+        where: "The stairs of one floor",
+        chance: "One of the little surprises: see that entry."
+    },
+    {
+        id: "quarrel",
+        cat: "events",
+        name: "The quarrel",
+        text:
+            "Two people who stand next to each other in a queue start an argument: first one speaks, then the other, at the end both at once. Then they make up, and go on waiting for the lift like everybody else. Only for the eyes.",
+        where: "One lobby, any time",
+        chance: "One of the little surprises: see that entry."
+    },
+    {
+        id: "shopper",
+        cat: "events",
+        name: "Shopping",
+        text:
+            "Somebody who has just come in from the street waits for a car with a shopping bag in each hand: the shopping goes home. A guest like any other, only for the eyes.",
+        where: "The ground floor, by day",
+        chance: "One of the little surprises: see that entry."
+    },
+    {
+        id: "courier",
+        cat: "events",
+        name: "The courier",
+        text:
+            "A courier in a yellow cap waits for a car with a parcel held in front of his chest. A guest like any other, only for the eyes.",
+        where: "The ground floor, by day",
+        chance: "One of the little surprises: see that entry."
+    },
+    {
+        id: "mop",
+        cat: "events",
+        name: "The cleaner",
+        text:
+            "A cleaner in a white cap comes in from the street with a mop and a bucket and mops the floor of every floor, the left lobby and the right one: he puts the bucket down next to him, leaves a yellow \"wet floor\" sign behind, and climbs the stairs to the next floor. At the top he takes the lift down like everybody else. It takes a few minutes, and it happens once in a long while.",
+        where: "One lobby, any time",
+        chance: "One of the little surprises: see that entry."
+    },
+    {
+        id: "plant",
+        cat: "events",
+        name: "The plant",
+        text:
+            "Somebody in a green cap brings a potted plant, puts it down in a lobby and waters it. The plant stays there for the rest of the run: the building slowly gets greener.",
+        where: "One lobby, by day",
+        chance: "One of the little surprises: see that entry."
+    },
+    {
+        id: "phone",
+        cat: "people",
+        name: "The phone",
+        text:
+            "Somebody who waits alone for a while takes out the phone: it is held in front of the chest, tilted, and the head is bowed over it with a smile. The waiting feels shorter while they look at it.",
+        where: "Any floor, a guest who waits alone",
+        chance: "One of the little surprises; early in a run about every 1 to 2 minutes."
+    },
+    {
         id: "power",
         cat: "events",
         name: "Power cut",
         text:
-            "For 18 seconds every car stands still where it is, with whoever is inside: the riders are stuck, the people waiting keep running out of patience. The building goes dim. Afterwards everything goes on as it was.",
+            "For 18 seconds every car stands still where it is, with whoever is inside: the riders panic (😱), the people waiting keep running out of patience. If the doors of a dead car are still open, whoever is inside runs out and takes the stairs; people on wheels cannot, they stay and panic. The building goes dim. Afterwards everything goes on as it was.",
         where: "A planned event of the run, from the third six minutes",
         chance: "One event about every 130 to 180 seconds; the power cut takes part in the draw from 12:00 on."
     },
@@ -405,6 +504,15 @@ export const CATALOG: Entry[] = [
             "Sometimes a breakdown takes a second car with it. Both finish their last trip, both need an engineer: click each, or buy the engineer on duty.",
         where: "In a building with three or more cars, from 12:00",
         chance: "30% of the breakdowns from 12:00 on (a breakdown comes about every 75 seconds)."
+    },
+    {
+        id: "railing",
+        cat: "people",
+        name: "The railing jumper",
+        text:
+            "Now and then somebody who is fed up on the first floor does not bother with the stairs: they jump over the railing, land in the lobby dizzy and walk out. It counts as giving up, like the stairs. It never happens to a VIP, to somebody on wheels, or on any other floor.",
+        where: "The first floor",
+        chance: "About one in five of the guests who give up there."
     },
     {
         id: "gaveup",

@@ -9,15 +9,22 @@ let counter = 0;
 const stamps = new Map<number, { text: string; z: number; seen: number }>();
 
 /** call while rendering somebody who is talking */
-export const stampSay = (id: number, text: string | undefined) => {
+// A quarrel has priority: the bubbles of the people who argue are above everybody else's, and the one who speaks last is on top.
+const PRIORITY_SPAN = 6;
+let priorityCounter = 0;
+
+export const stampSay = (id: number, text: string | undefined, priority = false) => {
     if (!text) {
+        // silent: when this person speaks again it is a new bubble, and it goes to the front
+        stamps.delete(id);
         return;
     }
     const now = Date.now();
     const s = stamps.get(id);
     if (!s || s.text !== text || now - s.seen > LIVE_MS) {
         counter = (counter % SPAN) + 1;
-        stamps.set(id, { text, z: BASE + counter, seen: now });
+        priorityCounter = (priorityCounter % PRIORITY_SPAN) + 1;
+        stamps.set(id, { text, z: priority ? BASE + SPAN + priorityCounter : BASE + counter, seen: now });
     } else {
         s.seen = now;
     }

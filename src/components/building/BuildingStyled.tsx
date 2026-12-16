@@ -25,8 +25,8 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number
     @media (max-width: 820px) {
         width: auto;
         height: 400px;
-        height: calc(100vh - 160px);
-        height: calc(100dvh - 160px);
+        height: calc(100vh - 190px);
+        height: calc(100dvh - 190px);
         min-height: 300px;
         min-width: 0;
         margin: 36px 14px 6px;

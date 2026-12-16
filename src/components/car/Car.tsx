@@ -1,6 +1,6 @@
 import React, { useContext } from "react";
 import { stampSay, sayZ } from "../stickman/sayOrder";
-import { CarStyled, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express, ExpressTag, SpeedMarks, DoorMarks } from "./CarStyled";
+import { CarSlot, CarStyled, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express, ExpressTag, SpeedMarks, DoorMarks } from "./CarStyled";
 import { Above, MoodBubble, Say, Crown } from "../stickman/StickManStyled";
 import { EXTRAS, useHeldSay } from "../stickman/StickMan";
 import { CAR_PAD, SLOT } from "../../layout";
@@ -104,12 +104,13 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
 
     return (
         <>
-        <CarStyled
+        <CarSlot
             numberOfFloors={numberOfFloors}
             style={{
                 transform: `translateY(-${car.pos * 100}%)`
             }}
         >
+        <CarStyled numberOfFloors={numberOfFloors}>
             <ButtonPanel title="Floor buttons" prank={pranked.length > 0}>
                 {Array.from({ length: Math.ceil(numberOfFloors / 3) * 3 }, (_, n) => {
                     // the highest floors on top, three to a row
@@ -162,6 +163,10 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                         id: p.id,
                         vip: p.vip,
                         kind: p.kind,
+                        bags: p.bags,
+                        paint: p.paint,
+                        parcel: p.parcel,
+                        look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : undefined,
                         mood: moodOf(sim, p),
                         lifeState: "in-car",
                         destination: p.to,
@@ -171,6 +176,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                 />
             ) : null}
         </CarStyled>
+        </CarSlot>
             <CarOverlay
                 z={Math.max(down ? 11 : 3, ...passengers.map(p => sayZ(p.id)))}
                 numberOfFloors={numberOfFloors}

@@ -1,9 +1,11 @@
 import React from "react";
+import { CURIOSITIES } from "../../game/curiosities";
 import { GameApiContext } from "../../context";
 import { expressCarId, PRIORITY_CD_MS, Sim } from "../../simulation/engine";
 import { GameState, nextText, priceOf, UPGRADES } from "../../game/game";
 import { RunPlan, isUnlocked } from "../../game/runplan";
-import { Btn, CarChip, Row, Shop, ShopItem, Small, Title } from "./GameStyled";
+import { Btn, CarChip, Locked, Row, Shop, ShopItem, Small, Title } from "./GameStyled";
+import { CoinIcon, LockIcon, SendIcon } from "./icons";
 import { carLimit } from "./shared";
 
 type Api = React.ContextType<typeof GameApiContext>;
@@ -20,7 +22,8 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn }> = ({ 
                     onClick={() => toast(phone ? "Press and hold a floor to send a car there as soon as possible." : "Right-click a floor to send a car there as soon as possible.", "surge")}
                 >
                     <span>
-                        ★ {sim.priority ? `car ${sim.priority.car + 1} on its way` : sim.priorityCd > 0 ? "wait…" : (phone ? "send: hold a floor" : "send: right-click a floor")}
+                        <SendIcon size={13} />
+                        {sim.priority ? `Car ${sim.priority.car + 1} is on its way` : sim.priorityCd > 0 ? "Wait…" : phone ? "Hold a floor to send" : "Right-click a floor to send a car"}
                     </span>
                 </CarChip>
             ) : null}
@@ -32,7 +35,7 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn }> = ({ 
                     onClick={() => toast("Click the doors of the express car on a floor to switch that stop on or off. The bar over them is how many people would ride it.", "surge")}
                 >
                     <span>
-                        <b style={{ color: "#ff6a5f" }}>EXPRESS</b>: click its doors
+                        <b style={{ color: "#ff8a7a" }}>Express</b> · click its doors
                     </span>
                 </CarChip>
             ) : null}
@@ -46,38 +49,55 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; plan: RunPlan; t:
             {UPGRADES.filter(up => isUnlocked(plan, up.id, t)).map(up => {
                 const price = priceOf(g, up, cars, carLimit());
                 const have = g.bought[up.id] || 0;
+                const levels = up.prices.length;
                 return (
                     <ShopItem
                         key={up.id}
                         affordable={price !== null && g.coins >= price}
                         onClick={() => onBuy(up.id)}
                     >
-                        <Row style={{ margin: 0 }}>
-                            <b>{up.name}</b>
-                            <span>
-                                {have ? <em style={{ opacity: 0.7, fontStyle: "normal", marginRight: 8 }}>Lv {have}</em> : null}
-                                {price === null ? (have >= up.prices.length ? "MAX" : up.id === "express2" ? "express Lv 2 + 3 cars" : "needs 2 cars") : `💰 ${price}`}
-                            </span>
-                        </Row>
-                        <Small>
-                            {nextText(up, have)}
-                        </Small>
+                        <div className="name">
+                            <span>{up.name}</span>
+                            {price === null ? (
+                                <span className="price plain">
+                                    {have >= levels ? "Complete" : up.id === "express2" ? "Needs express 2 and 3 cars" : "Needs 2 cars"}
+                                </span>
+                            ) : (
+                                <span className="price">
+                                    <CoinIcon size={13} />
+                                    {price}
+                                </span>
+                            )}
+                        </div>
+                        <div className="text">{nextText(up, have)}</div>
+                        {levels > 1 ? (
+                            <div className="pips" title={`Level ${have} of ${levels}`}>
+                                {Array.from({ length: levels }, (_, i) => (
+                                    <span key={i} className={i < have ? "pip on" : "pip"} />
+                                ))}
+                            </div>
+                        ) : null}
                     </ShopItem>
                 );
             })}
             {UPGRADES.some(up => !isUnlocked(plan, up.id, t)) ? (
-                <Small style={{ opacity: 0.7 }}>🔒 More arrives in the shop as the day goes on.</Small>
+                <Locked>
+                    <LockIcon size={13} />
+                    More arrives in the shop as the run goes on.
+                </Locked>
             ) : null}
         </Shop>
 );
 
-/** development only: any guest, event and upgrade on demand */
 export const TestLab: React.FC<{
     api: Api;
     toast: ToastFn;
     bought: { [id: string]: number };
     onLevel: (id: string, delta: number) => void;
-}> = ({ api, toast, bought, onLevel }) => (
+    floors: number;
+    onFloors: (n: number) => void;
+    onSurprise: (id: string) => void;
+}> = ({ api, toast, bought, onLevel, floors, onFloors, onSurprise }) => (
         <div
             style={{
                 marginTop: 8,
@@ -92,21 +112,12 @@ export const TestLab: React.FC<{
                     ["guest", "🧍 Guest"],
                     ["vip", "👑 VIP"],
                     ["late", "💨 Latecomer"],
-                    ["wheelchair", "♿ Wheelchair"],
-                    ["stroller", "👶 Pram"],
-                    ["cart", "📦 Trolley"],
-                    ["kid", "😜 Kid"],
                     ["overload", "5️⃣ Overload"],
                     ["rush", "👥 Crowd"],
                     ["breakdown", "🔧 Breakdown"],
-                    ["alarm", "🔥 Alarm"],
-                    ["elder", "👴 Elder"],
                     ["tour", "🧳 Tour group"],
-                    ["moving", "📦 Moving day"],
-                    ["party", "🎉 Party"],
                     ["delegation", "🎩 Delegation"],
-                    ["heat", "🥵 Heat wave"],
-                    ["power", "⚡ Power cut"]
+                    ["heat", "🥵 Heat wave"]
                 ].map(([id, label]) => (
                     <Btn
                         key={id}
@@ -119,6 +130,32 @@ export const TestLab: React.FC<{
                         }}
                     >
                         {label}
+                    </Btn>
+                ))}
+            </div>
+            <b>🧪 Floors</b> (as many as the real game has: 5 to 13)
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 4, margin: "6px 0" }}>
+                {[5, 7, 9, 11, 13].map(n => (
+                    <Btn key={n} small primary={floors === n} onClick={() => onFloors(n)}>
+                        {n}
+                    </Btn>
+                ))}
+            </div>
+            <b>🧪 Little surprises</b> (the whole catalog: {CURIOSITIES.length})
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 4, margin: "6px 0" }}>
+                {CURIOSITIES.map(c => (
+                    <Btn key={c.id} small title={c.kind + (c.when === "any" ? "" : ", " + c.when) + (c.rarity === "veryrare" ? ", very rare" : c.rarity === "rare" ? ", rare" : "")} onClick={() => {
+                            if (c.manual) {
+                                // the rare guests and events of the game itself: the same buttons as always
+                                const msg = api.lab(c.id);
+                                if (msg) {
+                                    toast(msg, "surge");
+                                }
+                            } else {
+                                onSurprise(c.id);
+                            }
+                        }}>
+                        {c.name}{c.rarity === "veryrare" ? " ★★" : c.rarity === "rare" ? " ★" : ""}
                     </Btn>
                 ))}
             </div>

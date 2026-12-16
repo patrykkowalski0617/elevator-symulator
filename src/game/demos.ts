@@ -98,7 +98,77 @@ const upgradeScene = (
     ...more
 });
 
+// a little play in the building (components/floor/scenes.tsx listens for it)
+const scene = (id: string, floor: number, side: "left" | "right") => window.dispatchEvent(new CustomEvent("lift-scene", { detail: { id, floor, side } }));
+const sceneDemo = (id: string, floor: number, side: "left" | "right", look: string, lengthS: number): Demo => ({
+    floors: 3,
+    cars: 1,
+    lengthS,
+    look,
+    setup: sim => {
+        sim.cars[0].oos = true;
+    },
+    tick: (sim, ms, st) => {
+        if (!st.played && ms >= 500) {
+            st.played = true;
+            scene(id, floor, side);
+        }
+    }
+});
+
 export const DEMOS: { [id: string]: Demo } = {
+    bulb: sceneDemo("bulb", 1, "right", "At night a lamp burns out. Somebody brings a ladder and changes it.", 20),
+    window: sceneDemo("window", 1, "right", "Somebody opens a window. It stays open for a long time, until somebody else comes and closes it.", 24),
+    painter: sceneDemo("painter", 0, "left", "Somebody with a bucket and a brush climbs the stairs and paints the railing red, flight after flight.", 18),
+    quarrel: {
+        floors: 3,
+        cars: 1,
+        lengthS: 24,
+        look: "Two people next to each other in the queue argue by turns, then make up and go on waiting.",
+        setup: sim => {
+            sim.cars[0].oos = true;
+            guest(sim, 1, 0);
+            guest(sim, 1, 0);
+            sim.passengers.forEach(p => {
+                p.arriveMs = 0;
+                p.patienceMs = 90000;
+                p.side = "right";
+                p.quarrelMs = 12000;
+            });
+            sim.passengers[0].quarrelRole = 0;
+            sim.passengers[1].quarrelRole = 1;
+        }
+    },
+    mop: sceneDemo("mop", 0, "left", "A cleaner mops every lobby, left and right, with the bucket on the floor beside him, then climbs the stairs to the next floor. At the top he rides down in the lift.", 75),
+    plant: sceneDemo("plant", 1, "right", "Somebody brings a plant, puts it down and waters it. It stays.", 18),
+    courier: {
+        floors: 3,
+        cars: 1,
+        lengthS: 20,
+        look: "A courier in a yellow cap waits for a car with a parcel in his hands.",
+        setup: sim => {
+            sim.cars[0].oos = true;
+            guest(sim, 0, 2);
+            const p = sim.passengers[sim.passengers.length - 1];
+            p.arriveMs = 0;
+            p.patienceMs = 60000;
+            p.parcel = true;
+        }
+    },
+    shopper: {
+        floors: 3,
+        cars: 1,
+        lengthS: 20,
+        look: "Somebody who has just come in from the street waits for a car with a bag in each hand: the shopping goes home.",
+        setup: sim => {
+            sim.cars[0].oos = true;
+            guest(sim, 0, 2);
+            const p = sim.passengers[sim.passengers.length - 1];
+            p.arriveMs = 0;
+            p.patienceMs = 60000;
+            p.bags = true;
+        }
+    },
     // ---- people ----
     guest: {
         floors: 4,
@@ -383,7 +453,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 1,
         bought: { concierge: 1 },
         lengthS: 40,
-        look: "The concierge walks up the stairs. When he passes the floor of the guest who is about to give up he waves, and the patience bar grows.",
+        look: "The concierge sees the guest waiting on the third floor, walks the stairs up to there and waves at them: the patience bar grows.",
         setup: (sim, st) => {
             st.mem = newAutoMemory();
             sim.cars[0].pos = 0;
@@ -482,7 +552,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 4,
         cars: 1,
         lengthS: 40,
-        look: "The car stops between floors with the riders inside. The building goes dim. After a while it all goes on.",
+        look: "The car stops with the riders inside and they panic. If its doors are still open, they run out and take the stairs. The building goes dim. After a while it all goes on.",
         setup: sim => {
             guest(sim, 0, 3, 2);
         },
@@ -496,6 +566,36 @@ export const DEMOS: { [id: string]: Demo } = {
         setup: sim => {
             sim.cars.forEach(c => (c.pos = 2));
             runBreakdown(sim, true);
+        }
+    },
+    phone: {
+        floors: 3,
+        cars: 1,
+        lengthS: 20,
+        look: "A guest who waits alone takes out the phone and looks at it.",
+        setup: sim => {
+            sim.cars[0].oos = true;
+            guest(sim, 1, 0);
+            const p = sim.passengers[sim.passengers.length - 1];
+            p.arriveMs = 0;
+            p.patienceMs = 40000;
+            p.waitedMs = 3000;
+            p.phoneAt = 1;
+        }
+    },
+    railing: {
+        floors: 3,
+        cars: 1,
+        lengthS: 20,
+        look: "A fed-up guest on the first floor jumps over the stair railing, lands dizzy in the lobby and walks out.",
+        setup: sim => {
+            sim.cars[0].oos = true;
+            guest(sim, 1, 0);
+            const p = sim.passengers[sim.passengers.length - 1];
+            p.hopper = true;
+            p.arriveMs = 0;
+            p.patienceMs = 6000;
+            p.waitedMs = 4500;
         }
     },
     gaveup: {

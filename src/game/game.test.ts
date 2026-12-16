@@ -12,7 +12,7 @@ import {
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
 import { ERAS, ERA_S, levelAt, crowdLong } from "./director";
-import { newGame, applyEvent, checkEnd, newArrival, perksFor, priceOf, UPGRADES } from "./game";
+import { newGame, applyEvent, checkEnd, newArrival, netPerSecond, perksFor, priceOf, UPGRADES } from "./game";
 
 const run = (sim: Sim, ms: number, each?: (s: Sim) => void) => {
     for (let t = 0; t < ms; t += 33) {
@@ -244,4 +244,15 @@ test("there is one coffee machine per floor: one person at a time, the most fed-
     expect(a.coffeed).toBe(false);
     run(sim, 8000); // b is on the way back, the machine is free again
     expect(a.coffeed).toBe(true);
+});
+
+test("the electricity never drives the income below zero", () => {
+    const g = newGame(LEVELS[0], "normal");
+    [0, 5, 20, 50, 100].forEach(sat => {
+        g.satisfaction = sat;
+        [1, 3, 6].forEach(cars => expect(netPerSecond(g, cars)).toBeGreaterThanOrEqual(0));
+    });
+    // with happy tenants the cars still cost what they cost
+    g.satisfaction = 100;
+    expect(netPerSecond(g, 3)).toBeCloseTo(0.3 - 0.21, 5);
 });

@@ -78,6 +78,9 @@ export const PRIORITY_CD_MS = 12000; // before you may send another car
 export const REPAIR_WALK_MS = 3000; // the engineer walks from the stairs to the lift before he works
 export const REGROUP_MS = 7000; // after an alarm the cars serve the lobby crowd first
 export const ARRIVE_MS = 1800; // walking in from outside: cannot call a car yet
+export const JUMP_MS = 900; // the jump over the railing, at the end of the walk to the stairs
+export const QUARREL_MS = 12000; // an argument in the queue: 9 s of words, 3 s of making up
+export const QUARREL_WORDS_MS = 9000;
 export const LEAVE_MS = 1800; // walk to the stairs after losing patience...
 export const LEAVE_FAR_MS = 4200; // ...from the far side of the building
 export const STAIRS_UP_SPEED = 0.28; // floors / s on foot
@@ -99,6 +102,10 @@ export const CHEER_TEASE_LIMIT = 1.2; // somebody this annoyed is not cheered up
 const EPS = 1e-4;
 
 /** how long somebody has waited as far as their patience is concerned */
+// the phone: how long, and how much of the waiting time it forgives
+export const PHONE_MS = 14000;
+export const PHONE_SOOTHE = 0.55;
+
 const effectiveWait = (p: Passenger) => Math.max(0, p.waitedMs - p.soothedMs);
 
 export type Direction = "up" | "down";
@@ -137,6 +144,22 @@ export interface Passenger {
     pushyMs: number; // how long "just one more!" shows
     fixCar: number; // the engineer: the car to repair (-1: none)
     evac: boolean; // sent out by a fire alarm
+    phoneAt: number; // waiting time (ms) at which this person takes out the phone (-1: never)
+    phoneMs: number; // time left on the phone: while it lasts the waiting counts less
+    hopper: boolean; // the kind who, when fed up on the first floor, jumps over the stair railing to the lobby
+    hop?: boolean; // is doing it now
+    paint: boolean; // the painter of the stair railings, on his way down in the lift (only for the eyes)
+    quarrelMs: number; // time left of an argument with the person next to them in the queue (0: none)
+    quarrelRole: number; // 0 or 1: who speaks first
+    quarrelled: boolean; // has had an argument: wears a flat cap for the rest of the visit (so the player knows who it was)
+    cleaner: boolean; // the cleaner, on his way down in the lift after the last floor (only for the eyes)
+    party: boolean; // a guest of the office party: a party hat and a bow tie (only for the eyes)
+    parcel: boolean; // a courier with a parcel in both hands (only for the eyes)
+    bags: boolean; // comes back from the shop with a bag in each hand (only for the eyes)
+    phoned: boolean; // has already looked at the phone while waiting
+    fleeCar?: number; // the car they ran out of (to draw the run from its door to the stairs)
+    fleePlace?: number; // and where they stood in it
+    fled?: boolean; // ran out of a stuck car during a power cut and takes the stairs
     dest: number; // where they were going before the alarm
     from: number;
     to: number;
@@ -197,7 +220,7 @@ export interface Car {
 /** what happened, for the game to score (only recorded when sim.collect) */
 export type SimEvent =
     | { kind: "delivered"; time: number; id: number; waitedMs: number; rideMs: number; vip: boolean }
-    | { kind: "gaveup"; time: number; id: number; vip: boolean; angry: boolean; floors: number }
+    | { kind: "gaveup"; time: number; id: number; vip: boolean; angry: boolean; floors: number; hop?: boolean }
     | { kind: "complaint"; time: number; id: number };
 
 /** upgrades bought in the game */
@@ -254,8 +277,8 @@ export interface Sim {
     powerMs: number; // power cut: the cars stand still where they are (people inside are stuck)
     heatMs: number; // heat wave: the people who arrive now are less patient
     dispatchMs: number; // the dispatcher has just sent a car (the lamp in the lobby)
-    // the concierge walks the stairs up and down and cheers the guests on the floors he passes
-    concierge: { pos: number; dir: number; waveMs: number; last: number } | null;
+    // the concierge picks the busiest floor, walks the stairs to it, cheers up a few guests, then picks the next
+    concierge: { pos: number; dir: number; waveMs: number; last: number; target: number; left: number } | null;
     priority: { floor: number; ms: number; car: number } | null; // the player has sent a car to this floor
     priorityCd: number; // before the next priority call: counted down once the last one has been carried out
     regroupMs: number; // after the alarm: cars wait in the lobby for the crowd that comes back
@@ -1169,6 +1192,24 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                 }
             } else {
                 p.waitedMs += dtMs;
+                if (p.quarrelMs > 0) {
+                    p.quarrelMs = Math.max(0, p.quarrelMs - dtMs);
+                }
+                // bored and alone: out comes the phone, and the waiting does not feel so long
+                if (p.phoneMs > 0) {
+                    p.phoneMs -= dtMs;
+                    p.soothedMs += dtMs * PHONE_SOOTHE;
+                } else if (
+                    !p.phoned &&
+                    p.phoneAt > 0 &&
+                    effectiveWait(p) >= p.phoneAt &&
+                    patienceLeft(p, sim) > 0.3 &&
+                    !p.held &&
+                    !friendsWaiting(sim, p)
+                ) {
+                    p.phoned = true;
+                    p.phoneMs = PHONE_MS;
+                }
                 // a coffee corner at the far end of the lobby: the most
                 // fed-up person goes for a coffee (instead of the stairs),
                 // as long as no car is about to take them anyway
@@ -1209,10 +1250,21 @@ export const step = (sim: Sim, dtMs: number): Sim => {
         } else if (p.state === "exiting" || p.state === "leaving") {
             p.timer -= dtMs;
             if (p.state === "leaving" && p.timer <= 0) {
-                // at the stairs: start walking
-                p.state = "stairs";
-                p.viaStairs = true;
-                p.stairPos = p.from;
+                if (p.hop) {
+                    // over the railing: one floor down in one jump, and out of the building dizzy
+                    p.state = "exiting";
+                    p.from = 0;
+                    p.to = 0;
+                    p.exitSide = "left";
+                    p.viaStairs = true;
+                    p.stairFloors = 0;
+                    p.timer = EXIT_MS;
+                } else {
+                    // at the stairs: start walking
+                    p.state = "stairs";
+                    p.viaStairs = true;
+                    p.stairPos = p.from;
+                }
             }
         } else if (p.state === "repairing") {
             p.timer -= dtMs;
@@ -1313,12 +1365,14 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                         id: p.id,
                         vip: p.vip,
                         angry: p.snubs >= 2 || p.tease >= 4,
-                        floors: Math.abs(p.to - p.from)
+                        floors: Math.abs(p.to - p.from),
+                        hop: p.hopper && p.from === 1 && !p.vip
                     });
                 }
+                p.hop = p.hopper && p.from === 1 && !p.vip;
                 p.state = "leaving";
                 // the stairs are on the left: from the right it is a longer walk
-                p.timer = p.side === "right" ? LEAVE_FAR_MS : LEAVE_MS;
+                p.timer = (p.side === "right" ? LEAVE_FAR_MS : LEAVE_MS) + (p.hop ? JUMP_MS : 0);
                 sim.gaveUp++;
             }
         }
@@ -1411,6 +1465,54 @@ export const step = (sim: Sim, dtMs: number): Sim => {
         p => !(p.state === "exiting" && p.timer <= 0)
     );
 
+    if (sim.powerMs > 0) {
+        // the doors of a dead car that are still open (or half closed): whoever is inside runs out and takes the
+        // stairs (people on wheels cannot, they stay and panic)
+        sim.cars.forEach(car => {
+            const floor = Math.round(car.pos);
+            // the doors are the last thing that still works: a door that is moving finishes its move
+            if (car.phase === "closing") {
+                car.timer -= dtMs;
+                if (car.timer <= 0) {
+                    car.phase = "idle";
+                }
+                return;
+            }
+            if (car.phase === "opening") {
+                car.timer -= dtMs;
+                if (car.timer <= 0) {
+                    car.phase = "open";
+                    car.actionCd = 300;
+                    car.dwell = 0;
+                }
+                return;
+            }
+            if (Math.abs(car.pos - floor) > 0.05 || car.phase !== "open") {
+                return; // doors closed: whoever is inside stays and panics
+            }
+            sim.passengers.forEach(p => {
+                if ((p.state === "riding" || p.state === "boarding") && p.carId === car.id && p.size <= 1 && p.kind !== "tech") {
+                    p.state = "leaving";
+                    p.fled = true;
+                    p.fleeCar = car.id;
+                    p.fleePlace = p.place || 0;
+                    p.carId = null;
+                    p.place = null;
+                    p.slot = null;
+                    p.from = floor;
+                    p.stairPos = floor;
+                    p.side = "left";
+                    p.timer = LEAVE_FAR_MS; // a run across the lobby: it takes a while
+                    p.viaStairs = true;
+                }
+            });
+            // somebody who cannot get out (a wheelchair, the engineer) stays: nobody is left trapped behind open doors, they close
+            if (sim.passengers.some(p => (p.state === "riding" || p.state === "boarding") && p.carId === car.id)) {
+                car.phase = "closing";
+                car.timer = DOOR_CLOSE_MS;
+            }
+        });
+    }
     dispatch(sim);
     if (sim.powerMs <= 0) {
         sim.cars.forEach(car => stepCar(sim, car, dtMs));
@@ -1592,6 +1694,19 @@ export const spawn = (
             complained: false,
             pushed: false,
             pushyMs: 0,
+            // about one in four guests is the kind who reaches for the phone when kept waiting (decided by the id)
+            phoneAt: kind === "person" && !vip && ((sim.nextId * 2654435761) >>> 0) % 100 < 26 ? 6000 + ((((sim.nextId * 2654435761) >>> 0) >>> 8) % 6000) : -1,
+            phoneMs: 0,
+            hopper: kind === "person" && !vip && ((sim.nextId * 40503) >>> 0) % 100 < 18,
+            phoned: false,
+            bags: false,
+            parcel: false,
+            party: false,
+            cleaner: false,
+            paint: false,
+            quarrelMs: 0,
+            quarrelRole: 0,
+            quarrelled: false,
             fixCar: -1,
             evac: false,
             dest: -1,
@@ -1936,6 +2051,14 @@ export type Mood =
     | "pushy" // trying to squeeze into a full car
     | "working" // the engineer
     | "naughty" // a kid who has pressed all the buttons
+    | "arguing" // a quarrel in the queue: this one is speaking
+    | "glaring" // a quarrel in the queue: listening
+    | "makeup" // a quarrel in the queue: making up
+    | "jumper" // fed up on the first floor, on the way to the railing
+    | "jumping" // in the air
+    | "fleeing" // ran out of a dead car and takes the stairs (not the same as being stuck inside)
+    | "phone" // looking at the phone while waiting or riding
+    | "panic" // stuck in a dead car, or running from it
     | "cutting"; // a parent with a pram pushing to the front // sprinting for a car that is about to leave
 
 /** how a person feels right now; drives faces and body language */
@@ -1955,14 +2078,27 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
             return p.pokeMood;
         }
     }
+    // a power cut: the people in the dead cars panic, and the ones who run out are still frightened
+    if (p.fled && (p.state === "leaving" || p.state === "stairs") && p.stairFloors < 2) {
+        return "fleeing";
+    }
+    if (sim.powerMs > 0 && (p.state === "riding" || p.state === "boarding") && p.kind !== "tech") {
+        return "panic";
+    }
     switch (p.state) {
         case "leaving":
+            if (p.hop) {
+                return p.timer <= JUMP_MS ? "jumping" : "jumper";
+            }
             return p.snubs >= 2 || p.tease >= 4 ? "stormoff" : "quitting";
         case "boarding":
             return p.waitedMs > 30000 ? "relieved" : "happy";
         case "stairs":
             return p.stairFloors >= 3 ? "tired" : "calm";
         case "exiting":
+            if (p.hop) {
+                return "dizzy";
+            }
             if (p.viaStairs) {
                 return p.stairFloors >= 4 ? "tired" : "relieved";
             }
@@ -1979,6 +2115,9 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
             }
             if (p.rideMs > 35000) {
                 return "impatient";
+            }
+            if (p.phoneAt > 0 && p.rideMs > 10000 && p.rideMs <= 40000) {
+                return "phone"; // nobody to talk to: the phone, instead of sleeping
             }
             return p.rideMs > 18000 ? "sleepy" : "calm";
         }
@@ -2032,6 +2171,20 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
         if (c.phase === "moving" && Math.abs(c.pos - p.from) <= 2.5) {
             return "hopeful";
         }
+    }
+
+    // an argument with the neighbour in the queue: they speak by turns, at the end both at once, then they make up
+    if (p.quarrelMs > 0) {
+        const e = QUARREL_MS - p.quarrelMs;
+        if (e >= QUARREL_WORDS_MS) {
+            return "makeup";
+        }
+        return e >= QUARREL_WORDS_MS - 2200 || Math.floor(e / 1800) % 2 === p.quarrelRole ? "arguing" : "glaring";
+    }
+
+    // looking at the phone while waiting
+    if (p.phoneMs > 0) {
+        return "phone";
     }
 
     // annoyance follows the same patience bar the player sees: the face is
@@ -2090,7 +2243,7 @@ export const ALL_MOODS: Mood[] = [
     "disappointed", "frustrated", "furious", "happy", "relieved", "squeezed",
     "sleepy", "tired", "cheered", "scolding", "cursing", "quitting", "stormoff", "lifted", "surprised", "curious",
     "playful", "flattered", "amused", "confused", "unamused", "eyeroll",
-    "irritated", "dizzy", "rushing", "coffee", "pushy", "working", "naughty", "cutting"
+    "irritated", "dizzy", "rushing", "coffee", "pushy", "working", "naughty", "cutting", "panic", "fleeing", "phone"
 ];
 
 export type PokeAction = "click" | "lift" | "drop";

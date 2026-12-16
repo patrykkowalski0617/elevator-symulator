@@ -98,7 +98,7 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
         let frameId: number;
         let last = performance.now();
         const frame = (now: number) => {
-            const dt = Math.min(now - last, MAX_FRAME_MS);
+            const dt = Math.max(0, Math.min(now - last, MAX_FRAME_MS));
             last = now;
             if (!pausedRef.current) {
                 step(simRef.current, dt);

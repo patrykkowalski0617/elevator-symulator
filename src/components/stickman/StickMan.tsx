@@ -10,6 +10,15 @@ import {
     Container,
     StickManStyled,
     StickManHead,
+    PhoneHeld,
+    ShoppingBags,
+    PaintKit,
+    FlatCap,
+    HeadGear,
+    ParcelBox,
+    Headband,
+    PartyHat,
+    CleanerKit,
     Above,
     MoodBubble,
     Say,
@@ -60,6 +69,14 @@ export const FACES: { [mood: string]: string } = {
     eyeroll: "🙄",
     irritated: "😒",
     dizzy: "😵",
+    panic: "😱",
+    fleeing: "😨",
+    phone: "🙂",
+    arguing: "😠",
+    glaring: "😒",
+    makeup: "🙂",
+    jumper: "😤",
+    jumping: "😆",
     rushing: "😅",
     coffee: "😌",
     pushy: "😏",
@@ -80,6 +97,11 @@ export const EXTRAS: { [mood: string]: string } = {
     flattered: "💕",
     confused: "❓",
     dizzy: "💫",
+    panic: "‼️",
+    fleeing: "💨",
+    arguing: "💢",
+    makeup: "🤝",
+    jumping: "💨",
     pushy: "❗",
     working: "🔧",
     rushing: "💨",
@@ -95,11 +117,20 @@ export const EXTRAS: { [mood: string]: string } = {
 // words said out loud: giving up gets its own, unmistakable line
 // (a list: each person has their own words)
 const SAYS: { [mood: string]: string | string[] } = {
+    // stuck inside a dead car
+    panic: ["Help!", "We are stuck!", "Get me out!", "Somebody, anybody!", "It is so dark in here!"],
+    // out of the car and running for the stairs
+    fleeing: ["Stairs, quick!", "Not waiting for this lift!", "I am out of here!", "Run, run!", "Never again!"],
     rushing: ["Wait!", "Hold the door!", "One second!"],
     naughty: ["Hehe!", "I press them all!", "Look, buttons!"],
     cutting: ["Excuse me, baby on board!", "Sorry, the pram!", "Coming through!"],
     irritated: ["Hey, we were first!", "The queue is there!", "Seriously?"],
     pushy: ["Just one more!", "Room for one?", "I'll squeeze in!"],
+    arguing: ["Hey, I was first!", "You pushed in!", "Watch it!", "Excuse me?!", "Rude!", "Who asked you?"],
+    makeup: ["Sorry about that.", "No hard feelings.", "Me too, sorry."],
+    jumper: ["Not waiting any longer!", "I am taking a shortcut!", "Stairs? Too slow!"],
+    jumping: ["Geronimo!", "Wheee!", "Here I go!"],
+    dizzy: ["Ouch... I am fine!", "Whoa, the room spins", "Nailed it... I think"],
     quitting: "Stairs, then.",
     stormoff: "Taking the stairs!",
     cheered: ["Thanks, that helps!", "Oh, thanks!", "Nice of you!"],
@@ -116,6 +147,11 @@ export const useHeldSay = (mood: string | undefined, seed: number) => {
     useEffect(() => {
         if (now) {
             setHeld(now);
+            return;
+        }
+        if (mood === "glaring") {
+            // in an argument the bubbles go by turns: the one who is listening says nothing
+            setHeld(undefined);
             return;
         }
         const t = window.setTimeout(() => setHeld(undefined), SAY_HOLD_MS);
@@ -141,6 +177,10 @@ type StickManProps = {
         patience?: number;
         cheers?: number;
         cheerReady?: boolean;
+        bags?: boolean;
+        paint?: boolean;
+        parcel?: boolean;
+        look?: string;
         lifeState: string;
         destination: number;
         carId: number | null;
@@ -187,13 +227,22 @@ const StickMan = ({ data, index }: StickManProps) => {
         cheerReady
     } = data;
     const talk = useHeldSay(mood, id !== undefined ? id : index);
-    stampSay(id !== undefined ? id : -1 - index, talk);
+    stampSay(id !== undefined ? id : -1 - index, talk, mood === "arguing");
 
     // the engineer wears orange overalls
+    // the people of the surprises have clothes of their own, so that they cannot be taken for ordinary guests
+    const roleColor: { [look: string]: string } = {
+        courier: "#7a4b24",
+        quarrel0: "#b3262b",
+        quarrel1: "#243b73",
+        hop: "#3a3a44",
+        party: "#d81b8a",
+        cleaner: "#2f8f9d"
+    };
     const color =
         data.kind === "tech"
             ? "#e8791c"
-            : floorColor({ numberOfFloors, floorNumber: destination });
+            : (data.look && roleColor[data.look]) || (data.bags ? "#c98a2b" : floorColor({ numberOfFloors, floorNumber: destination }));
 
     // somebody who shows up on a floor walks in from the edge of the building
     const cameFromOutside = useRef(lifeState === "wait-for-car").current;
@@ -352,6 +401,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                 walking={
                     cameFromOutside ||
                     lifeState === "give-up" ||
+                    lifeState === "flee" ||
                     lifeState === "to-coffee" ||
                     lifeState === "from-coffee"
                 }
@@ -372,7 +422,26 @@ const StickMan = ({ data, index }: StickManProps) => {
                     <StickManStyled color={color}>
                         <StickManHead>
                             {data.kind === "tech" ? <Hat /> : null}
-                            {FACES[mood || "calm"] || FACES.calm}
+                            {data.bags ? <ShoppingBags /> : null}
+                            {data.paint ? <PaintKit /> : null}
+                            {data.parcel ? <ParcelBox /> : null}
+                            {data.look === "courier" ? <FlatCap tone={2} /> : null}
+                            {data.look === "quarrel0" ? <HeadGear gear="top" /> : null}
+                            {data.look === "quarrel1" ? <HeadGear gear="beanie" /> : null}
+                            {data.bags ? <HeadGear gear="sun" /> : null}
+                            {data.look === "hop" ? <Headband /> : null}
+                            {data.look === "party" ? <PartyHat /> : null}
+                            {data.look === "cleaner" ? <CleanerKit /> : null}
+                            {data.look === "cleaner" ? <FlatCap tone={3} /> : null}
+                            {mood === "phone" ? (
+                                <>
+                                    {/* the head is bowed towards the phone, which is held in front of the chest at about 45 degrees */}
+                                    <span style={{ display: "inline-block", transform: `rotate(${side === "right" ? -24 : 24}deg)`, transformOrigin: "50% 100%" }}>{FACES.phone}</span>
+                                    <PhoneHeld left={side === "right"} />
+                                </>
+                            ) : (
+                                FACES[mood || "calm"] || FACES.calm
+                            )}
                         </StickManHead>
                     </StickManStyled>
                 </div>

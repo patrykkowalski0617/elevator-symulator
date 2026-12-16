@@ -13,10 +13,11 @@ export const skyVars = (hour: number): React.CSSProperties => {
     return {
         "--sky-on": "block",
         "--night": dark ? 1 : 0,
+        "--day": dark ? 0 : 1,
         "--lamp-bg": dark ? "#ffd98a" : "#3d3d46",
         "--lamp-glow": dark ? "0 0 7px 2px rgba(255, 205, 110, 0.85)" : "none",
-        "--sky-top": dark ? "#3c3f46" : "#688498",
-        "--sky-bot": dark ? "#555861" : "#98acb6"
+        "--sky-top": dark ? "#222c48" : "#4f93d2",
+        "--sky-bot": dark ? "#38476a" : "#a6cfee"
     } as React.CSSProperties;
 };
 

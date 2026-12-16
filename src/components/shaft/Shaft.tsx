@@ -56,7 +56,8 @@ const DoorRow = React.memo(
         fast,
         express,
         demand,
-        turbo
+        turbo,
+        flash
     }: {
         numberOfFloors: number;
         floorNumber: number;
@@ -66,6 +67,7 @@ const DoorRow = React.memo(
         express: 0 | 1 | 2; // 1: the express car stops here, 2: it skips this floor
         demand: number; // the express car: people who would ride it to or from here
         turbo: boolean; // express level 2: it also runs faster
+        flash: number; // faster door operators were just bought: every door flashes
     }) => {
         const color = floorColor({ numberOfFloors, floorNumber });
         return (
@@ -81,6 +83,11 @@ const DoorRow = React.memo(
                 <Leaf left color={color} open={open} fast={fast} />
                 <Leaf color={color} open={open} fast={fast} />
                 <Lamp lit={lit} />
+                {flash > 0 ? (
+                    <div style={{ position: "absolute", left: "50%", top: "11%", width: 0, height: 0, pointerEvents: "none" }}>
+                        <Burst key={flash} />
+                    </div>
+                ) : null}
                 {express ? <ExpressMark skip={express === 2} /> : null}
                 {express ? <ExpressLabel turbo={turbo}>{turbo ? "»EXPRESS»" : "EXPRESS"}</ExpressLabel> : null}
                 {express ? <DemandBar level={Math.min(8, demand)} hot={demand >= 4} title={`${demand} people would ride the express car to or from this floor`} /> : null}
@@ -96,6 +103,8 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
     const api = useContext(GameApiContext);
     // a new car: a flash of light in its shaft, down by the lobby
     const newCar = useRise(numberOfCars);
+    // faster door operators: the new trim is on every door of every floor, so every door flashes
+    const doorsFlash = useRise(fast);
 
     const renderDoors = (carId: number) => {
         const car = sim.cars[carId];
@@ -120,6 +129,7 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                     fast={fast}
                     express={isExpress ? (expressStops(sim, floorNumber, line) ? 1 : 2) : 0}
                     demand={isExpress ? demand[floorNumber] : 0}
+                    flash={doorsFlash}
                     turbo={line === 1 ? sim.perks.express >= 2 : line === 2 && sim.perks.express2 >= 2}
                 />
             );

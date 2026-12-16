@@ -10,6 +10,7 @@ import { forTouch } from "../../screen";
 import DemoStage from "./DemoStage";
 import { Btn, Card, FaceCard, Faces, Overlay, Row, Small } from "./GameStyled";
 import { IS_DEV } from "./shared";
+import { T } from "./theme";
 
 const allFaces = ALL_MOODS.filter(m => FACE_HINTS[m]);
 
@@ -26,8 +27,8 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
     const seen = ALL_MOODS.filter(m => progress.faces[m] && FACE_HINTS[m]);
     return (
         <Overlay onClick={() => onClose()}>
-            <Card onClick={e => e.stopPropagation()} style={{ maxWidth: 640 }}>
-                <h2>📖 Catalog</h2>
+            <Card onClick={e => e.stopPropagation()} style={{ maxWidth: 680 }}>
+                <h2>Catalog</h2>
                 <Row style={{ flexWrap: "wrap", gap: 6, justifyContent: "flex-start" }}>
                     {CATEGORIES.map(c => (
                         <Btn
@@ -36,7 +37,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                             primary={catTab === c.id}
                             onClick={() => setCatTab(c.id)}
                         >
-                            {c.icon} {c.name}
+                            {c.name}
                         </Btn>
                     ))}
                 </Row>
@@ -84,11 +85,11 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                         zIndex: 5,
                                         padding: "10px 0 4px",
                                         margin: "0 -4px",
-                                        background: "rgb(24, 24, 28)",
-                                        borderBottom: "1px solid #3a3a42"
+                                        background: "rgb(23, 26, 31)",
+                                        borderBottom: `1px solid ${T.line}`
                                     }}
                                 >
-                                    <b style={{ display: "block" }}>▶ {chosen.name}</b>
+                                    <b style={{ display: "block", marginBottom: 4 }}>{chosen.name}</b>
                                     <DemoStage key={chosen.id} demo={DEMOS[chosen.id]} />
                                 </div>
                             ) : null;
@@ -105,26 +106,26 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                         style={{
                                             textAlign: "left",
                                             cursor: known ? "pointer" : undefined,
-                                            outline: picked ? "2px solid #ffb347" : undefined
+                                            outline: picked ? `2px solid ${T.lamp}` : undefined
                                         }}
                                     >
                                         <b>{known ? e.name : "???"}</b>
                                         <div style={{ margin: "3px 0" }}>
                                             {known ? forTouch(e.text) : "Not met yet."}
                                         </div>
-                                        <div style={{ color: "#ffb347" }}>
+                                        <div style={{ color: T.lamp }}>
                                             {e.cat === "upgrades"
                                                 ? `Price: ${(UPGRADES.find(u => u.id === e.id || (e.id === "vipkey" && u.id === "vipkey")) || { prices: [] }).prices.join(" / ")} coins`
                                                 : forTouch(e.where)}
                                         </div>
                                         {e.chance ? (
-                                            <div style={{ color: "#8fb8ff", marginTop: 3 }}>
-                                                🎲 {forTouch(e.chance)}
+                                            <div style={{ color: T.info, marginTop: 3 }}>
+                                                Chance: {forTouch(e.chance)}
                                             </div>
                                         ) : null}
                                         {known && DEMOS[e.id] ? (
-                                            <div style={{ color: "#6aa7ff", marginTop: 3 }}>
-                                                {picked ? "▶ playing above" : "▶ watch"}
+                                            <div style={{ color: T.info, marginTop: 3 }}>
+                                                {picked ? "Playing above" : "Watch"}
                                             </div>
                                         ) : null}
                                     </FaceCard>

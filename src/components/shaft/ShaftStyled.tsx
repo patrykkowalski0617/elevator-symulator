@@ -1,5 +1,6 @@
 import styled, { keyframes, css } from "styled-components";
 import { FloorStyled } from "../floor/FloorStyled";
+import { DOOR_TOP } from "../cabin";
 
 export const ShaftStyled = styled.div<{ carWidth: string }>`
     background-color: #444449;
@@ -41,7 +42,7 @@ export const ShaftDoor = styled.div`
     position: absolute;
     left: 4px;
     right: 4px;
-    top: 10%;
+    top: ${DOOR_TOP};
     bottom: 0;
     background: rgba(0, 0, 0, 0.38);
     border-radius: 3px 3px 0 0;
@@ -76,7 +77,7 @@ export const Wall = styled.div<{ color: string; part: "top" | "left" | "right" }
     ${props => solid(props.color)}
     ${props =>
         props.part === "top"
-            ? "left: 0; right: 0; top: 0; height: 10%;"
+            ? `left: 0; right: 0; top: 0; height: ${DOOR_TOP};`
             : props.part === "left"
             ? "left: 0; width: 4px; top: 0; bottom: 0;"
             : "right: 0; width: 4px; top: 0; bottom: 0;"}
@@ -87,7 +88,7 @@ const TRIM = ["", "#aab4be", "#dde3e8", "#ffd27a"];
 
 export const Leaf = styled.div<{ color: string; left?: boolean; open: boolean; fast?: number }>`
     position: absolute;
-    top: 10%;
+    top: ${DOOR_TOP};
     bottom: 0;
     ${props => (props.left ? "left: 4px;" : "right: 4px;")}
     width: ${props => (props.open ? "3px" : "calc(50% - 4px)")};
@@ -104,7 +105,7 @@ export const Leaf = styled.div<{ color: string; left?: boolean; open: boolean; f
 // travelling light: shows where the cabin is right now
 export const Lamp = styled.div<{ lit: boolean }>`
     position: absolute;
-    top: 3%;
+    top: calc(${DOOR_TOP} - 8px);
     left: 50%;
     width: 6px;
     height: 3px;
@@ -122,8 +123,8 @@ export const ExpressMark = styled.div<{ skip: boolean }>`
     pointer-events: none;
     ${props =>
         props.skip
-            ? "left: 4px; right: 4px; top: 10%; bottom: 0; background: repeating-linear-gradient(135deg, rgba(0,0,0,0.55) 0 3px, rgba(0,0,0,0.2) 3px 6px);"
-            : "left: 50%; top: 3%; width: 4px; height: 3px; margin-left: 5px; border-radius: 2px; background: #ff3b30; box-shadow: 0 0 4px 1px #ff3b30;"}
+            ? `left: 4px; right: 4px; top: ${DOOR_TOP}; bottom: 0; background: repeating-linear-gradient(135deg, rgba(0,0,0,0.55) 0 3px, rgba(0,0,0,0.2) 3px 6px);`
+            : `left: 50%; top: calc(${DOOR_TOP} - 8px); width: 4px; height: 3px; margin-left: 5px; border-radius: 2px; background: #ff3b30; box-shadow: 0 0 4px 1px #ff3b30;`}
 `;
 
 // the demand for the express car, above the doors: how many people would ride
@@ -132,7 +133,7 @@ export const DemandBar = styled.div<{ level: number; hot: boolean }>`
     position: absolute;
     left: 14%;
     width: 72%;
-    top: calc(10% + 10px);
+    top: calc(${DOOR_TOP} + 10px);
     height: 3px;
     border-radius: 2px;
     background: rgba(0, 0, 0, 0.45);
@@ -159,7 +160,7 @@ export const ExpressLabel = styled.div<{ turbo?: boolean }>`
     position: absolute;
     left: 8%;
     width: 84%;
-    top: calc(10% + 1px);
+    top: calc(${DOOR_TOP} + 1px);
     height: 8px;
     border-radius: 2px;
     background: #d8352a;

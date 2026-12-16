@@ -12,7 +12,7 @@
 // what the attention goes to: getting to know the world (characters, things, surprises) or avoiding defeat.
 // Easy is for the world, Hard is for survival, Normal is in between.
 export type Side = "world" | "survival";
-const SURVIVAL = ["giveup_near", "crowd", "breakdown", "breakdown_double", "alarm", "power", "heat", "express_stops"];
+const SURVIVAL = ["stairs", "complaint", "giveup_near", "crowd", "breakdown", "breakdown_double", "alarm", "power", "heat", "express_stops"];
 export const sideOf = (kind: string): Side => (SURVIVAL.includes(kind) ? "survival" : "world");
 
 export interface AttentionKind {
@@ -29,6 +29,7 @@ export const ATTENTION: { [kind: string]: AttentionKind } = {
     kid: { w: 1.0, span: 15, what: "the kid pressing the buttons" },
     giveup_near: { w: 0.5, span: 6, what: "a guest who is about to give up (cheer, send a car)" },
     crowd: { w: 0.5, span: 8, what: "four or more people on one floor" },
+    curiosity: { w: 0.5, span: 8, what: "a little surprise: a bird, a plane, somebody on the phone, the railing jumper" },
     // things that go wrong
     breakdown: { w: 2.0, span: 30, what: "a broken car that wants an engineer" },
     breakdown_double: { w: 3.0, span: 35, what: "two broken cars" },
@@ -46,7 +47,31 @@ export const ATTENTION: { [kind: string]: AttentionKind } = {
     express_stops: { w: 0.4, span: 10, what: "an express stop that is worth switching" },
     pick: { w: 3.0, span: 15, what: "the dialog with the choice of one of three perks" },
     growth: { w: 1.5, span: 10, what: "the building grows by two floors" },
-    milestone: { w: 1.0, span: 8, what: "the message that everything is reached" }
+    milestone: { w: 1.0, span: 8, what: "the message that everything is reached" },
+    // the messages of the game (every toast is an event: see the list in BALANCE_STUDY.md)
+    stairs: { w: 0.6, span: 5, what: "somebody gave up and took the stairs" },
+    complaint: { w: 0.8, span: 8, what: "a complaint from a guest on wheels" },
+    vip_result: { w: 0.4, span: 5, what: "a VIP delivered (in style or too late)" },
+    new_face: { w: 0.8, span: 6, what: "a new emotion in the collection: a rare, pleasant surprise" },
+    allclear: { w: 0.3, span: 4, what: "all clear after the alarm" }
+};
+
+// Getting used to things: what happens again and again asks for attention only at the beginning. Every time
+// a kind of event happens it gets a little more familiar (habit h grows by one), and while nothing of the kind
+// happens the habit fades again (RECOVER_S). A new or a rare thing keeps its full weight, a daily one drops
+// to NOVELTY_FLOOR of it.
+export const NOVELTY_FLOOR = 0.25;
+export const RECOVER_S = 150;
+export const makeNovelty = () => {
+    const state: { [kind: string]: { h: number; t: number } } = {};
+    return (kind: string, t: number): number => {
+        const s = state[kind] || (state[kind] = { h: 0, t });
+        s.h *= Math.exp(-(t - s.t) / RECOVER_S);
+        s.t = t;
+        const novelty = NOVELTY_FLOOR + (1 - NOVELTY_FLOOR) / (1 + s.h);
+        s.h += 1;
+        return novelty;
+    };
 };
 
 export const BORED_BELOW = 1.0;
@@ -57,6 +82,7 @@ export interface AttentionEvent {
     t: number; // seconds of the run
     kind: string;
     n?: number; // how many of them at once (default 1)
+    k?: number; // novelty: 1 = new or rare, down to NOVELTY_FLOOR = familiar (default 1)
 }
 
 /** the load at the moment t: what the events of the last seconds still ask for */
@@ -73,7 +99,7 @@ export const loadAt = (events: AttentionEvent[], from: number, t: number, side?:
         }
         const left = 1 - (t - e.t) / k.span;
         if (left > 0) {
-            sum += k.w * (e.n || 1) * left;
+            sum += k.w * (e.n || 1) * (e.k === undefined ? 1 : e.k) * left;
         }
     }
     return sum;

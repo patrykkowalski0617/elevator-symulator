@@ -2,6 +2,7 @@ import { Level, LEVELS } from "./levels";
 import { Kind } from "../simulation/engine";
 import { flowAt, isNight, hourAt, newArrival, DIFFICULTIES, setEndlessPay, ENDLESS_PAY } from "./game";
 import { EventId, RunPlan } from "./runplan";
+import { PaceState, HOLD_ABOVE, canStart, noted, paceLoad, pickVaried, rate, started } from "./pacing";
 
 // The director of the one long game (see DESIGN_LONG_GAME.md): it decides, from the
 // time of the run alone, how big the building is, how many people come and which
@@ -37,8 +38,8 @@ export const LONG_PAY = 0.85;
 
 // the difficulties of the long game (tuned with the bots, see BALANCE_STUDY.md): Hard is what Normal used to be,
 // Normal is a little kinder (a first-time player has to be able to get through the first floors)
-export const LONG_NORMAL = { crowd: 0.98, patience: 1.02, loss: 0.96, coins: 1.02 };
-export const LONG_HARD = { crowd: 1, patience: 1, loss: 1, coins: 1 };
+export const LONG_NORMAL = { crowd: 1.3, patience: 0.94, loss: 1.12, coins: 1 };
+export const LONG_HARD = { crowd: 1.2, patience: 0.93, loss: 1.15, coins: 0.97 };
 
 const PAY_ORIGINAL = ENDLESS_PAY;
 const HARD_ORIGINAL = { ...DIFFICULTIES.hard };
@@ -51,17 +52,20 @@ export const setLongRules = (on: boolean) => {
     Object.assign(DIFFICULTIES.normal, on ? LONG_NORMAL : NORMAL_ORIGINAL);
 };
 
-export const eraIndexAt = (timeS: number) => Math.min(ERAS.length - 1, Math.floor(timeS / ERA_S));
+// the test lab can set the number of floors by hand (null: the building grows by itself as always)
+export const labFloors = { value: null as number | null };
+
+export const eraIndexAt = (timeS: number) => Math.max(0, Math.min(ERAS.length - 1, Math.floor(timeS / ERA_S) || 0));
 export const eraAt = (timeS: number): Era => ERAS[eraIndexAt(timeS)];
 
 /** the level the engine sees now: the building as it is at this moment */
 export const levelAt = (timeS: number): Level => ({
     ...LEVELS[LEVELS.length - 1],
     id: "endless",
-    name: "The Tower",
+    name: "Lift Manager",
     blurb: "A tower that keeps growing: it starts with five floors and ends with thirteen.",
     tip: "Cheer up whoever is about to give up, buy upgrades when you can, and keep up: the building grows every six minutes.",
-    floors: eraAt(timeS).floors,
+    floors: labFloors.value === null ? eraAt(timeS).floors : labFloors.value,
 });
 
 // the first minutes are gentler: the crowd grows to its full size over the first two and a half minutes
@@ -99,6 +103,7 @@ export interface DayState {
     maintenance: number; // level of the maintenance contract
     plan: RunPlan; // the plan of this run (seed)
     eventIdx: number; // how many of the planned events have already been handed out
+    pace?: PaceState; // the memory of the pacer (pacing.ts); without it the dice are thrown every tick
 }
 
 export interface DayPlan {
@@ -123,25 +128,61 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     if (t < 0.6 || rnd() < ((crowdLong(t) * s.crowd) / 60000) * tickMs) {
         plan.arrival = newArrival(level, rnd, t);
     }
-    if (!calm && era.vip && rnd() < tickMs / (era.vip * 1000)) {
+    // the pacer (pacing.ts) decides when a notable guest may start and which one: irregular gaps, variety, and the attention of the player
+    const pace = s.pace;
+    const mult = pace ? rate(pace, t) : 1;
+    const go = (kind: string) => !pace || canStart(pace, kind, t, rnd);
+    const mark = (kind: string) => pace && started(pace, kind, t, rnd);
+    if (!calm && era.vip && rnd() < (tickMs / (era.vip * 1000)) * mult && go("vip")) {
         const a = newArrival(level, rnd);
         plan.vip = { from: a.from, to: a.to };
+        mark("vip");
     }
     // between the rush hours there are more guests with their own needs
-    if (!calm && rnd() < tickMs / (flowAt(t) === "day" ? 19000 : 38000)) {
-        plan.special = era.specials[Math.floor(rnd() * era.specials.length)];
+    if (!calm && rnd() < (tickMs / (flowAt(t) === "day" ? 19000 : 38000)) * mult) {
+        const kind = (pace ? pickVaried(pace, era.specials, t, rnd) : era.specials[Math.floor(rnd() * era.specials.length)]) as Kind;
+        if (go(kind)) {
+            plan.special = kind;
+            mark(kind);
+        }
     }
-    plan.kid = !calm && era.kids && rnd() < tickMs / 70000;
-    plan.breakdown = !calm && era.breakdowns && !s.broken && rnd() < tickMs / (75000 * (1 + 0.5 * s.maintenance));
+    if (!calm && era.kids && rnd() < (tickMs / 70000) * mult && go("kid") && (!pace || pace.history[pace.history.length - 1] !== "kid")) {
+        plan.kid = true;
+        mark("kid");
+    }
+    plan.breakdown = !calm && era.breakdowns && !s.broken && rnd() < tickMs / (75000 * (1 + 0.5 * s.maintenance)) && (!pace || paceLoad(pace, t) < HOLD_ABOVE + 1);
     const ei = eraIndexAt(t);
-    if (!calm && rnd() < tickMs / 55000) {
-        plan.guest = ei >= s.plan.elderEra && (ei < s.plan.tourEra || rnd() < 0.5) ? "elder" : ei >= s.plan.tourEra ? "tour" : null;
+    if (!calm && rnd() < (tickMs / 55000) * mult) {
+        const kinds = [] as string[];
+        if (ei >= s.plan.elderEra) {
+            kinds.push("elder");
+        }
+        if (ei >= s.plan.tourEra) {
+            kinds.push("tour");
+        }
+        if (kinds.length) {
+            const kind = pace ? pickVaried(pace, kinds, t, rnd) : kinds[kinds.length > 1 && rnd() < 0.5 ? 0 : kinds.length - 1];
+            if (go(kind)) {
+                plan.guest = kind as "elder" | "tour";
+                mark(kind);
+            }
+        }
     }
     plan.double = plan.breakdown && ei >= 2 && rnd() < 0.3;
-    const next = s.plan.events[s.eventIdx];
-    if (next && t >= next.t && !s.alarmActive) {
-        plan.event = next.id;
+    if (pace && plan.breakdown) {
+        noted(pace, plan.double ? "breakdown_double" : "breakdown", t);
     }
-    plan.alarm = era.alarms && !s.alarmActive && t > 60 && t - s.lastAlarmAt > 240 && rnd() < tickMs / 220000;
+    const next = s.plan.events[s.eventIdx];
+    // a planned event waits (up to 30 s) while the player has more than enough to do
+    if (next && t >= next.t && !s.alarmActive && (!pace || paceLoad(pace, t) < HOLD_ABOVE || t > next.t + 30)) {
+        plan.event = next.id;
+        if (pace) {
+            noted(pace, next.id, t);
+        }
+    }
+    plan.alarm = era.alarms && !s.alarmActive && t > 60 && t - s.lastAlarmAt > 480 && rnd() < tickMs / 180000 && (!pace || paceLoad(pace, t) < HOLD_ABOVE);
+    if (pace && plan.alarm) {
+        noted(pace, "alarm", t);
+    }
     return plan;
 };

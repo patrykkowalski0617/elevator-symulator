@@ -1,0 +1,41 @@
+import { Sim, spawn } from "../../simulation/engine";
+import { applyCuriosity, isScene, isSky, sceneTarget } from "../../game/curiosities";
+import { AMBIENT_EVENT } from "./AmbientLife";
+import { SceneId, playScene } from "../floor/scenes";
+
+/** shows one of the little surprises (the same for the game and for the test lab); false when it cannot be shown now */
+export const launchSurprise = (sim: Sim, id: string, rnd: () => number, force = false): boolean => {
+    if (isSky(id)) {
+        window.dispatchEvent(new CustomEvent(AMBIENT_EVENT, { detail: id }));
+        return true;
+    }
+    if (isScene(id)) {
+        const at = sceneTarget(id, sim.floors, rnd);
+        playScene({ id: id as SceneId, floor: at.floor, side: at.side, force });
+        return true;
+    }
+    if (force) {
+        // the test lab makes the occasion: lone guests who are already waiting
+        const lone = (from: number, to: number) => {
+            spawn(sim, from, to, 1);
+            const p = sim.passengers[sim.passengers.length - 1];
+            p.arriveMs = 0;
+            p.waitedMs = 0;
+            p.soothedMs = 0;
+            p.patienceMs = Math.max(p.patienceMs, 30000);
+            return p;
+        };
+        const fromGround = id === "shopper" || id === "courier";
+        const p = lone(fromGround ? 0 : 1, fromGround ? 2 : 0);
+        if (id === "quarrel") {
+            const q = lone(1, 0);
+            q.side = p.side;
+        }
+        const ok = applyCuriosity(sim, id);
+        if (ok && id === "railing") {
+            p.patienceMs = 5000; // fed up in five seconds
+        }
+        return ok;
+    }
+    return applyCuriosity(sim, id);
+};

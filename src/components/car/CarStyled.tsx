@@ -1,16 +1,26 @@
 import styled, { keyframes, css } from "styled-components";
+import { CAB_H, CAB_PX } from "../cabin";
+
+// the room the cabin travels in: one floor high, it moves with the cabin; the cabin itself stands on its floor
+export const CarSlot = styled.div<{ numberOfFloors: number }>`
+    width: 100%;
+    height: ${props => 100 / props.numberOfFloors}%;
+    position: relative;
+    flex: none;
+`;
 
 export const CarStyled = styled.div<{ numberOfFloors: number }>`
     text-align: center;
-    width: 100%;
-    height: ${props => 100 / props.numberOfFloors}%;
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    bottom: 0;
+    height: ${CAB_H};
     background-color: #6c6c74;
     border-style: solid;
     border-color: #222;
     border-width: 2px 1px;
-    position: relative;
     flex-wrap: wrap;
-    margin: 0 1px;
     &::before,
     &::after {
         display: block;
@@ -52,8 +62,8 @@ export const OutOfService = styled.div`
     position: absolute;
     left: 0;
     right: 0;
-    top: 0;
     bottom: 0;
+    height: ${CAB_H};
     background: repeating-linear-gradient(
         45deg,
         rgba(240, 190, 40, 0.85) 0 6px,
@@ -82,7 +92,7 @@ export const RepairBar = styled.div<{ v: number; color: string; waiting?: boolea
     position: absolute;
     left: 0;
     right: 0;
-    top: -6px;
+    bottom: calc(${CAB_H} + 3px);
     height: 4px;
     border-radius: 2px;
     background: rgba(0, 0, 0, 0.65);
@@ -280,8 +290,8 @@ export const ButtonPanel = styled.div<{ prank?: boolean }>`
               `
             : ""}
     position: absolute;
-    /* inside the door opening: the doors start 10% below the top of the floor */
-    top: calc(10% + 3px);
+    /* inside the cabin, at the top */
+    top: 3px;
     left: 3px;
     display: grid;
     grid-template-columns: repeat(3, 2px);

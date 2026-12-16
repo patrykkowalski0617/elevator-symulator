@@ -194,3 +194,34 @@ Targets met: the typical player (casual) 55% on Normal and 30% on Hard, good pla
 Not met: the spread between styles is 30-40 points (limit 20); the longest quiet stretch is 30-40 s (target 20); overload 33-42% (target 15%),
 because the number of new things per minute is 14-24, above the 10-14 that was planned. All of that needs content, not tuning: the automatics and new events.
 Normal ends with a shop complete after 22-26 minutes.
+
+## The endless run, with the plan, the helpers and the attention model (iterations 10-12)
+
+The game is one endless run (`runplan.ts`: the seed decides the order of the shop, the events and the perks; `runevents.ts`: the events and the helpers; `director.ts`: the rhythm). The study (`longstudy.ts`, `study.ts`; fast runner outside the repo) plays whole runs with four profiles (novice, casual, mixed, human) on 16 seeds.
+
+**Difficulty of the endless run (`LONG_NORMAL`, `LONG_HARD`, `LONG_PAY` 0.85).** Neutral multipliers made the game easy once the night, the second express and the concierge were in, so the values were raised:
+
+| | crowd | patience | loss | coins |
+|---|---|---|---|---|
+| Normal | 1.14 | 0.97 | 1.07 | 1.00 |
+| Hard | 1.20 | 0.93 | 1.15 | 0.97 |
+
+Wins over 16 seeds each (to 30:00 with everything built): Hard 44-69% (target 55-85% for good players: met), Normal 62% novice, 94% casual, 75% mixed, 88% human (target 55-80%: casual is too easy, the novice mostly wins, as planned). There is a cliff between roughly 67% and 100% wins, the next tuning has to be done with small steps.
+Hard stayed the same between iterations 11 and 12, so it is stable.
+
+**The attention model (`attention.ts`).** Every event of the game, including every message the game shows, has a weight (units of attention) and a span (seconds); the load is the sum of what is still asked, and the target is a band: below 1.0 is boredom, 1.0 to 4.5 is the pleasant zone, above 6.0 is too much. Events are also split into *world* (characters, things, surprises) and *survival* (people giving up, breakdowns, alarms): Easy is meant for the world, Hard for survival, Normal in between. What is familiar asks less: every time a kind of event happens it gets a little more familiar (down to 25% of its weight), and the habit fades after about 150 s without that kind of event, so rare things keep their full weight (`makeNovelty`).
+First measurement (the bots only count what the game logs, so this is a floor): mean load 0.8, 75% of the time below the boredom line, never above the overload line, longest stretch with nothing new to discover 44-57 s. The weights and the sources need calibration (guest arrivals and the small reactions are not counted yet), and what is certain is that the game needs more small things to look at in the quiet minutes. That is why the sky was added (birds, planes, a balloon, bats and, rarely, a UFO; every 22-50 s, purely visual), and the phone: about one guest in four takes out the phone when kept waiting alone, and the waiting counts 45% less for 14 seconds.
+
+**Things added in this stretch** (all in the catalog and, where it has sense, with a demo): the second express car with its own stops, the engineer on duty and the dispatcher, the concierge who picks the busiest floor (level 2: faster, four guests at a stop), power cut with panic and a run for the stairs when the doors are still open, heat wave, moving day, office party, VIP delegation, elderly guest, tour group, double breakdown, perks at every new floor, night traffic (1:00-5:00), sky life, the phone.
+
+**Goals of the loop, honestly:**
+met: Hard for good players 55-85%, the novice bot mostly wins Normal and passes 6 minutes, no dominant perk (win rates by perk differ by 10-25 points on Hard, none above 100%), same seed gives the same plan, every novelty has a catalog entry, tests and the production build are green.
+not met: casual on Normal is 94% (target 55-80%), the spread between styles is above 20 points on Normal, the longest quiet stretch of the bots is 34-47 s (target 20), overload 17-30% (target 15%), operations a minute 12-17 (planned 10-14). The attention model is not calibrated yet.
+
+## Iterations 13–14: the pacer and the little surprises
+
+- `src/game/pacing.ts`: notable guests (wheelchair, pram, cart, kid, elder, tour group, VIP) are no longer thrown by per-tick dice. A pacer keeps a memory: minimum gap per kind, 6–14 s between any two, a long breath now and then, variety weights (never the same kind three times), and the rate drops to zero while the attention load is above the band. Result over 12 seeds: 83 notable guests per run (156 without the pacer), 0 triples, 0 pairs closer than 6 s. The run was easier, so Normal's crowd was raised (1.18 in e8, then re-tuned).
+- `src/game/curiosities.ts`: a catalog of harmless surprises (bird, flock, plane, balloon, bat, saucer, the phone, the railing jumper) with a scheduler front-loaded to the start of a run: one every 24 s (×0.6–1.5) for four minutes, 96 s by minute ten, then every 1.5–3.5 min. Never twice in a row, cooldown per kind, nothing starts above the attention band. Bots log them as the attention kind `curiosity` (w 0.5).
+
+### Surprises: what the player has seen
+Every surprise is a catalog entry in `curiosities.ts` (sky, guest, scene). The progress of the player remembers which ones were seen (`seen["cur:<id>"]`). A new one is shown only in the first five minutes of a run (night things: when the night comes); a known one may come back later, but only when the attention load is below 1.6, i.e. in a dull moment. The first run therefore has an empty "second round", which is fine. The test lab lists the whole catalog. Scenes in the building (`components/floor/scenes.tsx`): burning lamp with a ladder (the head touches the ceiling), a window that is opened and, a minute or two later, closed by somebody else, the red railing, a quarrel in the queue, shopping.

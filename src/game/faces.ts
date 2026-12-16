@@ -37,5 +37,7 @@ export const FACE_HINTS: { [mood: string]: { name: string; hint: string } } = {
     working: { name: "Engineer", hint: "Watch the engineer repair a broken lift." },
     pushy: { name: "Pushy", hint: "A full car, and somebody tries to squeeze in as one more." },
     rushing: { name: "Running late", hint: "A latecomer sprints for a car that is about to leave. Polite riders would hold the door." },
+    phone: { name: "On the phone", hint: "Let somebody wait alone for a while: they take out the phone." },
+    panic: { name: "Panic", hint: "Be there when the power goes out with people in a car." },
     dizzy: { name: "Dizzy", hint: "Drop a person you picked up." }
 };

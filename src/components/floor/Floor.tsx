@@ -1,4 +1,4 @@
-import React, { useContext, useRef, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import {
     FloorStyled,
     FloorNumber,
@@ -10,17 +10,20 @@ import {
     AlarmLamp,
     AlarmGlow,
     NightShade,
+    DayLight,
     HallLamp,
     SkyWindow,
     Utility,
-    PriorityMark, ConciergeWalk } from "./FloorStyled";
-import { BuildingContext, GameApiContext } from "../../context";
+    PriorityMark, ConciergeWalk, Dude } from "./FloorStyled";
+import { LobbyScene, Plant, WetSign, StairScene, useFloorScene } from "./scenes";
+import { BuildingContext, CarCountContext, GameApiContext } from "../../context";
+import { CAR_W } from "../../layout";
 import { floorNumberColor } from "../../style_mixin";
 import { coffeeAt } from "../../simulation/engine";
-import WallClock from "../building/WallClock";
 import StickManSet from "../stickman_set/StickManSet";
 import { usePhone } from "../../screen";
 import { Burst, useRise } from "./Burst";
+import { StickManStyled, StickManHead, Hat, STAIR_X, STAIR_W } from "../stickman/StickManStyled";
 
 export type PersonItem = {
     id: number;
@@ -32,6 +35,10 @@ export type PersonItem = {
     patience?: number;
     cheers?: number;
     cheerReady?: boolean;
+    bags?: boolean;
+    paint?: boolean;
+    parcel?: boolean;
+    look?: string;
     mood: string;
     lifeState: string;
     destination: number;
@@ -86,6 +93,7 @@ const Floor = ({
     view
 }: FloorProps) => {
     const { bought } = useContext(BuildingContext);
+    const numberOfCars = useContext(CarCountContext);
     const { prioritize } = useContext(GameApiContext);
     const phone = usePhone();
     // on a touch screen there is no right click: press and hold a floor
@@ -111,6 +119,26 @@ const Floor = ({
     };
     const { onFloor, exiting, onStairs, display, alarm, leds, prio, lamp, concierge } = view;
     const [flare] = useState(fresh);
+    // the height of one floor in pixels, for the people who fall from the floor above (see the jump in StickManStyled)
+    const floorRef = useRef<HTMLDivElement | null>(null);
+    useEffect(() => {
+        const el = floorRef.current;
+        if (!el) {
+            return;
+        }
+        const set = () => el.style.setProperty("--fh", el.clientHeight + 4 + "px"); // the floor and the two borders
+        set();
+        const RO = (window as any).ResizeObserver;
+        if (!RO) {
+            return;
+        }
+        const ro = new RO(set);
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, []);
+    // the little scenes of the building: a lamp, a window, the railing, an argument, shopping
+    const winAt = phone ? (side === "left" ? [] : [46]) : side === "left" ? [32, 72] : [12, 54];
+    const scene = useFloorScene(floorNumber, side, winAt, side === "left" ? 52 : 33, numberOfFloors, numberOfCars * CAR_W + 8);
     // the lobby gets comfier with every coffee upgrade: seating and a coffee
     // corner on the ground floor first, then on more and more floors
     const coffee = bought.coffee || 0;
@@ -131,6 +159,7 @@ const Floor = ({
 
     return (
         <FloorStyled
+            ref={floorRef}
             numberOfFloors={numberOfFloors}
             floorColor={floorColor}
             sendable
@@ -145,13 +174,18 @@ const Floor = ({
                 prioritize(floorNumber);
             }}
         >
-            <NightShade />
+            <NightShade data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? "n" + scene.active.key : "night"} />
+            <DayLight windows={winAt} />
+            {scene.active && scene.active.id === "bulb" ? <DayLight windows={winAt} dead key={"m" + scene.active.key} /> : null}
             {flare ? <Burst /> : null}
-            <HallLamp at={side === "left" ? 52 : 33} />
+            <HallLamp at={side === "left" ? 52 : 33} data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? scene.active.key : "lamp"} />
             {/* a phone has narrow lobbies: one window each, and the clock takes the place of the one on the top floor */}
-            {phone && side === "left" && floorNumber === numberOfFloors - 1 ? null : <SkyWindow at={phone ? (side === "left" ? 52 : 18) : side === "left" ? 32 : 12} />}
-            {phone ? null : <SkyWindow at={side === "left" ? 72 : 54} />}
-            {floorNumber === numberOfFloors - 1 && side === (phone ? "left" : "right") ? <WallClock at={phone ? 52 : 33} /> : null}
+            {winAt.map((at, n) => (
+                <SkyWindow key={n} at={at} data-open={scene.winOpen === n ? "" : undefined} />
+            ))}
+            <LobbyScene scene={scene.active} />
+            {scene.signAt !== null ? <WetSign s={0} style={{ left: scene.signAt + "%" }} title="Wet floor" /> : null}
+            {scene.plantAt !== null ? <Plant style={{ left: scene.plantAt + "%" }} title="A plant somebody has brought" /> : null}
             {prio && side === "left" ? <PriorityMark title="A car is on its way, sent by you">★</PriorityMark> : null}
             {alarm ? (
                 <>
@@ -169,24 +203,21 @@ const Floor = ({
                     </FloorNumber>
                     {comfy ? (
                         <Decor title="Lobby seating and coffee">
-                            <b />
+                            <span>
+                                <b />
+                                <u />
+                            </span>
                             <i />
                             {comfyFlash > 0 ? <Burst key={comfyFlash} /> : null}
                         </Decor>
                     ) : null}
-                    {floorNumber === 0 && (bought.parking || bought.vipkey || bought.maintenance || bought.engineer || bought.dispatcher) ? (
+                    {floorNumber === 0 && (bought.parking || bought.vipkey || bought.maintenance || bought.dispatcher) ? (
                         <Utility>
                             {bought.maintenance ? (
                                 <b className={bought.maintenance > 1 ? "gold" : ""} title="Service closet: the engineer is on site">
                                     <u />
                                     {maintenanceFlash > 0 ? <Burst key={maintenanceFlash} /> : null}
                                 </b>
-                            ) : null}
-                            {bought.engineer ? (
-                                <em title="Engineer on duty">
-                                    <span>👷</span>
-                                    {engineerFlash > 0 ? <Burst key={engineerFlash} /> : null}
-                                </em>
                             ) : null}
                             {bought.dispatcher ? (
                                 <kbd title="Dispatcher" className={lamp ? "on" : ""}>
@@ -241,13 +272,33 @@ const Floor = ({
                             />
                         </Flight>
                     ) : null}
+                    <StairScene scene={scene.active} painted={scene.painted} wet={scene.wet} flip={floorNumber % 2 === 1} Flight={Flight} last={floorNumber >= numberOfFloors - 1} />
                     {concierge ? (
-                        <ConciergeWalk flip={floorNumber % 2 === 1} title="Concierge">
-                            <i style={{ left: `${concierge.frac * 100}%`, bottom: `${concierge.frac * 78}%` }}>
+                        <ConciergeWalk title="Concierge">
+                            <i style={{ left: STAIR_X + STAIR_W * (floorNumber % 2 === 1 ? 1 - concierge.frac : concierge.frac) - 2, bottom: `${concierge.frac * 100}%` }}>
                                 {concierge.waving ? <b>👋</b> : null}
-                                <span>{concierge.waving ? "🙋" : "🧑‍💼"}</span>
+                                <Dude kind="suit" style={{ position: "absolute", left: -3, bottom: 0 }}>
+                                    <StickManStyled color="#2a2d36">
+                                        <StickManHead>{concierge.waving ? "😄" : "🙂"}</StickManHead>
+                                    </StickManStyled>
+                                    <s />
+                                </Dude>
                             </i>
                         </ConciergeWalk>
+                    ) : null}
+                    {bought.engineer && floorNumber === 0 ? (
+                        <div title="Engineer on duty" style={{ position: "absolute", left: 50, bottom: 3, zIndex: 3, pointerEvents: "none" }}>
+                            <Dude kind="engineer">
+                                <StickManStyled color="#ff8a1f">
+                                    <StickManHead>
+                                        <Hat />
+                                        🙂
+                                    </StickManHead>
+                                </StickManStyled>
+                                <s />
+                            </Dude>
+                            {engineerFlash > 0 ? <Burst key={engineerFlash} /> : null}
+                        </div>
                     ) : null}
                     {bought.concierge && floorNumber === 0 && conciergeFlash > 0 ? (
                         <div style={{ position: "absolute", left: 10, bottom: 14, width: 0, height: 0, pointerEvents: "none" }}>

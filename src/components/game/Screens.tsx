@@ -4,9 +4,22 @@ import { Level } from "../../game/levels";
 import { Progress } from "../../game/storage";
 import { forTouch } from "../../screen";
 import { PICKS } from "../../game/runplan";
-import { Btn, Card, LevelCard, Overlay, Row, Small, Stars } from "./GameStyled";
+import { Btn, Card, Display, LevelCard, Overlay, Pill, Row, Segmented, Small, Stars } from "./GameStyled";
 import { catalogLabel } from "./CatalogOverlay";
+import { BookIcon, PlayIcon } from "./icons";
 import { fmt, starText } from "./shared";
+import { T } from "./theme";
+
+const seedInput: React.CSSProperties = {
+    width: 104,
+    padding: "7px 10px",
+    borderRadius: 8,
+    border: `1px solid ${T.line}`,
+    background: "#12141a",
+    color: T.text,
+    fontSize: 13,
+    textAlign: "right"
+};
 
 export const MenuScreen: React.FC<{
     difficulty: Difficulty;
@@ -17,53 +30,37 @@ export const MenuScreen: React.FC<{
     onStart: () => void;
     onCatalog: () => void;
 }> = ({ difficulty, progress, onDifficulty, seedText, onSeed, onStart, onCatalog }) => (
-        <Overlay>
-            <Card>
-                <h1>🏢 Lift Manager</h1>
-                <Small>
-                    Keep the guests happy. Cheer people up, buy upgrades
-                    and watch their faces: there is a lot to discover.
-                </Small>
-                <Row style={{ margin: "10px 0 4px" }}>
-                    {(Object.keys(DIFFICULTIES) as Difficulty[]).map(d => (
-                        <Btn
-                            key={d}
-                            small
-                            primary={difficulty === d}
-                            onClick={() => onDifficulty(d)}
-                        >
-                            {DIFFICULTIES[d].name}
-                        </Btn>
-                    ))}
-                </Row>
-                <Small style={{ marginBottom: 8 }}>{DIFFICULTIES[difficulty].blurb}</Small>
-                <Row style={{ justifyContent: "center", margin: "10px 0 2px" }}>
-                    <Btn primary onClick={() => onStart()}>
-                        Start
-                    </Btn>
-                </Row>
-                <Small style={{ textAlign: "center", marginBottom: 10 }}>
-                    Best: {progress.best.long || 0} · {starText(progress.stars.long || 0)}
-                </Small>
-                <Row style={{ margin: "0 0 8px", alignItems: "center" }}>
-                    <Small>Seed of the run (optional):</Small>
-                    <input
-                        value={seedText}
-                        placeholder="random"
-                        maxLength={9}
-                        inputMode="numeric"
-                        onChange={e => onSeed(e.target.value.replace(/[^0-9]/g, ""))}
-                        style={{ width: 90, padding: "3px 6px", borderRadius: 6, border: "1px solid #666", background: "#1c1f26", color: "#fff" }}
-                    />
-                </Row>
-                <Row>
-                    <Btn small onClick={() => onCatalog()}>
-                        📖 Catalog {catalogLabel(progress)}
-                    </Btn>
-                </Row>
-            </Card>
-        </Overlay>
-
+    <Overlay>
+        <Card>
+            <h1>Lift Manager</h1>
+            <Small style={{ marginBottom: 18, fontSize: 13.5 }}>
+                Keep the guests happy. Cheer people up, buy upgrades and watch their faces: there is a lot to discover.
+            </Small>
+            <Segmented role="radiogroup" aria-label="Difficulty">
+                {(Object.keys(DIFFICULTIES) as Difficulty[]).map(d => (
+                    <button key={d} role="radio" aria-checked={difficulty === d} className={difficulty === d ? "on" : ""} onClick={() => onDifficulty(d)}>
+                        {DIFFICULTIES[d].name}
+                    </button>
+                ))}
+            </Segmented>
+            <Small style={{ margin: "8px 2px 18px", minHeight: 18 }}>{DIFFICULTIES[difficulty].blurb}</Small>
+            <Btn primary style={{ width: "100%", fontSize: 16, padding: "13px 20px" }} onClick={() => onStart()}>
+                <PlayIcon size={15} /> Start
+            </Btn>
+            <Small style={{ textAlign: "center", margin: "10px 0 20px" }}>
+                Best score {progress.best.long || 0} · {starText(progress.stars.long || 0)}
+            </Small>
+            <Row style={{ margin: "0 0 12px" }}>
+                <label htmlFor="seed" style={{ fontSize: 12.5, color: T.muted }}>
+                    Seed (the same seed plays the same run)
+                </label>
+                <input id="seed" value={seedText} placeholder="random" maxLength={9} inputMode="numeric" onChange={e => onSeed(e.target.value.replace(/[^0-9]/g, ""))} style={seedInput} />
+            </Row>
+            <Btn small style={{ width: "100%" }} onClick={() => onCatalog()}>
+                <BookIcon /> Catalog {catalogLabel(progress)}
+            </Btn>
+        </Card>
+    </Overlay>
 );
 
 export const BriefingScreen: React.FC<{
@@ -73,46 +70,55 @@ export const BriefingScreen: React.FC<{
     onBack: () => void;
     onStart: () => void;
 }> = ({ level, difficulty, seed, onBack, onStart }) => (
-        <Overlay>
-            <Card>
-                <h2>{level.name}</h2>
-                <p>{level.blurb}</p>
-                <Small>Difficulty: {DIFFICULTIES[difficulty].name} · seed {seed}</Small>
-                <Small>
-                    Keep the tower running. Every six minutes the building grows by two floors, up to thirteen; after the first thirty minutes
-                    you have seen it all, but the game goes on. If satisfaction hits zero, it is game over.
-                </Small>
-                <Small style={{ margin: "8px 0" }}>💡 {forTouch(level.tip)}</Small>
-                <Small>
-                    Click a waiting person: a kind word makes them wait longer, but do not
-                    overdo it. Press and drag to lift them. Click a broken car to call the engineer.
-                    Crowned guests are VIPs.
-                </Small>
-                <Row style={{ marginTop: 14 }}>
-                    <Btn onClick={() => onBack()}>Back</Btn>
-                    <Btn primary onClick={() => onStart()}>
-                        Start
-                    </Btn>
-                </Row>
-            </Card>
-        </Overlay>
-
+    <Overlay>
+        <Card>
+            <h2>{level.name}</h2>
+            <Row style={{ justifyContent: "flex-start", margin: "0 0 12px" }}>
+                <Pill tone={difficulty}>{DIFFICULTIES[difficulty].name}</Pill>
+                <Small>Seed {seed}</Small>
+            </Row>
+            <p>{level.blurb}</p>
+            <Small style={{ marginBottom: 12 }}>
+                Every six minutes the building grows by two floors, up to thirteen. After the first thirty minutes you have seen it all, but the game goes on. If satisfaction hits zero, it is over.
+            </Small>
+            <Small style={{ marginBottom: 6 }}>{forTouch(level.tip)}</Small>
+            <Small>
+                Click a waiting person: a kind word makes them wait longer, but do not overdo it. Press and drag to lift them. Click a broken car to call the engineer. Crowned guests are VIPs.
+            </Small>
+            <Row style={{ marginTop: 20 }}>
+                <Btn onClick={() => onBack()}>Back</Btn>
+                <Btn primary onClick={() => onStart()}>
+                    <PlayIcon size={14} /> Start
+                </Btn>
+            </Row>
+        </Card>
+    </Overlay>
 );
 
 export const PausedScreen: React.FC<{ onResume: () => void; onRestart: () => void; onMenu: () => void }> = ({ onResume, onRestart, onMenu }) => (
-        <Overlay style={{ background: "rgba(10,10,14,0.45)" }}>
-            <Card>
-                <h2>Paused</h2>
-                <Row>
-                    <Btn primary onClick={() => onResume()}>
-                        Resume
-                    </Btn>
-                    <Btn onClick={() => onRestart()}>Restart</Btn>
-                    <Btn onClick={() => onMenu()}>Menu</Btn>
-                </Row>
-            </Card>
-        </Overlay>
+    <Overlay style={{ background: "rgba(8,9,12,0.5)" }}>
+        <Card style={{ maxWidth: 340, textAlign: "center" }}>
+            <h2>Paused</h2>
+            <Btn primary style={{ width: "100%", marginBottom: 8 }} onClick={() => onResume()}>
+                <PlayIcon size={14} /> Resume
+            </Btn>
+            <Row style={{ margin: 0 }}>
+                <Btn style={{ flex: 1 }} onClick={() => onRestart()}>
+                    Restart
+                </Btn>
+                <Btn style={{ flex: 1 }} onClick={() => onMenu()}>
+                    Menu
+                </Btn>
+            </Row>
+        </Card>
+    </Overlay>
+);
 
+const Stat: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
+    <div style={{ background: T.plate, border: `1px solid ${T.line}`, borderRadius: 10, padding: "7px 10px", textAlign: "left" }}>
+        <div style={{ fontSize: 11.5, color: T.muted }}>{label}</div>
+        <div style={{ fontSize: 17, fontWeight: 600 }}>{value}</div>
+    </div>
 );
 
 export const ResultScreen: React.FC<{
@@ -123,44 +129,50 @@ export const ResultScreen: React.FC<{
     onAgain: () => void;
     onMenu: () => void;
 }> = ({ g, progress, t, seed, onAgain, onMenu }) => (
-        <Overlay style={{ background: "rgba(10,10,14,0.55)" }}>
-            <Card style={{ textAlign: "center" }}>
-                <h1>Game over</h1>
-                <Small>{g.why}</Small>
-                {g.stars > 0 ? <Stars>{starText(g.stars)}</Stars> : null}
-                {g.stars > 0 ? <Small>You got past 30 minutes with everything built, and kept going.</Small> : null}
-                <p>
-                    Score <b>{g.score}</b> · delivered {g.delivered} · stairs taken {g.gaveUp}
-                    <br />
-                    VIPs delivered {g.vipDelivered}, lost {g.vipLost}
-                    {` · best ${progress.best.long || 0} · lasted ${fmt(t)}`}
-                </p>
-                <Small style={{ margin: "6px 0 10px" }}>
-                    Seed of this run: <b>{seed}</b> (type it in the menu to play the same run again)
-                </Small>
-                <Row style={{ justifyContent: "center" }}>
-                    <Btn onClick={() => onAgain()}>Try again</Btn>
-                    <Btn onClick={() => onMenu()}>Menu</Btn>
-                </Row>
-            </Card>
-        </Overlay>
-
+    <Overlay style={{ background: "rgba(8,9,12,0.6)" }}>
+        <Card style={{ textAlign: "center" }}>
+            <h1>Game over</h1>
+            <Small style={{ marginBottom: 14 }}>{g.why}</Small>
+            {g.stars > 0 ? <Stars>{starText(g.stars)}</Stars> : null}
+            {g.stars > 0 ? <Small style={{ marginBottom: 10 }}>You got past 30 minutes with everything built, and kept going.</Small> : null}
+            <Display big>{g.score}</Display>
+            <Small style={{ margin: "4px 0 14px" }}>Score · best {progress.best.long || 0}</Small>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 14 }}>
+                <Stat label="Lasted" value={fmt(t)} />
+                <Stat label="Delivered" value={g.delivered} />
+                <Stat label="Stairs taken" value={g.gaveUp} />
+                <Stat label="VIPs delivered / lost" value={`${g.vipDelivered} / ${g.vipLost}`} />
+            </div>
+            <Small style={{ marginBottom: 16 }}>
+                Seed of this run: <b style={{ color: T.text }}>{seed}</b>. Type it in the menu to play the same run again.
+            </Small>
+            <Row>
+                <Btn style={{ flex: 1 }} onClick={() => onMenu()}>
+                    Menu
+                </Btn>
+                <Btn primary style={{ flex: 1 }} onClick={() => onAgain()}>
+                    Try again
+                </Btn>
+            </Row>
+        </Card>
+    </Overlay>
 );
 
 /** a new floor: one of three perks, for the rest of the run */
 export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id: string) => void }> = ({ offer, floors, onPick }) => (
-    <Overlay style={{ background: "rgba(10,10,14,0.5)" }}>
+    <Overlay style={{ background: "rgba(8,9,12,0.55)" }}>
         <Card>
-            <h2>🏗 {floors} floors!</h2>
-            <Small style={{ marginBottom: 10 }}>The building grew. Choose one perk for the rest of the run:</Small>
+            <h2>{floors} floors</h2>
+            <Small style={{ marginBottom: 12 }}>The building grew. Choose one perk for the rest of the run.</Small>
             {offer.map(id => {
                 const p = PICKS.find(x => x.id === id)!;
                 return (
-                    <LevelCard key={id} locked={false} onClick={() => onPick(id)} style={{ margin: "6px 0", width: "100%" }}>
-                        <b>
-                            {p.icon} {p.name}
-                        </b>
-                        <Small>{p.desc}</Small>
+                    <LevelCard key={id} locked={false} onClick={() => onPick(id)} style={{ margin: "8px 0", width: "100%", display: "flex", gap: 12, alignItems: "center" }}>
+                        <span style={{ fontSize: 24, width: 34, textAlign: "center" }}>{p.icon}</span>
+                        <span>
+                            <b>{p.name}</b>
+                            <Small>{p.desc}</Small>
+                        </span>
                     </LevelCard>
                 );
             })}

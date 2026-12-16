@@ -93,6 +93,10 @@ export const CallArrow = styled.div<{ lit: boolean; dir: "up" | "down" }>`
     transition: 0.2s;
 `;
 
+// how big the floor number is: its font is this share of the height of a floor (the digits fill about 0.72 of the font),
+// with its own smallest and biggest size in pixels
+export const FLOOR_NUMBER = { share: 0.8, min: 22, max: 76 };
+
 // big floor number painted on the wall
 export const FloorNumber = styled.div<{
     color: string;
@@ -105,13 +109,16 @@ export const FloorNumber = styled.div<{
     display: flex;
     align-items: center;
     color: ${props => props.color};
-    /* the digits are about 0.72 em tall: nearly the whole height of the wall */
-    font-size: var(--floor-font, min(${props => (90 / props.numberOfFloors) * 1.08}vh, ${props => MAX_FLOOR_PX * 1.08}px));
+    /* the digits are about 0.72 em tall: FLOOR_NUMBER.share of the font is the share of the floor they fill (about 58%),
+       never smaller than min and never bigger than max */
+    font-size: var(--floor-font, clamp(${FLOOR_NUMBER.min}px, calc(min(${props => 90 / props.numberOfFloors}vh, ${MAX_FLOOR_PX}px) * ${FLOOR_NUMBER.share}), ${FLOOR_NUMBER.max}px));
     /* phone: the building fills the screen between the two bars */
     @media (max-width: 820px) {
-        font-size: var(--floor-font, calc((100vh - 160px) / ${props => props.numberOfFloors} * 1.08));
-        font-size: var(--floor-font, calc((100dvh - 160px) / ${props => props.numberOfFloors} * 1.08));
+        font-size: var(--floor-font, clamp(${FLOOR_NUMBER.min}px, calc((100vh - 190px) / ${props => props.numberOfFloors} * ${FLOOR_NUMBER.share}), ${FLOOR_NUMBER.max}px));
+        font-size: var(--floor-font, clamp(${FLOOR_NUMBER.min}px, calc((100dvh - 190px) / ${props => props.numberOfFloors} * ${FLOOR_NUMBER.share}), ${FLOOR_NUMBER.max}px));
     }
+    /* the digits of this face sit a little low in their line: lift them to the middle of the wall */
+    padding-bottom: 0.1em;
     line-height: 1;
     font-weight: 800;
     font-family: "Arial Black", Arial, sans-serif;
@@ -222,6 +229,36 @@ export const Decor = styled.div`
     z-index: 0;
     pointer-events: none;
     user-select: none;
+    /* the coffee machine stands on a little table */
+    span {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    u {
+        position: relative;
+        display: block;
+        width: 15px;
+        height: 8px;
+        box-sizing: border-box;
+        border-top: 2px solid #8b6a44;
+        text-decoration: none;
+        &::before,
+        &::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            width: 2px;
+            height: 8px;
+            background: #6b4f33;
+        }
+        &::before {
+            left: 1px;
+        }
+        &::after {
+            right: 1px;
+        }
+    }
     /* the coffee machine */
     b {
         position: relative;
@@ -356,22 +393,55 @@ const starPulse = keyframes`
     from { opacity: 0.5; transform: scale(0.9); }
     to { opacity: 1; transform: scale(1.15); }
 `;
+const starRing = keyframes`
+    0% { transform: scale(0.4); opacity: 0.9; }
+    100% { transform: scale(2.4); opacity: 0; }
+`;
 export const PriorityMark = styled.div`
     position: absolute;
     /* over the top right corner of the hall indicator */
-    right: 3px;
-    top: 1px;
-    font-size: 11px;
-    line-height: 1;
-    color: #ffd27a;
-    text-shadow: 0 0 5px #ff9a2e;
+    right: 2px;
+    top: -1px;
+    width: 20px;
+    height: 20px;
+    text-align: center;
+    font-size: 19px;
+    line-height: 20px;
+    color: #fff1b8;
+    text-shadow: 0 0 3px #ff9a2e, 0 0 9px #ff9a2e, 0 1px 0 #7a3d00;
     animation: ${starPulse} 0.6s ease-in-out infinite alternate;
     pointer-events: none;
     z-index: 13;
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 1px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 210, 122, 0.95);
+        animation: ${starRing} 1.1s ease-out infinite;
+    }
+`;
+
+// a staff member is an ordinary little person (the same body and head as the guests) with something added:
+// the concierge a white shirt and a red tie on a dark suit, the engineer reflective stripes (and the hard hat)
+export const Dude = styled.div<{ kind: "suit" | "engineer" }>`
+    position: relative;
+    display: inline-block;
+    width: 10px;
+    height: 35px;
+    pointer-events: none;
+    s {
+        position: absolute;
+        text-decoration: none;
+        ${props =>
+            props.kind === "suit"
+                ? "left: 3px; top: 15px; width: 4px; height: 11px; background: #f4f4f4; &::after { content: ''; position: absolute; left: 1px; top: 0; width: 2px; height: 8px; background: #c0392b; }"
+                : "left: 0; top: 20px; width: 100%; height: 3px; background: #ffe9a8; box-shadow: 0 6px 0 #ffe9a8;"}
+    }
 `;
 
 // the concierge on the stairs: a small figure that follows the flight, waving at the guests of the floor
-export const ConciergeWalk = styled.div<{ flip: boolean }>`
+export const ConciergeWalk = styled.div`
     position: absolute;
     left: 2px;
     width: 48px;
@@ -379,27 +449,25 @@ export const ConciergeWalk = styled.div<{ flip: boolean }>`
     bottom: 0;
     z-index: 3;
     pointer-events: none;
-    ${props => (props.flip ? "transform: scaleX(-1);" : "")}
     i {
         position: absolute;
         width: 0;
         height: 0;
         font-style: normal;
+        transition: left 0.26s linear, bottom 0.26s linear;
         span {
             position: absolute;
             left: -9px;
             bottom: 0;
             font-size: 17px;
             line-height: 1;
-            ${props => (props.flip ? "transform: scaleX(-1);" : "")}
             filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.7));
         }
         b {
             position: absolute;
-            left: 4px;
-            bottom: 16px;
+            left: 5px;
+            bottom: 30px;
             font-size: 12px;
-            ${props => (props.flip ? "transform: scaleX(-1);" : "")}
         }
     }
 `;
@@ -518,8 +586,28 @@ export const Utility = styled.div`
 // The building root sets the variables (--night, --sunx ...), see BuildingSky.
 // Without them (sandbox, catalog) the floors stay as they are.
 
+// the lamp of this hall is being changed (18 s, same beats as deadLamp): the warm glow of the ceiling goes out, the cold light of the windows stays
+const warmOut = keyframes`
+    0%, 3% { opacity: 1; }
+    5% { opacity: 0.55; }
+    6% { opacity: 1.0; }
+    7.5% { opacity: 0.5; }
+    9% { opacity: 1; }
+    10.5% { opacity: 0.5; }
+    12.5% { opacity: 1; }
+    14%, 48% { opacity: 0.3; }
+    52%, 100% { opacity: 1; }
+`;
+const moonIn = keyframes`
+    0%, 12% { opacity: 0; }
+    16%, 46% { opacity: 1; }
+    52%, 100% { opacity: 0; }
+`;
 // a dark tint at night with the warm glow of the ceiling lamps on top
 export const NightShade = styled.div`
+    &[data-dead] {
+        animation: ${warmOut} 18s linear both;
+    }
     position: absolute;
     top: 0;
     left: 0;
@@ -538,13 +626,34 @@ export const NightShade = styled.div`
         );
 `;
 
+// By day the lamps are off and the light comes in through the windows: a cool, bluish wash around each of them, falling softly
+// to the floor (the lamps at night are warm, this is cold: the two never mix, see --day and --night in BuildingSky)
+export const DayLight = styled.div<{ windows: number[]; dead?: boolean }>`
+    ${props => (props.dead ? css`animation: ${moonIn} 18s linear both;` : "")}
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    background: ${props =>
+        props.windows
+            .map(
+                at =>
+                    `radial-gradient(ellipse 70% 170% at ${at}% 55%, rgba(150, 195, 255, calc(var(${props.dead ? "--night" : "--day"}, 0) * ${props.dead ? 0.07 : 0.1})), rgba(150, 195, 255, calc(var(${props.dead ? "--night" : "--day"}, 0) * 0.03)) 60%, rgba(150, 195, 255, 0) 100%)`
+            )
+            .concat(`linear-gradient(rgba(150, 195, 255, calc(var(${props.dead ? "--night" : "--day"}, 0) * 0.025)), rgba(150, 195, 255, calc(var(${props.dead ? "--night" : "--day"}, 0) * 0.025)))`)
+            .join(", ")};
+`;
+
 // All windows show exactly the same: a plain gradient, blue-grey by day and
 // grey at night (see BuildingSky). Nothing fancy: it has to be cheap.
 export const SkyWindow = styled.div<{ at: number }>`
     display: var(--sky-on, none);
     position: absolute;
-    top: 14%;
-    height: 36%;
+    /* the lower edge at half the height of a person (17 px) */
+    bottom: 17px;
+    height: 30px;
     /* at: the middle of the window, in percent of the lobby */
     left: ${props => props.at}%;
     margin-left: -13px;
@@ -555,15 +664,42 @@ export const SkyWindow = styled.div<{ at: number }>`
     overflow: hidden;
     pointer-events: none;
     box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.45);
+    /* An English sash window: two sashes in one frame, the upper one fixed, the lower one slides up. Each sash has its own glass
+       (a little grey: it dulls the sky) and its own glazing bar. Where the lower sash has slid away there is no glass at all:
+       there the sky is seen as it is. */
+    &::before,
     &::after {
         content: "";
         position: absolute;
-        top: 0;
         left: 0;
         right: 0;
+        box-sizing: border-box;
+        background: linear-gradient(rgba(118, 128, 138, 0.3), rgba(118, 128, 138, 0.3));
+    }
+    /* the lower sash */
+    &::before {
         bottom: 0;
-        background: linear-gradient(rgba(24, 24, 30, 0.55), rgba(24, 24, 30, 0.55)) center / 1px 100% no-repeat,
-            linear-gradient(rgba(24, 24, 30, 0.55), rgba(24, 24, 30, 0.55)) center / 100% 1px no-repeat;
+        height: 52%;
+        transition: transform 1.6s ease-in-out;
+        z-index: 1; /* it slides up behind the upper sash */
+        /* its bottom rail: when the window is open it is seen well below the upper sash, with the clear sky under it */
+        border-bottom: 3px solid rgba(24, 24, 30, 0.9);
+    }
+    &[data-open]::before {
+        transform: translateY(-9px);
+    }
+    /* the upper sash */
+    /* only the upper sash has glazing bars (3 by 2 panes); the lower one is a single pane, so the opened part has none */
+    &::after {
+        top: 0;
+        height: 48%;
+        z-index: 2;
+        /* the bottom rail of the upper sash: the lower sash never covers it */
+        border-bottom: 2px solid rgba(24, 24, 30, 0.85);
+        background: linear-gradient(rgba(24, 24, 30, 0.6), rgba(24, 24, 30, 0.6)) 33% 0 / 1px 100% no-repeat,
+            linear-gradient(rgba(24, 24, 30, 0.6), rgba(24, 24, 30, 0.6)) 67% 0 / 1px 100% no-repeat,
+            linear-gradient(rgba(24, 24, 30, 0.6), rgba(24, 24, 30, 0.6)) 0 50% / 100% 1px no-repeat,
+            linear-gradient(rgba(118, 128, 138, 0.3), rgba(118, 128, 138, 0.3));
     }
 `;
 
@@ -588,7 +724,26 @@ export const ClockPlate = styled.div<{ rush: boolean; at: number }>`
 
 // the lamp of a hall: the same dome as the fire alarm lamp, but it only
 // switches on or off (on while it is dark outside, see BuildingSky)
+const deadLamp = keyframes`
+    /* a dying lamp sputters: it stutters, flares up brighter than ever, stutters again, one last white flash and it is dead */
+    0% { background: var(--lamp-bg, #3d3d46); box-shadow: var(--lamp-glow, none); }
+    2% { background: #9c8350; box-shadow: 0 0 3px rgba(255, 205, 110, 0.5); }
+    3.5% { background: var(--lamp-bg, #3d3d46); box-shadow: var(--lamp-glow, none); }
+    5% { background: #202027; box-shadow: none; }
+    6% { background: #fff3c4; box-shadow: 0 0 14px 5px #ffe49a; }
+    7.5% { background: #2a2a31; box-shadow: none; }
+    9% { background: #fff7d8; box-shadow: 0 0 18px 7px #ffe9a8; }
+    10.5% { background: #202027; box-shadow: none; }
+    11.5% { background: #ffe9a0; box-shadow: 0 0 10px 3px #ffd87a; }
+    12.5% { background: #ffffff; box-shadow: 0 0 26px 11px #fffbe0; }
+    14%, 48% { background: #202027; box-shadow: none; }
+    52% { background: #fff6cf; box-shadow: 0 0 10px #ffe9a0; }
+    100% { background: var(--lamp-bg, #3d3d46); box-shadow: var(--lamp-glow, none); }
+`;
 export const HallLamp = styled.div<{ at: number }>`
+    &[data-dead] {
+        animation: ${deadLamp} 18s linear both;
+    }
     display: var(--sky-on, none);
     position: absolute;
     top: 0;

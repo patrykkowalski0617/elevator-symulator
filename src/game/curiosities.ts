@@ -1,0 +1,253 @@
+import { BOOST_BELOW, HOLD_ABOVE } from "./pacing";
+import { QUARREL_MS, Sim } from "../simulation/engine";
+
+// LITTLE SURPRISES. Rare, harmless, charming things that make the world look alive: a bird crossing the sky, somebody
+// taking out the phone, somebody jumping over the railing. They are not threats and they are not the work of the player;
+// they are there to be noticed. The beginning of a run is the quietest part of the game (nothing to fix yet, nothing to
+// buy), so that is where most of them live: one every 20 to 35 seconds in the first four minutes, then they thin out
+// (one every minute and a half at ten minutes, one every few minutes later), so that they stay a surprise.
+//
+// How it works: this module is a catalog (CURIOSITIES) plus a small scheduler (planCuriosity). The scheduler knows when the
+// last one was, which one, and how many; it draws the next one with weights (variety: never the same twice in a row, an
+// unseen one is preferred) and waits an irregular time (0.6 to 1.5 times the gap of that moment). Whoever calls it (the game,
+// the bots) decides what the id means: the sky things are only drawn by the interface (AmbientLife), the guest things change
+// the simulation a little (applyCuriosity) and are written down in the study as attention events.
+
+export interface Curiosity {
+    id: string;
+    name: string;
+    kind: "sky" | "guest" | "scene"; // sky: drawn behind the tower; guest: changes a guest of the simulation; scene: a little play in the building
+    when: "day" | "night" | "any";
+    minT: number; // not before this second of the run
+    weight: number;
+    cooldown: number; // seconds before the same one may come again
+    // the rare guests and events that the game hands out by its own plan (runplan, pacer): they are in this catalog so that the test lab
+    // has all of the rare things in one place, but the scheduler below never draws them
+    manual?: boolean;
+    // How often it may come: common (the default) are the everyday ones; rare ones (a cleaner on his round, a plant, a jumper) come a few times
+    // in a long run; very rare ones (somebody painting the stairs, a flying saucer) once in a long while. Weight and cooldown follow the tier.
+    rarity?: "rare" | "veryrare";
+}
+export const RARITY_WEIGHT = { common: 1, rare: 0.45, veryrare: 0.15 };
+
+export const CURIOSITIES: Curiosity[] = [
+    { id: "bird", name: "A bird", kind: "sky", when: "day", minT: 0, weight: 3, cooldown: 60 },
+    { id: "flock", name: "A flock of birds", kind: "sky", when: "day", minT: 40, weight: 2, cooldown: 300, rarity: "rare" },
+    { id: "plane", name: "A plane", kind: "sky", when: "day", minT: 50, weight: 1.6, cooldown: 300, rarity: "rare" },
+    { id: "balloon", name: "A balloon", kind: "sky", when: "day", minT: 60, weight: 0.8, cooldown: 480, rarity: "rare" },
+    { id: "bat", name: "A bat", kind: "sky", when: "night", minT: 0, weight: 3, cooldown: 60 },
+    { id: "ufo", name: "A flying saucer", kind: "sky", when: "night", minT: 240, weight: 0.25, cooldown: 2400, rarity: "veryrare" },
+    { id: "phone", name: "The phone", kind: "guest", when: "any", minT: 12, weight: 2.4, cooldown: 70 },
+    { id: "bulb", name: "The lamp that burns out", kind: "scene", when: "night", minT: 60, weight: 1.6, cooldown: 200 },
+    { id: "window", name: "The window", kind: "scene", when: "any", minT: 25, weight: 1.8, cooldown: 120 },
+    { id: "painter", name: "The painter", kind: "scene", when: "any", minT: 80, weight: 1.2, cooldown: 1200, rarity: "veryrare" },
+    { id: "quarrel", name: "The quarrel", kind: "guest", when: "any", minT: 70, weight: 1.4, cooldown: 110 },
+    { id: "shopper", name: "Shopping", kind: "guest", when: "day", minT: 55, weight: 1.6, cooldown: 110 },
+    { id: "courier", name: "The courier", kind: "guest", when: "day", minT: 65, weight: 1.4, cooldown: 130 },
+    { id: "mop", name: "The cleaner", kind: "scene", when: "any", minT: 75, weight: 1.3, cooldown: 480, rarity: "rare" },
+    { id: "plant", name: "The plant", kind: "scene", when: "day", minT: 90, weight: 1, cooldown: 480, rarity: "rare" },
+    { id: "stroller", name: "👶 Pram", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "moving", name: "📦 Moving day", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "party", name: "🎉 Party", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "wheelchair", name: "♿ Wheelchair", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "cart", name: "📦 Trolley", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "kid", name: "😜 Kid", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "elder", name: "👴 Elder", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "alarm", name: "🔥 Alarm", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true, rarity: "rare" },
+    { id: "power", name: "⚡ Power cut", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true, rarity: "veryrare" },
+    { id: "railing", name: "The railing jumper", kind: "guest", when: "any", minT: 100, weight: 0.9, cooldown: 420, rarity: "rare" }
+];
+
+export interface CuriosityState {
+    next: number; // the earliest second for the next one
+    lastAt: { [id: string]: number };
+    history: string[];
+    count: number;
+}
+
+export const FIRST_AT = 0; // the first one happens the moment the game starts
+// A thing is shown for the first time in the beginning of a run (the night ones when the night comes). What the player has already
+// seen may come back later, and then only when nothing much is going on (the load is below BOOST_BELOW).
+export const EARLY_END = 300;
+export const newCuriosities = (): CuriosityState => ({ next: FIRST_AT, lastAt: {}, history: [], count: 0 });
+
+/** seconds between two surprises at this moment of the run (before the random 0.6 to 1.5): short at the beginning, long later */
+export const curiosityGap = (t: number): number => {
+    if (t < 240) {
+        return 24;
+    }
+    if (t < 600) {
+        return 24 + (t - 240) * 0.2; // 24 to 96
+    }
+    return 96 + Math.min(120, (t - 600) * 0.1);
+};
+
+/**
+ * Is a surprise due? Returns the id or null. `can` says whether this one can be shown now (is there somebody on the first floor, ...);
+ * `load` is the attention load now (pacing.ts): nothing starts while the player has more than enough to do.
+ */
+export const planCuriosity = (st: CuriosityState, t: number, night: boolean, rnd: () => number, load: number, can: (id: string) => boolean, seen: (id: string) => boolean = () => false): string | null => {
+    if (t < st.next) {
+        return null;
+    }
+    if (load >= HOLD_ABOVE) {
+        st.next = t + 5;
+        return null;
+    }
+    const known = (c: Curiosity) => st.lastAt[c.id] !== undefined || seen(c.id);
+    const all = CURIOSITIES.filter(
+        c =>
+            !c.manual &&
+            t >= c.minT &&
+            (c.when === "any" || (c.when === "night") === night) &&
+            (st.lastAt[c.id] === undefined || t - st.lastAt[c.id] >= c.cooldown) &&
+            // new: only at the beginning (or at night, for the night ones); known: later only in a dull moment
+            (known(c) ? t < EARLY_END || load < BOOST_BELOW : t < EARLY_END || c.when === "night") &&
+            can(c.id)
+    );
+    // never the same one twice in a row: better to wait a moment than to repeat
+    const list = all.filter(c => c.id !== st.history[st.history.length - 1]);
+    if (!list.length) {
+        st.next = t + 4;
+        return null;
+    }
+    const weights = list.map(c => {
+        let w = c.weight * RARITY_WEIGHT[c.rarity || "common"];
+        if (st.history[st.history.length - 1] === c.id) {
+            w *= 0.05;
+        } else if (st.history.slice(-3).includes(c.id)) {
+            w *= 0.4;
+        }
+        if (!known(c)) {
+            w *= 3; // the first time is the best time: the new ones come first
+        }
+        return w;
+    });
+    let r = rnd() * weights.reduce((a, b) => a + b, 0);
+    let pick = list[list.length - 1];
+    for (let i = 0; i < list.length; i++) {
+        r -= weights[i];
+        if (r <= 0) {
+            pick = list[i];
+            break;
+        }
+    }
+    st.lastAt[pick.id] = t;
+    st.history.push(pick.id);
+    if (st.history.length > 6) {
+        st.history.shift();
+    }
+    st.count++;
+    // A player who knows the surprises (from earlier runs) gets the old ones more often later in the run, where they are only repeats:
+    // the more of the catalog is known, the shorter the gap (down to 45%). The first run keeps the full gap.
+    const pool = CURIOSITIES.filter(c => !c.manual);
+    const familiarity = pool.filter(c => known(c) || c.id === pick.id).length / pool.length;
+    const later = t < EARLY_END ? 1 : Math.max(0.45, 1 - 0.55 * familiarity);
+    st.next = t + curiosityGap(t) * later * (0.6 + 0.9 * rnd());
+    return pick.id;
+};
+
+// ---- the guest ones: what they change in the simulation ----------------------------------------------------------------
+
+const waitingAlone = (sim: Sim, p: Sim["passengers"][number]) =>
+    p.state === "waiting" && p.arriveMs <= 0 && p.kind === "person" && !p.vip && !p.held && !sim.passengers.some(q => q.id !== p.id && q.group === p.group && q.state === "waiting");
+
+const phoneGuest = (sim: Sim) => {
+    let best: Sim["passengers"][number] | null = null;
+    sim.passengers.forEach(p => {
+        if (waitingAlone(sim, p) && !p.phoned && p.phoneMs <= 0 && p.waitedMs - p.soothedMs < p.patienceMs * 0.55) {
+            if (!best || p.waitedMs > best.waitedMs) {
+                best = p;
+            }
+        }
+    });
+    return best as Sim["passengers"][number] | null;
+};
+
+const railingGuest = (sim: Sim) =>
+    sim.passengers.find(p => waitingAlone(sim, p) && p.from === 1 && !p.hopper && p.size <= 1 && p.waitedMs - p.soothedMs < p.patienceMs * 0.6) || null;
+
+// two people next to each other in one queue (different parties, nobody important, nobody about to give up)
+const quarrelPair = (sim: Sim): [Sim["passengers"][number], Sim["passengers"][number]] | null => {
+    const ok = (p: Sim["passengers"][number]) =>
+        p.state === "waiting" && p.arriveMs <= 0 && p.kind === "person" && !p.vip && !p.held && p.quarrelMs <= 0 && p.phoneMs <= 0 && p.waitedMs - p.soothedMs < p.patienceMs * 0.55;
+    const list = sim.passengers.filter(ok);
+    for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+            if (list[i].from === list[j].from && list[i].side === list[j].side && list[i].group !== list[j].group) {
+                return [list[i], list[j]];
+            }
+        }
+    }
+    return null;
+};
+
+// somebody who has just come in from the street and waits for a car alone: they carry the shopping home
+const shopperGuest = (sim: Sim) => sim.passengers.find(p => waitingAlone(sim, p) && p.from === 0 && !p.bags && p.size <= 1) || null;
+
+const courierGuest = (sim: Sim) => sim.passengers.find(p => waitingAlone(sim, p) && p.from === 0 && !p.bags && !p.parcel && p.size <= 1) || null;
+
+export const canApplyCuriosity = (sim: Sim, id: string): boolean => (id === "courier" ? !!courierGuest(sim) : id === "phone" ? !!phoneGuest(sim) : id === "railing" ? !!railingGuest(sim) : id === "shopper" ? !!shopperGuest(sim) : id === "quarrel" ? !!quarrelPair(sim) : true);
+
+/** carries out a surprise that lives in the simulation; the sky ones return true and are left to the interface */
+export const applyCuriosity = (sim: Sim, id: string): boolean => {
+    if (id === "phone") {
+        const p = phoneGuest(sim);
+        if (p) {
+            p.phoneAt = 1; // the next beat of the simulation takes the phone out (it needs a positive time)
+            return true;
+        }
+        return false;
+    }
+    if (id === "quarrel") {
+        const pair = quarrelPair(sim);
+        if (pair) {
+            pair[0].quarrelMs = QUARREL_MS;
+            pair[1].quarrelMs = QUARREL_MS;
+            pair[0].quarrelRole = 0;
+            pair[1].quarrelRole = 1;
+            pair[0].quarrelled = true;
+            pair[1].quarrelled = true;
+            return true;
+        }
+        return false;
+    }
+    if (id === "courier") {
+        const p = courierGuest(sim);
+        if (p) {
+            p.parcel = true;
+            return true;
+        }
+        return false;
+    }
+    if (id === "shopper") {
+        const p = shopperGuest(sim);
+        if (p) {
+            p.bags = true;
+            return true;
+        }
+        return false;
+    }
+    if (id === "railing") {
+        const p = railingGuest(sim);
+        if (p) {
+            p.hopper = true;
+            // fed up in a quarter of a minute, unless a car comes first
+            p.patienceMs = Math.max(2000, p.waitedMs - p.soothedMs) + 16000;
+            return true;
+        }
+        return false;
+    }
+    return true;
+};
+
+export const isScene = (id: string) => (CURIOSITIES.find(c => c.id === id) || { kind: "" }).kind === "scene";
+
+/** where a scene happens: the painter on the stairs side, the lamp and the rest on either lobby */
+export const sceneTarget = (id: string, floors: number, rnd: () => number): { floor: number; side: "left" | "right" } => {
+    // the painter always starts at the bottom and works his way up through every flight
+    return { floor: id === "painter" || id === "mop" ? 0 : Math.floor(rnd() * Math.max(1, floors)), side: id === "painter" || id === "mop" ? "left" : rnd() < 0.5 ? "left" : "right" };
+};
+
+export const isSky = (id: string) => (CURIOSITIES.find(c => c.id === id) || { kind: "" }).kind === "sky";
+

@@ -1,7 +1,7 @@
 import { FROM_START, OPENING, PICKS, isUnlocked, makeRunPlan, modsOf, newSeed, parseSeed } from "./runplan";
 import { UPGRADES, nextText } from "./game";
 import { ERA_S } from "./director";
-import { createSim, step, spawn, breakDown, isDown, patienceLeft, expressCarId, expressLineOf, expressStops, toggleExpressStop, prioritize, Sim } from "../simulation/engine";
+import { createSim, step, spawn, breakDown, isDown, patienceLeft, expressCarId, expressLineOf, expressStops, toggleExpressStop, prioritize, moodOf, Sim } from "../simulation/engine";
 import { perksFor, priceOf, newGame } from "./game";
 import { LEVELS } from "./levels";
 import { newAutoMemory, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "./runevents";
@@ -191,11 +191,11 @@ test("the engineer on duty calls himself, the dispatcher sends a car, the concie
     for (let t = 0; t < 12000; t += 250) {
         if (runAutomatics(con, { concierge: 1 }, 250, memC).includes("cheer") && cheered < 0) {
             cheered = t;
-            expect(Math.round(con.concierge!.pos)).toBe(3); // he cheers the floor he is on
+            expect(Math.round(con.concierge!.pos)).toBe(3); // he walks to the floor with the guest, and cheers there
         }
     }
     expect(cheered).toBeGreaterThan(4000); // he needs about six seconds to climb to the third floor
-    expect(g.cheers).toBe(1);
+    expect(g.cheers).toBeGreaterThanOrEqual(1);
     // up to the top and back down
     for (let t = 0; t < 30000; t += 250) {
         runAutomatics(con, { concierge: 1 }, 250, memC);
@@ -271,4 +271,71 @@ test("the shop describes the next change only: one text for every level, and a f
     });
     const ind = UPGRADES.find(u => u.id === "indicator")!;
     expect(new Set(ind.levels).size).toBe(3);
+});
+
+test("a power cut: riders in a stuck car panic; if its doors are still open they run out and take the stairs", () => {
+    const sim = world(5, 1);
+    spawn(sim, 0, 4, 1);
+    // the car is on the way up: doors closed
+    for (let t = 0; t < 30000 && !(sim.cars[0].phase === "moving" && sim.passengers.some(p => p.state === "riding")); t += 50) {
+        step(sim, 50);
+    }
+    const p = sim.passengers[0];
+    expect(sim.cars[0].phase).toBe("moving");
+    sim.powerMs = 18000;
+    step(sim, 50);
+    expect(moodOf(sim, p)).toBe("panic");
+    expect(p.state).toBe("riding");
+    // another car stands with its doors open
+    const open = world(5, 1);
+    spawn(open, 0, 4, 1);
+    for (let t = 0; t < 30000 && !open.passengers.some(q => q.state === "boarding" || q.state === "riding"); t += 50) {
+        step(open, 50);
+    }
+    const q = open.passengers[0];
+    expect(["opening", "open", "closing"]).toContain(open.cars[0].phase);
+    open.powerMs = 18000;
+    step(open, 50);
+    expect(q.state).toBe("leaving");
+    expect(q.fled).toBe(true);
+    expect(moodOf(open, q)).toBe("fleeing");
+    run(open, 60000);
+    expect(open.passengers.length).toBe(0); // they got there on foot
+});
+
+test("a bored guest who waits alone takes out the phone: the waiting counts less while it lasts", () => {
+    const sim = world(5, 1);
+    sim.cars[0].oos = true;
+    spawn(sim, 2, 0, 1);
+    const p = sim.passengers[0];
+    p.arriveMs = 0;
+    p.phoneAt = 5000;
+    p.patienceMs = 100000;
+    run(sim, 4000);
+    expect(moodOf(sim, p)).not.toBe("phone");
+    run(sim, 3000);
+    expect(moodOf(sim, p)).toBe("phone");
+    expect(p.soothedMs).toBeGreaterThan(0);
+    run(sim, 20000);
+    expect(p.phoneMs).toBeLessThanOrEqual(0); // once, not for ever
+    expect(moodOf(sim, p)).not.toBe("phone");
+});
+
+test("a power cut: a rider who cannot run out is never left behind open doors: the doors finish closing", () => {
+    const sim = world(5, 1);
+    spawn(sim, 0, 4, 1);
+    for (let t = 0; t < 30000 && !sim.passengers.some(q => q.state === "boarding" || q.state === "riding"); t += 50) {
+        step(sim, 50);
+    }
+    const p = sim.passengers[0];
+    p.size = 2; // on wheels: cannot take the stairs
+    sim.cars[0].phase = "open";
+    sim.cars[0].timer = 0;
+    sim.powerMs = 18000;
+    run(sim, 3000);
+    expect(p.state === "riding" || p.state === "boarding").toBe(true);
+    expect(sim.cars[0].phase).not.toBe("open");
+    expect(sim.cars[0].phase).not.toBe("opening");
+    run(sim, 3000);
+    expect(sim.cars[0].phase).toBe("idle");
 });

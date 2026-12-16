@@ -1,0 +1,666 @@
+import React, { useEffect, useRef, useState } from "react";
+import styled, { css, keyframes } from "styled-components";
+import { Dude } from "./FloorStyled";
+import { StickManStyled, StickManHead, Hat, PaintKit, FlatCap, HeadGear, Gear, STAIR_X, STAIR_W } from "../stickman/StickManStyled";
+
+// SMALL SCENES IN THE BUILDING. A few of the little surprises (game/curiosities.ts) happen in the building itself: a lamp burns out
+// and somebody changes it, somebody opens a window (and somebody else closes it a minute later), somebody paints the stair railing
+// red, two people argue, somebody walks through with shopping. They are only for the eyes: they change nothing in the simulation.
+// The game (or the test lab) sends the event, the floor that is meant plays it.
+
+export const SCENE_EVENT = "lift-scene";
+export type SceneId = "bulb" | "window" | "painter" | "mop" | "plant";
+export const SCENE_IDS: SceneId[] = ["bulb", "window", "painter", "mop", "plant"];
+export interface SceneCall {
+    id: SceneId;
+    floor: number;
+    side: "left" | "right";
+    chain?: boolean; // the painter / the cleaner has just come from the floor or the lobby before
+    step?: "L" | "R" | "T"; // the cleaner: mops the left lobby, then the right one, then goes up the stairs
+    kit?: "paint" | "mop"; // what the one who comes down in the lift carries
+    force?: boolean; // the test lab: play it again even if it has been played on this floor
+}
+export const PAINTER_DONE_EVENT = "lift-painter-done";
+export const playScene = (call: SceneCall) => window.dispatchEvent(new CustomEvent(SCENE_EVENT, { detail: call }));
+
+// seconds
+const DUR: { [id: string]: number } = { bulb: 18, window: 7, windowClose: 7, painter: 6.5, mopL: 9, mopR: 9, mopT: 8.5, plant: 14 };
+const WET_PAINT_S = 45; // how long the sign stays after the last stroke
+const WINDOW_OPEN_S: [number, number] = [70, 120]; // how long a window stays open before somebody closes it
+
+export interface FloorScene {
+    active: { id: string; key: number; at: number; to: number; atPx?: number; cross: number } | null;
+    winOpen: number | null; // the window that is open now (0 or 1)
+    painted: boolean;
+    signAt: number | null; // the "wet floor" sign of the cleaner (percent of the lobby)
+    wet: boolean; // the sign "Wet paint" is up (while the painter works and for a while after)
+    plantAt: number | null; // where the plant that somebody has brought stands (percent of the lobby)
+}
+
+/** a floor listens for the scenes meant for it; `windows` are the middles of its windows (percent of the lobby) */
+export const useFloorScene = (floorNumber: number, side: "left" | "right", windows: number[], lampAt: number, floors: number, crossPx = 52): FloorScene => {
+    const [active, setActive] = useState<FloorScene["active"]>(null);
+    const [winOpen, setWinOpen] = useState<number | null>(null);
+    const [painted, setPainted] = useState(false);
+    const [plantAt, setPlantAt] = useState<number | null>(null);
+    const [wet, setWet] = useState(false);
+    const [signAt, setSignAt] = useState<number | null>(null);
+    const busy = useRef(false);
+    const open = useRef<number | null>(null);
+    const timers = useRef<number[]>([]);
+    const key = useRef(0);
+    const later = (fn: () => void, s: number) => timers.current.push(window.setTimeout(fn, s * 1000));
+    const stateRef = useRef<{ painted: boolean; windows: number[]; plantAt: number | null }>({ painted: false, windows, plantAt: null });
+    stateRef.current = { painted, windows, plantAt };
+
+    useEffect(() => {
+        const go = (id: string, at: number, to: number, atPx?: number) => {
+            busy.current = true;
+            setActive({ id, key: ++key.current, at, to, atPx, cross: crossPx });
+            later(() => {
+                busy.current = false;
+                setActive(null);
+            }, DUR[id]);
+        };
+        const onScene = (e: Event) => {
+            const c = (e as CustomEvent).detail as SceneCall;
+            if (!c || c.floor !== floorNumber || c.side !== side) {
+                return;
+            }
+            if (busy.current) {
+                if (c.chain) {
+                    later(() => onScene(e), 1.5); // the next stop of a long job waits until this floor is free
+                }
+                return;
+            }
+            const w = stateRef.current.windows;
+            if (c.id === "window") {
+                if (!w.length) {
+                    return;
+                }
+                if (open.current !== null) {
+                    if (c.force) {
+                        close(open.current); // the lab: the open window is closed now
+                    }
+                    return;
+                }
+                const idx = Math.floor(Math.random() * w.length);
+                open.current = idx;
+                go("window", 4, w[idx]);
+                later(() => setWinOpen(idx), 3.2);
+                // much later somebody else closes it
+                later(() => {
+                    if (busy.current) {
+                        // somebody is in the middle of something: a little later
+                        later(() => close(idx), 12);
+                    } else {
+                        close(idx);
+                    }
+                }, WINDOW_OPEN_S[0] + Math.random() * (WINDOW_OPEN_S[1] - WINDOW_OPEN_S[0]));
+            } else if (c.id === "painter") {
+                if (stateRef.current.painted) {
+                    if (!c.force && !c.chain) {
+                        return;
+                    }
+                    setPainted(false);
+                }
+                go("painter", 0, 0);
+                setWet(true);
+                later(() => setWet(false), DUR.painter + WET_PAINT_S);
+                later(() => setPainted(true), DUR.painter - 0.3);
+                // on to the next flight; after the last one he walks to the lift and rides down
+                later(() => {
+                    if (floorNumber + 2 < floors) {
+                        playScene({ id: "painter", floor: floorNumber + 1, side: "left", chain: true });
+                    } else {
+                        window.dispatchEvent(new CustomEvent(PAINTER_DONE_EVENT, { detail: { floor: floorNumber + 1 } }));
+                    }
+                }, DUR.painter);
+            } else if (c.id === "bulb") {
+                go("bulb", 4, lampAt);
+            } else if (c.id === "mop") {
+                // The cleaner mops every floor, both lobbies: the left one (he comes in from outside, or down from the stairs), then the
+                // right one (across the hall), then he takes the stairs to the next floor. His bucket stands next to him while he mops.
+                const step = c.step || "L";
+                const spot = 30 + Math.random() * 26;
+                const top = floorNumber >= floors - 1;
+                if (step === "T") {
+                    go("mopT", 100, 0);
+                    later(() => playScene({ id: "mop", step: "L", floor: floorNumber + 1, side: "left", chain: true }), DUR.mopT);
+                } else {
+                    go(step === "L" ? "mopL" : "mopR", step === "L" ? 3 : 0, spot, step === "L" && floorNumber > 0 ? STAIR_X + STAIR_W : undefined);
+                    const dur = step === "L" ? DUR.mopL : DUR.mopR;
+                    // the sign of the wet floor stays where he mopped, a while after he is gone
+                    later(() => setSignAt(spot + 9), dur * 0.24);
+                    later(() => setSignAt(null), dur + 40);
+                    later(() => {
+                        if (step === "L") {
+                            playScene({ id: "mop", step: "R", floor: floorNumber, side: "right", chain: true });
+                        } else if (!top) {
+                            playScene({ id: "mop", step: "T", floor: floorNumber, side: "left", chain: true });
+                        } else {
+                            // the last lobby: he rides down in the lift like everybody else
+                            window.dispatchEvent(new CustomEvent(PAINTER_DONE_EVENT, { detail: { floor: floorNumber, kit: "mop" } }));
+                        }
+                    }, dur);
+                }
+            } else if (c.id === "plant") {
+                if (stateRef.current.plantAt !== null && !c.force) {
+                    return; // there is one already
+                }
+                const at = 36 + Math.random() * 24;
+                go("plant", Math.random() < 0.5 ? 3 : 93, at);
+                // the plant is put down when he arrives, and stays for the rest of the run
+                later(() => setPlantAt(at), DUR.plant * 0.3);
+            }
+        };
+        const close = (idx: number) => {
+            const w = stateRef.current.windows;
+            if (open.current !== idx) {
+                return;
+            }
+            busy.current = true;
+            setActive({ id: "windowClose", key: ++key.current, at: 96, to: w[idx] ?? 50, cross: crossPx });
+            later(() => setWinOpen(null), 3.2);
+            later(() => {
+                busy.current = false;
+                open.current = null;
+                setActive(null);
+            }, DUR.windowClose);
+        };
+        window.addEventListener(SCENE_EVENT, onScene);
+        return () => {
+            window.removeEventListener(SCENE_EVENT, onScene);
+            timers.current.forEach(t => window.clearTimeout(t));
+            timers.current = [];
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [floorNumber, side]);
+
+    return { active, winOpen, painted, plantAt, wet, signAt };
+};
+
+// ---- the pieces --------------------------------------------------------------------------------------------------------------
+
+// there and back: walks from --a to --b, stays a while (from p1 to p2 of the time), walks back
+const errands: { [k: string]: ReturnType<typeof keyframes> } = {};
+const errandFor = (p1: string, p2: string) =>
+    errands[p1 + p2] ||
+    (errands[p1 + p2] = keyframes`
+        0% { left: var(--a); opacity: 0; }
+        4% { opacity: 1; }
+        ${p1} { left: var(--b); }
+        ${p2} { left: var(--b); }
+        96% { opacity: 1; }
+        100% { left: var(--a); opacity: 0; }
+    `);
+// the lamp: walks to the ladder, climbs until the head touches the ceiling, changes the bulb, climbs down, walks back
+const bulbTrip = keyframes`
+    0% { left: var(--a); bottom: 0; opacity: 0; }
+    3% { opacity: 1; }
+    22% { left: var(--b); bottom: 0; }
+    36% { left: var(--b); bottom: calc(100% - 35px); }
+    58% { left: var(--b); bottom: calc(100% - 35px); }
+    72% { left: var(--b); bottom: 0; }
+    97% { opacity: 1; }
+    100% { left: var(--a); bottom: 0; opacity: 0; }
+`;
+const signShow = keyframes`
+    0%, 24% { opacity: 0; }
+    30%, 84% { opacity: 1; }
+    92%, 100% { opacity: 0; }
+`;
+const potHold = keyframes`
+    0%, 27% { opacity: 1; }
+    29%, 100% { opacity: 0; }
+`;
+const canHold = keyframes`
+    0%, 27% { opacity: 0; transform: rotate(0); }
+    29% { opacity: 1; transform: rotate(0); }
+    38%, 66% { opacity: 1; transform: rotate(38deg); }
+    76%, 100% { opacity: 1; transform: rotate(0); }
+`;
+const sweep = keyframes`
+    from { transform: rotate(-22deg); }
+    to { transform: rotate(22deg); }
+`;
+const mopTrip = keyframes`
+    0% { left: var(--a); opacity: var(--os, 0); }
+    4% { opacity: 1; }
+    24% { left: var(--b); }
+    78% { left: var(--b); }
+    96% { opacity: 1; }
+    100% { left: var(--c); opacity: var(--oe, 0); }
+`;
+// he works the floor with the mop from side to side, only while he stands at his spot
+const scrub = keyframes`
+    0%, 26% { transform: translateX(0); }
+    30% { transform: translateX(-9px); }
+    34% { transform: translateX(9px); }
+    38% { transform: translateX(-9px); }
+    42% { transform: translateX(9px); }
+    46% { transform: translateX(-9px); }
+    50% { transform: translateX(9px); }
+    54% { transform: translateX(-9px); }
+    58% { transform: translateX(9px); }
+    62% { transform: translateX(-9px); }
+    66% { transform: translateX(9px); }
+    70% { transform: translateX(-9px); }
+    76%, 100% { transform: translateX(0); }
+`;
+const bucketHand = keyframes`
+    0%, 24% { opacity: 1; }
+    26%, 76% { opacity: 0; }
+    78%, 100% { opacity: 1; }
+`;
+const bucketFloor = keyframes`
+    0%, 24% { opacity: 0; }
+    26%, 76% { opacity: 1; }
+    78%, 100% { opacity: 0; }
+`;
+const unhide = keyframes`
+    from { opacity: 0; }
+    to { opacity: 1; }
+`;
+const across = keyframes`
+    0% { left: var(--a); opacity: var(--os, 0); }
+    6% { opacity: 1; }
+    94% { opacity: 1; }
+    100% { left: var(--b); opacity: 0; }
+`;
+const rise = keyframes`
+    0%, 18% { opacity: 0; }
+    24%, 74% { opacity: 1; }
+    80%, 100% { opacity: 0; }
+`;
+const fade = keyframes`
+    0% { opacity: 0; }
+    8%, 88% { opacity: 1; }
+    100% { opacity: 0; }
+`;
+const shake = keyframes`
+    from { transform: translateX(-1px) rotate(-8deg); }
+    to { transform: translateX(1px) rotate(8deg); }
+`;
+const climb = keyframes`
+    from { left: var(--x0); bottom: 0; }
+    to { left: var(--x1); bottom: 100%; }
+`;
+// the red follows the painter: the edge of the paint is where his brush is (the flight leans one way on even floors, the other on odd ones)
+const revealRight = keyframes`
+    from { clip-path: inset(0 calc(100% - 11px) 0 0); }
+    to { clip-path: inset(0 calc(100% - 51px) 0 0); }
+`;
+const revealLeft = keyframes`
+    from { clip-path: inset(0 0 0 43px); }
+    to { clip-path: inset(0 0 0 3px); }
+`;
+
+export const Walker = styled.div<{ s: number; mode: "errand" | "across" | "bulb" | "mop"; p1?: string; p2?: string }>`
+    position: absolute;
+    bottom: 0;
+    z-index: 3;
+    pointer-events: none;
+    margin-left: -5px;
+    ${props => css`animation: ${props.mode === "across" ? across : props.mode === "bulb" ? bulbTrip : props.mode === "mop" ? mopTrip : errandFor(props.p1 || "28%", props.p2 || "70%")} ${props.s}s linear both;`}
+`;
+
+// the ladder under the lamp: it is there while the lamp is being changed
+export const Ladder = styled.div<{ s: number }>`
+    position: absolute;
+    bottom: 0;
+    top: 0;
+    width: 12px;
+    margin-left: -6px;
+    border-left: 2px solid #b08a4a;
+    border-right: 2px solid #b08a4a;
+    background: repeating-linear-gradient(transparent 0 5px, #b08a4a 5px 7px);
+    transform: skewX(-6deg);
+    animation: ${rise} ${props => props.s}s linear both;
+    pointer-events: none;
+    z-index: 2;
+`;
+
+export const PaintRail = styled.div<{ done: boolean; s: number; flip: boolean }>`
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    pointer-events: none;
+    ${props => (props.done ? "" : css`animation: ${props.flip ? revealLeft : revealRight} ${props.s}s linear both;`)}
+`;
+
+export const Climber = styled.div<{ s: number; up: boolean; d?: number }>`
+    position: absolute;
+    left: 2px;
+    width: 48px;
+    top: 0;
+    bottom: 0;
+    z-index: 3;
+    pointer-events: none;
+    > i {
+        position: absolute;
+        width: 0;
+        height: 0;
+        --x0: ${props => (props.up ? STAIR_X + STAIR_W : STAIR_X) - 2}px;
+        --x1: ${props => (props.up ? STAIR_X : STAIR_X + STAIR_W) - 2}px;
+        ${props =>
+            props.d
+                ? css`animation: ${climb} ${props.s}s linear ${props.d}s both, ${unhide} 0.01s linear ${props.d}s both;`
+                : css`animation: ${climb} ${props.s}s linear both;`}
+    }
+`;
+
+// ---- what one floor draws ---------------------------------------------------------------------------------------------------
+
+// what the cleaner, the gardener hold: a mop (it sweeps), a pot, a watering can
+export const MopKit = styled.i`
+    position: absolute;
+    left: 11px;
+    top: 6px;
+    width: 2px;
+    height: 30px;
+    background: #b08a4a;
+    transform-origin: 50% 0;
+    animation: ${sweep} 0.7s ease-in-out infinite alternate;
+    pointer-events: none;
+    &::after {
+        content: "";
+        position: absolute;
+        left: -3px;
+        bottom: -2px;
+        width: 8px;
+        height: 5px;
+        border-radius: 0 0 3px 3px;
+        background: #cfd6dc;
+    }
+`;
+// the cleaner's bucket: in his hand while he walks (s = 0: always), on the floor next to him while he mops
+const bucketCss = `
+    width: 8px;
+    height: 8px;
+    background: linear-gradient(#6fb6e8 0 2px, #8c939c 2px);
+    clip-path: polygon(0 0, 100% 0, 85% 100%, 15% 100%);
+    border-radius: 0 0 2px 2px;
+`;
+export const BucketHand = styled.i<{ s: number }>`
+    position: absolute;
+    left: -5px;
+    top: 25px;
+    ${bucketCss}
+    pointer-events: none;
+    ${props => (props.s ? css`animation: ${bucketHand} ${props.s}s linear both;` : "")}
+`;
+export const FloorBucket = styled.div<{ s: number }>`
+    position: absolute;
+    bottom: 0;
+    ${bucketCss}
+    width: 9px;
+    height: 9px;
+    opacity: 0;
+    animation: ${bucketFloor} ${props => props.s}s linear both;
+    pointer-events: none;
+    z-index: 2;
+`;
+const Sweep = styled.div<{ s: number }>`
+    animation: ${scrub} ${props => props.s}s ease-in-out both;
+`;
+const Kit = styled.i<{ s: number }>`
+    position: absolute;
+    left: 1px;
+    top: 18px;
+    width: 12px;
+    height: 10px;
+    pointer-events: none;
+`;
+export const PotKit = styled(Kit)`
+    animation: ${potHold} ${props => props.s}s linear both;
+    &::before {
+        content: "";
+        position: absolute;
+        left: 2px;
+        bottom: 0;
+        width: 8px;
+        height: 6px;
+        background: #c2603a;
+        border-radius: 0 0 2px 2px;
+    }
+    &::after {
+        content: "";
+        position: absolute;
+        left: 1px;
+        top: -2px;
+        width: 10px;
+        height: 6px;
+        border-radius: 50%;
+        background: #43a047;
+    }
+`;
+export const CanKit = styled(Kit)`
+    left: 7px;
+    opacity: 0;
+    transform-origin: 30% 80%;
+    animation: ${canHold} ${props => props.s}s ease-in-out both;
+    &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 7px;
+        height: 6px;
+        background: #3d8b6a;
+        border-radius: 1px;
+    }
+    &::after {
+        content: "";
+        position: absolute;
+        left: 6px;
+        bottom: 3px;
+        width: 6px;
+        height: 2px;
+        background: #3d8b6a;
+        transform: rotate(-25deg);
+    }
+`;
+export const WetSign = styled.div<{ s: number }>`
+    position: absolute;
+    bottom: 0;
+    width: 9px;
+    height: 13px;
+    margin-left: -4px;
+    background: #ffd21f;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    pointer-events: none;
+    z-index: 2;
+    ${props => (props.s ? css`opacity: 0; animation: ${signShow} ${props.s}s linear both;` : "")}
+`;
+// the plant that somebody has brought: it stays
+// the sign next to the stairs while the paint is wet
+export const WetPaint = styled.div`
+    position: absolute;
+    left: 48px;
+    bottom: 0;
+    width: 25px;
+    height: 14px;
+    box-sizing: border-box;
+    padding-top: 2px;
+    background: #fff3b0;
+    border: 1px solid #b38f00;
+    border-radius: 2px;
+    color: #7a1b1b;
+    font: 700 5.5px/6px "Arial Narrow", Arial, sans-serif;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.2px;
+    pointer-events: none;
+    z-index: 2;
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+        bottom: -3px;
+        width: 1px;
+        height: 3px;
+        background: #6b6b6b;
+    }
+    &::before {
+        left: 4px;
+    }
+    &::after {
+        right: 4px;
+    }
+`;
+
+export const Plant = styled.div`
+    position: absolute;
+    bottom: 0;
+    width: 12px;
+    height: 17px;
+    margin-left: -6px;
+    pointer-events: none;
+    z-index: 1;
+    &::before {
+        content: "";
+        position: absolute;
+        left: 2px;
+        bottom: 0;
+        width: 8px;
+        height: 7px;
+        background: #c2603a;
+        border-radius: 0 0 2px 2px;
+    }
+    &::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: 6px;
+        width: 12px;
+        height: 11px;
+        background: radial-gradient(circle at 25% 60%, #4caf50 38%, transparent 41%), radial-gradient(circle at 75% 55%, #388e3c 38%, transparent 41%),
+            radial-gradient(circle at 50% 25%, #66bb6a 40%, transparent 43%);
+    }
+`;
+
+export const Figure: React.FC<{ color: string; kind?: "suit" | "engineer"; hat?: boolean; paint?: boolean; mop?: boolean; bucket?: number; pot?: number; can?: number; cap?: number; gear?: Gear }> = ({ color, kind = "suit", hat, paint, mop, bucket, pot, can, cap, gear }) => (
+    <Dude kind={kind} style={{ display: "block" }}>
+        <StickManStyled color={color}>
+            <StickManHead>
+                {hat ? <Hat /> : null}
+                🙂
+                {cap !== undefined ? <FlatCap tone={cap} /> : null}
+                {gear ? <HeadGear gear={gear} /> : null}
+                {paint ? <PaintKit /> : null}
+                {mop ? <MopKit /> : null}
+                {bucket !== undefined ? <BucketHand s={bucket} /> : null}
+                {pot ? <PotKit s={pot} /> : null}
+                {can ? <CanKit s={can} /> : null}
+            </StickManHead>
+        </StickManStyled>
+        <s />
+    </Dude>
+);
+
+/** the people of the scene that is going on in a lobby (the lamp, the window and the railing are drawn by the floor itself) */
+export const LobbyScene: React.FC<{ scene: FloorScene["active"] }> = ({ scene }) => {
+    if (!scene) {
+        return null;
+    }
+    const s = DUR[scene.id];
+    const vars = { "--a": scene.at + "%", "--b": scene.to + "%" } as React.CSSProperties;
+    switch (scene.id) {
+        case "bulb":
+            return (
+                <>
+                    <Walker key={scene.key} s={s} mode="bulb" style={{ ...vars, "--b": `calc(${scene.to}% - 15px)` } as React.CSSProperties}>
+                        <Figure color="#4a6fa5" kind="engineer" hat />
+                    </Walker>
+                    <Ladder s={s} style={{ left: `calc(${scene.to}% - 15px)` }} />
+                </>
+            );
+        case "mopL":
+        case "mopR":
+            return (
+                <>
+                    <Walker
+                        key={scene.key}
+                        s={s}
+                        mode="mop"
+                        style={{
+                            "--a": scene.atPx !== undefined ? scene.atPx + "px" : scene.at + "%",
+                            "--b": scene.to + "%",
+                            // he leaves over the shaft block in full view: the left lobby ends where the right one begins, and the other way round
+                            "--c": scene.id === "mopL" ? `calc(100% + ${scene.cross}px)` : `${-scene.cross}px`,
+                            "--os": scene.id === "mopR" || scene.atPx !== undefined ? 1 : 0,
+                            "--oe": 1
+                        } as React.CSSProperties}
+                    >
+                        <Sweep s={s}>
+                            <Figure color="#2f8f9d" cap={3} mop bucket={s} />
+                        </Sweep>
+                    </Walker>
+                    <FloorBucket s={s} key={"b" + scene.key} style={{ left: "calc(" + scene.to + "% + 10px)" }} />
+                </>
+            );
+        case "mopT":
+            return (
+                <Walker key={scene.key} s={2.5} mode="across" style={{ "--a": "100%", "--b": STAIR_X + STAIR_W + 3 + "px", "--os": 1 } as React.CSSProperties}>
+                    <Figure color="#2f8f9d" cap={3} mop bucket={0} />
+                </Walker>
+            );
+        case "plant":
+            return (
+                <Walker key={scene.key} s={s} mode="errand" p1="30%" p2="72%" style={vars}>
+                    <Figure color="#6a8f3a" gear="sun" pot={s} can={s} />
+                </Walker>
+            );
+        case "window":
+        case "windowClose":
+            return (
+                <Walker key={scene.key} s={s} mode="errand" p1="40%" p2="62%" style={vars}>
+                    <Figure color={scene.id === "window" ? "#7d5ba6" : "#3f8a73"} gear="bowler" />
+                </Walker>
+            );
+        default:
+            return null;
+    }
+};
+
+/** the painter on the stairs and the red railing behind him */
+export const StairScene: React.FC<{ scene: FloorScene["active"]; painted: boolean; wet: boolean; flip: boolean; Flight: React.ComponentType<any>; last: boolean }> = ({ scene, painted, wet, flip, Flight, last }) => {
+    if (last) {
+        return null;
+    }
+    const painting = !!scene && scene.id === "painter";
+    const cleaning = !!scene && scene.id === "mopT";
+    return (
+        <>
+            {cleaning ? (
+                <Climber s={6} d={2.5} up={flip} key={"m" + scene!.key}>
+                    <i>
+                        <span style={{ position: "absolute", left: -2, bottom: 0 }}>
+                            <Figure color="#2f8f9d" cap={3} mop bucket={0} />
+                        </span>
+                    </i>
+                </Climber>
+            ) : null}
+            {wet ? <WetPaint>Wet paint</WetPaint> : null}
+            {painted || painting ? (
+                <PaintRail done={painted} flip={flip} s={DUR.painter} key={painting ? scene!.key : "done"}>
+                    <Flight flip={flip} viewBox="0 0 100 100" preserveAspectRatio="none">
+                        <line x1="0" y1="82" x2="100" y2="-4" stroke="#d32f2f" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+                    </Flight>
+                </PaintRail>
+            ) : null}
+            {painting ? (
+                <Climber s={DUR.painter} up={flip} key={"p" + scene!.key}>
+                    <i>
+                        <span style={{ position: "absolute", left: -2, bottom: 0 }}>
+                            <Figure color="#f2f2f2" kind="engineer" paint gear="paper" />
+                        </span>
+                    </i>
+                </Climber>
+            ) : null}
+        </>
+    );
+};

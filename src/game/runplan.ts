@@ -84,6 +84,7 @@ export const EVENT_NAMES: { [id in EventId]: string } = {
 };
 
 // the first era in which an event may happen
+const POWER_GAP_S = 720;
 const EVENT_FROM: { [id in EventId]: number } = { moving: 0, party: 0, heat: 0, delegation: 1, power: 2 };
 
 export interface ScheduledEvent {
@@ -131,14 +132,23 @@ export const makeRunPlan = (seed: number): RunPlan => {
     let t = 200 + rnd() * 40;
     let deck: EventId[] = [];
     let guard = 0;
+    let lastPower = -Infinity;
     while (t < 5400 && guard++ < 400) {
         const era = Math.floor(t / ERA);
         if (!deck.length) {
             deck = shuffled(Object.keys(EVENT_FROM) as EventId[], rnd);
         }
-        const k = deck.findIndex(id => EVENT_FROM[id] <= era);
+        // a power cut is a rare thing: never twice within twelve minutes, even though it is in the deck
+        const ok = (id: EventId) => EVENT_FROM[id] <= era && !(id === "power" && t - lastPower < POWER_GAP_S);
+        if (!deck.some(ok)) {
+            // only the power cut is left and it is too soon: a fresh round of the others goes in front of it
+            deck = shuffled((Object.keys(EVENT_FROM) as EventId[]).filter(id => id !== "power"), rnd).concat(deck);
+        }
+        const k = deck.findIndex(ok);
         if (k >= 0) {
-            events.push({ t: Math.round(t), id: deck.splice(k, 1)[0] });
+            const id = deck.splice(k, 1)[0];
+            lastPower = id === "power" ? t : lastPower;
+            events.push({ t: Math.round(t), id });
         }
         t += 130 + rnd() * 50;
     }

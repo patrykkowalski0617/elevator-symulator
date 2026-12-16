@@ -13,6 +13,10 @@ type StickManSetProps = {
         patience?: number;
         cheers?: number;
         cheerReady?: boolean;
+        bags?: boolean;
+        paint?: boolean;
+        parcel?: boolean;
+        look?: string;
         lifeState: string;
         destination: number;
         carId: number | null;

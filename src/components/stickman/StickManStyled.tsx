@@ -282,6 +282,10 @@ const moodCss = ({ mood, seed }: { mood?: string; seed: number }) => {
             return css`
                 animation: ${laugh} 0.22s ease-in-out infinite alternate;
             `;
+        case "panic":
+            return css`
+                animation: ${laugh} 0.12s ease-in-out infinite alternate;
+            `;
         case "dizzy":
             return css`
                 transform-origin: 50% 100%;
@@ -419,6 +423,55 @@ const exitStairsCss = ({ index, flip }: { index: number; flip: boolean }) => css
     animation: ${walkAway} 5s linear forwards;
 `;
 
+// The jump over the railing: from the top of the flight on the first floor (the railing is at its end) down to the lobby.
+// On the first floor the figure climbs onto the rail and falls out of the bottom of the floor; on the ground floor it falls in from the top,
+// squashes, wobbles dizzily and walks out. (The floors cut off what is outside of them, so the two halves fit together.)
+// The two halves are one fall: the floor sets --fh, the distance from the floor line of this floor to the floor line of the one below.
+// On the first floor he falls until he is wholly below the line (46 px: taller than he is); on the ground floor he comes in from exactly that
+// height, at about the same speed. So the figure never disappears and reappears: it is the same fall, seen through two floors.
+const FALL_PX = 46;
+const jumpOff = keyframes`
+    0% { transform: translate(0, 0) rotate(0); animation-timing-function: ease-out; }
+    24% { transform: translate(4px, -10px) rotate(4deg); animation-timing-function: ease-in-out; }
+    42% { transform: translate(9px, -12px) rotate(10deg); animation-timing-function: ease-in; }
+    100% { transform: translate(16px, ${FALL_PX}px) rotate(40deg); }
+`;
+const landFall = keyframes`
+    0% { transform: translate(0, calc(${FALL_PX}px - var(--fh, 90px))) rotate(40deg); animation-timing-function: linear; }
+    22% { transform: translate(0, 0) rotate(0); }
+    34% { transform: translate(0, 0) scale(1.15, 0.72); }
+    50% { transform: translate(0, 0) scale(0.97, 1.04); }
+    100% { transform: translate(0, 0) scale(1); }
+`;
+// Power cut, doors open: out of the car and across the lobby to the stairs, starting exactly where the rider stood in the car.
+const runTo = keyframes`
+    from { left: var(--from); }
+    to { left: var(--to); }
+`;
+const fleeCss = ({ carId, placeInCar, atFloor }: { carId: number | null; placeInCar: number | null; atFloor: number }) => css`
+    --from: calc(100% + ${4 + CAR_PAD}px + ${CAR_W}px * ${carId || 0} + ${SLOT}px * ${placeInCar || 0});
+    --to: ${flightStartX(atFloor)}px;
+    left: var(--from);
+    transition: none;
+    animation: ${runTo} 3.8s ease-in-out forwards;
+`;
+const jumpCss = ({ side, carsToRight, atFloor }: { side: string; carsToRight: number; atFloor: number }) => css`
+    /* the same spot the walk to the stairs ended at (from the right lobby it is on the other side of the shafts) */
+    left: ${side === "right" ? `calc(-100% - ${carsToRight * CAR_W}px + ${flightStartX(atFloor)}px)` : `${flightStartX(atFloor)}px`};
+    transform-origin: 50% 100%;
+    transition: none;
+    animation: ${jumpOff} 0.9s ease-in forwards;
+`;
+const landingCss = ({ index }: { index: number }) => css`
+    --exit-from: ${STAIR_X + STAIR_W + 16}px;
+    --exit-to: calc(${STAIR_X + STAIR_W + 22}px + ${spot(index, 14)});
+    --exit-drift: calc(-${STAIR_X + STAIR_W + 30}px - ${spot(index, 14)});
+    left: var(--exit-from);
+    transform-origin: 50% 100%;
+    transition: none;
+    animation: ${landFall} 0.9s ease-in both, ${dizzy} 0.9s ease-in-out 0.9s 2, ${walkAway} 5s linear 2.7s forwards;
+`;
+
 const waitForDead = ({ index }: { index: number }) => css``;
 
 // ---- coffee ------------------------------------------------------------
@@ -514,6 +567,12 @@ export const Container = styled.div<{
             ? repairCss({ side, flip: !!flip })
             : lifeState === "give-up"
             ? toStairsCss({ side, carsToRight, atFloor: atFloor || 0 })
+            : lifeState === "flee"
+            ? fleeCss({ carId, placeInCar, atFloor: atFloor || 0 })
+            : lifeState === "jump"
+            ? jumpCss({ side, carsToRight, atFloor: atFloor || 0 })
+            : lifeState === "landing"
+            ? landingCss({ index })
             : lifeState === "stairs"
             ? onStairsCss()
             : lifeState === "exiting-stairs"
@@ -564,6 +623,87 @@ export const StickManHead = styled.div`
     text-align: center;
     white-space: nowrap;
     user-select: none;
+`;
+
+const phoneGlow = keyframes`
+    from { box-shadow: 0 0 2px rgba(130, 200, 255, 0.5); }
+    to { box-shadow: 0 0 6px rgba(160, 220, 255, 0.95); }
+`;
+// the phone in the hands, in front of the chest, turned about 45 degrees (the screen faces the face)
+export const PhoneHeld = styled.i<{ left: boolean }>`
+    position: absolute;
+    top: 14px;
+    ${props => (props.left ? "left: -4px;" : "left: 10px;")}
+    width: 5px;
+    height: 9px;
+    border-radius: 1px;
+    box-sizing: border-box;
+    border: 1px solid #1c1f26;
+    background: linear-gradient(#bfe6ff, #7fb8e0);
+    transform: rotate(${props => (props.left ? -45 : 45)}deg);
+    animation: ${phoneGlow} 0.9s ease-in-out infinite alternate;
+    pointer-events: none;
+`;
+
+// the shopping: a bag in each hand
+export const ShoppingBags = styled.i`
+    position: absolute;
+    left: -5px;
+    top: 19px;
+    width: 16px;
+    height: 9px;
+    pointer-events: none;
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        width: 5px;
+        height: 8px;
+        box-sizing: border-box;
+        background: #c28a54;
+        border-top: 2px solid #8d5f33;
+    }
+    &::before {
+        left: 0;
+    }
+    &::after {
+        right: 0;
+        background: #d7b35a;
+        border-top-color: #9a7a22;
+    }
+`;
+
+// the painter: a bucket in one hand, a brush in the other
+export const PaintKit = styled.i`
+    position: absolute;
+    left: -6px;
+    top: 20px;
+    width: 18px;
+    height: 12px;
+    pointer-events: none;
+    &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 3px;
+        width: 7px;
+        height: 7px;
+        box-sizing: border-box;
+        background: #8c939c;
+        border-top: 2px solid #d32f2f;
+        border-radius: 0 0 2px 2px;
+    }
+    &::after {
+        content: "";
+        position: absolute;
+        right: 1px;
+        top: 0;
+        width: 3px;
+        height: 11px;
+        background: linear-gradient(#d32f2f 0 4px, #b08a4a 4px);
+        transform: rotate(18deg);
+    }
 `;
 
 export const StickManStyled = styled.div<{ color: string }>`
@@ -896,6 +1036,127 @@ export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
               `}
 `;
 
+// the ones who argue wear a flat cap (one red, one blue); the one who jumps over the railing a red headband
+export const FlatCap = styled.i<{ tone: number }>`
+    position: absolute;
+    left: 0;
+    top: -3px;
+    width: 14px;
+    height: 4px;
+    border-radius: 6px 6px 0 0;
+    background: ${props => ["#c0392b", "#2e86c1", "#f2b705", "#e8eef2", "#8d6e3f"][props.tone] || "#c0392b"};
+    pointer-events: none;
+    &::after {
+        content: "";
+        position: absolute;
+        left: 6px;
+        top: 3px;
+        width: 10px;
+        height: 2px;
+        border-radius: 0 2px 2px 0;
+        background: ${props => ["#8e281d", "#1b5a85", "#a37c00", "#aeb9c1", "#5d4627"][props.tone] || "#8e281d"};
+    }
+`;
+// the courier: a parcel held in front of the chest
+export const ParcelBox = styled.i`
+    position: absolute;
+    left: 0;
+    top: 17px;
+    width: 14px;
+    height: 10px;
+    box-sizing: border-box;
+    background: #c9975a;
+    border: 1px solid #8d6a38;
+    pointer-events: none;
+    z-index: 2;
+    &::after {
+        content: "";
+        position: absolute;
+        left: 5px;
+        top: 0;
+        width: 2px;
+        height: 100%;
+        background: #f0e2c4;
+    }
+`;
+// the guests of the office party: a striped cone with a pompom on the head, and a colourful bow tie
+export const PartyHat = styled.i`
+    position: absolute;
+    left: 0;
+    top: -10px;
+    width: 14px;
+    height: 14px;
+    background: radial-gradient(circle at 50% 2px, #4fc3f7 2px, transparent 2.6px);
+    pointer-events: none;
+    &::before {
+        content: "";
+        position: absolute;
+        left: 3px;
+        top: 2px;
+        width: 8px;
+        height: 10px;
+        background: repeating-linear-gradient(160deg, #e91e63 0 3px, #ffeb3b 3px 6px);
+        clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    }
+    &::after {
+        content: "";
+        position: absolute;
+        left: 1px;
+        top: 25px;
+        width: 12px;
+        height: 5px;
+        background: radial-gradient(circle at 25% 50%, #ff5252 45%, transparent 48%), radial-gradient(circle at 75% 50%, #4fc3f7 45%, transparent 48%);
+    }
+`;
+// the cleaner in the lift: a mop in one hand, the bucket in the other
+export const CleanerKit = styled.i`
+    position: absolute;
+    left: -5px;
+    top: 8px;
+    width: 18px;
+    height: 26px;
+    pointer-events: none;
+    &::before {
+        content: "";
+        position: absolute;
+        left: 15px;
+        top: 0;
+        width: 2px;
+        height: 24px;
+        background: #b08a4a;
+        box-shadow: -3px 22px 0 1px #cfd6dc;
+    }
+    &::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 17px;
+        width: 8px;
+        height: 8px;
+        background: linear-gradient(#6fb6e8 0 2px, #8c939c 2px);
+        clip-path: polygon(0 0, 100% 0, 85% 100%, 15% 100%);
+    }
+`;
+export const Headband = styled.i`
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 14px;
+    height: 3px;
+    background: #e53935;
+    pointer-events: none;
+    &::after {
+        content: "";
+        position: absolute;
+        right: -3px;
+        top: 0;
+        width: 4px;
+        height: 5px;
+        background: #e53935;
+        transform: skewX(-25deg);
+    }
+`;
+
 // the engineer's hard hat
 export const Hat = styled.i`
     position: absolute;
@@ -907,4 +1168,110 @@ export const Hat = styled.i`
     background: #ffd21f;
     border-bottom: 1px solid #b38f00;
     pointer-events: none;
+`;
+
+// Headgear of the people of the surprises: each role has its own, so that nobody is taken for an ordinary guest.
+export type Gear = "sun" | "bowler" | "beanie" | "paper" | "top" | "chef";
+export const HeadGear = styled.i<{ gear: Gear }>`
+    position: absolute;
+    pointer-events: none;
+    ${props => {
+        switch (props.gear) {
+            case "sun": // wide straw brim with a red ribbon
+                return css`
+                    left: -4px;
+                    top: -3px;
+                    width: 22px;
+                    height: 3px;
+                    border-radius: 50%;
+                    background: #e3c16f;
+                    box-shadow: 0 1px 0 #a98a3c;
+                    &::before {
+                        content: "";
+                        position: absolute;
+                        left: 6px;
+                        top: -5px;
+                        width: 10px;
+                        height: 6px;
+                        border-radius: 5px 5px 0 0;
+                        background: #ecd08a;
+                        border-bottom: 2px solid #c0392b;
+                    }
+                `;
+            case "bowler": // a dark round hat with a narrow brim
+                return css`
+                    left: -1px;
+                    top: -2px;
+                    width: 16px;
+                    height: 2px;
+                    background: #262626;
+                    &::before {
+                        content: "";
+                        position: absolute;
+                        left: 3px;
+                        top: -6px;
+                        width: 10px;
+                        height: 7px;
+                        border-radius: 5px 5px 0 0;
+                        background: #262626;
+                    }
+                `;
+            case "top": // a tall top hat
+                return css`
+                    left: -1px;
+                    top: -2px;
+                    width: 16px;
+                    height: 2px;
+                    background: #151515;
+                    &::before {
+                        content: "";
+                        position: absolute;
+                        left: 3px;
+                        top: -11px;
+                        width: 10px;
+                        height: 11px;
+                        background: #151515;
+                        border-bottom: 2px solid #b71c1c;
+                    }
+                `;
+            case "beanie": // a woolly hat with a bobble
+                return css`
+                    left: 0;
+                    top: -4px;
+                    width: 14px;
+                    height: 7px;
+                    border-radius: 7px 7px 1px 1px;
+                    background: #c8502a;
+                    &::after {
+                        content: "";
+                        position: absolute;
+                        left: 5px;
+                        top: -4px;
+                        width: 5px;
+                        height: 5px;
+                        border-radius: 50%;
+                        background: #f4f1e8;
+                    }
+                `;
+            case "paper": // a hat folded from a newspaper
+                return css`
+                    left: 1px;
+                    top: -6px;
+                    width: 14px;
+                    height: 9px;
+                    background: repeating-linear-gradient(0deg, #f2f2ee 0 1.5px, #bdbdb5 1.5px 2.2px);
+                    clip-path: polygon(0 100%, 12% 25%, 50% 0, 88% 25%, 100% 100%);
+                `;
+            default: // a tall white chef's hat
+                return css`
+                    left: 1px;
+                    top: -9px;
+                    width: 12px;
+                    height: 11px;
+                    border-radius: 6px 6px 1px 1px;
+                    background: #fafafa;
+                    border-bottom: 2px solid #cfcfcf;
+                `;
+        }
+    }}
 `;

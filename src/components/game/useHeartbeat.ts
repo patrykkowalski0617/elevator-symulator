@@ -7,6 +7,7 @@ import {
     applyEvent,
     checkEnd,
     hourAt,
+    isNight,
     netPerSecond,
     priceOf,
     rushAt,
@@ -15,6 +16,9 @@ import {
 import { RUN_S, eraIndexAt, latecomerChance, levelAt, planTick } from "../../game/director";
 import { Progress, saveProgress } from "../../game/storage";
 import { RunPlan, isUnlocked } from "../../game/runplan";
+import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
+import { CuriosityState, canApplyCuriosity, isSky, newCuriosities, planCuriosity } from "../../game/curiosities";
+import { launchSurprise } from "./surprises";
 import { AutoMemory, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
 import { rec, sample } from "../../game/telemetry";
 import { moodOf } from "../../simulation/engine";
@@ -33,6 +37,8 @@ export interface RunRef {
     mem: AutoMemory; // what the automatic helpers remember
     lastT: number; // the time of the previous beat (for the new shelves of the shop)
     done: boolean; // the thirty minutes are behind us (the game goes on)
+    pace?: PaceState; // what the pacer has handed out (pacing.ts)
+    cur?: CuriosityState; // the little surprises (curiosities.ts)
 }
 
 type Api = React.ContextType<typeof GameApiContext>;
@@ -90,6 +96,10 @@ const beat = (d: HeartbeatDeps) => {
         if (fb) {
             toast(fb.text, fb.tone);
         }
+        if (e.kind === "gaveup" && e.hop) {
+            toast("Somebody jumped over the stair railing instead of waiting!", "surge");
+            markSeen("railing");
+        }
     });
 
     // tell the player when something becomes affordable
@@ -132,10 +142,23 @@ const beat = (d: HeartbeatDeps) => {
             lastAlarmAt: lastAlarmAt.current,
             maintenance: g.bought.maintenance || 0,
             plan: run.current.plan,
-            eventIdx: run.current.eventIdx
+            eventIdx: run.current.eventIdx,
+            pace: run.current.pace || (run.current.pace = newPace())
         },
         Math.random
     );
+    // the little surprises: a bird, the phone, the jumper; mostly in the first minutes
+    const pace = run.current.pace || (run.current.pace = newPace());
+    const cur = run.current.cur || (run.current.cur = newCuriosities());
+    const seenBefore = (id: string) => !!(progress.current.seen || {})["cur:" + id];
+    const curId = planCuriosity(cur, t, isNight(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id), seenBefore);
+    if (curId) {
+        launchSurprise(sim, curId, Math.random);
+        markSeen(isSky(curId) ? "ambient" : curId);
+        markSeen("curiosities");
+        markSeen("cur:" + curId); // the catalog of surprises: what the player has seen may come back later in the run
+        noted(pace, "curiosity", t);
+    }
     if (plan.arrival) {
         const a = plan.arrival;
         rec("arr", [a.from, a.to, a.count]);

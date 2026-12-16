@@ -1,14 +1,16 @@
 import {
     createSim, step, spawn, spawnLatecomer, spawnSpecial, startAlarm, poke, patienceLeft,
-    resize, prioritize, isDown, callEngineer, expressCarId, expressDemand, expressStops, toggleExpressStop, Sim
+    resize, moodOf, prioritize, isDown, callEngineer, expressCarId, expressDemand, expressStops, toggleExpressStop, Sim
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
-import { newGame, applyEvent, perksFor, priceOf, UPGRADES, hourAt, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
+import { newGame, applyEvent, perksFor, priceOf, UPGRADES, hourAt, isNight, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
 import { ERA_S, ERAS, RUN_S, eraIndexAt, levelAt, latecomerChance, planTick } from "./director";
 import { makeRunPlan, isUnlocked } from "./runplan";
-import { AttentionEvent, AttentionSummary, loadAt, summarize } from "./attention";
+import { AttentionEvent, AttentionSummary, loadAt, makeNovelty, summarize } from "./attention";
 import { runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
 import { seeded, Profile } from "./study";
+import { newPace, noted, paceLoad } from "./pacing";
+import { applyCuriosity, canApplyCuriosity, newCuriosities, planCuriosity } from "./curiosities";
 
 // The one long game, played by a bot (see DESIGN_LONG_GAME.md and BALANCE_STUDY.md).
 
@@ -59,6 +61,8 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     let era = 0;
     let fullAt = -1;
     const prev: string[] = [];
+    const pace = newPace();
+    const cur = newCuriosities();
     const ops: number[] = [];
     // every event of the run, with its weight for the attention of the player (attention.ts)
     const att: AttentionEvent[] = [];
@@ -68,7 +72,9 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     let aLo = 0;
     const unlockSeen = new Set<string>();
     const guestSeen = new Set<string>();
-    const ev = (kind: string, n = 1) => att.push({ t: sim.time / 1000, kind, n });
+    const novelty = makeNovelty();
+    const moodsSeen = new Set<string>();
+    const ev = (kind: string, n = 1) => att.push({ t: sim.time / 1000, kind, n, k: novelty(kind, sim.time / 1000) });
     const lowSeen = new Set<number>();
     const crowded: boolean[] = [];
     let brokenSeen = false;
@@ -123,7 +129,22 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             }
         });
         sim.clockH = hourAt(t);
-        sim.log.splice(0).forEach(ev => applyEvent(g, ev));
+        sim.log.splice(0).forEach(e => {
+            applyEvent(g, e);
+            if (e.kind === "gaveup") {
+                ev(e.vip ? "vip_result" : "stairs");
+            } else if (e.kind === "complaint") {
+                ev("complaint");
+            } else if (e.kind === "delivered" && e.vip) {
+                ev("vip_result");
+            }
+        });
+        const cid = planCuriosity(cur, t, isNight(hourAt(t)), rnd, paceLoad(pace, t), id => canApplyCuriosity(sim, id));
+        if (cid) {
+            applyCuriosity(sim, cid);
+            ev("curiosity");
+            noted(pace, "curiosity", t);
+        }
         const plan = planTick(
             {
                 t,
@@ -134,7 +155,8 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 lastAlarmAt: lastAlarm,
                 maintenance: g.bought.maintenance || 0,
                 plan: plan0,
-                eventIdx
+                eventIdx,
+                pace: process.env.LONG_NOPACE ? undefined : pace
             },
             rnd
         );
@@ -192,6 +214,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         helped += runAutomatics(sim, g.bought, TICK, mem).length;
         if (wasAlarm && sim.alarmMs <= 0) {
             g.coins += 20;
+            ev("allclear");
         }
         wasAlarm = sim.alarmMs > 0;
 
@@ -332,6 +355,13 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         }
         affordable = canBuy;
         sim.passengers.forEach(p => {
+            const m = moodOf(sim, p);
+            if (!moodsSeen.has(m)) {
+                moodsSeen.add(m);
+                if (moodsSeen.size > 3) {
+                    ev("new_face");
+                }
+            }
             if (p.state === "waiting" && p.arriveMs <= 0 && p.cheers < 2 && patienceLeft(p, sim) < 0.3) {
                 if (!lowSeen.has(p.id) && (!g.bought.concierge || p.id % 2 === 0)) {
                     lowSeen.add(p.id);

@@ -11,7 +11,8 @@ import {
     patienceLeft,
     cheersLeft,
     coffeePhase,
-    CHEER_TEASE_LIMIT
+    CHEER_TEASE_LIMIT,
+    JUMP_MS
 } from "../../simulation/engine";
 
 type FloorsProps = {
@@ -37,7 +38,7 @@ const signature = (items: PersonItem[]) =>
     items
         .map(
             i =>
-                `${i.id}|${i.kind}|${i.mood}|${i.lifeState}|${i.carId}|${i.placeInCar}|${i.frac}|${i.patience}|${i.cheers}|${i.cheerReady}`
+                `${i.id}|${i.kind}|${i.mood}|${i.lifeState}|${i.carId}|${i.placeInCar}|${i.frac}|${i.patience}|${i.cheers}|${i.cheerReady}|${i.bags}|${i.paint}|${i.parcel}|${i.look}`
         )
         .join(";");
 
@@ -116,7 +117,12 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
                     ? Math.round(patienceLeft(p, sim) * 20) / 20
                     : undefined,
             cheers: p.state === "waiting" ? cheersLeft(p) : undefined,
-            cheerReady: p.tease < CHEER_TEASE_LIMIT
+            cheerReady: p.tease < CHEER_TEASE_LIMIT,
+            bags: p.bags,
+            paint: p.paint,
+            parcel: p.parcel,
+            // the actors of the surprises are dressed a little differently from everybody else
+            look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : undefined
         };
         if (side === "left" && isCalling(p)) {
             const v = get(p.from);
@@ -138,6 +144,7 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
                 side,
                 floor: p.from,
                 destination: p.to,
+                ...(p.state === "leaving" && p.fled && p.fleeCar !== undefined ? { carId: p.fleeCar, placeInCar: p.fleePlace === undefined ? 0 : p.fleePlace } : null),
                 lifeState:
                     coffeePhase(p) === "walk"
                         ? "to-coffee"
@@ -148,7 +155,11 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
                         : p.state === "boarding"
                         ? "get-into-car"
                         : p.state === "leaving"
-                        ? "give-up"
+                        ? p.fled && p.fleeCar !== undefined
+                            ? "flee"
+                            : p.hop && p.timer <= JUMP_MS
+                            ? "jump"
+                            : "give-up"
                         : p.state === "repairing"
                         ? "repair"
                         : "wait-for-car"
@@ -159,7 +170,7 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
                 side,
                 floor: p.to,
                 destination: p.to,
-                lifeState: p.viaStairs ? "exiting-stairs" : "exiting"
+                lifeState: p.viaStairs ? (p.hop ? "landing" : "exiting-stairs") : "exiting"
             });
         } else if (side === "left" && p.state === "stairs") {
             const floor = Math.floor(p.stairPos);

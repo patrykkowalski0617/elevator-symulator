@@ -178,7 +178,7 @@ export const UPGRADES: Upgrade[] = [
     { id: "speed", name: "High-speed drives", levels: ["Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster."], prices: [150, 260, 420, 650] },
     { id: "engineer", name: "Engineer on duty", levels: ["A broken car calls its engineer by itself, the moment it has delivered its riders."], prices: [90] },
     { id: "dispatcher", name: "Dispatcher", levels: ["Sends a car by itself to a floor where somebody is about to give up, whenever your own skill is ready."], prices: [140] },
-    { id: "concierge", name: "Concierge", levels: ["A concierge walks the stairs from the lobby to the top floor and back, and waves at the guest who is about to give up on every floor he passes: a kind word each time.","He walks almost twice as fast."], prices: [110, 190] }
+    { id: "concierge", name: "Concierge", levels: ["A concierge in a suit picks the floor where the most guests need a kind word, walks the stairs there, cheers up two of them and goes on to the next floor.","He walks almost twice as fast and cheers up four guests at every stop."], prices: [110, 190] }
 ];
 
 export const perksFor = (bought: GameState["bought"], picks: string[] = []): Perks => {
@@ -205,9 +205,18 @@ export const perksFor = (bought: GameState["bought"], picks: string[] = []): Per
 
 // ---- running costs -----------------------------------------------------
 
-/** coins per second: rent from happy tenants minus the electricity of the cars */
-export const netPerSecond = (g: GameState, cars: number): number =>
-    0.3 * (g.satisfaction / 100) - 0.07 * cars;
+/**
+ * coins per second: rent from happy tenants minus the electricity of the cars.
+ * Safeguard: the electricity never takes more than 70% of the rent, so the balance can never sink for good: with unhappy tenants
+ * the income is small, but it is never negative, and a player with many cars and low satisfaction is not stuck at zero.
+ */
+export const RENT_PER_S = 0.3;
+export const ELECTRICITY_PER_CAR_S = 0.07;
+export const ELECTRICITY_SHARE_MAX = 0.7;
+export const netPerSecond = (g: GameState, cars: number): number => {
+    const rent = RENT_PER_S * (g.satisfaction / 100);
+    return rent - Math.min(ELECTRICITY_PER_CAR_S * cars, ELECTRICITY_SHARE_MAX * rent);
+};
 
 /** price of the next level of an upgrade, or null when maxed out (or no room for another car) */
 export const priceOf = (

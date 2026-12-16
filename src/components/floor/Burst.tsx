@@ -79,6 +79,16 @@ export const Burst: React.FC = () => (
     </BurstStyled>
 );
 
+// while the shop drawer of a phone is open the building is hidden behind it: the flashes wait until it is closed
+let held = false;
+const listeners = new Set<() => void>();
+export const holdFlashes = (on: boolean) => {
+    if (held !== on) {
+        held = on;
+        listeners.forEach(f => f());
+    }
+};
+
 /**
  * Counts how many times the value has gone up since this was first shown:
  * use it as the key of a Burst to flash whenever something new appears.
@@ -86,11 +96,22 @@ export const Burst: React.FC = () => (
 export const useRise = (value: number) => {
     const before = useRef(value);
     const [times, setTimes] = useState(0);
+    const [isHeld, setHeld] = useState(held);
     useEffect(() => {
+        const f = () => setHeld(held);
+        listeners.add(f);
+        return () => {
+            listeners.delete(f);
+        };
+    }, []);
+    useEffect(() => {
+        if (isHeld) {
+            return;
+        }
         if (value > before.current) {
             setTimes(t => t + 1);
         }
         before.current = value;
-    }, [value]);
+    }, [value, isHeld]);
     return times;
 };

@@ -19,7 +19,8 @@ export const POWER_CUT_MS = 18000;
 // the concierge: floors per second, and how little patience a guest may have left to be cheered
 export const CONCIERGE_SLOW = 0.5;
 export const CONCIERGE_FAST = 0.9;
-export const CONCIERGE_BELOW = 0.5;
+export const CONCIERGE_GUESTS = 2; // guests he cheers up at one stop
+export const CONCIERGE_GUESTS_FAST = 4;
 export const HEAT_WAVE_MS = 90000;
 
 const pick = (rnd: () => number, n: number) => Math.floor(rnd() * n);
@@ -60,6 +61,8 @@ export const runEvent = (sim: Sim, id: EventId, rnd: () => number): EventResult 
             // a crowd goes up to a party, and an hour later (in the game: a minute) some of it needs to come back
             const to = 1 + pick(rnd, top);
             const n = spawn(sim, 0, to, 6);
+            // dressed for the occasion: a party hat and a bow tie
+            sim.passengers.slice(-n).forEach(p => (p.party = true));
             return n ? { text: `🎉 Office party on floor ${to}! A crowd waits in the lobby.`, tone: "surge" } : null;
         }
         case "delegation": {
@@ -154,36 +157,66 @@ export const runAutomatics = (
     if (!bought.concierge) {
         sim.concierge = null;
     } else {
-        // he walks the stairs from the lobby to the top and back; on every floor he passes he waves
-        // at the guest who is about to give up (he does not have to come close)
-        const c = sim.concierge || (sim.concierge = { pos: 0, dir: 1, waveMs: 0, last: -1 });
-        const top = Math.max(0, sim.floors - 1);
+        // he picks the floor where the most guests need a kind word, walks the stairs there, waves at a few of
+        // them (he does not have to come close) and picks the next floor. Level 2: faster, and more guests per stop.
+        const c = sim.concierge || (sim.concierge = { pos: 0, dir: 1, waveMs: 0, last: -1, target: -1, left: 0 });
+        const speed = bought.concierge >= 2 ? CONCIERGE_FAST : CONCIERGE_SLOW;
+        const quota = bought.concierge >= 2 ? CONCIERGE_GUESTS_FAST : CONCIERGE_GUESTS;
+        const needy = (f: number) =>
+            sim.passengers.filter(p => p.state === "waiting" && p.kind !== "tech" && p.from === f && p.arriveMs <= 0 && cheersLeft(p) > 0);
         c.waveMs = Math.max(0, c.waveMs - dtMs);
-        if (c.waveMs <= 0) {
-            c.pos += (c.dir * (bought.concierge >= 2 ? CONCIERGE_FAST : CONCIERGE_SLOW) * dtMs) / 1000;
-            if (c.pos >= top) {
-                c.pos = top;
-                c.dir = -1;
-            } else if (c.pos <= 0) {
-                c.pos = 0;
-                c.dir = 1;
-            }
+        if (c.target >= sim.floors) {
+            c.target = -1;
         }
-        const f = Math.round(c.pos);
-        if (Math.abs(c.pos - f) < 0.2 && f !== c.last) {
-            c.last = f;
-            let target: Passenger | null = null;
-            sim.passengers.forEach(p => {
-                if (p.state === "waiting" && p.kind !== "tech" && p.from === f && p.arriveMs <= 0 && cheersLeft(p) > 0 && patienceLeft(p, sim) < CONCIERGE_BELOW) {
-                    if (!target || patienceLeft(p, sim) < patienceLeft(target, sim)) {
-                        target = p;
-                    }
+        // the guests of the target have gone: look for another one
+        if (c.target > 0 && c.left > 0 && needy(c.target).length === 0 && Math.abs(c.pos - c.target) > 0.01) {
+            c.target = -1;
+        }
+        if (c.target < 0 && c.waveMs <= 0) {
+            let best = -1;
+            let bestScore = 0.3;
+            for (let f = 0; f < sim.floors; f++) {
+                if (f === c.last) {
+                    continue;
                 }
-            });
-            if (target) {
-                poke(sim, (target as Passenger).id, "click");
-                c.waveMs = 900;
-                done.push("cheer");
+                const score = needy(f).reduce((s, p) => s + 1.2 - patienceLeft(p, sim), 0) - 0.1 * Math.abs(f - c.pos);
+                if (score > bestScore) {
+                    best = f;
+                    bestScore = score;
+                }
+            }
+            if (best < 0) {
+                c.last = -1; // nobody needs him: back to the lobby to wait
+                best = 0;
+            }
+            c.target = best;
+            c.left = quota;
+        }
+        if (c.target >= 0 && c.waveMs <= 0) {
+            const d = c.target - c.pos;
+            if (Math.abs(d) > 0.01) {
+                const step = (speed * dtMs) / 1000;
+                c.dir = d > 0 ? 1 : -1;
+                c.pos = Math.abs(d) <= step ? c.target : c.pos + c.dir * step;
+            } else if (c.left > 0) {
+                let who: Passenger | null = null;
+                needy(c.target).forEach(p => {
+                    if (!who || patienceLeft(p, sim) < patienceLeft(who, sim)) {
+                        who = p;
+                    }
+                });
+                if (who) {
+                    poke(sim, (who as Passenger).id, "click");
+                    c.waveMs = 900;
+                    c.left--;
+                    done.push("cheer");
+                } else {
+                    c.left = 0;
+                }
+            }
+            if (Math.abs(c.target - c.pos) <= 0.01 && c.left <= 0 && c.waveMs <= 0) {
+                c.last = c.target;
+                c.target = -1;
             }
         }
     }

@@ -31,7 +31,7 @@ test("the game opens at the menu with a Start button and the difficulties", () =
 test("the menu leads to the briefing and the briefing to the game with its shop", () => {
     render(<App />);
     fireEvent.click(screen.getByText("Start"));
-    expect(screen.getByText(/Keep the tower running/)).toBeTruthy();
+    expect(screen.getByText(/Every six minutes the building grows/)).toBeTruthy();
     fireEvent.click(screen.getByText("Start"));
     expect(screen.getByText("Satisfaction")).toBeTruthy();
     expect(screen.getByText("Shop")).toBeTruthy();
@@ -51,4 +51,19 @@ test("the heartbeat runs for a while without trouble: the first people arrive", 
     } finally {
         jest.useRealTimers();
     }
+});
+
+test("typing ROBERT in capital letters opens the lab, even in the production build", () => {
+    window.localStorage.removeItem("lift-lab-unlocked");
+    render(<App />);
+    fireEvent.click(screen.getByText("Start"));
+    fireEvent.click(screen.getByText("Start"));
+    expect(screen.queryByText("Lab")).toBeNull();
+    // lower case does nothing
+    "robert".split("").forEach(key => fireEvent.keyDown(window, { key }));
+    expect(screen.queryByText("Lab")).toBeNull();
+    "ROBERT".split("").forEach(key => fireEvent.keyDown(window, { key }));
+    expect(screen.getByText("Lab")).toBeTruthy();
+    expect(screen.getByText(/Test lab/)).toBeTruthy();
+    window.localStorage.removeItem("lift-lab-unlocked");
 });

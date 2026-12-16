@@ -1,3 +1,4 @@
+import { FS, SP } from "./theme";
 import React, {
     useCallback,
     useContext,
@@ -15,14 +16,14 @@ import { CATALOG } from "../../game/catalog";
 import { CatalogOverlay } from "./CatalogOverlay";
 import { BriefingScreen, MenuScreen, PausedScreen, PickScreen, ResultScreen } from "./Screens";
 import { Chips, ShopPanel, TestLab } from "./Panels";
-import { IS_DEV, carLimit, fmt } from "./shared";
+import { IS_DEV, LAB_WORD, carLimit, fmt, labWasUnlocked, rememberLabUnlocked } from "./shared";
 import { RunRef, useHeartbeat } from "./useHeartbeat";
 import { isUnlocked, makeRunPlan, newSeed, parseSeed } from "../../game/runplan";
 import { newAutoMemory } from "../../game/runevents";
 import { rec, startRun, endRun, abandonRun, setClock } from "../../game/telemetry";
 import { patienceLeft, ALL_MOODS } from "../../simulation/engine";
 import { LEVELS, Level } from "../../game/levels";
-import { RUN_S, levelAt, setLongRules } from "../../game/director";
+import { RUN_S, labFloors, levelAt, setLongRules } from "../../game/director";
 import {
     GameState,
     newGame,
@@ -31,13 +32,31 @@ import {
     perksFor,
     priceOf,
     UPGRADES,
-    netPerSecond
+    netPerSecond,
+    rushAt
 } from "../../game/game";
+import AmbientLife from "./AmbientLife";
+import { holdFlashes } from "../floor/Burst";
+import { launchSurprise } from "./surprises";
+import { PAINTER_DONE_EVENT } from "../floor/scenes";
+import { spawn } from "../../simulation/engine";
+import { CoinFloat } from "./CoinFloat";
+import { MAX_FLOOR_PX } from "../building/BuildingStyled";
+import { BookIcon, CartIcon, CloseIcon, CoinIcon, MoonIcon, PauseIcon, PlayIcon, SunIcon } from "./icons";
 import { FACE_HINTS } from "../../game/faces";
 import { loadProgress, saveProgress, Progress } from "../../game/storage";
 import { usePhone, forTouch } from "../../screen";
 import {
     Hud,
+    ClockChip,
+    LabeledMeter,
+    Display,
+    Gauge,
+    IconBtn,
+    Pill,
+    Tile,
+    Tiles,
+    Tip,
     MiniBar,
     Bar,
     Sheet,
@@ -74,6 +93,7 @@ const Game: React.FC = () => {
     const eraRef = useRef(0);
     const [showFaces, setShowFaces] = useState(false);
     const [showLab, setShowLab] = useState(false);
+    const [labUnlocked, setLabUnlocked] = useState(labWasUnlocked);
     // opening the catalog stops the game; closing it goes on where it was
     const resumeAfterCatalog = useRef(false);
     const openCatalog = () => {
@@ -117,14 +137,44 @@ const Game: React.FC = () => {
     const level: Level = levelAt(api.getSim().time / 1000);
     const durS = RUN_S;
 
+    // phone: the flashes of a purchase wait until the shop drawer is closed (it hides the building)
+    useEffect(() => {
+        if (!(phone && shopOpen)) {
+            const id = window.setTimeout(() => holdFlashes(false), 250);
+            return () => window.clearTimeout(id);
+        }
+        holdFlashes(true);
+        return undefined;
+    }, [phone, shopOpen]);
+    const isNightNow = useCallback(() => {
+        const h = api.getSim().clockH;
+        return h >= 1 && h < 5;
+    }, [api]);
+    // a notification that is pressed stays (and stays the only one on the roof) for as long as it is held
+    const heldToast = useRef<number | null>(null);
+    const [heldId, setHeldId] = useState<number | null>(null);
+    const lateToasts = useRef<number[]>([]);
+    const dropToast = useCallback((id: number) => {
+        if (heldToast.current === id) {
+            lateToasts.current.push(id);
+            return;
+        }
+        setToasts(list => list.filter(t => t.id !== id));
+    }, []);
+    const holdToast = (id: number | null) => {
+        heldToast.current = id;
+        setHeldId(id);
+        if (id === null) {
+            const late = lateToasts.current;
+            lateToasts.current = [];
+            late.forEach(x => window.setTimeout(() => dropToast(x), 500));
+        }
+    };
     const toast = useCallback((text: string, tone: string) => {
         const id = ++toastId.current;
         setToasts(list => [...list.slice(-3), { id, text, tone }]);
-        window.setTimeout(
-            () => setToasts(list => list.filter(t => t.id !== id)),
-            4000
-        );
-    }, []);
+        window.setTimeout(() => dropToast(id), 4500);
+    }, [dropToast]);
 
     // the game starts at the menu
     useEffect(() => {
@@ -142,6 +192,7 @@ const Game: React.FC = () => {
         const seed = parseSeed(seedText) || newSeed();
         run.current = { plan: makeRunPlan(seed), eventIdx: 0, mem: newAutoMemory(), lastT: 0, done: false };
         const lv = levelAt(0);
+        labFloors.value = null;
         game.current = newGame(LEVELS[0], difficulty);
         setBought({});
         couldBuy.current = false;
@@ -281,6 +332,25 @@ const Game: React.FC = () => {
         return () => window.removeEventListener("keydown", onKey);
     }, [screen, api]);
 
+    // typing ROBERT at any moment (capital letters) unlocks the lab, also in the production build
+    useEffect(() => {
+        let typed = "";
+        const onType = (e: KeyboardEvent) => {
+            if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) {
+                return;
+            }
+            typed = (typed + e.key).slice(-LAB_WORD.length);
+            if (typed === LAB_WORD) {
+                typed = "";
+                rememberLabUnlocked();
+                setLabUnlocked(true);
+                setShowLab(true);
+            }
+        };
+        window.addEventListener("keydown", onType);
+        return () => window.removeEventListener("keydown", onType);
+    }, []);
+
     const buy = (upId: string) => {
         const g = game.current;
         const up = UPGRADES.find(u => u.id === upId)!;
@@ -302,6 +372,34 @@ const Game: React.FC = () => {
         redraw();
     };
 
+    // the painter has done every flight: now he rides down in the lift like everybody else, bucket and brush in hand
+    useEffect(() => {
+        const onDone = (e: Event) => {
+            const sim = api.getSim();
+            const floor = Math.min(((e as CustomEvent).detail || {}).floor || 0, sim.floors - 1);
+            if (floor > 0) {
+                spawn(sim, floor, 0, 1);
+                const p = sim.passengers[sim.passengers.length - 1];
+                p.paint = ((e as CustomEvent).detail || {}).kit !== "mop";
+                p.cleaner = !p.paint;
+                p.patienceMs = Math.max(p.patienceMs, 45000);
+            }
+        };
+        window.addEventListener(PAINTER_DONE_EVENT, onDone);
+        return () => window.removeEventListener(PAINTER_DONE_EVENT, onDone);
+    }, [api]);
+
+    // the test lab: the number of floors, by hand
+    // the test lab plays any of the little surprises; the ones that need a guest bring their own
+    const labSurprise = (id: string) => {
+        launchSurprise(sim, id, Math.random, true);
+    };
+    const labSetFloors = (n: number) => {
+        labFloors.value = n;
+        setNumberOfFloors(n);
+        toast(`Lab: ${n} floors.`, "surge");
+        redraw();
+    };
     // the test lab: set any upgrade to any level, for free
     const labLevel = (upId: string, delta: number) => {
         const g = game.current;
@@ -352,33 +450,50 @@ const Game: React.FC = () => {
     const avgWait = g.delivered ? g.waitTotalMs / g.delivered / 1000 : 0;
 
     // the running income (rent minus the electricity of the cars), per minute
-    const rentTag = (gg: typeof g, cars: number) => {
-        const perMin = Math.round(netPerSecond(gg, cars) * 60);
-        return (
-            <small
-                title="Rent from happy tenants minus the electricity of the cars (4 coins a minute per car), per minute. Deliveries come on top."
-                style={{ marginLeft: 5, opacity: 0.85, color: perMin < 0 ? "#ff8a80" : "#9ad8a6" }}
-            >
-                {perMin >= 0 ? "+" : ""}
-                {perMin}/min
-            </small>
-        );
-    };
+    const perMin = Math.round(netPerSecond(g, sim.cars.length) * 60);
+    const clockH = sim.clockH;
+    const clockMin = Math.floor(clockH * 12) * 5;
+    const clockText = clockH < 0 ? "" : `${String(Math.floor(clockMin / 60) % 24).padStart(2, "0")}:${String(clockMin % 60).padStart(2, "0")}`;
+    const clockChip = clockH < 0 ? null : (
+        <ClockChip rush={!!rushAt(clockH)} title="The time in the building. Rush hours: 6-9 and 15-18">
+            <span aria-hidden="true" style={{ marginRight: SP[1], display: "inline-flex" }}>
+                {clockH < 6.3 || clockH >= 17.7 ? <MoonIcon size={15} /> : <SunIcon size={15} />}
+            </span>
+            {clockText}
+        </ClockChip>
+    );
+    const diffTag = <Pill tone={difficulty} title="The difficulty of this run">{DIFFICULTIES[difficulty].name}</Pill>;
     const miniBar = (
-            <MiniBar>
-                <MiniRow>
-                    <b>{level.name}</b>
-                    <span>{t < durS ? fmt(durS - t) : `☀ ${fmt(t)}`}</span>
-                    <span>{g.delivered} delivered</span>
-                    <span>💰 {Math.floor(g.coins)}{rentTag(g, sim.cars.length)}</span>
-                    <Btn small onClick={() => setScreen(screen === "paused" ? "playing" : "paused")}>
-                        {screen === "paused" ? "▶" : "❚❚"}
-                    </Btn>
-                </MiniRow>
-                <Meter style={{ margin: "5px 0 0" }}>
+        <MiniBar>
+            <MiniRow>
+                <span className="name">
+                    {level.name}
+                    {diffTag}
+                </span>
+                <span className="nums">
+                    {clockChip}
+                    <Display>
+                        <CoinIcon size={13} /> {Math.floor(g.coins)}<CoinFloat coins={g.coins} perMin={perMin} />
+                    </Display>
+                    <IconBtn aria-label={screen === "paused" ? "Resume" : "Pause"} onClick={() => setScreen(screen === "paused" ? "playing" : "paused")}>
+                        {screen === "paused" ? <PlayIcon /> : <PauseIcon />}
+                    </IconBtn>
+                </span>
+            </MiniRow>
+            <MiniRow style={{ marginTop: SP[2] }}>
+                <LabeledMeter>
+                    <span className="label">
+                        <span>Satisfaction</span>
+                        <span>{Math.round(g.satisfaction)}%</span>
+                    </span>
                     <MeterFill pct={g.satisfaction} color={satColor} />
-                </Meter>
-            </MiniBar>
+                </LabeledMeter>
+                <Small style={{ whiteSpace: "nowrap", fontSize: FS.xs }}>
+                    {g.delivered} delivered · {perMin >= 0 ? "+" : ""}
+                    {perMin}/min
+                </Small>
+            </MiniRow>
+        </MiniBar>
     );
     const chips = <Chips sim={sim} phone={phone} toast={toast} />;
     const shopList = <ShopPanel g={g} cars={sim.cars.length} plan={run.current.plan} t={t} onBuy={buy} />;
@@ -390,6 +505,7 @@ const Game: React.FC = () => {
         return price !== null && g.coins >= price;
     }).length;
 
+    const catalogCount = `${seen.length + entriesSeen}/${allFaces.length + entriesAll}`;
     const hud = phone ? (
         <>
             {miniBar}
@@ -397,19 +513,23 @@ const Game: React.FC = () => {
                 {chips}
                 <span style={{ flex: 1 }} />
                 <ShopBtn small ready={affordableCount > 0} onClick={() => setShopOpen(true)}>
-                    🛒 Shop{affordableCount ? ` (${affordableCount})` : ""}
+                    <CartIcon /> Shop
+                    {affordableCount ? <span className="count">{affordableCount}</span> : null}
                 </ShopBtn>
-                <Btn small onClick={() => openCatalog()}>
-                    📖 {seen.length + entriesSeen}/{allFaces.length + entriesAll}
+                <Btn small aria-label="Catalog" onClick={() => openCatalog()}>
+                    <BookIcon /> {catalogCount}
                 </Btn>
             </Bar>
             {shopOpen ? (
                 <Sheet>
-                    <Row>
-                        <b>💰 {Math.floor(g.coins)}</b>
-                        <Btn small onClick={() => setShopOpen(false)}>
-                            Close
-                        </Btn>
+                    <div className="grab" />
+                    <Row style={{ margin: `0 0 ${SP[1]}px` }}>
+                        <Display>
+                            <CoinIcon size={14} /> {Math.floor(g.coins)}<CoinFloat coins={g.coins} perMin={perMin} />
+                        </Display>
+                        <IconBtn aria-label="Close the shop" onClick={() => setShopOpen(false)}>
+                            <CloseIcon />
+                        </IconBtn>
                     </Row>
                     {shopList}
                 </Sheet>
@@ -419,58 +539,80 @@ const Game: React.FC = () => {
         <>
             <Hud>
                 <Title>
-                    <span>{level.name}</span>
-                    <Small>{t < durS ? `${fmt(durS - t)} left` : `☀ day done · ${fmt(t)}`}</Small>
+                    <span>
+                        {level.name} {diffTag}
+                    </span>
+                    {clockChip}
                 </Title>
-                <Small>Satisfaction</Small>
-                <Meter>
-                    <MeterFill pct={g.satisfaction} color={satColor} />
-                </Meter>
-                <Small>Delivered {g.delivered}</Small>
-                <Row>
-                    <span>💰 {Math.floor(g.coins)}{rentTag(g, sim.cars.length)}</span>
-                    <span>Score {g.score}</span>
-                </Row>
+                <Gauge>
+                    <div className="head">
+                        <span>Satisfaction</span>
+                        <b>{Math.round(g.satisfaction)}%</b>
+                    </div>
+                    <Meter>
+                        <MeterFill pct={g.satisfaction} color={satColor} />
+                    </Meter>
+                </Gauge>
+                <Tiles>
+                    <Tile>
+                        <div className="label">Coins</div>
+                        <div className="value coin">
+                            {Math.floor(g.coins)}
+                            <CoinFloat coins={g.coins} perMin={perMin} />
+                        </div>
+                        <div className={perMin < 0 ? "sub neg" : "sub"} title="Rent from happy tenants minus the electricity of the cars (4 coins a minute per car). Deliveries come on top.">
+                            {perMin >= 0 ? "+" : ""}
+                            {perMin}/min
+                        </div>
+                    </Tile>
+                    <Tile>
+                        <div className="label">Delivered</div>
+                        <div className="value">{g.delivered}</div>
+                    </Tile>
+                    <Tile>
+                        <div className="label">Score</div>
+                        <div className="value">{g.score}</div>
+                    </Tile>
+                </Tiles>
                 <Small>
                     Stairs taken: {g.gaveUp}
-                    {g.delivered ? ` · avg wait ${avgWait.toFixed(0)} s` : ""}
+                    {g.delivered ? ` · average wait ${avgWait.toFixed(0)} s` : ""}
                 </Small>
-                <Row>
+                <Row style={{ marginTop: SP[3], flexWrap: "wrap", justifyContent: "flex-start" }}>
                     <Btn small onClick={() => openCatalog()}>
-                        📖 Catalog {seen.length + entriesSeen}/{allFaces.length + entriesAll}
+                        <BookIcon /> Catalog {catalogCount}
                     </Btn>
-                    {IS_DEV ? (
+                    {labUnlocked ? (
                         <Btn small onClick={() => setShowLab(v => !v)}>
-                            🧪 Lab
+                            Lab
                         </Btn>
                     ) : null}
                     <Btn small onClick={() => setScreen(screen === "paused" ? "playing" : "paused")}>
+                        {screen === "paused" ? <PlayIcon /> : <PauseIcon />}
                         {screen === "paused" ? "Resume" : "Pause"}
                     </Btn>
                 </Row>
                 {IS_DEV ? (
                     <Row>
                         <Btn small title="Dev: nothing to do right now (key B)" onClick={() => feel("boring")}>
-                            😴 Boring
+                            Boring
                         </Btn>
                         <Btn small title="Dev: too many things at once (key T)" onClick={() => feel("toomuch")}>
-                            🤯 Too much
+                            Too much
                         </Btn>
                         <Btn small title="Dev: this is fun (key F)" onClick={() => feel("fun")}>
-                            👍 Fun
+                            Fun
                         </Btn>
                     </Row>
                 ) : null}
-                {IS_DEV && showLab ? <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} /> : null}
-                {t < 14 ? <Small style={{ marginTop: 6 }}>💡 {forTouch(level.tip)}</Small> : null}
+                {labUnlocked && showLab ? <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} floors={sim.floors} onFloors={labSetFloors} onSurprise={labSurprise} /> : null}
+                {t < 14 ? <Tip>{forTouch(level.tip)}</Tip> : null}
             </Hud>
             <SidePanel>
-                <Title>Controls</Title>
-                <Small style={{ marginBottom: 6 }}>
-                    Click a broken car to call the engineer.
-                    Right-click a floor to send a car there as soon as possible.
-                </Small>
-                {chips}                {shopList}            </SidePanel>
+                {chips}
+                <Small style={{ margin: `0 0 ${SP[3]}px` }}>Click a broken car to call the engineer.</Small>
+                {shopList}
+            </SidePanel>
         </>
     );
 
@@ -479,17 +621,28 @@ const Game: React.FC = () => {
             {screen === "playing" || screen === "paused" || (screen === "result" && !phone) ? hud : null}
             {screen === "playing" && api.getSim().alarmMs > 0 ? (
                 <AlarmBanner>
-                    🔥 FIRE ALARM: the cars are returning to the ground floor. Everybody out by the stairs!
+                    Fire alarm: the cars are returning to the ground floor. Everybody out by the stairs!
                 </AlarmBanner>
             ) : null}
             {screen === "playing" && api.getSim().powerMs > 0 ? (
                 <PowerDim>
-                    <div>⚡ POWER CUT: the cars stand still. Hold on!</div>
+                    <div>Power cut: the cars stand still. Hold on!</div>
                 </PowerDim>
             ) : null}
-            <Toasts>
-                {toasts.map(x => (
-                    <Toast key={x.id} tone={x.tone}>
+            <AmbientLife active={screen === "playing"} isNight={isNightNow} />
+            <Toasts style={{ ["--roof-top" as string]: `calc(95vh - min(95vh - 40px, ${sim.floors * MAX_FLOOR_PX + 12}px) - 20px)` }}>
+                {toasts.filter(x => heldId === null || x.id === heldId).map(x => (
+                    <Toast
+                        key={x.id}
+                        tone={x.tone}
+                        // a mouse holds it while it hovers over it, a finger while it presses it
+                        onPointerEnter={e => e.pointerType === "mouse" && holdToast(x.id)}
+                        onPointerLeave={() => heldToast.current === x.id && holdToast(null)}
+                        onPointerDown={e => e.pointerType !== "mouse" && holdToast(x.id)}
+                        onPointerUp={e => e.pointerType !== "mouse" && holdToast(null)}
+                        onPointerCancel={() => holdToast(null)}
+                        onContextMenu={e => e.preventDefault()}
+                    >
                         {x.text}
                     </Toast>
                 ))}
