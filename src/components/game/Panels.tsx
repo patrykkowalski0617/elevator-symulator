@@ -1,7 +1,7 @@
 import React from "react";
 import { GameApiContext } from "../../context";
 import { expressCarId, PRIORITY_CD_MS, Sim } from "../../simulation/engine";
-import { GameState, priceOf, UPGRADES } from "../../game/game";
+import { GameState, nextText, priceOf, UPGRADES } from "../../game/game";
 import { RunPlan, isUnlocked } from "../../game/runplan";
 import { Btn, CarChip, Row, Shop, ShopItem, Small, Title } from "./GameStyled";
 import { carLimit } from "./shared";
@@ -60,7 +60,7 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; plan: RunPlan; t:
                             </span>
                         </Row>
                         <Small>
-                            {up.desc}
+                            {nextText(up, have)}
                         </Small>
                     </ShopItem>
                 );

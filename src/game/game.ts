@@ -156,26 +156,29 @@ export const checkEnd = (g: GameState) => {
 export interface Upgrade {
     id: string;
     name: string;
-    desc: string;
+    levels: string[]; // what each level adds: the shop shows only the next one
     prices: number[]; // price of each level
 }
 
+/** the text of the shop: what the next level brings (a finished item shows what its last level did) */
+export const nextText = (up: Upgrade, have: number): string => up.levels[Math.min(have, up.levels.length - 1)];
+
 export const UPGRADES: Upgrade[] = [
-    { id: "car", name: "Extra car", desc: "Another lift joins the building. Every car costs 4 coins a minute in electricity.", prices: [110, 200, 320] },
-    { id: "doors", name: "Faster door operators", desc: "Doors and boarding are faster.", prices: [60, 100, 150] },
-    { id: "coffee", name: "Lobby seating & coffee", desc: "Comfy lobby, and coffee corners: people losing patience grab a coffee and calm down.", prices: [50, 90, 150] },
-    { id: "music", name: "Elevator music", desc: "Missed cars and teasing bother people less.", prices: [30, 55] },
-    { id: "sensor", name: "Polite riders", desc: "Riders hold the door for people who are still walking up to the car.", prices: [55] },
-    { id: "maintenance", name: "Maintenance contract", desc: "Breakdowns are shorter, and the engineers come sooner.", prices: [70, 120] },
-    { id: "parking", name: "Group control", desc: "Idle cars wait spread over the building, the first one in the lobby.", prices: [80] },
-    { id: "vipkey", name: "VIP service key", desc: "A car with a VIP inside runs non-stop, and waiting VIPs are served first.", prices: [90] },
-    { id: "express", name: "Express car", desc: "The last car skips floors: it stops only in the lobby and on the floors you pick. Level 2 also makes it faster. Needs 2+ cars.", prices: [120, 160] },
-    { id: "express2", name: "Second express car", desc: "Another car skips floors, with stops of its own (it starts with the lower half of the building). Level 2 makes it faster. Needs the express car at level 2 and 3+ cars.", prices: [170, 240] },
-    { id: "indicator", name: "Hall indicators", desc: "Arrows over the doors, then floor numbers, then arrival times: people wait calmer once a car is on its way.", prices: [40, 80, 140] },
-    { id: "speed", name: "High-speed drives", desc: "Every car drives and brakes faster, a quarter more with each level.", prices: [150, 260, 420, 650] },
-    { id: "engineer", name: "Engineer on duty", desc: "A broken car calls its engineer by itself, the moment it has delivered its riders.", prices: [90] },
-    { id: "dispatcher", name: "Dispatcher", desc: "Sends a car by itself to a floor where somebody is about to give up, whenever your own skill is ready.", prices: [140] },
-    { id: "concierge", name: "Concierge", desc: "Cheers up the guest who is about to give up (a kind word every few seconds). Level 2 is quicker.", prices: [110, 190] }
+    { id: "car", name: "Extra car", levels: ["Another lift joins the building. Every car costs 4 coins a minute in electricity.","Another lift joins the building. Every car costs 4 coins a minute in electricity.","Another lift joins the building. Every car costs 4 coins a minute in electricity."], prices: [110, 200, 320] },
+    { id: "doors", name: "Faster door operators", levels: ["Doors and boarding get 20% faster.","Doors and boarding get 20% faster.","Doors and boarding get 20% faster."], prices: [60, 100, 150] },
+    { id: "coffee", name: "Lobby seating & coffee", levels: ["A comfy lobby with seating and a coffee corner: people losing patience grab a coffee and calm down, and everybody waits 15% longer.","Coffee corners on more floors, and everybody waits another 15% longer.","Coffee corners on even more floors, and everybody waits another 15% longer."], prices: [50, 90, 150] },
+    { id: "music", name: "Elevator music", levels: ["Missed cars and teasing bother people 25% less.","Missed cars and teasing bother people 25% less."], prices: [30, 55] },
+    { id: "sensor", name: "Polite riders", levels: ["Riders hold the door for people who are still walking up to the car."], prices: [55] },
+    { id: "maintenance", name: "Maintenance contract", levels: ["The engineer is on site: he arrives in 4 seconds instead of 14, and breakdowns come less often.","The engineer repairs faster (6 seconds instead of 10), and breakdowns come even less often."], prices: [70, 120] },
+    { id: "parking", name: "Group control", levels: ["Idle cars wait spread over the building, the first one in the lobby."], prices: [80] },
+    { id: "vipkey", name: "VIP service key", levels: ["A car with a VIP inside runs non-stop, and waiting VIPs are served first."], prices: [90] },
+    { id: "express", name: "Express car", levels: ["The last car skips floors: it stops only in the lobby and on the floors you pick (the upper half to begin with). Needs 2+ cars.","The express car drives 50% faster."], prices: [120, 160] },
+    { id: "express2", name: "Second express car", levels: ["Another car skips floors, with stops of its own (the lower half to begin with). Needs the express car at level 2 and 3+ cars.","The second express car drives 50% faster."], prices: [170, 240] },
+    { id: "indicator", name: "Hall indicators", levels: ["Arrows over the doors: people wait calmer once a car is on its way.","Floor numbers over the doors: where the car is now.","Arrival times over the doors: how long until the car comes."], prices: [40, 80, 140] },
+    { id: "speed", name: "High-speed drives", levels: ["Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster."], prices: [150, 260, 420, 650] },
+    { id: "engineer", name: "Engineer on duty", levels: ["A broken car calls its engineer by itself, the moment it has delivered its riders."], prices: [90] },
+    { id: "dispatcher", name: "Dispatcher", levels: ["Sends a car by itself to a floor where somebody is about to give up, whenever your own skill is ready."], prices: [140] },
+    { id: "concierge", name: "Concierge", levels: ["Says a kind word to the guest who is about to give up, every 6 seconds.","Quicker: a kind word every 3.5 seconds."], prices: [110, 190] }
 ];
 
 export const perksFor = (bought: GameState["bought"], picks: string[] = []): Perks => {

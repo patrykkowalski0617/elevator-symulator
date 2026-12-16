@@ -1,5 +1,5 @@
 import { FROM_START, OPENING, PICKS, isUnlocked, makeRunPlan, modsOf, newSeed, parseSeed } from "./runplan";
-import { UPGRADES } from "./game";
+import { UPGRADES, nextText } from "./game";
 import { ERA_S } from "./director";
 import { createSim, step, spawn, breakDown, isDown, patienceLeft, expressCarId, expressLineOf, expressStops, toggleExpressStop, prioritize, Sim } from "../simulation/engine";
 import { perksFor, priceOf, newGame } from "./game";
@@ -242,4 +242,15 @@ test("the engineer on duty never comes before the maintenance contract, and neit
         expect(unlock.engineer).toBeGreaterThan(unlock.maintenance);
         expect(unlock.maintenance).toBeGreaterThanOrEqual(ERA_S - 60);
     }
+});
+
+test("the shop describes the next change only: one text for every level, and a finished item shows its last", () => {
+    UPGRADES.forEach(u => {
+        expect(u.levels).toHaveLength(u.prices.length);
+        u.levels.forEach(t => expect(t.length).toBeGreaterThan(10));
+        expect(nextText(u, 0)).toBe(u.levels[0]);
+        expect(nextText(u, u.prices.length)).toBe(u.levels[u.levels.length - 1]);
+    });
+    const ind = UPGRADES.find(u => u.id === "indicator")!;
+    expect(new Set(ind.levels).size).toBe(3);
 });
