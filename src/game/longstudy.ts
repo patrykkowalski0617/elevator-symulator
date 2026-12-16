@@ -6,6 +6,7 @@ import { LEVELS } from "./levels";
 import { newGame, applyEvent, perksFor, priceOf, UPGRADES, hourAt, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
 import { ERA_S, ERAS, RUN_S, eraIndexAt, levelAt, latecomerChance, planTick } from "./director";
 import { makeRunPlan, isUnlocked } from "./runplan";
+import { AttentionEvent, AttentionSummary, loadAt, summarize } from "./attention";
 import { runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
 import { seeded, Profile } from "./study";
 
@@ -26,6 +27,7 @@ export interface LongResult {
     overload: number; // % of the time with more than three new things to decide within the last ten seconds
     flow: number; // % of the time with one to three new things to decide within the last ten seconds (busy, but manageable)
     picks: string[]; // the perks the bot took
+    att: AttentionSummary; // the load on the attention of the player (see attention.ts)
     trail: number[]; // satisfaction, those who gave up and deliveries at 2, 5 and 8 minutes
     helped: number; // what the automatic helpers did
 }
@@ -58,6 +60,15 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     let fullAt = -1;
     const prev: string[] = [];
     const ops: number[] = [];
+    // every event of the run, with its weight for the attention of the player (attention.ts)
+    const att: AttentionEvent[] = [];
+    const loads: number[] = [];
+    const loadsW: number[] = [];
+    const loadsS: number[] = [];
+    let aLo = 0;
+    const unlockSeen = new Set<string>();
+    const guestSeen = new Set<string>();
+    const ev = (kind: string, n = 1) => att.push({ t: sim.time / 1000, kind, n });
     const lowSeen = new Set<number>();
     const crowded: boolean[] = [];
     let brokenSeen = false;
@@ -95,6 +106,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         if (eraIndexAt(t) !== era) {
             era = eraIndexAt(t);
             resize(sim, level.floors, sim.cars.length);
+            ev("growth");
             if (era >= 1) {
                 // a pick of three at every new floor
                 const offer = plan0.picks[era - 1];
@@ -102,6 +114,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 g.picks.push(take);
                 sim.perks = perksFor(g.bought, g.picks);
                 ops.push(t);
+                ev("pick");
             }
         }
         [120, 300, 480].forEach((at, i) => {
@@ -130,6 +143,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         }
         if (plan.vip) {
             spawn(sim, plan.vip.from, plan.vip.to, 1, true);
+            ev("vip");
         }
         g.coins = Math.max(0, g.coins + (netPerSecond(g, sim.cars.length) * TICK) / 1000);
         sim.cars.forEach((c, i) => {
@@ -140,25 +154,38 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         });
         if (plan.special) {
             spawnSpecial(sim, plan.special, rnd);
+            ev(guestSeen.has(plan.special) ? "guest_special" : "guest_new");
+            guestSeen.add(plan.special);
         }
         if (plan.kid) {
             spawnSpecial(sim, "kid", rnd);
+            ev(guestSeen.has("kid") ? "kid" : "guest_new");
+            guestSeen.add("kid");
         }
-        if (plan.guest === "elder") {
-            spawnSpecial(sim, "elder", rnd);
-        } else if (plan.guest === "tour") {
-            spawnTourGroup(sim, rnd);
+        if (plan.guest) {
+            if (plan.guest === "elder") {
+                spawnSpecial(sim, "elder", rnd);
+            } else {
+                spawnTourGroup(sim, rnd);
+            }
+            ev(guestSeen.has(plan.guest) ? "guest_special" : "guest_new");
+            guestSeen.add(plan.guest);
         }
         if (plan.event) {
             eventIdx++;
             if (runEvent(sim, plan.event, rnd)) {
                 ops.push(t);
+                ev(plan.event);
             }
         }
         if (plan.breakdown) {
-            runBreakdown(sim, plan.double);
+            const down = runBreakdown(sim, plan.double);
+            if (down > 0) {
+                ev(down > 1 ? "breakdown_double" : "breakdown");
+            }
         }
         if (plan.alarm) {
+            ev("alarm");
             startAlarm(sim);
             lastAlarm = t;
         }
@@ -199,6 +226,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                     g.coins -= price;
                     spent += price;
                     g.bought[up.id] = (g.bought[up.id] || 0) + 1;
+                    ev("purchase");
                     sim.perks = perksFor(g.bought, g.picks);
                     if (up.id === "car") {
                         resize(sim, level.floors, sim.cars.length + 1);
@@ -284,15 +312,23 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                     const bad = (!expressStops(sim, f, line) && dem[f] >= 3) || (expressStops(sim, f, line) && dem[f] === 0);
                     if (bad && !mismatch[line * 100 + f]) {
                         ops.push(t);
+                        ev("express_stops");
                     }
                     mismatch[line * 100 + f] = bad;
                 }
             }
         });
-        const cheapest = UPGRADES.map(u => priceOf(g, u, sim.cars.length, 6)).filter(p => p !== null).sort((a, b) => (a as number) - (b as number))[0];
+        UPGRADES.forEach(u => {
+            if (!unlockSeen.has(u.id) && plan0.unlock[u.id] > 0 && isUnlocked(plan0, u.id, t)) {
+                unlockSeen.add(u.id);
+                ev("unlock");
+            }
+        });
+        const cheapest = UPGRADES.filter(u => isUnlocked(plan0, u.id, t)).map(u => priceOf(g, u, sim.cars.length, 6)).filter(p => p !== null).sort((a, b) => (a as number) - (b as number))[0];
         const canBuy = cheapest !== undefined && g.coins >= (cheapest as number);
         if (canBuy && !affordable) {
             ops.push(t);
+            ev("afford");
         }
         affordable = canBuy;
         sim.passengers.forEach(p => {
@@ -300,6 +336,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 if (!lowSeen.has(p.id) && (!g.bought.concierge || p.id % 2 === 0)) {
                     lowSeen.add(p.id);
                     ops.push(t);
+                    ev("giveup_near");
                 }
             }
         });
@@ -314,11 +351,18 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             if (n >= 4) {
                 if (!crowded[f]) {
                     ops.push(t);
+                    ev("crowd");
                 }
             }
             crowded[f] = n >= 4;
         });
         ticks++;
+        while (aLo < att.length && att[aLo].t < t - 40) {
+            aLo++;
+        }
+        loads.push(loadAt(att, aLo, t));
+        loadsW.push(loadAt(att, aLo, t, "world"));
+        loadsS.push(loadAt(att, aLo, t, "survival"));
         while (lo < ops.length && ops[lo] < t - 10) {
             lo++;
         }
@@ -377,6 +421,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         overload: Math.round((100 * overTicks) / Math.max(1, ticks)),
         flow: Math.round((100 * flowTicks) / Math.max(1, ticks)),
         picks: g.picks,
+        att: summarize(loads, TICK / 1000, ERA_S, ERAS.length, loadsW, loadsS),
         trail,
         helped
     };

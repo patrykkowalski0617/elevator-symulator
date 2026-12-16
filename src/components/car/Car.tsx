@@ -55,7 +55,10 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
     // a flash of light when this car gets a new look: the express band or a faster drive
     const { bought } = useContext(BuildingContext);
     const doors = bought.doors || 0;
-    const lookFlash = useRise((isExpressCar ? 1 + (expressLine === 2 ? sim.perks.express2 : sim.perks.express) : 0) + sim.perks.speed + doors);
+    // every new look flashes where the new thing is: the band on top, the chevrons below, the bars at the doors
+    const expressFlash = useRise(isExpressCar ? 1 + (expressLine === 2 ? sim.perks.express2 : sim.perks.express) : 0);
+    const speedFlash = useRise(sim.perks.speed);
+    const doorsFlash = useRise(doors);
     if (!car) {
         return null;
     }
@@ -133,9 +136,23 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                     );
                 })}
             </ButtonPanel>
-            {doors > 0 ? <DoorMarks title="Faster door operators">{"▮".repeat(doors)}</DoorMarks> : null}
-            {sim.perks.speed > 0 ? <SpeedMarks title="High-speed drives">{"›".repeat(sim.perks.speed)}</SpeedMarks> : null}
-            {lookFlash > 0 ? <Burst key={lookFlash} /> : null}
+            {doors > 0 ? (
+                <DoorMarks title="Faster door operators">
+                    {"▮".repeat(doors)}
+                    {doorsFlash > 0 ? <Burst key={doorsFlash} /> : null}
+                </DoorMarks>
+            ) : null}
+            {sim.perks.speed > 0 ? (
+                <SpeedMarks title="High-speed drives">
+                    {"›".repeat(sim.perks.speed)}
+                    {speedFlash > 0 ? <Burst key={speedFlash} /> : null}
+                </SpeedMarks>
+            ) : null}
+            {expressFlash > 0 ? (
+                <div style={{ position: "absolute", left: "50%", top: 4, width: 0, height: 0, pointerEvents: "none" }}>
+                    <Burst key={expressFlash} />
+                </div>
+            ) : null}
             {car.oos && !down ? <ExpressTag style={{ background: "#e0a020", color: "#222", top: "auto", bottom: 0 }}>LAST TRIP</ExpressTag> : null}
             {express ? <Express>VIP EXPRESS</Express> : null}
             {car.buzz > 0 ? <Buzzer title="Overload" /> : null}

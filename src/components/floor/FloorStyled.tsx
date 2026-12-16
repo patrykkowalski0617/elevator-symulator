@@ -489,6 +489,7 @@ export const Utility = styled.div`
     }
     /* group control: one lamp per car */
     s {
+        position: relative;
         display: flex;
         gap: 2px;
         padding: 2px;

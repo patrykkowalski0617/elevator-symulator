@@ -118,7 +118,10 @@ const Floor = ({
     const comfy = coffeeAt(coffee, floorNumber);
     // a flash of light where something new has just appeared
     const comfyFlash = useRise(comfy ? coffee + 1 : 0);
-    const utilityFlash = useRise(floorNumber === 0 ? (bought.parking || 0) + (bought.vipkey || 0) + (bought.maintenance || 0) : 0);
+    // the lobby corner: every thing flashes where it stands
+    const maintenanceFlash = useRise(floorNumber === 0 ? bought.maintenance || 0 : 0);
+    const vipkeyFlash = useRise(floorNumber === 0 ? bought.vipkey || 0 : 0);
+    const parkingFlash = useRise(floorNumber === 0 ? bought.parking || 0 : 0);
     const musicFlash = useRise(music);
     const displayFlash = useRise(display ? display.level : 0);
     const sensorFlash = useRise(bought.sensor ? 1 : 0);
@@ -176,6 +179,7 @@ const Floor = ({
                             {bought.maintenance ? (
                                 <b className={bought.maintenance > 1 ? "gold" : ""} title="Service closet: the engineer is on site">
                                     <u />
+                                    {maintenanceFlash > 0 ? <Burst key={maintenanceFlash} /> : null}
                                 </b>
                             ) : null}
                             {bought.engineer ? (
@@ -190,15 +194,17 @@ const Floor = ({
                                     {dispatcherFlash > 0 ? <Burst key={dispatcherFlash} /> : null}
                                 </kbd>
                             ) : null}
-                            {bought.vipkey ? <i title="VIP service key" /> : null}
+                            {bought.vipkey ? (
+                                <i title="VIP service key">{vipkeyFlash > 0 ? <Burst key={vipkeyFlash} /> : null}</i>
+                            ) : null}
                             {bought.parking && leds ? (
                                 <s title="Group control">
                                     {leds.map((l, n) => (
                                         <span key={n} className={l} />
                                     ))}
+                                    {parkingFlash > 0 ? <Burst key={parkingFlash} /> : null}
                                 </s>
                             ) : null}
-                            {utilityFlash > 0 ? <Burst key={utilityFlash} /> : null}
                         </Utility>
                     ) : null}
                     {music > 0 ? (
@@ -243,7 +249,11 @@ const Floor = ({
                             </i>
                         </ConciergeWalk>
                     ) : null}
-                    {bought.concierge && floorNumber === 0 && conciergeFlash > 0 ? <Burst key={conciergeFlash} /> : null}
+                    {bought.concierge && floorNumber === 0 && conciergeFlash > 0 ? (
+                        <div style={{ position: "absolute", left: 10, bottom: 14, width: 0, height: 0, pointerEvents: "none" }}>
+                            <Burst key={conciergeFlash} />
+                        </div>
+                    ) : null}
                     {display ? (
                         <HallDisplay title="Hall indicator">
                             {display.level >= 2 ? (
