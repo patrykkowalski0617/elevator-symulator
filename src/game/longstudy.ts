@@ -297,7 +297,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         affordable = canBuy;
         sim.passengers.forEach(p => {
             if (p.state === "waiting" && p.arriveMs <= 0 && p.cheers < 2 && patienceLeft(p, sim) < 0.3) {
-                if (!lowSeen.has(p.id) && !g.bought.concierge) {
+                if (!lowSeen.has(p.id) && (!g.bought.concierge || p.id % 2 === 0)) {
                     lowSeen.add(p.id);
                     ops.push(t);
                 }

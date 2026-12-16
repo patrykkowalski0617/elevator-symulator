@@ -178,14 +178,32 @@ test("the engineer on duty calls himself, the dispatcher sends a car, the concie
     expect(runAutomatics(disp, { dispatcher: 1 }, 250, m2)).toContain("dispatch");
     expect(disp.priority).not.toBeNull();
 
-    const con = world(5, 1);
+    // the concierge walks the stairs and waves at the guest on the floor he passes
+    const con = world(6, 1);
     con.cars[0].oos = true;
     spawn(con, 3, 0, 1);
-    con.passengers[0].patienceMs = 5000;
-    run(con, 6500);
-    const before = con.passengers[0].cheers;
-    expect(runAutomatics(con, { concierge: 1 }, 250, newAutoMemory())).toContain("cheer");
-    expect(con.passengers[0].cheers).toBe(before + 1);
+    const g = con.passengers[0];
+    g.patienceMs = 10000;
+    g.arriveMs = 0;
+    g.waitedMs = 6000;
+    const memC = newAutoMemory();
+    let cheered = -1;
+    for (let t = 0; t < 12000; t += 250) {
+        if (runAutomatics(con, { concierge: 1 }, 250, memC).includes("cheer") && cheered < 0) {
+            cheered = t;
+            expect(Math.round(con.concierge!.pos)).toBe(3); // he cheers the floor he is on
+        }
+    }
+    expect(cheered).toBeGreaterThan(4000); // he needs about six seconds to climb to the third floor
+    expect(g.cheers).toBe(1);
+    // up to the top and back down
+    for (let t = 0; t < 30000; t += 250) {
+        runAutomatics(con, { concierge: 1 }, 250, memC);
+    }
+    expect(con.concierge!.pos).toBeGreaterThanOrEqual(0);
+    expect(con.concierge!.pos).toBeLessThanOrEqual(5);
+    runAutomatics(con, {}, 250, memC);
+    expect(con.concierge).toBeNull();
 });
 
 test("the second express car: its own car, its own stops, bought after the first one is fully upgraded", () => {

@@ -1,10 +1,10 @@
 import React, { useContext } from "react";
 import { stampSay, sayZ } from "../stickman/sayOrder";
-import { CarStyled, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express, ExpressTag, SpeedMarks } from "./CarStyled";
+import { CarStyled, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express, ExpressTag, SpeedMarks, DoorMarks } from "./CarStyled";
 import { Above, MoodBubble, Say, Crown } from "../stickman/StickManStyled";
 import { EXTRAS, useHeldSay } from "../stickman/StickMan";
 import { CAR_PAD, SLOT } from "../../layout";
-import { ShaftContext } from "../../context";
+import { BuildingContext, ShaftContext } from "../../context";
 import { isDown, expressLineOf, moodOf, cabinButtons, kidButtons, repairMs, REPAIR_WALK_MS } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
 import { Burst, useRise } from "../floor/Burst";
@@ -53,7 +53,9 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
     const expressLine = expressLineOf(sim, carId);
     const isExpressCar = expressLine > 0;
     // a flash of light when this car gets a new look: the express band or a faster drive
-    const lookFlash = useRise((isExpressCar ? 1 + (expressLine === 2 ? sim.perks.express2 : sim.perks.express) : 0) + sim.perks.speed);
+    const { bought } = useContext(BuildingContext);
+    const doors = bought.doors || 0;
+    const lookFlash = useRise((isExpressCar ? 1 + (expressLine === 2 ? sim.perks.express2 : sim.perks.express) : 0) + sim.perks.speed + doors);
     if (!car) {
         return null;
     }
@@ -131,6 +133,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                     );
                 })}
             </ButtonPanel>
+            {doors > 0 ? <DoorMarks title="Faster door operators">{"▮".repeat(doors)}</DoorMarks> : null}
             {sim.perks.speed > 0 ? <SpeedMarks title="High-speed drives">{"›".repeat(sim.perks.speed)}</SpeedMarks> : null}
             {lookFlash > 0 ? <Burst key={lookFlash} /> : null}
             {car.oos && !down ? <ExpressTag style={{ background: "#e0a020", color: "#222", top: "auto", bottom: 0 }}>LAST TRIP</ExpressTag> : null}

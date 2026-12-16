@@ -28,7 +28,9 @@ const EMPTY: FloorView = {
     display: null,
     alarm: false,
     leds: null,
-    prio: false
+    prio: false,
+    lamp: false,
+    concierge: null
 };
 
 const signature = (items: PersonItem[]) =>
@@ -45,7 +47,7 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
     const get = (floor: number) => {
         let v = views.get(floor);
         if (!v) {
-            v = { onFloor: [], exiting: [], onStairs: [], lit: { up: false, down: false }, display: null, alarm: sim.alarmMs > 0, leds: null, prio: !!sim.priority && sim.priority.floor === floor };
+            v = { onFloor: [], exiting: [], onStairs: [], lit: { up: false, down: false }, display: null, alarm: sim.alarmMs > 0, leds: null, prio: !!sim.priority && sim.priority.floor === floor, lamp: false, concierge: null };
             views.set(floor, v);
         }
         return v;
@@ -89,6 +91,15 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
     // group control: the lamps of the cars, in the lobby
     if (sim.perks.parking && side === "right") {
         get(0).leds = sim.cars.map(c => (c.oos ? "x" : c.phase === "idle" ? "p" : "m"));
+    }
+    // the dispatcher's lamp in the lobby
+    if (sim.dispatchMs > 0 && side === "right") {
+        get(0).lamp = true;
+    }
+    // the concierge on the stairs
+    if (sim.concierge && side === "left") {
+        const fl = Math.min(sim.floors - 1, Math.floor(sim.concierge.pos + 1e-6));
+        get(fl).concierge = { frac: Math.max(0, sim.concierge.pos - fl), waving: sim.concierge.waveMs > 0 };
     }
     const people = sim.passengers.slice().sort((a, b) => a.id - b.id);
     people.forEach(p => {
@@ -188,6 +199,8 @@ const Floors = ({ side, floorWidth }: FloorsProps) => {
             v.lit.down,
             v.alarm,
             v.prio,
+            v.lamp,
+            v.concierge ? `${Math.round(v.concierge.frac * 40)}${v.concierge.waving}` : "",
             v.leds ? v.leds.join("") : "",
             v.display ? `${v.display.level}${v.display.up}${v.display.down}${v.display.floor}${v.display.dir}${v.display.eta}` : ""
         ].join("#");

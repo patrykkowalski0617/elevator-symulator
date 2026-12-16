@@ -383,13 +383,13 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 1,
         bought: { concierge: 1 },
         lengthS: 40,
-        look: "The guest on the top floor is about to give up: the concierge says a kind word, and the bar grows.",
+        look: "The concierge walks up the stairs. When he passes the floor of the guest who is about to give up he waves, and the patience bar grows.",
         setup: (sim, st) => {
             st.mem = newAutoMemory();
             sim.cars[0].pos = 0;
             sim.cars[0].oos = true;
             guest(sim, 3, 0);
-            hurry(sim, 12000);
+            hurry(sim, 10000);
         },
         tick: (sim, ms, st) => runAutomatics(sim, { concierge: 1 }, 264, st.mem)
     },

@@ -370,8 +370,64 @@ export const PriorityMark = styled.div`
     z-index: 13;
 `;
 
+// the concierge on the stairs: a small figure that follows the flight, waving at the guests of the floor
+export const ConciergeWalk = styled.div<{ flip: boolean }>`
+    position: absolute;
+    left: 2px;
+    width: 48px;
+    top: 0;
+    bottom: 0;
+    z-index: 3;
+    pointer-events: none;
+    ${props => (props.flip ? "transform: scaleX(-1);" : "")}
+    i {
+        position: absolute;
+        width: 0;
+        height: 0;
+        font-style: normal;
+        span {
+            position: absolute;
+            left: -9px;
+            bottom: 0;
+            font-size: 17px;
+            line-height: 1;
+            ${props => (props.flip ? "transform: scaleX(-1);" : "")}
+            filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.7));
+        }
+        b {
+            position: absolute;
+            left: 4px;
+            bottom: 16px;
+            font-size: 12px;
+            ${props => (props.flip ? "transform: scaleX(-1);" : "")}
+        }
+    }
+`;
+
 // the lobby's utility corner: service closet, VIP key plate, group control
 export const Utility = styled.div`
+    /* the engineer on duty and the dispatcher console */
+    em,
+    kbd {
+        position: relative;
+        display: block;
+        font-style: normal;
+        font-size: 15px;
+        line-height: 1;
+        span {
+            filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6));
+        }
+    }
+    kbd {
+        padding: 1px 2px;
+        border-radius: 3px;
+        background: #1b1c20;
+        border: 1px solid #000;
+        &.on {
+            border-color: #7dff9a;
+            box-shadow: 0 0 6px #7dff9a;
+        }
+    }
     position: absolute;
     left: 6%;
     bottom: 2px;

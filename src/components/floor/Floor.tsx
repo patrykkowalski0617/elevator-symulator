@@ -13,8 +13,7 @@ import {
     HallLamp,
     SkyWindow,
     Utility,
-    PriorityMark
-} from "./FloorStyled";
+    PriorityMark, ConciergeWalk } from "./FloorStyled";
 import { BuildingContext, GameApiContext } from "../../context";
 import { floorNumberColor } from "../../style_mixin";
 import { coffeeAt } from "../../simulation/engine";
@@ -61,6 +60,10 @@ export type FloorView = {
     leds: string[] | null;
     // the player has sent a car here
     prio: boolean;
+    // the dispatcher has just sent a car (lobby only)
+    lamp: boolean;
+    // the concierge on the stairs of this floor: how far up he is, and whether he waves
+    concierge: { frac: number; waving: boolean } | null;
 };
 
 type FloorProps = {
@@ -106,7 +109,7 @@ const Floor = ({
             }
         }, 550);
     };
-    const { onFloor, exiting, onStairs, display, alarm, leds, prio } = view;
+    const { onFloor, exiting, onStairs, display, alarm, leds, prio, lamp, concierge } = view;
     const [flare] = useState(fresh);
     // the lobby gets comfier with every coffee upgrade: seating and a coffee
     // corner on the ground floor first, then on more and more floors
@@ -119,6 +122,9 @@ const Floor = ({
     const musicFlash = useRise(music);
     const displayFlash = useRise(display ? display.level : 0);
     const sensorFlash = useRise(bought.sensor ? 1 : 0);
+    const engineerFlash = useRise(bought.engineer || 0);
+    const dispatcherFlash = useRise(bought.dispatcher || 0);
+    const conciergeFlash = useRise(bought.concierge || 0);
 
     return (
         <FloorStyled
@@ -165,12 +171,24 @@ const Floor = ({
                             {comfyFlash > 0 ? <Burst key={comfyFlash} /> : null}
                         </Decor>
                     ) : null}
-                    {floorNumber === 0 && (bought.parking || bought.vipkey || bought.maintenance) ? (
+                    {floorNumber === 0 && (bought.parking || bought.vipkey || bought.maintenance || bought.engineer || bought.dispatcher) ? (
                         <Utility>
                             {bought.maintenance ? (
                                 <b className={bought.maintenance > 1 ? "gold" : ""} title="Service closet: the engineer is on site">
                                     <u />
                                 </b>
+                            ) : null}
+                            {bought.engineer ? (
+                                <em title="Engineer on duty">
+                                    <span>👷</span>
+                                    {engineerFlash > 0 ? <Burst key={engineerFlash} /> : null}
+                                </em>
+                            ) : null}
+                            {bought.dispatcher ? (
+                                <kbd title="Dispatcher" className={lamp ? "on" : ""}>
+                                    <span>📟</span>
+                                    {dispatcherFlash > 0 ? <Burst key={dispatcherFlash} /> : null}
+                                </kbd>
                             ) : null}
                             {bought.vipkey ? <i title="VIP service key" /> : null}
                             {bought.parking && leds ? (
@@ -217,6 +235,15 @@ const Floor = ({
                             />
                         </Flight>
                     ) : null}
+                    {concierge ? (
+                        <ConciergeWalk flip={floorNumber % 2 === 1} title="Concierge">
+                            <i style={{ left: `${concierge.frac * 100}%`, bottom: `${concierge.frac * 78}%` }}>
+                                {concierge.waving ? <b>👋</b> : null}
+                                <span>{concierge.waving ? "🙋" : "🧑‍💼"}</span>
+                            </i>
+                        </ConciergeWalk>
+                    ) : null}
+                    {bought.concierge && floorNumber === 0 && conciergeFlash > 0 ? <Burst key={conciergeFlash} /> : null}
                     {display ? (
                         <HallDisplay title="Hall indicator">
                             {display.level >= 2 ? (

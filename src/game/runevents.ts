@@ -1,5 +1,6 @@
 import {
     Sim,
+    Passenger,
     isDown,
     callEngineer,
     patienceLeft,
@@ -15,6 +16,10 @@ import { EventId } from "./runplan";
 // Pure functions on the simulation: the game, the catalog scenes and the bots all use these.
 
 export const POWER_CUT_MS = 18000;
+// the concierge: floors per second, and how little patience a guest may have left to be cheered
+export const CONCIERGE_SLOW = 0.5;
+export const CONCIERGE_FAST = 0.9;
+export const CONCIERGE_BELOW = 0.5;
 export const HEAT_WAVE_MS = 90000;
 
 const pick = (rnd: () => number, n: number) => Math.floor(rnd() * n);
@@ -95,10 +100,9 @@ export const runBreakdown = (sim: Sim, double: boolean): number => {
 
 export interface AutoMemory {
     dispatchMs: number;
-    cheerMs: number;
 }
 
-export const newAutoMemory = (): AutoMemory => ({ dispatchMs: 0, cheerMs: 0 });
+export const newAutoMemory = (): AutoMemory => ({ dispatchMs: 0 });
 
 const RIDER_STATES = ["waiting"];
 
@@ -124,7 +128,6 @@ export const runAutomatics = (
         });
     }
     mem.dispatchMs = Math.max(0, mem.dispatchMs - dtMs);
-    mem.cheerMs = Math.max(0, mem.cheerMs - dtMs);
     const worst = (limit: number, needCheer: boolean) => {
         let best: { id: number; floor: number; left: number } | null = null;
         sim.passengers.forEach(p => {
@@ -143,17 +146,46 @@ export const runAutomatics = (
         if (w && !sim.priority && sim.priorityCd <= 0) {
             if (prioritize(sim, w.floor)) {
                 done.push("dispatch");
+                sim.dispatchMs = 2500;
             }
         }
         mem.dispatchMs = 2000;
     }
-    if (bought.concierge && mem.cheerMs <= 0) {
-        const w = worst(0.3, true);
-        if (w) {
-            poke(sim, w.id, "click");
-            done.push("cheer");
+    if (!bought.concierge) {
+        sim.concierge = null;
+    } else {
+        // he walks the stairs from the lobby to the top and back; on every floor he passes he waves
+        // at the guest who is about to give up (he does not have to come close)
+        const c = sim.concierge || (sim.concierge = { pos: 0, dir: 1, waveMs: 0, last: -1 });
+        const top = Math.max(0, sim.floors - 1);
+        c.waveMs = Math.max(0, c.waveMs - dtMs);
+        if (c.waveMs <= 0) {
+            c.pos += (c.dir * (bought.concierge >= 2 ? CONCIERGE_FAST : CONCIERGE_SLOW) * dtMs) / 1000;
+            if (c.pos >= top) {
+                c.pos = top;
+                c.dir = -1;
+            } else if (c.pos <= 0) {
+                c.pos = 0;
+                c.dir = 1;
+            }
         }
-        mem.cheerMs = bought.concierge >= 2 ? 3500 : 6000;
+        const f = Math.round(c.pos);
+        if (Math.abs(c.pos - f) < 0.2 && f !== c.last) {
+            c.last = f;
+            let target: Passenger | null = null;
+            sim.passengers.forEach(p => {
+                if (p.state === "waiting" && p.kind !== "tech" && p.from === f && p.arriveMs <= 0 && cheersLeft(p) > 0 && patienceLeft(p, sim) < CONCIERGE_BELOW) {
+                    if (!target || patienceLeft(p, sim) < patienceLeft(target, sim)) {
+                        target = p;
+                    }
+                }
+            });
+            if (target) {
+                poke(sim, (target as Passenger).id, "click");
+                c.waveMs = 900;
+                done.push("cheer");
+            }
+        }
     }
     return done;
 };

@@ -253,6 +253,9 @@ export interface Sim {
     alarmMs: number; // fire alarm: all cars go down, everybody leaves
     powerMs: number; // power cut: the cars stand still where they are (people inside are stuck)
     heatMs: number; // heat wave: the people who arrive now are less patient
+    dispatchMs: number; // the dispatcher has just sent a car (the lamp in the lobby)
+    // the concierge walks the stairs up and down and cheers the guests on the floors he passes
+    concierge: { pos: number; dir: number; waveMs: number; last: number } | null;
     priority: { floor: number; ms: number; car: number } | null; // the player has sent a car to this floor
     priorityCd: number; // before the next priority call: counted down once the last one has been carried out
     regroupMs: number; // after the alarm: cars wait in the lobby for the crowd that comes back
@@ -299,6 +302,8 @@ export const createSim = (floors: number, numberOfCars: number): Sim => ({
     alarmMs: 0,
     powerMs: 0,
     heatMs: 0,
+    dispatchMs: 0,
+    concierge: null,
     regroupMs: 0,
     priority: null,
     priorityCd: 0,
@@ -1107,6 +1112,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
     }
     sim.powerMs = Math.max(0, sim.powerMs - dtMs);
     sim.heatMs = Math.max(0, sim.heatMs - dtMs);
+    sim.dispatchMs = Math.max(0, sim.dispatchMs - dtMs);
     sim.priorityCd = Math.max(0, sim.priorityCd - dtMs);
     sim.calmMs = Math.max(0, sim.calmMs - dtMs);
     if (sim.priority) {

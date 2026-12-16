@@ -178,7 +178,7 @@ export const UPGRADES: Upgrade[] = [
     { id: "speed", name: "High-speed drives", levels: ["Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster."], prices: [150, 260, 420, 650] },
     { id: "engineer", name: "Engineer on duty", levels: ["A broken car calls its engineer by itself, the moment it has delivered its riders."], prices: [90] },
     { id: "dispatcher", name: "Dispatcher", levels: ["Sends a car by itself to a floor where somebody is about to give up, whenever your own skill is ready."], prices: [140] },
-    { id: "concierge", name: "Concierge", levels: ["Says a kind word to the guest who is about to give up, every 6 seconds.","Quicker: a kind word every 3.5 seconds."], prices: [110, 190] }
+    { id: "concierge", name: "Concierge", levels: ["A concierge walks the stairs from the lobby to the top floor and back, and waves at the guest who is about to give up on every floor he passes: a kind word each time.","He walks almost twice as fast."], prices: [110, 190] }
 ];
 
 export const perksFor = (bought: GameState["bought"], picks: string[] = []): Perks => {

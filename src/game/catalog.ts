@@ -295,7 +295,7 @@ export const CATALOG: Entry[] = [
         cat: "upgrades",
         name: "Concierge",
         text:
-            "Says a kind word to the guest who is about to give up (less than 30% of the patience left, and who still takes cheering): one every 6 seconds, at level 2 one every 3.5 seconds. Uses up the cheers of that guest just like you do.",
+            "A concierge in a suit walks the stairs from the lobby to the top floor and back (level 2: almost twice as fast). On every floor he passes he stops and waves at the guest who is about to give up (less than half of the patience left, and who still takes cheering): a kind word each time. He does not have to come close, but he only cheers up the floor he is on, so the guests of the other floors wait for his next round. Uses up the cheers of that guest just like you do.",
         where: "Shop, once it appears on the shelf",
         always: true
     },
