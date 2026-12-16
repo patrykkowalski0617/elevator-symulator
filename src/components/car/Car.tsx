@@ -3,7 +3,7 @@ import { stampSay, sayZ } from "../stickman/sayOrder";
 import { CarSlot, CarStyled, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express, ExpressTag, SpeedMarks, DoorMarks } from "./CarStyled";
 import { Above, MoodBubble, Say, Crown } from "../stickman/StickManStyled";
 import { EXTRAS, useHeldSay } from "../stickman/StickMan";
-import { CAR_PAD, SLOT } from "../../layout";
+import { CAR_PAD, slot } from "../../layout";
 import { BuildingContext, ShaftContext } from "../../context";
 import { isDown, expressLineOf, moodOf, cabinButtons, kidButtons, repairMs, REPAIR_WALK_MS } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
@@ -33,7 +33,7 @@ const RiderSpeech = ({
             style={{
                 position: "absolute",
                 bottom: 0,
-                left: `calc(${CAR_PAD}px + ${SLOT}px * ${place})`,
+                left: `calc(${CAR_PAD}px + ${slot()}px * ${place})`,
                 width: 10,
                 height: 35
             }}

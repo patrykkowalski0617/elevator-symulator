@@ -353,7 +353,7 @@ export const CATALOG: Entry[] = [
         text:
             "A fire drill starts without warning: red strobe lamps shine on every floor. All cars go to the ground floor, nobody comes in and everybody waiting leaves by the stairs. Riders get out on the ground floor too. When it is over, whoever is still on the stairs goes to the lift on the floor they have reached, and whoever got out comes back to the lobby: everybody goes on to the floor they were heading for. No penalty, and 20 coins for handling it.",
         where: "From level 5",
-        chance: "From level 5: about a 35% to 45% chance that it happens once in a level (never in the first minute). On the endless level it comes about every 7 minutes."
+        chance: "From level 5: about a 35% to 45% chance that it happens once in a level (never in the first minute). On the endless level it is rare: about once in 11 minutes, never twice within 8."
     },
     {
         id: "moving",
@@ -368,7 +368,7 @@ export const CATALOG: Entry[] = [
         id: "party",
         cat: "events",
         name: "Office party",
-        text: "Six people wait in the lobby, all going up to the same floor. Send a car, or two.",
+        text: "Six people in party hats and bow ties wait in the lobby, all going up to the same floor. They come as one crowd, from the same side, and when they go home they all leave towards the same side. Send a car, or two.",
         where: "A planned event of the run",
         chance: "One event about every 130 to 180 seconds, from 3:20 on; each kind comes once in a drawn order before any comes again."
     },
@@ -402,16 +402,16 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Surprises",
         text:
-            "Small harmless things that make the building feel alive: a bird, a plane, a balloon, a bat at night, a lamp that burns out, an open window, the red railing, a quarrel, shopping, somebody on the phone, somebody jumping over the railing. Each of them is shown for the first time in the first minutes of a run, when there is nothing to fix yet: about one every half minute. After that they only come back when you have already seen them, and only when things are quiet. Later they thin out to one every minute and a half, then every few minutes, so that they stay a surprise. They never come while you are busy, and the same one never comes twice in a row.",
+            "Small harmless things that make the building feel alive: a bird, a plane, a balloon, a bat at night, a lamp that burns out, an open window, the red railing, a quarrel, shopping, somebody on the phone, somebody jumping over the railing. The first one happens the moment the game starts. Each of them is shown for the first time in the first minutes of a run, when there is nothing to fix yet: about one every half minute. After that they only come back when you have already seen them, and only when things are quiet. Later they thin out to one every minute and a half, then every few minutes, so that they stay a surprise. They come in three tiers: the everyday ones (a bird, the phone, the window, shopping, the courier, a quarrel, the lamp), the rare ones (a flock, a plane, a balloon, the cleaner, the plant, the railing jumper, the fire alarm) and the very rare ones (somebody painting the stairs, a flying saucer, the power cut). In the test lab the rare ones are marked ★ and the very rare ones ★★. They never come while you are busy, and the same one never comes twice in a row.",
         where: "Anywhere, mostly at the beginning of a run",
-        chance: "From 0:22 on. Every 15 to 35 seconds in the first four minutes, about every 1 to 2 minutes at ten minutes."
+        chance: "From the first second on. Every 15 to 35 seconds in the first four minutes, about every 1 to 2 minutes at ten minutes."
     },
     {
         id: "bulb",
         cat: "events",
         name: "The lamp that burns out",
         text:
-            "At night a lamp in one of the lobbies flickers and goes dark. Somebody comes with a ladder, changes the bulb and goes away. It changes nothing in the game.",
+            "At night a lamp in one of the lobbies starts to sputter: it stutters, flares up brighter than ever, stutters again, one last white flash and it is dead. The warm light of the floor goes out with it and only the cold light of the windows stays. Somebody in a yellow hard hat comes with a ladder, climbs it until his head touches the ceiling, changes the bulb and goes away. It changes nothing in the game.",
         where: "One lobby, at night",
         chance: "One of the little surprises: see that entry."
     },
@@ -420,7 +420,7 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "The window",
         text:
-            "Somebody walks up to a window and opens it. It stays open for a minute or two, then somebody else comes and closes it. Only for the eyes.",
+            "The windows are English sash windows: the upper sash with six panes stays, the lower one is a single pane that slides up behind it. Somebody walks up to a window and opens it, and through the gap you see the sky without any glass. It stays open for a minute or two, then somebody else in a black bowler hat comes and closes it. Only for the eyes.",
         where: "A queue of two or more people, any floor",
         chance: "One of the little surprises: see that entry."
     },
@@ -429,7 +429,7 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "The painter",
         text:
-            "Somebody with a bucket and a brush climbs the stairs and paints the railing of every flight red, from the ground floor to the top. When he is done he takes the lift down like everybody else. The railings stay red for the rest of the run.",
+            "Somebody in a white overall and a paper hat, with a bucket and a brush, climbs the stairs and paints the railing of every flight red, from the ground floor to the top, with a \"Wet paint\" sign next to the stairs. When he is done he takes the lift down like everybody else. The railings stay red for the rest of the run. Very rare: nobody paints the stairs as often as the floors are cleaned.",
         where: "The stairs of one floor",
         chance: "One of the little surprises: see that entry."
     },
@@ -438,7 +438,7 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "The quarrel",
         text:
-            "Two people who stand next to each other in a queue start an argument: first one speaks, then the other, at the end both at once. Then they make up, and go on waiting for the lift like everybody else. Only for the eyes.",
+            "Two people who stand next to each other in a queue, one in crimson with a top hat and one in navy with a woolly hat, start an argument: first one speaks, then the other, at the end both at once. Then they make up, and go on waiting for the lift like everybody else. Only for the eyes.",
         where: "One lobby, any time",
         chance: "One of the little surprises: see that entry."
     },
@@ -447,7 +447,7 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Shopping",
         text:
-            "Somebody who has just come in from the street waits for a car with a shopping bag in each hand: the shopping goes home. A guest like any other, only for the eyes.",
+            "Somebody who has just come in from the street waits for a car with a shopping bag in each hand, in a mustard coat and a straw hat: the shopping goes home. A guest like any other, only for the eyes.",
         where: "The ground floor, by day",
         chance: "One of the little surprises: see that entry."
     },
@@ -456,7 +456,7 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "The courier",
         text:
-            "A courier in a yellow cap waits for a car with a parcel held in front of his chest. A guest like any other, only for the eyes.",
+            "A courier in a brown uniform and a yellow cap waits for a car with a parcel held in front of his chest. A guest like any other, only for the eyes.",
         where: "The ground floor, by day",
         chance: "One of the little surprises: see that entry."
     },
@@ -465,7 +465,7 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "The cleaner",
         text:
-            "A cleaner in a white cap comes in from the street with a mop and a bucket and mops the floor of every floor, the left lobby and the right one: he puts the bucket down next to him, leaves a yellow \"wet floor\" sign behind, and climbs the stairs to the next floor. At the top he takes the lift down like everybody else. It takes a few minutes, and it happens once in a long while.",
+            "A cleaner in a teal overall and a white cap comes in from the street with a mop and a bucket and mops the floor of every floor, the left lobby and the right one, walking across the shafts in full view: he puts the bucket down next to him, leaves a yellow \"wet floor\" sign behind, and climbs the stairs to the next floor. At the top he takes the lift down like everybody else. It takes a few minutes. A rare one: a few times in a long run.",
         where: "One lobby, any time",
         chance: "One of the little surprises: see that entry."
     },
@@ -474,7 +474,7 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "The plant",
         text:
-            "Somebody in a green cap brings a potted plant, puts it down in a lobby and waters it. The plant stays there for the rest of the run: the building slowly gets greener.",
+            "Somebody in a straw hat and a green coat brings a potted plant, puts it down in a lobby and waters it. The plant stays there for the rest of the run: the building slowly gets greener.",
         where: "One lobby, by day",
         chance: "One of the little surprises: see that entry."
     },
@@ -492,9 +492,9 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Power cut",
         text:
-            "For 18 seconds every car stands still where it is, with whoever is inside: the riders panic (😱), the people waiting keep running out of patience. If the doors of a dead car are still open, whoever is inside runs out and takes the stairs; people on wheels cannot, they stay and panic. The building goes dim. Afterwards everything goes on as it was.",
+            "For 18 seconds every car stands still where it is, with whoever is inside: the riders panic (😱), the people waiting keep running out of patience. If the doors of a dead car are still open, whoever is inside runs out and takes the stairs (shouting \"Stairs, quick!\", not \"We are stuck!\"); people on wheels cannot, they stay inside and the doors finish closing: nobody is left trapped behind open doors. The building goes dim. Afterwards everything goes on as it was.",
         where: "A planned event of the run, from the third six minutes",
-        chance: "One event about every 130 to 180 seconds; the power cut takes part in the draw from 12:00 on."
+        chance: "Very rare: it takes part in the draw of the run events from 12:00 on, and never twice within 12 minutes."
     },
     {
         id: "double",

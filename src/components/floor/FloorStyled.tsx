@@ -651,6 +651,8 @@ export const DayLight = styled.div<{ windows: number[]; dead?: boolean }>`
 export const SkyWindow = styled.div<{ at: number }>`
     display: var(--sky-on, none);
     position: absolute;
+    /* its own stacking context: the sashes (z-index 1 and 2) must never climb over the people standing in front of the window */
+    z-index: 0;
     /* the lower edge at half the height of a person (17 px) */
     bottom: 17px;
     height: 30px;

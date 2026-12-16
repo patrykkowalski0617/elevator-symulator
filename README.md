@@ -90,4 +90,8 @@ This section has moved here: https://facebook.github.io/create-react-app/docs/tr
 
 ### Little surprises
 
-`src/game/curiosities.ts` is a catalog plus a scheduler of rare, harmless events (sky things, the phone, the railing jumper). They are dense in the first minutes of a run, when the player has nothing to fix, and thin out later. The test lab can still launch the sky ones by hand.
+`src/game/curiosities.ts` is a catalog plus a scheduler of rare, harmless events (sky things, the phone, the railing jumper). They are dense in the first minutes of a run, when the player has nothing to fix, and thin out later. The first one happens the moment the game starts. Entries have a rarity (`rarity` in the catalog): everyday ones, rare ones (weight x0.45, cooldown 5-8 min: flock, plane, balloon, cleaner, plant, railing jumper, fire alarm) and very rare ones (weight x0.15, cooldown 20+ min: the painter, the flying saucer, the power cut). The test lab lists the whole catalog (rare marked with a star, very rare with two) and launches any of them by hand; typing `ROBERT` (capital letters) opens the lab in a production build too and remembers it.
+
+### Look of the bars
+
+`src/components/game/theme.ts` holds the one base of spacing (`SP`), corner radius (`R`), text size (`FS`) and heights (`H`, `BAR`) that the header, the footer, the chips and the buttons keep to. Do not add other values there: pick from the base. The shop allows four cars on every screen; on a phone the riders stand closer in the cabin (`slot()` in `src/layout.ts`).

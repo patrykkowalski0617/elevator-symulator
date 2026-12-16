@@ -62,7 +62,14 @@ export const runEvent = (sim: Sim, id: EventId, rnd: () => number): EventResult 
             const to = 1 + pick(rnd, top);
             const n = spawn(sim, 0, to, 6);
             // dressed for the occasion: a party hat and a bow tie
-            sim.passengers.slice(-n).forEach(p => (p.party = true));
+            // they come as one crowd: from the same side (one group) and, as they came together, they leave towards the same side too
+            const crowd = sim.passengers.slice(-n);
+            const way = crowd.length ? crowd[0].side : "left";
+            crowd.forEach(p => {
+                p.party = true;
+                p.side = way;
+                p.exitSide = way === "left" ? "right" : "left";
+            });
             return n ? { text: `🎉 Office party on floor ${to}! A crowd waits in the lobby.`, tone: "surge" } : null;
         }
         case "delegation": {

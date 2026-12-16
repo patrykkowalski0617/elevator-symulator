@@ -5,8 +5,7 @@ import { useEffect, useState } from "react";
 export const isPhone = () => window.innerWidth <= 820;
 
 export const maxCarsForScreen = () => {
-    const w = window.innerWidth;
-    return w < 480 ? 3 : 6;
+    return 4; // the same on every screen: four cars, on a phone the riders stand closer
 };
 
 const PHONE = "(max-width: 820px)";

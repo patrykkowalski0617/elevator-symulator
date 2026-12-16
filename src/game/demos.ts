@@ -117,8 +117,8 @@ const sceneDemo = (id: string, floor: number, side: "left" | "right", look: stri
 });
 
 export const DEMOS: { [id: string]: Demo } = {
-    bulb: sceneDemo("bulb", 1, "right", "At night a lamp burns out. Somebody brings a ladder and changes it.", 20),
-    window: sceneDemo("window", 1, "right", "Somebody opens a window. It stays open for a long time, until somebody else comes and closes it.", 24),
+    bulb: sceneDemo("bulb", 1, "right", "At night a lamp sputters, flares up and goes dead. Somebody brings a ladder and changes it.", 20),
+    window: sceneDemo("window", 1, "right", "Somebody slides up the lower sash of the window. It stays open for a long time, until somebody else comes and closes it.", 24),
     painter: sceneDemo("painter", 0, "left", "Somebody with a bucket and a brush climbs the stairs and paints the railing red, flight after flight.", 18),
     quarrel: {
         floors: 3,

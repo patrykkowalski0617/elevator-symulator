@@ -1,6 +1,6 @@
 import React from "react";
 import styled, { css, keyframes } from "styled-components";
-import { CAR_W, SLOT, CAR_PAD } from "../../layout";
+import { CAR_W, slot, CAR_PAD } from "../../layout";
 
 // How far from the doors the person number `index` of a crowd stands: `step`
 // pixels apart, but never further than half the lobby, so a big crowd packs
@@ -51,11 +51,11 @@ const getIntoCss = ({
 }) => {
     const floorW = "100%";
     const carStartPos = `${4 + CAR_PAD}px`;
-    const calcVal = `${floorW} + ${carStartPos} + ${carWidth} * ${carId} + ${SLOT}px * ${placeInCar}`;
+    const calcVal = `${floorW} + ${carStartPos} + ${carWidth} * ${carId} + ${slot()}px * ${placeInCar}`;
     // seen from the right column the cars are to the left of its origin
     const left =
         side === "right"
-            ? `${-carsToRight * CAR_W + 1 + CAR_PAD + SLOT * (placeInCar || 0)}px`
+            ? `${-carsToRight * CAR_W + 1 + CAR_PAD + slot() * (placeInCar || 0)}px`
             : `calc(${calcVal})`;
 
     return css`
@@ -74,7 +74,7 @@ const getIntoFrame = keyframes`
 `;
 
 const inCarCss = ({ placeInCar }: { placeInCar: number | null }) => css`
-    left: calc(${CAR_PAD}px + ${SLOT}px * ${placeInCar});
+    left: calc(${CAR_PAD}px + ${slot()}px * ${placeInCar});
     /* animation: 0.2s ${getIntoFrame} forwards; */
 `;
 
@@ -125,7 +125,7 @@ const exitingCss = ({
 }) =>
     side === "right"
         ? css`
-              --exit-from: ${-carsToRight * CAR_W + 1 + CAR_PAD + SLOT * (placeInCar || 0)}px;
+              --exit-from: ${-carsToRight * CAR_W + 1 + CAR_PAD + slot() * (placeInCar || 0)}px;
               --exit-to: calc(10px + ${spot(index, 14)});
               --exit-drift: calc(100% - 20px);
               left: var(--exit-from);
@@ -133,7 +133,7 @@ const exitingCss = ({
               animation: ${walkAway} 5s linear forwards;
           `
         : css`
-              --exit-from: calc(100% + ${4 + CAR_PAD}px + ${CAR_W}px * ${carId || 0} + ${SLOT}px * ${placeInCar || 0});
+              --exit-from: calc(100% + ${4 + CAR_PAD}px + ${CAR_W}px * ${carId || 0} + ${slot()}px * ${placeInCar || 0});
               --exit-to: calc(100% - 24px - ${spot(index, 14)});
               --exit-drift: calc(-100% + 20px);
               left: var(--exit-from);
@@ -449,7 +449,7 @@ const runTo = keyframes`
     to { left: var(--to); }
 `;
 const fleeCss = ({ carId, placeInCar, atFloor }: { carId: number | null; placeInCar: number | null; atFloor: number }) => css`
-    --from: calc(100% + ${4 + CAR_PAD}px + ${CAR_W}px * ${carId || 0} + ${SLOT}px * ${placeInCar || 0});
+    --from: calc(100% + ${4 + CAR_PAD}px + ${CAR_W}px * ${carId || 0} + ${slot()}px * ${placeInCar || 0});
     --to: ${flightStartX(atFloor)}px;
     left: var(--from);
     transition: none;
