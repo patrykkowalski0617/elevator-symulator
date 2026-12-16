@@ -252,7 +252,12 @@ const beat = (d: HeartbeatDeps) => {
         p.best.long = Math.max(p.best.long || 0, g.score);
         saveProgress(p);
         rec("milestone", [g.stars, Math.round(g.score)]);
-        toast(`🏆 30 minutes! The tower stands at full height: ${starText(g.stars)}. The game goes on, as long as the guests stay happy.`, "good");
+        toast(
+            shopDone
+                ? `🏆 You have reached all the upgrades! ${starText(g.stars)} The game goes on.`
+                : `🏆 The tower is complete! ${starText(g.stars)} There is still more to buy. The game goes on.`,
+            "good"
+        );
     }
     if (g.status !== "playing") {
         finish();
