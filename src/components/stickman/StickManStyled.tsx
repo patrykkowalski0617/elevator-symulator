@@ -552,15 +552,6 @@ export const Container = styled.div<{
             : ""}
 `;
 
-export const FloorInfo = styled.p`
-    /* wider than the 10px stickman, centred above it, never wraps */
-    width: 20px;
-    margin: 0 0 1px -5px;
-    font-size: 8px;
-    line-height: 1;
-    text-align: center;
-    white-space: nowrap;
-`;
 
 // the head is a face: it shows what the person feels
 export const StickManHead = styled.div`

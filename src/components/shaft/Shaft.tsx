@@ -91,8 +91,8 @@ const DoorRow = React.memo(
 
 const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
     const { sim } = useContext(ShaftContext);
-    const { gameIsOn, bought } = useContext(BuildingContext);
-    const fast = gameIsOn ? bought.doors || 0 : 0;
+    const { bought } = useContext(BuildingContext);
+    const fast = bought.doors || 0;
     const api = useContext(GameApiContext);
     // a new car: a flash of light in its shaft, down by the lobby
     const newCar = useRise(numberOfCars);
@@ -133,23 +133,19 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                 <ShaftStyled
                     key={i}
                     carWidth={carWidth}
-                    onClick={
-                        gameIsOn
-                            ? (e: React.MouseEvent) => {
-                                  const live = api.getSim();
-                                  const door = (e.target as HTMLElement).closest("[data-stop]");
-                                  if (live.cars[i] && live.cars[i].oos) {
-                                      // a broken car (also the express one, whose doors are
-                                      // in front of it): call the engineer
-                                      api.hold(i);
-                                  } else if (door && i === expressCarId(live)) {
-                                      // the doors of the express car: switch that stop on or off
-                                      toggleExpressStop(live, Number(door.getAttribute("data-stop")));
-                                  }
-                              }
-                            : undefined
-                    }
-                    style={{ cursor: gameIsOn && sim.cars[i] && sim.cars[i].oos ? "pointer" : undefined }}
+                    onClick={(e: React.MouseEvent) => {
+                        const live = api.getSim();
+                        const door = (e.target as HTMLElement).closest("[data-stop]");
+                        if (live.cars[i] && live.cars[i].oos) {
+                            // a broken car (also the express one, whose doors are
+                            // in front of it): call the engineer
+                            api.hold(i);
+                        } else if (door && i === expressCarId(live)) {
+                            // the doors of the express car: switch that stop on or off
+                            toggleExpressStop(live, Number(door.getAttribute("data-stop")));
+                        }
+                    }}
+                    style={{ cursor: sim.cars[i] && sim.cars[i].oos ? "pointer" : undefined }}
                 >
                     <Slabs>
                         <SlabStack numberOfFloors={numberOfFloors} />

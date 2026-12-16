@@ -87,12 +87,9 @@ const starText = (n: number) => "★".repeat(n) + "☆".repeat(3 - n);
 
 const Game: React.FC = () => {
     const {
-        gameIsOn,
-        setGameIsOn,
         setPaused,
         setNumberOfFloors,
         setNnmberOfCars,
-        setAutomationIsOn,
         setBought
     } = useContext(BuildingContext);
     const api = useContext(GameApiContext);
@@ -153,19 +150,10 @@ const Game: React.FC = () => {
         );
     }, []);
 
-    // the game is the only mode: it is on from the start
+    // the game starts at the menu
     useEffect(() => {
-        setGameIsOn(true);
-    }, [setGameIsOn]);
-
-    useEffect(() => {
-        if (gameIsOn) {
-            setAutomationIsOn(false);
-            setScreen("menu");
-        } else {
-            setScreen("off");
-        }
-    }, [gameIsOn, setAutomationIsOn]);
+        setScreen("menu");
+    }, []);
 
     // everything except playing freezes the building
     useEffect(() => {
@@ -199,8 +187,6 @@ const Game: React.FC = () => {
             diff: difficulty,
             floors: lv.floors,
             cars: lv.cars,
-            goal: lv.goal,
-            durationS: lv.durationS,
             patienceScale: lv.patienceScale
         });
         setScreen("briefing");
@@ -349,7 +335,7 @@ const Game: React.FC = () => {
             });
 
             // the people who need more than a quick ride
-            const specialEvery = flowAt(lv, t) === "day" ? 19000 : 38000; // between the rush hours there are more guests with their own needs
+            const specialEvery = flowAt(t) === "day" ? 19000 : 38000; // between the rush hours there are more guests with their own needs
             if (!calm && Math.random() < TICK_MS / specialEvery) {
                 const kinds: Kind[] = era.specials;
                 const k = kinds[Math.floor(Math.random() * kinds.length)];
@@ -398,14 +384,14 @@ const Game: React.FC = () => {
             wasAlarm.current = sim.alarmMs > 0;
 
             // the clock on the wall; the rush hours are written into the catalog
-            const hour = hourAt(lv, t);
+            const hour = hourAt(t);
             sim.clockH = hour;
             if (rushAt(hour)) {
                 markSeen("flow");
             }
 
             sample(sim, g);
-            checkEnd(g, lv, t);
+            checkEnd(g);
             if (g.status === "playing" && t >= RUN_S) {
                 // the day is over: three stars for a happy house and a complete shop
                 const shopDone = UPGRADES.every(u => (g.bought[u.id] || 0) >= u.prices.length);

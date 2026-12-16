@@ -13,8 +13,9 @@ import {
     CAR_CAPACITY,
     Sim
 } from "./engine";
-import { newArrival, flowAt, hourAt, rushAt, crowdAt } from "../game/game";
-import { OLD_LEVELS as LEVELS } from "../game/fixtures";
+import { newArrival, flowAt, hourAt, rushAt } from "../game/game";
+import { LEVELS } from "../game/levels";
+import { crowdLong } from "../game/director";
 
 const run = (sim: Sim, ms: number, each?: (s: Sim) => void) => {
     for (let t = 0; t < ms; t += 33) {
@@ -437,14 +438,10 @@ test("a send-car order to a skipped floor never uses the express car", () => {
 
 // ---- the day: a residential house ----
 
-test("the day of a level runs from 4:00 to 20:00 and the endless tower loops", () => {
-    const level = LEVELS[1];
-    expect(hourAt(level, 0)).toBe(4);
-    expect(hourAt(level, level.durationS)).toBe(20);
-    const endless = LEVELS[LEVELS.length - 1];
-    expect(hourAt(endless, 0)).toBeGreaterThan(4);
-    expect(hourAt(endless, 240)).toBeCloseTo(hourAt(endless, 0) % 24, 5);
-    expect(hourAt(endless, 1000)).toBeLessThan(24);
+test("a day lasts four minutes, starts at 5:00 and comes round again", () => {
+    expect(hourAt(0)).toBe(5);
+    expect(hourAt(240)).toBeCloseTo(hourAt(0) % 24, 5);
+    expect(hourAt(1000)).toBeLessThan(24);
 });
 
 test("rush hours are 6-9 and 15-18", () => {
@@ -458,12 +455,12 @@ test("rush hours are 6-9 and 15-18", () => {
 });
 
 test("in the morning rush the residents go down, in the evening rush they come home", () => {
-    const level = LEVELS[3];
-    // the times at which the clock shows 7:30 and 16:30
-    const at = (h: number) => ((h - 4) / 16) * level.durationS;
-    expect(flowAt(level, at(7.5))).toBe("morning");
-    expect(flowAt(level, at(16.5))).toBe("evening");
-    expect(flowAt(level, at(12))).toBe("day");
+    const level = LEVELS[0];
+    // the times at which the clock shows 7:30, 16:30 and 12:00
+    const at = (h: number) => (h - 5) * 10;
+    expect(flowAt(at(7.5))).toBe("morning");
+    expect(flowAt(at(16.5))).toBe("evening");
+    expect(flowAt(at(12))).toBe("day");
     let seed = 1;
     const rnd = () => {
         seed = (seed * 16807) % 2147483647;
@@ -482,7 +479,7 @@ test("in the morning rush the residents go down, in the evening rush they come h
     expect(toLobby).toBeGreaterThan(240);
     expect(fromLobby).toBeGreaterThan(240);
     // and it is busier than in between
-    expect(crowdAt(level, at(7.5))).toBeGreaterThan(crowdAt(level, at(12)) * 2);
+    expect(crowdLong(at(7.5))).toBeGreaterThan(crowdLong(at(12)) * 1.8);
 });
 
 test("the engineer goes down in the repaired car, alone and non-stop", () => {

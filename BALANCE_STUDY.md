@@ -4,23 +4,17 @@ Headless bots play the real rules of the game (the same arrivals, VIPs, special
 guests, breakdowns, alarms, rent and shop as `Game.tsx`) so that the difficulty of
 a level can be measured instead of guessed.
 
-## Where it lives
+## Where it lives (after the seven levels were removed)
 
-- `src/game/study.ts`: the bot (`play`) and five profiles
-  - `passive`: buys nothing, does nothing
-  - `casual`: buys (mixed order), calls the engineer after 9 s, does not cheer people up. The "typical player".
-  - `mixed`, `lifts`, `lobby`: buy in different orders, cheer people up, call the engineer after 3 s, send a car where 4+ people wait. The "good player".
-- `src/game/studyslice.ts`: runs a set of levels x difficulties x profiles x seeds and writes JSON.
-- `src/game/*.driver.ts`: test drivers. They are NOT run by `npm test`. To use one, copy it
-  to `*.test.ts`, set `STUDY_OUT` to an existing folder (and `STUDY_SEEDS`, `TUNE_FILE`, ...),
-  run `CI=true npx react-scripts test <file>`, and delete the copy afterwards.
-  - `study_run.driver.ts`: the main study (edit the level list; 10 seeds, ~1000 runs, ~25 min on 4 cores when split in 4 files)
-  - `calib.driver.ts`: compares the bots with real play logs (see below)
-  - `tune.driver.ts`: tries candidate level parameters (`TUNE_FILE` is a JSON list of `{ level, set, diff?, pay? }`)
-- `src/game/study_analyse.js.txt`: a small node script that prints the win table from the JSON files.
+- `src/game/longstudy.ts`: the bot of the Long Day (`playLong`), with the attention probe.
+- `src/game/study.ts`: the styles of play (`PROFILES`: passive, casual, mixed, lifts, lobby, express, rush, comfort, human) and `seeded`.
+- `src/game/long.driver.ts`: the driver. It is NOT run by `npm test`. Copy it to `long.test.ts`, set `STUDY_OUT` to an existing folder
+  and `LONG_DIFF` (easy/normal/hard), optionally `LONG_PROFILES`, `LONG_SEEDS`, `LONG_COMBOS` (`[[k, pay]]`, use `[[1,0.75]]`), `LONG_HARD` (JSON, overrides Hard), `LONG_TAG`;
+  run `CI=true npx react-scripts test long.test` and delete the copy afterwards.
+- The bots of the seven old levels, their drivers (`calib`, `tune`, `study_run`) and the analysis script were deleted together with the levels
+  (see git history before the commit "The seven levels are gone"). The sections below that talk about levels are history.
 
-Run the drivers on a copy of the project outside `src` when somebody is playing: a
-change in `src` reloads the dev server.
+Run the drivers on a copy of the project outside `src` when somebody is playing: a change in `src` reloads the dev server.
 
 ## Calibration against real players
 

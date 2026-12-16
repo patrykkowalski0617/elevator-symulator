@@ -10,8 +10,9 @@ import {
     Sim,
     SimEvent
 } from "../simulation/engine";
-import { OLD_LEVELS as LEVELS } from "./fixtures";
-import { newGame, applyEvent, checkEnd, newArrival, perksFor, minDelivered, priceOf, UPGRADES, crowdAt } from "./game";
+import { LEVELS } from "./levels";
+import { ERAS, ERA_S, levelAt, crowdLong } from "./director";
+import { newGame, applyEvent, checkEnd, newArrival, perksFor, priceOf, UPGRADES } from "./game";
 
 const run = (sim: Sim, ms: number, each?: (s: Sim) => void) => {
     for (let t = 0; t < ms; t += 33) {
@@ -118,39 +119,33 @@ test("scoring: quick deliveries please the guests, give-ups do not", () => {
     expect(g.vipLost).toBe(1);
 });
 
-test("game ends: fed-up guests lose, deliveries at the end win with stars", () => {
-    const level = LEVELS[0];
-    const lost = newGame(level);
-    lost.satisfaction = 0;
-    checkEnd(lost, level, 10);
-    expect(lost.status).toBe("lost");
-
-    const won = newGame(level);
-    won.delivered = level.goal;
-    checkEnd(won, level, level.durationS - 1);
-    expect(won.status).toBe("playing");
-    checkEnd(won, level, level.durationS);
-    expect(won.status).toBe("won");
-    expect(won.stars).toBeGreaterThanOrEqual(2);
-
-    const short = newGame(level);
-    short.delivered = minDelivered(level) - 1;
-    checkEnd(short, level, level.durationS);
-    expect(short.status).toBe("lost");
+test("the game is lost when the guests are fed up", () => {
+    const g = newGame(LEVELS[0]);
+    checkEnd(g);
+    expect(g.status).toBe("playing");
+    g.satisfaction = 0;
+    checkEnd(g);
+    expect(g.status).toBe("lost");
 });
 
-test("levels are consistent and arrivals stay inside the building", () => {
-    LEVELS.forEach(level => {
-        for (let i = 0; i < 300; i++) {
-            const a = newArrival(level, Math.random);
+test("every era of the Long Day is consistent and arrivals stay inside the building", () => {
+    ERAS.forEach((era, i) => {
+        const t = i * ERA_S;
+        const level = levelAt(t);
+        expect(level.floors).toBe(era.floors);
+        for (let n = 0; n < 300; n++) {
+            const a = newArrival(level, Math.random, t);
             expect(a.from).toBeGreaterThanOrEqual(0);
             expect(a.from).toBeLessThan(level.floors);
             expect(a.to).toBeGreaterThanOrEqual(0);
             expect(a.to).toBeLessThan(level.floors);
             expect(a.to).not.toBe(a.from);
         }
-        expect(crowdAt(level, 0)).toBeGreaterThan(0);
+        expect(crowdLong(t)).toBeGreaterThan(0);
     });
+    // the building only grows, and so does the crowd
+    expect(ERAS.map(e => e.floors)).toEqual([...ERAS.map(e => e.floors)].sort((a, b) => a - b));
+    expect(crowdLong(4 * ERA_S)).toBeGreaterThan(crowdLong(0));
 });
 
 test("the shop: prices run out and upgrades change the perks", () => {

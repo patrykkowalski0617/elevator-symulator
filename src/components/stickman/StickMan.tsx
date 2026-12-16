@@ -10,7 +10,6 @@ import {
     Container,
     StickManStyled,
     StickManHead,
-    FloorInfo,
     Above,
     MoodBubble,
     Say,
@@ -162,7 +161,7 @@ const stairsPlace = (frac: number, flip: boolean): React.CSSProperties => {
 };
 
 const StickMan = ({ data, index }: StickManProps) => {
-    const { numberOfFloors, carWidth, gameIsOn } = useContext(BuildingContext);
+    const { numberOfFloors, carWidth } = useContext(BuildingContext);
     const { pokePassenger } = useContext(ShaftActionsContext);
     const numberOfCars = useContext(CarCountContext);
     // press = poke, press and drag / hold = pick up a little
@@ -361,10 +360,6 @@ const StickMan = ({ data, index }: StickManProps) => {
                     lifeState.indexOf("exiting") === 0
                 }
             >
-                {/* in the game the colour of the body says enough */}
-                {gameIsOn || lifeState === "in-car" ? null : (
-                    <FloorInfo>{destination}</FloorInfo>
-                )}
                 {/* a kid is smaller: scaled inside, so mood animations do not undo it */}
                 <div
                     style={

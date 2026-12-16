@@ -23,8 +23,7 @@ export const skyVars = (hour: number): React.CSSProperties => {
 /** wraps the building: the whole house lights up and darkens with the hour */
 const BuildingSky: React.FC = ({ children }) => {
     const { sim } = useContext(ShaftContext);
-    const { gameIsOn } = useContext(BuildingContext);
-    return <div style={{ display: "contents", ...skyVars(gameIsOn ? sim.clockH : -1) }}>{children}</div>;
+    return <div style={{ display: "contents", ...skyVars(sim.clockH) }}>{children}</div>;
 };
 
 export default BuildingSky;

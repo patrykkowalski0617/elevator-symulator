@@ -1,9 +1,6 @@
 import React, { useContext, useRef } from "react";
 import {
     FloorStyled,
-    CarInfo,
-    CarInfoItem,
-    CreateBtn,
     FloorNumber,
     Flight,
     HallDisplay,
@@ -18,7 +15,7 @@ import {
     Utility,
     PriorityMark
 } from "./FloorStyled";
-import { ShaftActionsContext, BuildingContext, GameApiContext } from "../../context";
+import { BuildingContext, GameApiContext } from "../../context";
 import { floorNumberColor } from "../../style_mixin";
 import { coffeeAt } from "../../simulation/engine";
 import WallClock from "../building/WallClock";
@@ -82,8 +79,7 @@ const Floor = ({
     side = "left",
     view
 }: FloorProps) => {
-    const { spawnPassengers } = useContext(ShaftActionsContext);
-    const { automationIsOn, gameIsOn, bought } = useContext(BuildingContext);
+    const { bought } = useContext(BuildingContext);
     const { prioritize } = useContext(GameApiContext);
     const phone = usePhone();
     // on a touch screen there is no right click: press and hold a floor
@@ -110,51 +106,38 @@ const Floor = ({
     const { onFloor, exiting, onStairs, display, alarm, leds, prio } = view;
     // the lobby gets comfier with every coffee upgrade: seating and a coffee
     // corner on the ground floor first, then on more and more floors
-    const coffee = gameIsOn ? bought.coffee || 0 : 0;
-    const music = gameIsOn ? bought.music || 0 : 0;
+    const coffee = bought.coffee || 0;
+    const music = bought.music || 0;
     const comfy = coffeeAt(coffee, floorNumber);
     // a flash of light where something new has just appeared
     const comfyFlash = useRise(comfy ? coffee + 1 : 0);
-    const utilityFlash = useRise(gameIsOn && floorNumber === 0 ? (bought.parking || 0) + (bought.vipkey || 0) + (bought.maintenance || 0) : 0);
+    const utilityFlash = useRise(floorNumber === 0 ? (bought.parking || 0) + (bought.vipkey || 0) + (bought.maintenance || 0) : 0);
     const musicFlash = useRise(music);
-    const displayFlash = useRise(gameIsOn && display ? display.level : 0);
-    const sensorFlash = useRise(gameIsOn && bought.sensor ? 1 : 0);
-
-    // the plus adds one person who wants to go to a random other floor
-    const addPerson = () => {
-        let destination = Math.floor(Math.random() * (numberOfFloors - 1));
-        if (destination >= floorNumber) {
-            destination++;
-        }
-        spawnPassengers({ floorNumber, destination, howMany: 1 });
-    };
+    const displayFlash = useRise(display ? display.level : 0);
+    const sensorFlash = useRise(bought.sensor ? 1 : 0);
 
     return (
         <FloorStyled
             numberOfFloors={numberOfFloors}
             floorColor={floorColor}
-            sendable={gameIsOn}
-            title={gameIsOn ? "Right-click (on a phone: press and hold): send a car here" : undefined}
-            onTouchStart={gameIsOn ? startHold : undefined}
-            onTouchMove={gameIsOn ? stopHold : undefined}
-            onTouchEnd={gameIsOn ? stopHold : undefined}
-            onTouchCancel={gameIsOn ? stopHold : undefined}
-            onContextMenu={
-                gameIsOn
-                    ? (e: React.MouseEvent) => {
-                          // right click: send the nearest free car here
-                          e.preventDefault();
-                          prioritize(floorNumber);
-                      }
-                    : undefined
-            }
+            sendable
+            title="Right-click (on a phone: press and hold): send a car here"
+            onTouchStart={startHold}
+            onTouchMove={stopHold}
+            onTouchEnd={stopHold}
+            onTouchCancel={stopHold}
+            onContextMenu={(e: React.MouseEvent) => {
+                // right click: send the nearest free car here
+                e.preventDefault();
+                prioritize(floorNumber);
+            }}
         >
             <NightShade />
             <HallLamp at={side === "left" ? 52 : 33} />
             {/* a phone has narrow lobbies: one window each, and the clock takes the place of the one on the top floor */}
             {phone && side === "left" && floorNumber === numberOfFloors - 1 ? null : <SkyWindow at={phone ? (side === "left" ? 52 : 18) : side === "left" ? 32 : 12} />}
             {phone ? null : <SkyWindow at={side === "left" ? 72 : 54} />}
-            {gameIsOn && floorNumber === numberOfFloors - 1 && side === (phone ? "left" : "right") ? <WallClock at={phone ? 52 : 33} /> : null}
+            {floorNumber === numberOfFloors - 1 && side === (phone ? "left" : "right") ? <WallClock at={phone ? 52 : 33} /> : null}
             {prio && side === "left" ? <PriorityMark title="A car is on its way, sent by you">★</PriorityMark> : null}
             {alarm ? (
                 <>
@@ -177,7 +160,7 @@ const Floor = ({
                             {comfyFlash > 0 ? <Burst key={comfyFlash} /> : null}
                         </Decor>
                     ) : null}
-                    {gameIsOn && floorNumber === 0 && (bought.parking || bought.vipkey || bought.maintenance) ? (
+                    {floorNumber === 0 && (bought.parking || bought.vipkey || bought.maintenance) ? (
                         <Utility>
                             {bought.maintenance ? (
                                 <b className={bought.maintenance > 1 ? "gold" : ""} title="Service closet: the engineer is on site">
@@ -229,14 +212,7 @@ const Floor = ({
                             />
                         </Flight>
                     ) : null}
-                    {!automationIsOn && !gameIsOn ? (
-                        <CarInfo>
-                            <CarInfoItem>
-                                <CreateBtn onClick={addPerson}>+</CreateBtn>
-                            </CarInfoItem>
-                        </CarInfo>
-                    ) : null}
-                    {gameIsOn && display ? (
+                    {display ? (
                         <HallDisplay title="Hall indicator">
                             {display.level >= 2 ? (
                                 <b>
@@ -254,7 +230,7 @@ const Floor = ({
                             {displayFlash > 0 ? <Burst key={displayFlash} /> : null}
                         </HallDisplay>
                     ) : null}
-                    {gameIsOn && bought.sensor ? (
+                    {bought.sensor ? (
                         <HoldSign title="Please hold the door">
                             ✋
                             {sensorFlash > 0 ? <Burst key={sensorFlash} /> : null}

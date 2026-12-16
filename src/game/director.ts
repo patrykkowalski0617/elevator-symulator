@@ -56,8 +56,6 @@ export const levelAt = (timeS: number): Level => ({
     blurb: "One day in a tower that keeps growing: it starts with five floors and ends with thirteen.",
     tip: "Cheer up whoever is about to give up, buy upgrades when you can, and keep up: the building grows every six minutes.",
     floors: eraAt(timeS).floors,
-    durationS: 0,
-    goal: 0
 });
 
 const RUSH = 1.7;
@@ -71,6 +69,6 @@ export const crowdLong = (timeS: number): number => {
     const i = eraIndexAt(timeS);
     const era = ERAS[i];
     const within = i === ERAS.length - 1 && timeS >= RUN_S ? 1 : (timeS % ERA_S) / ERA_S;
-    const rhythm = flowAt(levelAt(timeS), timeS) === "day" ? QUIET : RUSH;
+    const rhythm = flowAt(timeS) === "day" ? QUIET : RUSH;
     return era.floors * era.perFloor * (0.85 + 0.3 * within) * rhythm;
 };

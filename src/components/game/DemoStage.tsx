@@ -25,13 +25,12 @@ const Scene = ({
     onDone: () => void;
     onPause: (paused: boolean) => void;
 }) => {
-    const { setGameIsOn, setNumberOfFloors, setNnmberOfCars, setBought, setPaused } = useContext(BuildingContext);
+    const { setNumberOfFloors, setNnmberOfCars, setBought, setPaused } = useContext(BuildingContext);
     const api = useContext(GameApiContext);
     const started = useRef(false);
 
     useEffect(() => {
         const bought = demo.bought || {};
-        setGameIsOn(true);
         setPaused(false);
         setNumberOfFloors(demo.floors);
         setNnmberOfCars(demo.cars);

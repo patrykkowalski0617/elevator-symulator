@@ -135,49 +135,14 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
     };
 };
 
-// Two ways to do well, so that no single build wins by default: more lifts
-// carry more people (the goal), calmer lobbies keep them happy (satisfaction).
-// The day is won with a decent number of deliveries; the stars reward either
-// a very happy house or a very busy one.
-// (a smaller crowd on Easy means fewer people to carry)
-export const minDelivered = (level: Level, diff: Difficulty = "normal") =>
-    Math.ceil(level.goal * 0.55 * Math.min(1, DIFFICULTIES[diff].crowd));
-
-export const starsOf = (g: GameState, level: Level): number => {
-    if (g.delivered < minDelivered(level, g.diff)) {
-        return 0;
-    }
-    let s = 1;
-    if (g.satisfaction >= 55 || g.delivered >= level.goal) {
-        s++;
-    }
-    if (g.satisfaction >= 70 && g.delivered >= level.goal) {
-        s++;
-    }
-    return s;
-};
-
-/** check the end of the game; `timeS` is the seconds played in this level */
-export const checkEnd = (g: GameState, level: Level, timeS: number) => {
+/** the game is lost when the guests are fed up (the day itself is won in Game.tsx, at its end) */
+export const checkEnd = (g: GameState) => {
     if (g.status !== "playing") {
         return;
     }
     if (g.satisfaction <= 0) {
         g.status = "lost";
-        g.why = level.durationS
-            ? "The guests are fed up. Satisfaction hit zero."
-            : "The guests are fed up. Your tower is empty!";
-        return;
-    }
-    if (level.durationS && timeS >= level.durationS) {
-        g.stars = starsOf(g, level);
-        if (g.stars > 0) {
-            g.status = "won";
-            g.why = "The day is over and the building is still standing.";
-        } else {
-            g.status = "lost";
-            g.why = `Only ${g.delivered} people were delivered, at least ${minDelivered(level, g.diff)} were needed.`;
-        }
+        g.why = "The guests are fed up. Your tower is empty!";
     }
 };
 
@@ -255,22 +220,14 @@ const randomInt = (rnd: () => number, min: number, max: number) =>
     Math.floor(rnd() * (max - min + 1)) + min;
 
 // ---- the day ------------------------------------------------------------
-// A residential building. The day of a level runs from 4:00 to 20:00; the
-// endless tower lives through a whole day in four minutes, again and again.
-// People leave for work between 6 and 9 and come home between 15 and 18.
+// A residential building that lives through a whole day in four minutes, again
+// and again (the clock starts at 5:00). People leave for work between 6 and 9 and come home between 15 and 18.
 export const DAY_START_H = 4;
-export const DAY_END_H = 20;
 export const ENDLESS_S_PER_H = 10;
 export const MORNING_RUSH: [number, number] = [6, 9];
 export const EVENING_RUSH: [number, number] = [15, 18];
-const RUSH_MULT = 1.8; // busier than usual in the rush hours...
-const QUIET_MULT = 0.7; // ...and calmer in between
-
-/** the hour of the day (0..24) this many seconds into a level */
-export const hourAt = (level: Level, timeS: number): number =>
-    level.durationS
-        ? DAY_START_H + ((DAY_END_H - DAY_START_H) * Math.min(1, timeS / level.durationS))
-        : (DAY_START_H + 1 + timeS / ENDLESS_S_PER_H) % 24;
+/** the hour of the day (0..24) this many seconds into the game */
+export const hourAt = (timeS: number): number => (DAY_START_H + 1 + timeS / ENDLESS_S_PER_H) % 24;
 
 export const rushAt = (hour: number): "morning" | "evening" | null =>
     hour >= MORNING_RUSH[0] && hour < MORNING_RUSH[1]
@@ -280,19 +237,12 @@ export const rushAt = (hour: number): "morning" | "evening" | null =>
         : null;
 
 /** morning: everybody leaves for work, evening: everybody comes home */
-export const flowAt = (level: Level, timeS: number): "morning" | "day" | "evening" =>
-    rushAt(hourAt(level, timeS)) || "day";
-
-/** groups per minute at this moment */
-export const crowdAt = (level: Level, timeS: number): number => {
-    const rate = level.crowd + (level.rampPerMin || 0) * (timeS / 60);
-    return rate * (flowAt(level, timeS) === "day" ? QUIET_MULT : RUSH_MULT);
-};
+export const flowAt = (timeS: number): "morning" | "day" | "evening" => rushAt(hourAt(timeS)) || "day";
 
 /** a new group of people: where they stand and where they want to go */
 export const newArrival = (level: Level, rnd: () => number, timeS = 0) => {
     const floors = level.floors;
-    const flow = flowAt(level, timeS);
+    const flow = flowAt(timeS);
     const lobbyUp = flow === "evening" ? 0.7 : flow === "morning" ? 0.03 : level.lobbyUp;
     const lobbyDown = flow === "morning" ? 0.7 : flow === "evening" ? 0.05 : level.lobbyDown;
     let from = randomInt(rnd, 0, floors - 1);

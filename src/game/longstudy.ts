@@ -86,7 +86,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             era = eraIndexAt(t);
             resize(sim, level.floors, sim.cars.length);
         }
-        sim.clockH = hourAt(level, t);
+        sim.clockH = hourAt(t);
         sim.log.splice(0).forEach(ev => applyEvent(g, ev));
         const perTick = ((crowdLong(t) * DIFFICULTIES[diff].crowd) / 60000) * TICK;
         if (t < 0.6 || rnd() < perTick) {
@@ -105,7 +105,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             }
             prev[i] = c.phase;
         });
-        const offPeak = flowAt(level, t) === "day"; // between the rush hours there are more guests with their own needs
+        const offPeak = flowAt(t) === "day"; // between the rush hours there are more guests with their own needs
         if (!calm && rnd() < TICK / (offPeak ? 19000 : 38000)) {
             const kinds: Kind[] = e.specials;
             spawnSpecial(sim, kinds[Math.floor(rnd() * kinds.length)], rnd);
