@@ -54,11 +54,11 @@ const full = (first: string[]) => {
 };
 
 const MIXED = ["car", "indicator", "coffee", "doors", "car", "music", "sensor", "coffee", "maintenance", "car", "doors", "parking", "indicator", "speed", "speed", "express"];
-const LIFTS = ["car", "doors", "car", "doors", "speed", "car", "doors", "speed", "maintenance", "maintenance", "parking", "speed", "speed", "express"];
+const LIFTS = ["car", "doors", "car", "coffee", "doors", "car", "speed", "doors", "indicator", "maintenance", "speed", "maintenance", "speed", "express"];
 const LOBBY = ["coffee", "music", "indicator", "coffee", "music", "sensor", "indicator", "coffee", "indicator", "doors", "car", "maintenance"];
 
-const EXPRESS = ["car", "doors", "car", "express", "indicator", "coffee", "express", "speed", "maintenance", "car", "speed"];
-const COMFORT = ["coffee", "music", "indicator", "coffee", "sensor", "music", "indicator", "coffee", "doors", "car", "maintenance", "indicator"];
+const EXPRESS = ["car", "coffee", "car", "express", "indicator", "doors", "express", "coffee", "speed", "maintenance", "car", "speed"];
+const COMFORT = ["car", "coffee", "music", "indicator", "car", "coffee", "sensor", "music", "indicator", "coffee", "doors", "maintenance", "indicator"];
 
 export const PROFILES: Profile[] = [
     { name: "passive", buy: false, order: [], cheer: false, engineerMs: null, send: false },
@@ -68,7 +68,7 @@ export const PROFILES: Profile[] = [
     { name: "lobby", buy: true, order: full(LOBBY), cheer: true, engineerMs: 3000, send: true },
     { name: "express", buy: true, order: full(EXPRESS), cheer: true, engineerMs: 3000, send: true, expressManage: true },
     { name: "rush", buy: true, order: full(MIXED), cheer: true, engineerMs: 3000, send: true, rushSend: true },
-    { name: "comfort", buy: true, order: full(COMFORT), cheer: true, engineerMs: 3000, send: false, cheerBelow: 0.5 },
+    { name: "comfort", buy: true, order: full(COMFORT), cheer: true, engineerMs: 3000, send: false, cheerBelow: 0.5, apm: 14 },
     // a human: the mixed style, but with only so many actions a minute and a slower hand
     { name: "human", buy: true, order: full(MIXED), cheer: true, engineerMs: 6000, send: true, apm: 10 }
 ];

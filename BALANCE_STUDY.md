@@ -175,3 +175,28 @@ Findings:
 4. Overload is 25-38% on Normal and Hard (target below 15%) and the longest gaps are 30-70 s (target below 20 s): the probe is still
    dominated by crowded floors and bursts; the real remedy is the automatics (engineer on duty, dispatcher, concierge) and more varied events.
 5. `express` does not give an edge yet: the stops are managed, but the demand is mostly one-to-one with the lobby.
+
+## Improvement loop (iterations 1-9, stage copy, 20 seeds for the later ones)
+
+What changed and why:
+1. `comfort` order now starts with a car (without it the style lost in the first minutes) and has a limit of 14 actions a minute; the orders of `lifts` and `express` got a coffee early (all-in on speed lost in era 3).
+2. The attention probe also counts a mismatch of the express stops as a new thing to decide.
+3. The rhythm is gentler: rush hour 1.7 (was 1.8), quiet hours 0.8 (was 0.7); between the rush hours special guests come twice as often. The longest quiet stretch fell from 40-50 s to 28-39 s.
+4. Hall indicators were the dominant strategy: with 55% longer patience for everybody waiting for an assigned car, the pure comfort style won 100% on Normal and 70% on Hard at any crowd. **Weaker indicators (+15/30/40% instead of +20/40/55%, `engine.ts`) pull all styles into one band.** NOT yet applied to the game (see below).
+5. After that everything was too hard, so `perFloor` is 7% lower (baked into `ERAS`), and the Hard of the long game is `{crowd 1.05, patience 1, loss 1.1, coins 0.95}`.
+
+Result (20 seeds; the indicator change is assumed):
+
+| style | Normal (k 0.93) | Hard (final) |
+|---|---|---|
+| casual | 55% | 30% |
+| mixed | 70% | 65% |
+| lifts | 50% | 30% |
+| express | 80% | 60% |
+| human (10 actions a minute) | 80% | 35% |
+| comfort | 90% | 70% |
+
+Targets met: the typical player (casual) 55% on Normal and 30% on Hard, good players 60-80% on Normal / 60-70% on Hard.
+Not met: the spread between styles is 30-40 points (limit 20); the longest quiet stretch is 30-40 s (target 20); overload 33-42% (target 15%),
+because the number of new things per minute is 14-24, above the 10-14 that was planned. All of that needs content, not tuning: the automatics and new events.
+Normal ends with a shop complete after 22-26 minutes.

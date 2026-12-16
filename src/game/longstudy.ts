@@ -3,7 +3,7 @@ import {
     resize, prioritize, isDown, callEngineer, expressCarId, expressDemand, expressStops, toggleExpressStop, Sim, Kind
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
-import { newGame, applyEvent, newArrival, perksFor, priceOf, UPGRADES, hourAt, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
+import { newGame, applyEvent, newArrival, perksFor, priceOf, UPGRADES, hourAt, flowAt, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
 import { ERA_S, ERAS, OPENING_S, RUN_S, eraAt, eraIndexAt, levelAt, crowdLong } from "./director";
 import { seeded, Profile } from "./study";
 
@@ -61,6 +61,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         }
         return false;
     };
+    const mismatch: boolean[] = [];
     let lastExpress = -99;
     let rushDone = "";
     let lo = 0; // the first of the recent new things to decide
@@ -104,7 +105,8 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             }
             prev[i] = c.phase;
         });
-        if (!calm && rnd() < TICK / 38000) {
+        const offPeak = flowAt(level, t) === "day"; // between the rush hours there are more guests with their own needs
+        if (!calm && rnd() < TICK / (offPeak ? 19000 : 38000)) {
             const kinds: Kind[] = e.specials;
             spawnSpecial(sim, kinds[Math.floor(rnd() * kinds.length)], rnd);
         }
@@ -209,6 +211,16 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         }
 
         // the attention probe: new things to decide
+        if (expressCarId(sim) >= 0) {
+            const dem = expressDemand(sim);
+            for (let f = 1; f < level.floors; f++) {
+                const bad = (!expressStops(sim, f) && dem[f] >= 3) || (expressStops(sim, f) && dem[f] === 0);
+                if (bad && !mismatch[f]) {
+                    ops.push(t);
+                }
+                mismatch[f] = bad;
+            }
+        }
         const cheapest = UPGRADES.map(u => priceOf(g, u, sim.cars.length, 6)).filter(p => p !== null).sort((a, b) => (a as number) - (b as number))[0];
         const canBuy = cheapest !== undefined && g.coins >= (cheapest as number);
         if (canBuy && !affordable) {
