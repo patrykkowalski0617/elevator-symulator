@@ -16,8 +16,8 @@ export interface Level {
 export const LEVELS: Level[] = [
     {
         id: "endless",
-        name: "The Long Day",
-        blurb: "One day in a tower that keeps growing.",
+        name: "The Tower",
+        blurb: "A tower that keeps growing.",
         tip: "Cheer up whoever is about to give up, and spend your coins.",
         floors: 5,
         cars: 1,

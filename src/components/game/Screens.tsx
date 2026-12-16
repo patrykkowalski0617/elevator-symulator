@@ -46,7 +46,7 @@ export const MenuScreen: React.FC<{
                     Best: {progress.best.long || 0} · {starText(progress.stars.long || 0)}
                 </Small>
                 <Row style={{ margin: "0 0 8px", alignItems: "center" }}>
-                    <Small>Seed of the day (optional):</Small>
+                    <Small>Seed of the run (optional):</Small>
                     <input
                         value={seedText}
                         placeholder="random"
@@ -128,7 +128,7 @@ export const ResultScreen: React.FC<{
                 <h1>Game over</h1>
                 <Small>{g.why}</Small>
                 {g.stars > 0 ? <Stars>{starText(g.stars)}</Stars> : null}
-                {g.stars > 0 ? <Small>You finished the whole day and kept going.</Small> : null}
+                {g.stars > 0 ? <Small>You got past 30 minutes with everything built, and kept going.</Small> : null}
                 <p>
                     Score <b>{g.score}</b> · delivered {g.delivered} · stairs taken {g.gaveUp}
                     <br />
@@ -136,7 +136,7 @@ export const ResultScreen: React.FC<{
                     {` · best ${progress.best.long || 0} · lasted ${fmt(t)}`}
                 </p>
                 <Small style={{ margin: "6px 0 10px" }}>
-                    Seed of this day: <b>{seed}</b> (type it in the menu to play the same day again)
+                    Seed of this run: <b>{seed}</b> (type it in the menu to play the same run again)
                 </Small>
                 <Row style={{ justifyContent: "center" }}>
                     <Btn onClick={() => onAgain()}>Try again</Btn>
@@ -147,12 +147,12 @@ export const ResultScreen: React.FC<{
 
 );
 
-/** a new floor: one of three perks, for the rest of the day */
+/** a new floor: one of three perks, for the rest of the run */
 export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id: string) => void }> = ({ offer, floors, onPick }) => (
     <Overlay style={{ background: "rgba(10,10,14,0.5)" }}>
         <Card>
             <h2>🏗 {floors} floors!</h2>
-            <Small style={{ marginBottom: 10 }}>The building grew. Choose one perk for the rest of the day:</Small>
+            <Small style={{ marginBottom: 10 }}>The building grew. Choose one perk for the rest of the run:</Small>
             {offer.map(id => {
                 const p = PICKS.find(x => x.id === id)!;
                 return (

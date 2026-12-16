@@ -315,7 +315,7 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Rush hours",
         text:
-            "A residential house with a clock on the wall of the top floor, and windows. The day of a level runs from 4:00 to 20:00. 6:00-9:00: everybody leaves for work, the crowd is bigger and heads for the lobby. 15:00-18:00: everybody comes home, the crowd is bigger and heads up. In between it is calmer, and from 1:00 to 5:00 hardly anybody uses the lift: a quiet night to catch your breath (and to spend the money). In the rush hours the plate of the clock turns red, like the label of the express car. All windows show the same: blue-grey by day, grey at night. When the sun is down (before 6:20 and after 17:40) the hall lamps switch on (on or off, nothing in between) and the house dims slightly.",
+            "A residential house with a clock on the wall of the top floor, and windows. A day on the clock lasts four minutes of play and then comes round again. 6:00-9:00: everybody leaves for work, the crowd is bigger and heads for the lobby. 15:00-18:00: everybody comes home, the crowd is bigger and heads up. In between it is calmer, and from 1:00 to 5:00 hardly anybody uses the lift: a quiet night to catch your breath (and to spend the money). In the rush hours the plate of the clock turns red, like the label of the express car. All windows show the same: blue-grey by day, grey at night. When the sun is down (before 6:20 and after 17:40) the hall lamps switch on (on or off, nothing in between) and the house dims slightly.",
         where: "Every level",
         chance: "Always. In the endless tower a day lasts four minutes and comes round again."
     },
@@ -324,8 +324,8 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "The tower grows",
         text:
-            "In the Long Day the building grows by itself every six minutes: two more floors on top (5, 7, 9, 11, 13) and more people living in it. The crowd grows with it, and with the new floors come new guests: VIPs, people with prams and trolleys, kids, breakdowns and, in the tall tower, fire alarms. The first minute and a half is always the same and calm.",
-        where: "The Long Day",
+            "In the tower the building grows by itself every six minutes: two more floors on top (5, 7, 9, 11, 13) and more people living in it. The crowd grows with it, and with the new floors come new guests: VIPs, people with prams and trolleys, kids, breakdowns and, in the tall tower, fire alarms. The first minute and a half is always the same and calm.",
+        where: "The whole run",
         chance: "Every six minutes, for thirty minutes."
     },
     {

@@ -58,8 +58,8 @@ export const eraAt = (timeS: number): Era => ERAS[eraIndexAt(timeS)];
 export const levelAt = (timeS: number): Level => ({
     ...LEVELS[LEVELS.length - 1],
     id: "endless",
-    name: "The Long Day",
-    blurb: "One day in a tower that keeps growing: it starts with five floors and ends with thirteen.",
+    name: "The Tower",
+    blurb: "A tower that keeps growing: it starts with five floors and ends with thirteen.",
     tip: "Cheer up whoever is about to give up, buy upgrades when you can, and keep up: the building grows every six minutes.",
     floors: eraAt(timeS).floors,
 });
