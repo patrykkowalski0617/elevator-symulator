@@ -13,10 +13,12 @@ import {
 } from "../../context";
 import { CATALOG } from "../../game/catalog";
 import { CatalogOverlay } from "./CatalogOverlay";
-import { BriefingScreen, MenuScreen, PausedScreen, ResultScreen } from "./Screens";
+import { BriefingScreen, MenuScreen, PausedScreen, PickScreen, ResultScreen } from "./Screens";
 import { Chips, ShopPanel, TestLab } from "./Panels";
 import { IS_DEV, carLimit, fmt } from "./shared";
-import { useHeartbeat } from "./useHeartbeat";
+import { RunRef, useHeartbeat } from "./useHeartbeat";
+import { isUnlocked, makeRunPlan, newSeed, parseSeed } from "../../game/runplan";
+import { newAutoMemory } from "../../game/runevents";
 import { rec, startRun, endRun, abandonRun, setClock } from "../../game/telemetry";
 import { patienceLeft, ALL_MOODS } from "../../simulation/engine";
 import { LEVELS, Level } from "../../game/levels";
@@ -50,10 +52,11 @@ import {
     Btn,
     Toasts,
     Toast,
-    AlarmBanner
+    AlarmBanner,
+    PowerDim
 } from "./GameStyled";
 
-type Screen = "off" | "menu" | "briefing" | "playing" | "paused" | "result";
+type Screen = "off" | "menu" | "briefing" | "playing" | "paused" | "pick" | "result";
 type ToastItem = { id: number; text: string; tone: string };
 
 const Game: React.FC = () => {
@@ -106,6 +109,10 @@ const Game: React.FC = () => {
     const prevPhase = useRef<string[]>([]);
     const shown = useRef<{ [k: string]: boolean }>({});
     const lastAlarmAt = useRef(-9999);
+    // the plan of this run: decided by the seed
+    const run = useRef<RunRef>({ plan: makeRunPlan(1), eventIdx: 0, mem: newAutoMemory(), lastT: 0 });
+    const [seedText, setSeedText] = useState("");
+    const [pickOffer, setPickOffer] = useState<string[]>([]);
     const wasAlarm = useRef(false);
     const level: Level = levelAt(api.getSim().time / 1000);
     const durS = RUN_S;
@@ -132,6 +139,8 @@ const Game: React.FC = () => {
     const openBriefing = () => {
         setLongRules(true);
         eraRef.current = 0;
+        const seed = parseSeed(seedText) || newSeed();
+        run.current = { plan: makeRunPlan(seed), eventIdx: 0, mem: newAutoMemory(), lastT: 0 };
         const lv = levelAt(0);
         game.current = newGame(LEVELS[0], difficulty);
         setBought({});
@@ -158,6 +167,7 @@ const Game: React.FC = () => {
             cars: lv.cars,
             patienceScale: lv.patienceScale
         });
+        rec("seed", seed);
         setScreen("briefing");
     };
 
@@ -213,7 +223,11 @@ const Game: React.FC = () => {
         active: screen === "playing",
         api,
         spawnPassengers,
-        refs: { game, progress, couldBuy, prevPhase, lastAlarmAt, wasAlarm, era: eraRef },
+        refs: { game, progress, couldBuy, prevPhase, lastAlarmAt, wasAlarm, era: eraRef, run },
+        onPick: offer => {
+            setPickOffer(offer);
+            setScreen("pick");
+        },
         setNumberOfFloors,
         toast,
         markSeen,
@@ -272,7 +286,7 @@ const Game: React.FC = () => {
         const up = UPGRADES.find(u => u.id === upId)!;
         const sim = api.getSim();
         const price = priceOf(g, up, sim.cars.length, carLimit());
-        if (price === null || g.coins < price) {
+        if (price === null || g.coins < price || !isUnlocked(run.current.plan, up.id, sim.time / 1000)) {
             return;
         }
         g.coins -= price;
@@ -281,7 +295,7 @@ const Game: React.FC = () => {
         if (up.id === "car") {
             setNnmberOfCars(sim.cars.length + 1);
         } else {
-            api.setPerks(perksFor(g.bought));
+            api.setPerks(perksFor(g.bought, g.picks));
         }
         rec("buy", { id: up.id, lvl: g.bought[up.id], coins: Math.round(g.coins) });
         toast(`Bought: ${up.name}`, "good");
@@ -304,6 +318,9 @@ const Game: React.FC = () => {
                 return;
             }
             setNnmberOfCars(cars);
+        } else if (up.id === "express2" && delta > 0 && sim.cars.length < 3) {
+            toast("The second express car needs 3 or more cars.", "surge");
+            return;
         } else if (up.id === "express" && delta > 0 && sim.cars.length < 2) {
             toast("The express car needs 2 or more cars.", "surge");
             return;
@@ -311,7 +328,7 @@ const Game: React.FC = () => {
         g.bought[up.id] = next;
         setBought({ ...g.bought });
         if (up.id !== "car") {
-            api.setPerks(perksFor(g.bought));
+            api.setPerks(perksFor(g.bought, g.picks));
         }
         rec("lab", "set " + up.id + " " + next);
         redraw();
@@ -364,8 +381,11 @@ const Game: React.FC = () => {
             </MiniBar>
     );
     const chips = <Chips sim={sim} phone={phone} toast={toast} />;
-    const shopList = <ShopPanel g={g} cars={sim.cars.length} onBuy={buy} />;
+    const shopList = <ShopPanel g={g} cars={sim.cars.length} plan={run.current.plan} t={t} onBuy={buy} />;
     const affordableCount = UPGRADES.filter(up => {
+        if (!isUnlocked(run.current.plan, up.id, t)) {
+            return false;
+        }
         const price = priceOf(g, up, sim.cars.length, carLimit());
         return price !== null && g.coins >= price;
     }).length;
@@ -462,6 +482,11 @@ const Game: React.FC = () => {
                     🔥 FIRE ALARM: the cars are returning to the ground floor. Everybody out by the stairs!
                 </AlarmBanner>
             ) : null}
+            {screen === "playing" && api.getSim().powerMs > 0 ? (
+                <PowerDim>
+                    <div>⚡ POWER CUT: the cars stand still. Hold on!</div>
+                </PowerDim>
+            ) : null}
             <Toasts>
                 {toasts.map(x => (
                     <Toast key={x.id} tone={x.tone}>
@@ -479,13 +504,15 @@ const Game: React.FC = () => {
                         progress.current.difficulty = d;
                         saveProgress(progress.current);
                     }}
+                    seedText={seedText}
+                    onSeed={setSeedText}
                     onStart={() => openBriefing()}
                     onCatalog={openCatalog}
                 />
             ) : null}
 
             {screen === "briefing" ? (
-                <BriefingScreen level={level} difficulty={difficulty} onBack={() => setScreen("menu")} onStart={() => setScreen("playing")} />
+                <BriefingScreen level={level} difficulty={difficulty} seed={run.current.plan.seed} onBack={() => setScreen("menu")} onStart={() => setScreen("playing")} />
             ) : null}
 
             {screen === "paused" && !showFaces ? (
@@ -493,7 +520,20 @@ const Game: React.FC = () => {
             ) : null}
 
             {screen === "result" ? (
-                <ResultScreen g={g} progress={progress.current} t={t} onAgain={() => openBriefing()} onMenu={() => setScreen("menu")} />
+                <ResultScreen g={g} progress={progress.current} t={t} seed={run.current.plan.seed} onAgain={() => openBriefing()} onMenu={() => setScreen("menu")} />
+            ) : null}
+
+            {screen === "pick" ? (
+                <PickScreen
+                    offer={pickOffer}
+                    floors={level.floors}
+                    onPick={id => {
+                        game.current.picks.push(id);
+                        api.setPerks(perksFor(game.current.bought, game.current.picks));
+                        rec("pick", id);
+                        setScreen("playing");
+                    }}
+                />
             ) : null}
 
             {showFaces ? <CatalogOverlay progress={progress.current} onClose={closeCatalog} /> : null}

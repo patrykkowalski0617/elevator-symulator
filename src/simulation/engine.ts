@@ -115,7 +115,7 @@ export type PassengerState =
     | "stairs"; // climbing / descending on foot
 
 /** who is waiting: some people take more room or behave differently */
-export type Kind = "person" | "wheelchair" | "stroller" | "cart" | "kid" | "tech";
+export type Kind = "person" | "wheelchair" | "stroller" | "cart" | "kid" | "tech" | "elder";
 
 /** how much room somebody takes in a cabin (a cabin holds CAR_CAPACITY) */
 export const SIZE_OF: { [k in Kind]: number } = {
@@ -124,6 +124,7 @@ export const SIZE_OF: { [k in Kind]: number } = {
     wheelchair: 2,
     stroller: 2,
     cart: 3,
+    elder: 1, // slow on the doorstep, but patient
     tech: 1 // the engineer who repairs a lift
 };
 
@@ -206,6 +207,8 @@ export interface Perks {
     calm: number; // < 1: missed cars and teasing weigh less
     holdMs: number;
     holdCooldownMs: number;
+    prioCdMs: number; // the wait before you may send another car
+    express2: number; // the second express car: 0 = none, 2 = faster
     sensor: boolean; // doors wait for people who are still walking in
     indicator: number; // hall indicators 0-3: people wait calmer once a car is coming
     coffee: number; // lobby coffee corners 0-3: where they are, fed-up people get a coffee
@@ -222,6 +225,8 @@ export const DEFAULT_PERKS: Perks = {
     calm: 1,
     holdMs: HOLD_MS,
     holdCooldownMs: HOLD_COOLDOWN_MS,
+    prioCdMs: PRIORITY_CD_MS,
+    express2: 0,
     sensor: false,
     indicator: 0,
     coffee: 0,
@@ -246,10 +251,14 @@ export interface Sim {
     collect: boolean; // record events in `log`
     log: SimEvent[];
     alarmMs: number; // fire alarm: all cars go down, everybody leaves
+    powerMs: number; // power cut: the cars stand still where they are (people inside are stuck)
+    heatMs: number; // heat wave: the people who arrive now are less patient
     priority: { floor: number; ms: number; car: number } | null; // the player has sent a car to this floor
     priorityCd: number; // before the next priority call: counted down once the last one has been carried out
     regroupMs: number; // after the alarm: cars wait in the lobby for the crowd that comes back
     expressId: number; // the express car (-1: none yet)
+    express2Id: number; // the second express car (-1: none yet)
+    expressSet2: number[] | null; // its stops (null: the default, the lower half)
     calmMs: number; // after a repair nothing breaks for a while
     clockH: number; // the hour of the day in the game (-1: no clock, e.g. the sandbox)
     expressSet: number[] | null; // the floors (above the lobby) where the express car stops; null: the default, the upper half
@@ -288,10 +297,14 @@ export const createSim = (floors: number, numberOfCars: number): Sim => ({
     collect: false,
     log: [],
     alarmMs: 0,
+    powerMs: 0,
+    heatMs: 0,
     regroupMs: 0,
     priority: null,
     priorityCd: 0,
     expressId: -1,
+    express2Id: -1,
+    expressSet2: null,
     expressSet: null,
     clockH: -1,
     calmMs: 0
@@ -328,36 +341,53 @@ const parseKey = (key: string) => {
 // are left to the others.
 export const EXPRESS_SPEED = 1.5; // level 2: faster than the others
 
-/** the stops of a new express car: the upper half of the building */
-export const defaultExpressStops = (floors: number): number[] => {
+/** the stops of a new express car: the upper half of the building (the second one: the lower half and a bit more) */
+export const defaultExpressStops = (floors: number, line = 1): number[] => {
     const out: number[] = [];
-    for (let f = Math.max(2, Math.ceil((floors - 1) / 2)); f < floors; f++) {
+    const mid = Math.ceil((floors - 1) / 2);
+    if (line === 2) {
+        for (let f = 1; f <= Math.min(floors - 1, mid + 1); f++) {
+            out.push(f);
+        }
+        return out;
+    }
+    for (let f = Math.max(2, mid); f < floors; f++) {
         out.push(f);
     }
     return out;
 };
 
-/** the express car, or -1 */
-export const expressCarId = (sim: Sim): number =>
-    sim.perks.express > 0 && sim.floors >= 4 && sim.cars.length >= 2 && sim.expressId >= 0 && sim.expressId < sim.cars.length
-        ? sim.expressId
-        : -1;
+/** the express car (line 1) or the second one (line 2), or -1 */
+export const expressCarId = (sim: Sim, line = 1): number => {
+    const id = line === 2 ? sim.express2Id : sim.expressId;
+    const perk = line === 2 ? sim.perks.express2 : sim.perks.express;
+    return perk > 0 && sim.floors >= 4 && sim.cars.length >= (line === 2 ? 3 : 2) && id >= 0 && id < sim.cars.length ? id : -1;
+};
+
+/** 0: an ordinary car, 1 or 2: this car is the first or the second express car */
+export const expressLineOf = (sim: Sim, carId: number): number =>
+    carId === expressCarId(sim, 1) ? 1 : carId === expressCarId(sim, 2) ? 2 : 0;
 
 /** the floors above the lobby where the express car stops */
-export const expressStopList = (sim: Sim): number[] =>
-    (sim.expressSet || defaultExpressStops(sim.floors)).filter(f => f > 0 && f < sim.floors);
+export const expressStopList = (sim: Sim, line = 1): number[] =>
+    ((line === 2 ? sim.expressSet2 : sim.expressSet) || defaultExpressStops(sim.floors, line)).filter(f => f > 0 && f < sim.floors);
 
 /** does the express car stop on this floor (the lobby: always) */
-export const expressStops = (sim: Sim, floor: number): boolean =>
-    floor === 0 || expressStopList(sim).includes(floor);
+export const expressStops = (sim: Sim, floor: number, line = 1): boolean =>
+    floor === 0 || expressStopList(sim, line).includes(floor);
 
 /** the player switches a stop of the express car on or off */
-export const toggleExpressStop = (sim: Sim, floor: number): void => {
+export const toggleExpressStop = (sim: Sim, floor: number, line = 1): void => {
     if (floor <= 0 || floor >= sim.floors) {
         return;
     }
-    const now = expressStopList(sim);
-    sim.expressSet = now.includes(floor) ? now.filter(f => f !== floor) : now.concat(floor).sort((a, b) => a - b);
+    const now = expressStopList(sim, line);
+    const next = now.includes(floor) ? now.filter(f => f !== floor) : now.concat(floor).sort((a, b) => a - b);
+    if (line === 2) {
+        sim.expressSet2 = next;
+    } else {
+        sim.expressSet = next;
+    }
 };
 
 /**
@@ -365,14 +395,14 @@ export const toggleExpressStop = (sim: Sim, floor: number): void => {
  * that starts or ends there and that the express car could carry (the other
  * end of the trip is one of its stops). What switching the floor changes.
  */
-export const expressDemand = (sim: Sim): number[] => {
+export const expressDemand = (sim: Sim, line = 1): number[] => {
     const use: number[] = new Array(sim.floors).fill(0);
     sim.passengers.forEach(p => {
         if ((p.state === "waiting" || p.state === "riding" || p.state === "boarding") && p.from !== p.to) {
-            if (expressStops(sim, p.to)) {
+            if (expressStops(sim, p.to, line)) {
                 use[p.from]++;
             }
-            if (expressStops(sim, p.from)) {
+            if (expressStops(sim, p.from, line)) {
                 use[p.to]++;
             }
         }
@@ -385,12 +415,17 @@ export const SPEED_STEP = 0.25;
 const driveScale = (sim: Sim): number => 1 + SPEED_STEP * (sim.perks.speed || 0);
 const accelOf = (sim: Sim): number => ACCELERATION * driveScale(sim);
 
-const speedOf = (sim: Sim, car: Car): number =>
-    (car.id === expressCarId(sim) && sim.perks.express >= 2 ? MAX_SPEED * EXPRESS_SPEED : MAX_SPEED) * driveScale(sim);
+const speedOf = (sim: Sim, car: Car): number => {
+    const line = expressLineOf(sim, car.id);
+    const turbo = line === 1 ? sim.perks.express >= 2 : line === 2 && sim.perks.express2 >= 2;
+    return (turbo ? MAX_SPEED * EXPRESS_SPEED : MAX_SPEED) * driveScale(sim);
+};
 
 /** may this person ride in this car (the express car only takes whoever starts and ends at its stops) */
-const canRide = (sim: Sim, car: Car, p: { from: number; to: number }): boolean =>
-    car.id !== expressCarId(sim) || (expressStops(sim, p.from) && expressStops(sim, p.to));
+const canRide = (sim: Sim, car: Car, p: { from: number; to: number }): boolean => {
+    const line = expressLineOf(sim, car.id);
+    return line === 0 || (expressStops(sim, p.from, line) && expressStops(sim, p.to, line));
+};
 
 /** the engineer who has repaired this car and has it for his ride home (null: none) */
 const homeTech = (sim: Sim, car: Car): Passenger | null => {
@@ -440,7 +475,7 @@ const waitingAt = (sim: Sim, floor: number) =>
 // residents leave from the upper floors, so the cars wait higher up; the rest
 // of the day they are spread over the building, the first one in the lobby.
 const parkFloor = (sim: Sim, car: Car) => {
-    if (car.id === expressCarId(sim)) {
+    if (expressLineOf(sim, car.id) > 0) {
         return 0;
     }
     const evening = sim.clockH >= 15 && sim.clockH < 18;
@@ -461,7 +496,7 @@ const kidPress = (sim: Sim, car: Car, p: Passenger) => {
     // random floors, lit or not; every press is a different floor, not this one
     const free: number[] = [];
     for (let f = 0; f < sim.floors; f++) {
-        if (f !== here && f !== p.to && (car.id !== expressCarId(sim) || expressStops(sim, f))) {
+        if (f !== here && f !== p.to && (expressLineOf(sim, car.id) === 0 || expressStops(sim, f, expressLineOf(sim, car.id)))) {
             free.push(f);
         }
     }
@@ -582,7 +617,7 @@ const callCost = (sim: Sim, car: Car, floor: number, dir: Direction) => {
     }
     // the express car answers only calls it can actually take
     if (
-        car.id === expressCarId(sim) &&
+        expressLineOf(sim, car.id) > 0 &&
         !waitingAt(sim, floor).some(p => dirOf(p) === dir && canRide(sim, car, p))
     ) {
         return Infinity;
@@ -956,7 +991,7 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
             boarder.slot = freeSlot(sim, car.id, boarder.size);
             boarder.place = boarder.slot;
             // a wheelchair or a trolley takes its time
-            boarder.timer = BOARD_MS * sim.perks.boardScale * (boarder.size > 1 ? 1.8 : 1);
+            boarder.timer = BOARD_MS * sim.perks.boardScale * (boarder.size > 1 || boarder.kind === "elder" ? 1.8 : 1);
             car.actionCd = ACTION_GAP_MS * sim.perks.boardScale;
             car.dwell = 0;
             return;
@@ -1053,6 +1088,15 @@ export const step = (sim: Sim, dtMs: number): Sim => {
     if (sim.perks.express > 0 && (sim.expressId < 0 || sim.expressId >= sim.cars.length) && sim.cars.length >= 2) {
         sim.expressId = sim.cars.length - 1;
     }
+    // the second one is the last car that is not the first express car
+    if (sim.perks.express2 > 0 && (sim.express2Id < 0 || sim.express2Id >= sim.cars.length) && sim.cars.length >= 3) {
+        for (let i = sim.cars.length - 1; i >= 0; i--) {
+            if (i !== sim.expressId) {
+                sim.express2Id = i;
+                break;
+            }
+        }
+    }
     if (sim.alarmMs > 0) {
         sim.alarmMs = Math.max(0, sim.alarmMs - dtMs);
         if (sim.alarmMs <= 0) {
@@ -1061,6 +1105,8 @@ export const step = (sim: Sim, dtMs: number): Sim => {
     } else if (sim.regroupMs > 0) {
         sim.regroupMs = Math.max(0, sim.regroupMs - dtMs);
     }
+    sim.powerMs = Math.max(0, sim.powerMs - dtMs);
+    sim.heatMs = Math.max(0, sim.heatMs - dtMs);
     sim.priorityCd = Math.max(0, sim.priorityCd - dtMs);
     sim.calmMs = Math.max(0, sim.calmMs - dtMs);
     if (sim.priority) {
@@ -1073,7 +1119,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
         const sentCar = sim.cars[sim.priority.car];
         if (served || sim.priority.ms <= 0) {
             // carried out: only now the skill starts to recharge
-            sim.priorityCd = PRIORITY_CD_MS;
+            sim.priorityCd = sim.perks.prioCdMs;
             sim.priority = null;
         } else if (sim.alarmMs > 0 || !sentCar || sentCar.oos) {
             sim.priority = null; // cancelled: the skill is not used up
@@ -1360,7 +1406,9 @@ export const step = (sim: Sim, dtMs: number): Sim => {
     );
 
     dispatch(sim);
-    sim.cars.forEach(car => stepCar(sim, car, dtMs));
+    if (sim.powerMs <= 0) {
+        sim.cars.forEach(car => stepCar(sim, car, dtMs));
+    }
     sim.cars.forEach(car => layoutCar(sim, car));
 
     return sim;
@@ -1377,10 +1425,13 @@ const busyness = (sim: Sim, car: Car) => {
     );
 };
 
-const leastBusyCar = (sim: Sim): number => {
+const leastBusyCar = (sim: Sim, working = false): number => {
     let best = sim.cars.length - 1;
     let bestScore = Infinity;
     for (let i = sim.cars.length - 1; i >= 0; i--) {
+        if (working && sim.cars[i].oos) {
+            continue;
+        }
         const score = busyness(sim, sim.cars[i]);
         if (score < bestScore) {
             best = i;
@@ -1424,6 +1475,11 @@ const removeCar = (sim: Sim, index: number) => {
         sim.expressId = -1;
     } else if (sim.expressId > index) {
         sim.expressId--;
+    }
+    if (sim.express2Id === index) {
+        sim.express2Id = -1;
+    } else if (sim.express2Id > index) {
+        sim.express2Id--;
     }
     sim.cars.splice(index, 1);
     sim.cars.forEach((c, i) => {
@@ -1555,6 +1611,8 @@ export const spawn = (
                 sim.patienceScale *
                 sim.perks.patience *
                 (vip ? 0.7 : 1) *
+                (kind === "elder" ? 1.5 : 1) *
+                (sim.heatMs > 0 ? 0.8 : 1) *
                 (SIZE_OF[kind] > 1 ? 1.3 : shortHop(Math.abs(to - from))),
             rideMs: 0,
             group: groupId,
@@ -1643,16 +1701,16 @@ export const spawnSpecial = (sim: Sim, kind: Kind, rnd: () => number = Math.rand
  */
 export const CALM_AFTER_REPAIR_MS = 60000;
 
-export const breakDown = (sim: Sim, force = false): number | null => {
+export const breakDown = (sim: Sim, force = false, extra = false): number | null => {
     if (
         sim.cars.length < 2 ||
-        sim.cars.some(c => c.oos || c.homeRun) ||
+        (extra ? sim.cars.filter(c => c.oos).length >= sim.cars.length - 1 : sim.cars.some(c => c.oos || c.homeRun)) ||
         sim.alarmMs > 0 ||
         (sim.calmMs > 0 && !force)
     ) {
         return null;
     }
-    const car = sim.cars[leastBusyCar(sim)];
+    const car = sim.cars[leastBusyCar(sim, extra)];
     car.oos = true;
     car.tech = false;
     car.called = false;
@@ -1778,6 +1836,14 @@ export const prioritize = (sim: Sim, floor: number): boolean => {
     ) {
         return false;
     }
+    // a car already stands at this floor: nothing to send, and the skill is not used up
+    if (
+        sim.cars.some(
+            c => !c.oos && c.phase !== "moving" && Math.abs(c.pos - floor) < 0.05 && (expressLineOf(sim, c.id) === 0 || expressStops(sim, floor, expressLineOf(sim, c.id)))
+        )
+    ) {
+        return false;
+    }
     // the car that would be there first
     let best = -1;
     let bestCost = Infinity;
@@ -1786,7 +1852,7 @@ export const prioritize = (sim: Sim, floor: number): boolean => {
             return;
         }
         // the express car does not stop between the lobby and its hub
-        if (c.id === expressCarId(sim) && !expressStops(sim, floor)) {
+        if (expressLineOf(sim, c.id) > 0 && !expressStops(sim, floor, expressLineOf(sim, c.id))) {
             return;
         }
         const riders = riding(sim, c.id);

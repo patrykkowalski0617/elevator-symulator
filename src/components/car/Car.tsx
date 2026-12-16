@@ -5,7 +5,7 @@ import { Above, MoodBubble, Say, Crown } from "../stickman/StickManStyled";
 import { EXTRAS, useHeldSay } from "../stickman/StickMan";
 import { CAR_PAD, SLOT } from "../../layout";
 import { ShaftContext } from "../../context";
-import { isDown, expressCarId, moodOf, cabinButtons, kidButtons, repairMs, REPAIR_WALK_MS } from "../../simulation/engine";
+import { isDown, expressLineOf, moodOf, cabinButtons, kidButtons, repairMs, REPAIR_WALK_MS } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
 import { Burst, useRise } from "../floor/Burst";
 
@@ -50,9 +50,10 @@ const RiderSpeech = ({
 const Car = ({ numberOfFloors, carId }: CarProps) => {
     const { sim } = useContext(ShaftContext);
     const car = sim.cars[carId];
-    const isExpressCar = carId === expressCarId(sim);
+    const expressLine = expressLineOf(sim, carId);
+    const isExpressCar = expressLine > 0;
     // a flash of light when this car gets a new look: the express band or a faster drive
-    const lookFlash = useRise((isExpressCar ? 1 + sim.perks.express : 0) + sim.perks.speed);
+    const lookFlash = useRise((isExpressCar ? 1 + (expressLine === 2 ? sim.perks.express2 : sim.perks.express) : 0) + sim.perks.speed);
     if (!car) {
         return null;
     }

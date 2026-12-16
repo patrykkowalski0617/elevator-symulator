@@ -9,6 +9,7 @@ import React, {
     useState
 } from "react";
 import { BuildingContext } from "./BuildingContext";
+import { runEvent, spawnTourGroup } from "../game/runevents";
 import {
     createSim,
     step,
@@ -205,6 +206,18 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
                     case "alarm":
                         startAlarm(sim);
                         return "Fire alarm!";
+                    case "elder":
+                        return spawn(sim, 0, far(), 1, false, "elder") ? "An elderly guest is in the lobby." : "Not now.";
+                    case "tour":
+                        return spawnTourGroup(sim, Math.random) ? "A tour group of four is in the lobby." : "Not now.";
+                    case "moving":
+                    case "party":
+                    case "delegation":
+                    case "heat":
+                    case "power": {
+                        const res = runEvent(sim, what, Math.random);
+                        return res ? res.text : "Not now.";
+                    }
                     default:
                         return "";
                 }

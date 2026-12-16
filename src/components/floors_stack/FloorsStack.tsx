@@ -171,6 +171,11 @@ const Floors = ({ side, floorWidth }: FloorsProps) => {
     // last view of every floor: reused while nothing on that floor changed,
     // so the floor (and everybody on it) is not rendered again
     const cache = useRef(new Map<number, { key: string; view: FloorView }>());
+    // when the building grows, the floors that are new light up once
+    const grown = useRef({ n: numberOfFloors, from: numberOfFloors });
+    if (grown.current.n !== numberOfFloors) {
+        grown.current = { n: numberOfFloors, from: grown.current.n };
+    }
 
     const fresh = buildViews(sim, side);
     const getView = (floor: number): FloorView => {
@@ -199,8 +204,9 @@ const Floors = ({ side, floorWidth }: FloorsProps) => {
         const floorNumber = numberOfFloors - i - 1;
         floors.push(
             <Floor
-                key={i}
+                key={floorNumber}
                 side={side}
+                fresh={floorNumber >= grown.current.from}
                 floorNumber={floorNumber}
                 numberOfFloors={numberOfFloors}
                 floorColor={floorColor({ numberOfFloors, floorNumber })}

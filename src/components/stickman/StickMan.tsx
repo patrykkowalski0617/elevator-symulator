@@ -324,6 +324,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             data.kind === "stroller" ||
             data.kind === "cart" ||
             data.kind === "tech" ||
+            data.kind === "elder" ||
             data.kind === "kid" ? (
                 <Gear
                     kind={data.kind}

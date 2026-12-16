@@ -17,7 +17,7 @@ import { floorColor } from "../../style_mixin";
 import { ShaftContext, BuildingContext, GameApiContext } from "../../context";
 import Car from "../car/Car";
 import { Burst, useRise } from "../floor/Burst";
-import { expressCarId, expressStops, expressDemand, toggleExpressStop } from "../../simulation/engine";
+import { expressLineOf, expressStops, expressDemand, toggleExpressStop } from "../../simulation/engine";
 
 type ShaftProps = {
     numberOfCars: number;
@@ -100,8 +100,9 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
     const renderDoors = (carId: number) => {
         const car = sim.cars[carId];
         const cells: JSX.Element[] = [];
-        const isExpress = carId === expressCarId(sim);
-        const demand = isExpress ? expressDemand(sim) : [];
+        const line = expressLineOf(sim, carId);
+        const isExpress = line > 0;
+        const demand = isExpress ? expressDemand(sim, line) : [];
         for (let i = 0; i < numberOfFloors; i++) {
             const floorNumber = numberOfFloors - i - 1;
             const open =
@@ -117,9 +118,9 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                     open={open}
                     lit={lit}
                     fast={fast}
-                    express={isExpress ? (expressStops(sim, floorNumber) ? 1 : 2) : 0}
+                    express={isExpress ? (expressStops(sim, floorNumber, line) ? 1 : 2) : 0}
                     demand={isExpress ? demand[floorNumber] : 0}
-                    turbo={isExpress && sim.perks.express >= 2}
+                    turbo={line === 1 ? sim.perks.express >= 2 : line === 2 && sim.perks.express2 >= 2}
                 />
             );
         }
@@ -140,9 +141,9 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                             // a broken car (also the express one, whose doors are
                             // in front of it): call the engineer
                             api.hold(i);
-                        } else if (door && i === expressCarId(live)) {
+                        } else if (door && expressLineOf(live, i) > 0) {
                             // the doors of the express car: switch that stop on or off
-                            toggleExpressStop(live, Number(door.getAttribute("data-stop")));
+                            toggleExpressStop(live, Number(door.getAttribute("data-stop")), expressLineOf(live, i));
                         }
                     }}
                     style={{ cursor: sim.cars[i] && sim.cars[i].oos ? "pointer" : undefined }}

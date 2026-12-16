@@ -1,3 +1,4 @@
+import { runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
 import {
     Sim,
     Kind,
@@ -170,6 +171,24 @@ export const DEMOS: { [id: string]: Demo } = {
     kid: kidScene,
     tech: breakdownScene(),
 
+    elder: {
+        floors: 4,
+        cars: 1,
+        look: "A walking stick: slow on the doorstep, but very patient. The bar over the head runs down slowly.",
+        setup: sim => {
+            spawn(sim, 0, 3, 1, false, "elder");
+            guest(sim, 0, 3);
+        }
+    },
+    tour: {
+        floors: 5,
+        cars: 1,
+        look: "Four people arrive together and all go to the same floor: a full car.",
+        setup: sim => {
+            spawnTourGroup(sim, () => 0.5);
+        }
+    },
+
     // ---- actions ----
     priority: {
         floors: 5,
@@ -331,6 +350,72 @@ export const DEMOS: { [id: string]: Demo } = {
         }
     },
 
+    engineer: {
+        floors: 4,
+        cars: 2,
+        bought: { engineer: 1 },
+        lengthS: 50,
+        look: "A car breaks down: nobody clicks it, and the engineer comes at once by himself.",
+        setup: (sim, st) => {
+            sim.cars.forEach(c => (c.pos = 2));
+            breakDown(sim);
+            st.mem = newAutoMemory();
+        },
+        tick: (sim, ms, st) => runAutomatics(sim, { engineer: 1 }, 264, st.mem)
+    },
+    dispatcher: {
+        floors: 6,
+        cars: 2,
+        bought: { dispatcher: 1 },
+        lengthS: 40,
+        look: "Somebody on the top floor is about to give up: the gold star shows the car that the dispatcher has sent.",
+        setup: (sim, st) => {
+            st.mem = newAutoMemory();
+            sim.cars.forEach(c => (c.pos = 0));
+            guest(sim, 0, 1, 3);
+            guest(sim, 5, 0);
+            hurry(sim, 14000);
+        },
+        tick: (sim, ms, st) => runAutomatics(sim, { dispatcher: 1 }, 264, st.mem)
+    },
+    concierge: {
+        floors: 4,
+        cars: 1,
+        bought: { concierge: 1 },
+        lengthS: 40,
+        look: "The guest on the top floor is about to give up: the concierge says a kind word, and the bar grows.",
+        setup: (sim, st) => {
+            st.mem = newAutoMemory();
+            sim.cars[0].pos = 0;
+            sim.cars[0].oos = true;
+            guest(sim, 3, 0);
+            hurry(sim, 12000);
+        },
+        tick: (sim, ms, st) => runAutomatics(sim, { concierge: 1 }, 264, st.mem)
+    },
+
+    express2: {
+        floors: 8,
+        cars: 3,
+        bought: { express: 2, express2: 2 },
+        lengthS: 45,
+        look: "Two express cars: the last one serves the upper floors, the one before it the lower ones. Each has its own stops and its own bars over the doors.",
+        setup: sim => {
+            guest(sim, 0, 7);
+            guest(sim, 0, 2);
+            guest(sim, 6, 0);
+            guest(sim, 3, 0);
+            guest(sim, 1, 5);
+        },
+        tick: (sim, ms, st) => {
+            if (Math.floor(ms / 7000) !== st.round) {
+                st.round = Math.floor(ms / 7000);
+                guest(sim, 0, st.round % 2 ? 6 : 2);
+                guest(sim, st.round % 2 ? 7 : 3, 0);
+            }
+        }
+    },
+
     // ---- events ----
     overload: {
         floors: 4,
@@ -352,6 +437,66 @@ export const DEMOS: { [id: string]: Demo } = {
             guest(sim, 0, 3, 2);
         },
         tick: (sim, ms, st) => once(st, "alarm", ms, 2500, () => startAlarm(sim, 9000))
+    },
+    moving: {
+        floors: 5,
+        cars: 2,
+        lengthS: 50,
+        look: "Three trolleys with furniture, all from the same floor: a car for each.",
+        setup: sim => {
+            runEvent(sim, "moving", () => 0.5);
+        }
+    },
+    party: {
+        floors: 5,
+        cars: 2,
+        lengthS: 40,
+        look: "Six people in the lobby, all going to the same floor.",
+        setup: sim => {
+            runEvent(sim, "party", () => 0.5);
+        }
+    },
+    delegation: {
+        floors: 5,
+        cars: 2,
+        lengthS: 40,
+        look: "Three crowns in the lobby at once, each going to a different floor.",
+        setup: sim => {
+            runEvent(sim, "delegation", () => 0.5);
+        }
+    },
+    heat: {
+        floors: 4,
+        cars: 1,
+        lengthS: 30,
+        look: "The guest who arrived before the heat has a long patience bar; the ones who arrive during it have shorter bars.",
+        setup: sim => {
+            sim.cars[0].oos = true;
+            guest(sim, 1, 3);
+            runEvent(sim, "heat", () => 0.5);
+            guest(sim, 2, 0);
+            guest(sim, 3, 0);
+        }
+    },
+    power: {
+        floors: 4,
+        cars: 1,
+        lengthS: 40,
+        look: "The car stops between floors with the riders inside. The building goes dim. After a while it all goes on.",
+        setup: sim => {
+            guest(sim, 0, 3, 2);
+        },
+        tick: (sim, ms, st) => once(st, "power", ms, 4500, () => runEvent(sim, "power", () => 0.5))
+    },
+    double: {
+        floors: 5,
+        cars: 3,
+        lengthS: 60,
+        look: "Two cars go out of service at once. Both need an engineer.",
+        setup: sim => {
+            sim.cars.forEach(c => (c.pos = 2));
+            runBreakdown(sim, true);
+        }
     },
     gaveup: {
         floors: 4,

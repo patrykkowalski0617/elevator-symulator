@@ -1,4 +1,5 @@
 import styled, { keyframes, css } from "styled-components";
+import { MAX_FLOOR_PX } from "../building/BuildingStyled";
 
 export const FloorStyled = styled.div<{
     numberOfFloors: number;
@@ -105,7 +106,7 @@ export const FloorNumber = styled.div<{
     align-items: center;
     color: ${props => props.color};
     /* the digits are about 0.72 em tall: nearly the whole height of the wall */
-    font-size: var(--floor-font, ${props => (90 / props.numberOfFloors) * 1.08}vh);
+    font-size: var(--floor-font, min(${props => (90 / props.numberOfFloors) * 1.08}vh, ${props => MAX_FLOOR_PX * 1.08}px));
     /* phone: the building fills the screen between the two bars */
     @media (max-width: 820px) {
         font-size: var(--floor-font, calc((100vh - 160px) / ${props => props.numberOfFloors} * 1.08));

@@ -1,14 +1,18 @@
 import styled from "styled-components";
 
+// a floor is never taller than this (in a small building the floors would be stretched over the whole screen)
+export const MAX_FLOOR_PX = 130;
+
 export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number }>`
-    /* room above for the roof */
-    height: calc(95vh - 40px);
+    /* room above for the roof; a small building does not stretch to the top: it stands on the ground */
+    --building-h: min(calc(95vh - 40px), ${props => props.numberOfFloors * MAX_FLOOR_PX + 12}px);
+    height: var(--building-h);
     /* as wide as the space between the side panels allows */
     width: calc(100vw - 600px);
     /* not too wide: people walk across the lobby to the coffee corner */
     max-width: 720px;
     min-width: 560px;
-    margin: 40px auto 5vh;
+    margin: calc(95vh - var(--building-h)) auto 5vh;
     background: #222;
     position: relative;
     display: flex;

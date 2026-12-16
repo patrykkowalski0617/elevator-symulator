@@ -2,6 +2,7 @@ import React from "react";
 import { GameApiContext } from "../../context";
 import { expressCarId, PRIORITY_CD_MS, Sim } from "../../simulation/engine";
 import { GameState, priceOf, UPGRADES } from "../../game/game";
+import { RunPlan, isUnlocked } from "../../game/runplan";
 import { Btn, CarChip, Row, Shop, ShopItem, Small, Title } from "./GameStyled";
 import { carLimit } from "./shared";
 
@@ -39,10 +40,10 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn }> = ({ 
 );
 
 /** the shop: everything that can be bought, with its price */
-export const ShopPanel: React.FC<{ g: GameState; cars: number; onBuy: (id: string) => void }> = ({ g, cars, onBuy }) => (
+export const ShopPanel: React.FC<{ g: GameState; cars: number; plan: RunPlan; t: number; onBuy: (id: string) => void }> = ({ g, cars, plan, t, onBuy }) => (
         <Shop>
             <Title>Shop</Title>
-            {UPGRADES.map(up => {
+            {UPGRADES.filter(up => isUnlocked(plan, up.id, t)).map(up => {
                 const price = priceOf(g, up, cars, carLimit());
                 const have = g.bought[up.id] || 0;
                 return (
@@ -55,7 +56,7 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; onBuy: (id: strin
                             <b>{up.name}</b>
                             <span>
                                 {have ? <em style={{ opacity: 0.7, fontStyle: "normal", marginRight: 8 }}>Lv {have}</em> : null}
-                                {price === null ? (have >= up.prices.length ? "MAX" : "needs 2 cars") : `💰 ${price}`}
+                                {price === null ? (have >= up.prices.length ? "MAX" : up.id === "express2" ? "express Lv 2 + 3 cars" : "needs 2 cars") : `💰 ${price}`}
                             </span>
                         </Row>
                         <Small>
@@ -64,6 +65,9 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; onBuy: (id: strin
                     </ShopItem>
                 );
             })}
+            {UPGRADES.some(up => !isUnlocked(plan, up.id, t)) ? (
+                <Small style={{ opacity: 0.7 }}>🔒 More arrives in the shop as the day goes on.</Small>
+            ) : null}
         </Shop>
 );
 
@@ -95,7 +99,14 @@ export const TestLab: React.FC<{
                     ["overload", "5️⃣ Overload"],
                     ["rush", "👥 Crowd"],
                     ["breakdown", "🔧 Breakdown"],
-                    ["alarm", "🔥 Alarm"]
+                    ["alarm", "🔥 Alarm"],
+                    ["elder", "👴 Elder"],
+                    ["tour", "🧳 Tour group"],
+                    ["moving", "📦 Moving day"],
+                    ["party", "🎉 Party"],
+                    ["delegation", "🎩 Delegation"],
+                    ["heat", "🥵 Heat wave"],
+                    ["power", "⚡ Power cut"]
                 ].map(([id, label]) => (
                     <Btn
                         key={id}

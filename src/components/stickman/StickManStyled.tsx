@@ -816,6 +816,27 @@ export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
                       border-bottom: 0;
                   }
               `
+            : props.kind === "elder"
+            ? css`
+                  /* a walking stick */
+                  left: 12px;
+                  bottom: 0;
+                  width: 2px;
+                  height: 15px;
+                  background: #8b5a2b;
+                  border-radius: 1px;
+                  &::before {
+                      content: "";
+                      position: absolute;
+                      left: -3px;
+                      top: -1px;
+                      width: 6px;
+                      height: 4px;
+                      border: 2px solid #8b5a2b;
+                      border-bottom: 0;
+                      border-radius: 4px 4px 0 0;
+                  }
+              `
             : props.kind === "kid"
             ? css`
                   /* a balloon on a string */

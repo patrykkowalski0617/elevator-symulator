@@ -457,7 +457,8 @@ test("rush hours are 6-9 and 15-18", () => {
 test("in the morning rush the residents go down, in the evening rush they come home", () => {
     const level = LEVELS[0];
     // the times at which the clock shows 7:30, 16:30 and 12:00
-    const at = (h: number) => (h - 5) * 10;
+    // (two days into the run: the crowd of the first minutes is smaller on purpose)
+    const at = (h: number) => (h - 5) * 10 + 480;
     expect(flowAt(at(7.5))).toBe("morning");
     expect(flowAt(at(16.5))).toBe("evening");
     expect(flowAt(at(12))).toBe("day");

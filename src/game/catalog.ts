@@ -97,6 +97,25 @@ export const CATALOG: Entry[] = [
         chance: "Appears after every breakdown, always."
     },
 
+    {
+        id: "elder",
+        cat: "people",
+        name: "Elderly guest",
+        text:
+            "Walks with a stick. Slow on the doorstep (boarding takes almost twice as long as for anybody else), but very patient: waits half as long again before giving up. Takes one place and can use the stairs.",
+        where: "In the tower, from the first or the second six minutes (the seed of the run decides)",
+        chance: "One new guest (elderly or a tour group) about every 55 seconds once the opening is over; when both kinds are in the building each is half of them."
+    },
+    {
+        id: "tour",
+        cat: "people",
+        name: "Tour group",
+        text:
+            "Four people who arrive together and all go to the same floor: either from the lobby up, or from one floor down to the lobby. A full car, and a pile of impatient people if you send it the other way.",
+        where: "In the tower, from the second to the fourth six minutes (the seed of the run decides)",
+        chance: "Shares the 55-second draw with the elderly guest: when both are in the building, half of the new guests are tour groups."
+    },
+
     // ---- actions ---------------------------------------------------------
     {
         id: "priority",
@@ -235,6 +254,15 @@ export const CATALOG: Entry[] = [
         always: true
     },
     {
+        id: "express2",
+        cat: "upgrades",
+        name: "Second express car",
+        text:
+            "Another car skips floors, with stops of its own: it starts with the lower half of the building (the first express car keeps the upper half), and you switch its stops by clicking its doors, just like on the first one. It has its own bar of demand over every door. The other cars keep serving every floor: it takes nothing away from them, it only adds a second fast lane. Level 2 makes it faster. Available once the first express car is at level 2 and the building has 3+ cars.",
+        where: "Shop, once it appears on the shelf; its doors on every floor",
+        always: true
+    },
+    {
         id: "vipkey",
         cat: "upgrades",
         name: "VIP service key",
@@ -244,13 +272,50 @@ export const CATALOG: Entry[] = [
         always: true
     },
 
+    {
+        id: "engineer",
+        cat: "upgrades",
+        name: "Engineer on duty",
+        text:
+            "A broken car calls its engineer by itself, the moment it has delivered its riders: you do not have to click it. (The maintenance contract still makes him quicker.)",
+        where: "Shop, once it appears on the shelf",
+        always: true
+    },
+    {
+        id: "dispatcher",
+        cat: "upgrades",
+        name: "Dispatcher",
+        text:
+            "Whenever your own Send a car skill is ready and somebody is about to give up (less than 35% of the patience left), a car is sent there for you. It checks every two seconds and uses the same skill, so it will not send a second car while yours is still on its way.",
+        where: "Shop, once it appears on the shelf",
+        always: true
+    },
+    {
+        id: "concierge",
+        cat: "upgrades",
+        name: "Concierge",
+        text:
+            "Says a kind word to the guest who is about to give up (less than 30% of the patience left, and who still takes cheering): one every 6 seconds, at level 2 one every 3.5 seconds. Uses up the cheers of that guest just like you do.",
+        where: "Shop, once it appears on the shelf",
+        always: true
+    },
+    {
+        id: "picks",
+        cat: "upgrades",
+        name: "A perk for every new floor",
+        text:
+            "When the building grows, the game stops and offers three perks drawn from seven: patient tenants (+12% patience), higher rent (+15% for every delivery), a forgiving building (15% less satisfaction lost), greased doors (10% faster doors), a direct line (send a car twice as often), soundproofing (20% less bother from missed cars and teasing), a gentle door sensor (held doors stay open 50% longer). You take one. Four times in a run, so four perks. Which three you see depends on the seed.",
+        where: "At 6:00, 12:00, 18:00 and 24:00",
+        always: true
+    },
+
     // ---- events ----------------------------------------------------------
     {
         id: "flow",
         cat: "events",
         name: "Rush hours",
         text:
-            "A residential house with a clock on the wall of the top floor, and windows. The day of a level runs from 4:00 to 20:00. 6:00-9:00: everybody leaves for work, the crowd is bigger and heads for the lobby. 15:00-18:00: everybody comes home, the crowd is bigger and heads up. In between it is calmer. In the rush hours the plate of the clock turns red, like the label of the express car. All windows show the same: blue-grey by day, grey at night. When the sun is down (before 6:20 and after 17:40) the hall lamps switch on (on or off, nothing in between) and the house dims slightly.",
+            "A residential house with a clock on the wall of the top floor, and windows. The day of a level runs from 4:00 to 20:00. 6:00-9:00: everybody leaves for work, the crowd is bigger and heads for the lobby. 15:00-18:00: everybody comes home, the crowd is bigger and heads up. In between it is calmer, and from 23:00 to 5:00 hardly anybody uses the lift: a quiet night to catch your breath (and to spend the money). In the rush hours the plate of the clock turns red, like the label of the express car. All windows show the same: blue-grey by day, grey at night. When the sun is down (before 6:20 and after 17:40) the hall lamps switch on (on or off, nothing in between) and the house dims slightly.",
         where: "Every level",
         chance: "Always. In the endless tower a day lasts four minutes and comes round again."
     },
@@ -289,6 +354,57 @@ export const CATALOG: Entry[] = [
             "A fire drill starts without warning: red strobe lamps shine on every floor. All cars go to the ground floor, nobody comes in and everybody waiting leaves by the stairs. Riders get out on the ground floor too. When it is over, whoever is still on the stairs goes to the lift on the floor they have reached, and whoever got out comes back to the lobby: everybody goes on to the floor they were heading for. No penalty, and 20 coins for handling it.",
         where: "From level 5",
         chance: "From level 5: about a 35% to 45% chance that it happens once in a level (never in the first minute). On the endless level it comes about every 7 minutes."
+    },
+    {
+        id: "moving",
+        cat: "events",
+        name: "Moving day",
+        text:
+            "Three trolleys with furniture wait on the same upper floor, all going down to the lobby. Each takes three of the four places, so every one of them needs a car of its own.",
+        where: "A planned event of the run",
+        chance: "One event about every 130 to 180 seconds, from 3:20 on; each kind comes once in a drawn order before any comes again."
+    },
+    {
+        id: "party",
+        cat: "events",
+        name: "Office party",
+        text: "Six people wait in the lobby, all going up to the same floor. Send a car, or two.",
+        where: "A planned event of the run",
+        chance: "One event about every 130 to 180 seconds, from 3:20 on; each kind comes once in a drawn order before any comes again."
+    },
+    {
+        id: "delegation",
+        cat: "events",
+        name: "VIP delegation",
+        text: "Three VIPs arrive in the lobby at once, each with a different floor to go to. Three crowns, three short tempers.",
+        where: "A planned event of the run, from the second six minutes",
+        chance: "One event about every 130 to 180 seconds; the delegation takes part in the draw from 6:00 on."
+    },
+    {
+        id: "heat",
+        cat: "events",
+        name: "Heat wave",
+        text: "For 90 seconds the people who arrive have only 80% of their usual patience. Those who were already waiting are not affected.",
+        where: "A planned event of the run",
+        chance: "One event about every 130 to 180 seconds, from 3:20 on; each kind comes once in a drawn order before any comes again."
+    },
+    {
+        id: "power",
+        cat: "events",
+        name: "Power cut",
+        text:
+            "For 18 seconds every car stands still where it is, with whoever is inside: the riders are stuck, the people waiting keep running out of patience. The building goes dim. Afterwards everything goes on as it was.",
+        where: "A planned event of the run, from the third six minutes",
+        chance: "One event about every 130 to 180 seconds; the power cut takes part in the draw from 12:00 on."
+    },
+    {
+        id: "double",
+        cat: "events",
+        name: "Two cars down",
+        text:
+            "Sometimes a breakdown takes a second car with it. Both finish their last trip, both need an engineer: click each, or buy the engineer on duty.",
+        where: "In a building with three or more cars, from 12:00",
+        chance: "30% of the breakdowns from 12:00 on (a breakdown comes about every 75 seconds)."
     },
     {
         id: "gaveup",

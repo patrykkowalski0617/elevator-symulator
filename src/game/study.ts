@@ -22,7 +22,7 @@ export interface Profile {
     apm?: number; // the most actions a minute a human can do (no limit by default)
 }
 
-const REST = ["car", "doors", "coffee", "music", "sensor", "maintenance", "parking", "vipkey", "indicator", "speed", "express"];
+const REST = ["car", "doors", "coffee", "music", "sensor", "maintenance", "parking", "vipkey", "indicator", "engineer", "concierge", "speed", "express", "express2", "dispatcher"];
 const full = (first: string[]) => {
     // the listed purchases first, then everything that is left, in rounds of one level each
     const left: { [k: string]: number } = {};
@@ -50,6 +50,7 @@ const LIFTS = ["car", "doors", "car", "coffee", "doors", "car", "speed", "doors"
 const LOBBY = ["coffee", "music", "indicator", "coffee", "music", "sensor", "indicator", "coffee", "indicator", "doors", "car", "maintenance"];
 
 const EXPRESS = ["car", "coffee", "car", "express", "indicator", "doors", "express", "coffee", "speed", "maintenance", "car", "speed"];
+const NOVICE = ["doors", "car", "express", "speed", "express", "music", "coffee", "sensor", "indicator"]; // the first buys of a real first-time player
 const COMFORT = ["car", "coffee", "music", "indicator", "car", "coffee", "sensor", "music", "indicator", "coffee", "doors", "maintenance", "indicator"];
 
 export const PROFILES: Profile[] = [
@@ -61,6 +62,8 @@ export const PROFILES: Profile[] = [
     { name: "express", buy: true, order: full(EXPRESS), cheer: true, engineerMs: 3000, send: true, expressManage: true },
     { name: "rush", buy: true, order: full(MIXED), cheer: true, engineerMs: 3000, send: true, rushSend: true },
     { name: "comfort", buy: true, order: full(COMFORT), cheer: true, engineerMs: 3000, send: false, cheerBelow: 0.5, apm: 14 },
+    // a first-time player (the real logs: 7-10 purchases in 8-10 minutes, express and speed bought early, the engineer called late, hardly ever sends a car)
+    { name: "novice", buy: true, order: full(NOVICE), cheer: true, engineerMs: 12000, send: false, cheerBelow: 0.4, apm: 6 },
     // a human: the mixed style, but with only so many actions a minute and a slower hand
     { name: "human", buy: true, order: full(MIXED), cheer: true, engineerMs: 6000, send: true, apm: 10 }
 ];

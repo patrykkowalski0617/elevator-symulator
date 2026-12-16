@@ -5,6 +5,8 @@ import {
 import { LEVELS } from "./levels";
 import { newGame, applyEvent, perksFor, priceOf, UPGRADES, hourAt, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
 import { ERA_S, ERAS, RUN_S, eraIndexAt, levelAt, latecomerChance, planTick } from "./director";
+import { makeRunPlan, isUnlocked } from "./runplan";
+import { runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
 import { seeded, Profile } from "./study";
 
 // The one long game, played by a bot (see DESIGN_LONG_GAME.md and BALANCE_STUDY.md).
@@ -23,6 +25,9 @@ export interface LongResult {
     gapAt: number; // when that stretch began
     overload: number; // % of the time with more than three new things to decide within the last ten seconds
     flow: number; // % of the time with one to three new things to decide within the last ten seconds (busy, but manageable)
+    picks: string[]; // the perks the bot took
+    trail: number[]; // satisfaction, those who gave up and deliveries at 2, 5 and 8 minutes
+    helped: number; // what the automatic helpers did
 }
 
 export const LONG_CAP_S = 2400;
@@ -34,7 +39,13 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     sim.patienceScale = LEVELS[LEVELS.length - 1].patienceScale * DIFFICULTIES[diff].patience;
     sim.collect = true;
     const g: GameState = newGame(LEVELS[LEVELS.length - 1], diff);
-    sim.perks = perksFor(g.bought);
+    const plan0 = makeRunPlan(seed);
+    const mem = newAutoMemory();
+    let eventIdx = 0;
+    let helped = 0;
+    const trail: number[] = [];
+    const forced = process.env.LONG_PICK;
+    sim.perks = perksFor(g.bought, g.picks);
     const queue = profile.order.slice();
     const TICK = 250;
     let spent = 0;
@@ -84,7 +95,20 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         if (eraIndexAt(t) !== era) {
             era = eraIndexAt(t);
             resize(sim, level.floors, sim.cars.length);
+            if (era >= 1) {
+                // a pick of three at every new floor
+                const offer = plan0.picks[era - 1];
+                const take = forced && offer.includes(forced) ? forced : offer[Math.floor(rnd() * offer.length)];
+                g.picks.push(take);
+                sim.perks = perksFor(g.bought, g.picks);
+                ops.push(t);
+            }
         }
+        [120, 300, 480].forEach((at, i) => {
+            if (t >= at && trail.length < (i + 1) * 3) {
+                trail.push(Math.round(g.satisfaction), g.gaveUp, g.delivered);
+            }
+        });
         sim.clockH = hourAt(t);
         sim.log.splice(0).forEach(ev => applyEvent(g, ev));
         const plan = planTick(
@@ -95,7 +119,9 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 broken: sim.cars.some(c => c.oos),
                 alarmActive: sim.alarmMs > 0,
                 lastAlarmAt: lastAlarm,
-                maintenance: g.bought.maintenance || 0
+                maintenance: g.bought.maintenance || 0,
+                plan: plan0,
+                eventIdx
             },
             rnd
         );
@@ -118,13 +144,25 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         if (plan.kid) {
             spawnSpecial(sim, "kid", rnd);
         }
+        if (plan.guest === "elder") {
+            spawnSpecial(sim, "elder", rnd);
+        } else if (plan.guest === "tour") {
+            spawnTourGroup(sim, rnd);
+        }
+        if (plan.event) {
+            eventIdx++;
+            if (runEvent(sim, plan.event, rnd)) {
+                ops.push(t);
+            }
+        }
         if (plan.breakdown) {
-            breakDown(sim);
+            runBreakdown(sim, plan.double);
         }
         if (plan.alarm) {
             startAlarm(sim);
             lastAlarm = t;
         }
+        helped += runAutomatics(sim, g.bought, TICK, mem).length;
         if (wasAlarm && sim.alarmMs <= 0) {
             g.coins += 20;
         }
@@ -133,21 +171,39 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         // the player
         if (profile.buy) {
             while (queue.length) {
-                const up = UPGRADES.find(u => u.id === queue[0])!;
-                const price = priceOf(g, up, sim.cars.length, 6);
-                if (price === null) {
-                    queue.shift();
-                    continue;
+                // what is not on the shelf yet, or cannot be bought yet (it needs something else), is skipped for now
+                let at = -1;
+                let price: number | null = null;
+                for (let i = 0; i < queue.length; i++) {
+                    const u = UPGRADES.find(x => x.id === queue[i])!;
+                    if (!isUnlocked(plan0, u.id, t)) {
+                        continue;
+                    }
+                    const p = priceOf(g, u, sim.cars.length, 6);
+                    if (p === null) {
+                        if ((g.bought[u.id] || 0) >= u.prices.length || (u.id === "car" && sim.cars.length >= 6)) {
+                            queue.splice(i, 1);
+                            i--;
+                        }
+                        continue;
+                    }
+                    at = i;
+                    price = p;
+                    break;
                 }
+                if (at < 0 || price === null) {
+                    break;
+                }
+                const up = UPGRADES.find(u => u.id === queue[at])!;
                 if (g.coins >= price && act()) {
                     g.coins -= price;
                     spent += price;
                     g.bought[up.id] = (g.bought[up.id] || 0) + 1;
-                    sim.perks = perksFor(g.bought);
+                    sim.perks = perksFor(g.bought, g.picks);
                     if (up.id === "car") {
                         resize(sim, level.floors, sim.cars.length + 1);
                     }
-                    queue.shift();
+                    queue.splice(at, 1);
                     continue;
                 }
                 break;
@@ -202,30 +258,37 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         // the stops of the express car follow the demand
         if (profile.expressManage && expressCarId(sim) >= 0 && t - lastExpress > 12) {
             lastExpress = t;
-            const demand = expressDemand(sim);
-            let flips = 0;
-            for (let f = 1; f < level.floors && flips < 3; f++) {
-                const stops = expressStops(sim, f);
-                if ((!stops && demand[f] >= 3) || (stops && demand[f] === 0)) {
-                    if (act()) {
-                        toggleExpressStop(sim, f);
-                        flips++;
+            [1, 2].forEach(line => {
+                if (expressCarId(sim, line) < 0) {
+                    return;
+                }
+                const demand = expressDemand(sim, line);
+                let flips = 0;
+                for (let f = 1; f < level.floors && flips < 3; f++) {
+                    const stops = expressStops(sim, f, line);
+                    if ((!stops && demand[f] >= 3) || (stops && demand[f] === 0)) {
+                        if (act()) {
+                            toggleExpressStop(sim, f, line);
+                            flips++;
+                        }
                     }
                 }
-            }
+            });
         }
 
         // the attention probe: new things to decide
-        if (expressCarId(sim) >= 0) {
-            const dem = expressDemand(sim);
-            for (let f = 1; f < level.floors; f++) {
-                const bad = (!expressStops(sim, f) && dem[f] >= 3) || (expressStops(sim, f) && dem[f] === 0);
-                if (bad && !mismatch[f]) {
-                    ops.push(t);
+        [1, 2].forEach(line => {
+            if (expressCarId(sim, line) >= 0) {
+                const dem = expressDemand(sim, line);
+                for (let f = 1; f < level.floors; f++) {
+                    const bad = (!expressStops(sim, f, line) && dem[f] >= 3) || (expressStops(sim, f, line) && dem[f] === 0);
+                    if (bad && !mismatch[line * 100 + f]) {
+                        ops.push(t);
+                    }
+                    mismatch[line * 100 + f] = bad;
                 }
-                mismatch[f] = bad;
             }
-        }
+        });
         const cheapest = UPGRADES.map(u => priceOf(g, u, sim.cars.length, 6)).filter(p => p !== null).sort((a, b) => (a as number) - (b as number))[0];
         const canBuy = cheapest !== undefined && g.coins >= (cheapest as number);
         if (canBuy && !affordable) {
@@ -234,13 +297,13 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         affordable = canBuy;
         sim.passengers.forEach(p => {
             if (p.state === "waiting" && p.arriveMs <= 0 && p.cheers < 2 && patienceLeft(p, sim) < 0.3) {
-                if (!lowSeen.has(p.id)) {
+                if (!lowSeen.has(p.id) && !g.bought.concierge) {
                     lowSeen.add(p.id);
                     ops.push(t);
                 }
             }
         });
-        const broken = sim.cars.some(c => isDown(sim, c) && !c.called);
+        const broken = !g.bought.engineer && sim.cars.some(c => isDown(sim, c) && !c.called);
         if (broken) {
             if (!brokenSeen) {
                 ops.push(t);
@@ -312,6 +375,9 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         maxGap: Math.round(maxGap),
         gapAt: Math.round(gapAt),
         overload: Math.round((100 * overTicks) / Math.max(1, ticks)),
-        flow: Math.round((100 * flowTicks) / Math.max(1, ticks))
+        flow: Math.round((100 * flowTicks) / Math.max(1, ticks)),
+        picks: g.picks,
+        trail,
+        helped
     };
 };

@@ -1,5 +1,6 @@
-import { SimEvent, Perks, HOLD_MS, HOLD_COOLDOWN_MS } from "../simulation/engine";
+import { SimEvent, Perks, HOLD_MS, HOLD_COOLDOWN_MS, PRIORITY_CD_MS } from "../simulation/engine";
 import { Level } from "./levels";
+import { modsOf } from "./runplan";
 
 export type Difficulty = "easy" | "normal" | "hard";
 
@@ -34,6 +35,7 @@ export interface GameState {
     vipLost: number;
     waitTotalMs: number;
     bought: { [upgradeId: string]: number };
+    picks: string[]; // the perks chosen at the new floors
     stars: number;
 }
 
@@ -53,6 +55,7 @@ export const newGame = (level: Level, diff: Difficulty = "normal"): GameState =>
     vipLost: 0,
     waitTotalMs: 0,
     bought: {},
+    picks: [],
     stars: 0
 });
 
@@ -78,7 +81,9 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
         return null;
     }
     const d = DIFFICULTIES[g.diff || "normal"];
-    const pay = d.coins * (g.levelId === "endless" ? ENDLESS_PAY : 1);
+    const mods = modsOf(g.picks || []);
+    const loss = d.loss * mods.loss;
+    const pay = d.coins * mods.pay * (g.levelId === "endless" ? ENDLESS_PAY : 1);
     if (e.kind === "delivered") {
         const waited = e.waitedMs / 1000;
         g.delivered++;
@@ -94,7 +99,7 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
             // a VIP counts the whole trip: waiting plus riding
             const total = (e.waitedMs + e.rideMs) / 1000;
             if (total > 75) {
-                g.satisfaction = clamp(g.satisfaction - 4 * d.loss);
+                g.satisfaction = clamp(g.satisfaction - 4 * loss);
                 return { text: "The VIP arrived far too late. The boss noticed.", tone: "bad" };
             }
             const quick = total < 40;
@@ -113,18 +118,18 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
     }
     if (e.kind === "complaint") {
         // somebody who cannot take the stairs has waited far too long
-        g.satisfaction = clamp(g.satisfaction - 7 * d.loss);
+        g.satisfaction = clamp(g.satisfaction - 7 * loss);
         g.score = Math.max(0, g.score - 15);
         return { text: "A guest on wheels waited far too long. A complaint!", tone: "bad" };
     }
     g.gaveUp++;
     // walking one or two floors is no disaster; a long climb is
     const far = e.floors <= 1 ? 0.4 : e.floors === 2 ? 0.6 : e.floors <= 4 ? 0.85 : 1;
-    g.satisfaction = clamp(g.satisfaction - (e.angry ? 9 : 6) * d.loss * far);
+    g.satisfaction = clamp(g.satisfaction - (e.angry ? 9 : 6) * loss * far);
     g.score = Math.max(0, g.score - 20);
     if (e.vip) {
         g.vipLost++;
-        g.satisfaction = clamp(g.satisfaction - 8 * d.loss);
+        g.satisfaction = clamp(g.satisfaction - 8 * loss);
         return { text: "A VIP took the stairs! The boss is not happy.", tone: "bad" };
     }
     return {
@@ -165,18 +170,24 @@ export const UPGRADES: Upgrade[] = [
     { id: "parking", name: "Group control", desc: "Idle cars wait spread over the building, the first one in the lobby.", prices: [80] },
     { id: "vipkey", name: "VIP service key", desc: "A car with a VIP inside runs non-stop, and waiting VIPs are served first.", prices: [90] },
     { id: "express", name: "Express car", desc: "The last car skips floors: it stops only in the lobby and on the floors you pick. Level 2 also makes it faster. Needs 2+ cars.", prices: [120, 160] },
+    { id: "express2", name: "Second express car", desc: "Another car skips floors, with stops of its own (it starts with the lower half of the building). Level 2 makes it faster. Needs the express car at level 2 and 3+ cars.", prices: [170, 240] },
     { id: "indicator", name: "Hall indicators", desc: "Arrows over the doors, then floor numbers, then arrival times: people wait calmer once a car is on its way.", prices: [40, 80, 140] },
-    { id: "speed", name: "High-speed drives", desc: "Every car drives and brakes faster, a quarter more with each level.", prices: [150, 260, 420, 650] }
+    { id: "speed", name: "High-speed drives", desc: "Every car drives and brakes faster, a quarter more with each level.", prices: [150, 260, 420, 650] },
+    { id: "engineer", name: "Engineer on duty", desc: "A broken car calls its engineer by itself, the moment it has delivered its riders.", prices: [90] },
+    { id: "dispatcher", name: "Dispatcher", desc: "Sends a car by itself to a floor where somebody is about to give up, whenever your own skill is ready.", prices: [140] },
+    { id: "concierge", name: "Concierge", desc: "Cheers up the guest who is about to give up (a kind word every few seconds). Level 2 is quicker.", prices: [110, 190] }
 ];
 
-export const perksFor = (bought: GameState["bought"]): Perks => {
+export const perksFor = (bought: GameState["bought"], picks: string[] = []): Perks => {
     const n = (id: string) => bought[id] || 0;
+    const m = modsOf(picks);
     return {
-        boardScale: Math.pow(0.8, n("doors")),
-        patience: Math.pow(1.15, n("coffee")),
-        calm: Math.pow(0.75, n("music")),
-        holdMs: HOLD_MS,
+        boardScale: Math.pow(0.8, n("doors")) * m.boardScale,
+        patience: Math.pow(1.15, n("coffee")) * m.patience,
+        calm: Math.pow(0.75, n("music")) * m.calm,
+        holdMs: HOLD_MS * m.hold,
         holdCooldownMs: HOLD_COOLDOWN_MS,
+        prioCdMs: PRIORITY_CD_MS * m.prioCd,
         sensor: n("sensor") > 0,
         indicator: n("indicator"),
         coffee: n("coffee"),
@@ -184,6 +195,7 @@ export const perksFor = (bought: GameState["bought"]): Perks => {
         vipKey: n("vipkey") > 0,
         maintenance: n("maintenance"),
         express: n("express"),
+        express2: n("express2"),
         speed: n("speed")
     };
 };
@@ -211,6 +223,9 @@ export const priceOf = (
     if (up.id === "express" && carsNow < 2) {
         return null;
     }
+    if (up.id === "express2" && (carsNow < 3 || (g.bought.express || 0) < 2)) {
+        return null;
+    }
     return up.prices[have];
 };
 
@@ -235,6 +250,9 @@ export const rushAt = (hour: number): "morning" | "evening" | null =>
         : hour >= EVENING_RUSH[0] && hour < EVENING_RUSH[1]
         ? "evening"
         : null;
+
+/** the dead of the night: from 23:00 to 5:00 hardly anybody uses the lift */
+export const isNight = (hour: number): boolean => hour >= 23 || hour < 5;
 
 /** morning: everybody leaves for work, evening: everybody comes home */
 export const flowAt = (timeS: number): "morning" | "day" | "evening" => rushAt(hourAt(timeS)) || "day";

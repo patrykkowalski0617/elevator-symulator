@@ -1,0 +1,237 @@
+import { FROM_START, OPENING, PICKS, isUnlocked, makeRunPlan, modsOf, newSeed, parseSeed } from "./runplan";
+import { UPGRADES } from "./game";
+import { ERA_S } from "./director";
+import { createSim, step, spawn, breakDown, isDown, patienceLeft, expressCarId, expressLineOf, expressStops, toggleExpressStop, prioritize, Sim } from "../simulation/engine";
+import { perksFor, priceOf, newGame } from "./game";
+import { LEVELS } from "./levels";
+import { newAutoMemory, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "./runevents";
+
+test("the same seed gives the same plan, different seeds give different ones", () => {
+    expect(makeRunPlan(4242)).toEqual(makeRunPlan(4242));
+    const plans = [1, 2, 3, 4, 5, 6, 7, 8].map(s => JSON.stringify(makeRunPlan(s)));
+    expect(new Set(plans).size).toBe(plans.length);
+    const orders = new Set([1, 2, 3, 4, 5, 6].map(s => Object.keys(makeRunPlan(s).unlock).sort((a, b) => makeRunPlan(s).unlock[a] - makeRunPlan(s).unlock[b]).join()));
+    expect(orders.size).toBeGreaterThan(2);
+});
+
+test("the opening is the same for every seed: nothing new in the shop, no event, in the first ninety seconds", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+        const plan = makeRunPlan(seed);
+        UPGRADES.forEach(u => {
+            if (FROM_START.includes(u.id)) {
+                expect(isUnlocked(plan, u.id, 0)).toBe(true);
+            } else {
+                expect(isUnlocked(plan, u.id, OPENING)).toBe(false);
+            }
+        });
+        expect(plan.events.every(e => e.t > OPENING)).toBe(true);
+        expect(plan.elderEra).toBeLessThan(2);
+    }
+});
+
+test("every shop item is on a shelf in the plan, and the whole shop is open before the last era", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+        const plan = makeRunPlan(seed);
+        UPGRADES.forEach(u => expect(plan.unlock[u.id]).toBeDefined());
+        UPGRADES.forEach(u => expect(isUnlocked(plan, u.id, 4 * ERA_S)).toBe(true));
+        // the traps of the first minutes: the express car and the fast drives are never among the first things to appear
+        const first = Object.keys(plan.unlock).filter(id => plan.unlock[id] > 0).sort((a, b) => plan.unlock[a] - plan.unlock[b]).slice(0, 4);
+        ["express", "speed", "dispatcher"].forEach(id => expect(first).not.toContain(id));
+    }
+});
+
+test("three different perks are offered at every new floor", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+        const plan = makeRunPlan(seed);
+        expect(plan.picks).toHaveLength(4);
+        plan.picks.forEach(offer => {
+            expect(new Set(offer).size).toBe(3);
+            offer.forEach(id => expect(PICKS.some(p => p.id === id)).toBe(true));
+        });
+    }
+    // every perk does something
+    PICKS.forEach(p => expect(modsOf([p.id])).not.toEqual(modsOf([])));
+});
+
+test("events: one about every two to three minutes, no kind twice before all kinds have come, the late ones only late", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+        const { events } = makeRunPlan(seed);
+        expect(events.length).toBeGreaterThanOrEqual(8);
+        events.forEach((e, i) => {
+            if (i) {
+                expect(e.t - events[i - 1].t).toBeGreaterThanOrEqual(130);
+                expect(e.t - events[i - 1].t).toBeLessThanOrEqual(181);
+            }
+            if (e.id === "power") {
+                expect(e.t).toBeGreaterThanOrEqual(2 * ERA_S);
+            }
+            if (e.id === "delegation") {
+                expect(e.t).toBeGreaterThanOrEqual(ERA_S);
+            }
+        });
+        expect(events[events.length - 1].t).toBeLessThan(1800);
+    }
+});
+
+test("the seed typed in the menu", () => {
+    expect(parseSeed("123456")).toBe(123456);
+    expect(parseSeed(" 77 ")).toBe(77);
+    expect(parseSeed("")).toBeNull();
+    expect(parseSeed("abc")).toBeNull();
+    expect(parseSeed("0")).toBeNull();
+    const s = newSeed();
+    expect(parseSeed(String(s))).toBe(s);
+});
+
+// ---- what the events and the helpers do in the building ---------------------------------------
+
+const world = (floors = 6, cars = 2): Sim => createSim(floors, cars);
+const run = (sim: Sim, ms: number) => {
+    for (let t = 0; t < ms; t += 50) {
+        step(sim, 50);
+    }
+};
+
+test("a power cut: the cars stand still, with the riders inside, then it goes on", () => {
+    const sim = world(5, 1);
+    spawn(sim, 0, 4, 2);
+    for (let t = 0; t < 20000 && !sim.passengers.some(p => p.state === "riding"); t += 50) {
+        step(sim, 50);
+    }
+    expect(sim.passengers.some(p => p.state === "riding")).toBe(true);
+    const res = runEvent(sim, "power", () => 0.5);
+    expect(res).not.toBeNull();
+    const pos = sim.cars[0].pos;
+    run(sim, 10000);
+    expect(sim.cars[0].pos).toBe(pos);
+    run(sim, 40000);
+    expect(sim.powerMs).toBe(0);
+    expect(sim.passengers.filter(p => p.state === "riding").length).toBe(0); // everybody got where they were going
+});
+
+test("a heat wave: the people who arrive during it have less patience", () => {
+    const calm = world();
+    spawn(calm, 1, 3, 1);
+    const hot = world();
+    runEvent(hot, "heat", () => 0.5);
+    spawn(hot, 1, 3, 1);
+    expect(hot.passengers[0].patienceMs).toBeLessThan(calm.passengers[0].patienceMs * 0.85);
+});
+
+test("moving day, a party and a delegation put the right people into the lobby", () => {
+    const sim = world(8, 3);
+    runEvent(sim, "moving", () => 0.5);
+    expect(sim.passengers.filter(p => p.kind === "cart")).toHaveLength(3);
+    const party = world(8, 3);
+    runEvent(party, "party", () => 0.5);
+    expect(party.passengers).toHaveLength(6);
+    expect(new Set(party.passengers.map(p => p.to)).size).toBe(1);
+    const vips = world(8, 3);
+    runEvent(vips, "delegation", () => 0.5);
+    expect(vips.passengers.filter(p => p.vip)).toHaveLength(3);
+});
+
+test("a tour group is four people with the same destination", () => {
+    const sim = world();
+    expect(spawnTourGroup(sim, () => 0.5)).toBe(true);
+    expect(sim.passengers).toHaveLength(4);
+    expect(new Set(sim.passengers.map(p => p.to)).size).toBe(1);
+    expect(new Set(sim.passengers.map(p => p.from)).size).toBe(1);
+});
+
+test("an elderly guest waits longer and boards slower than anybody", () => {
+    const sim = world();
+    spawn(sim, 0, 3, 1);
+    spawn(sim, 0, 3, 1, false, "elder");
+    expect(sim.passengers[1].patienceMs).toBeGreaterThan(sim.passengers[0].patienceMs * 1.2);
+});
+
+test("two cars go down at once only in a building with three cars", () => {
+    const two = world(5, 2);
+    expect(runBreakdown(two, true)).toBe(1);
+    const three = world(5, 3);
+    expect(runBreakdown(three, true)).toBe(2);
+    expect(three.cars.filter(c => c.oos)).toHaveLength(2);
+    expect(three.cars.filter(c => !c.oos)).toHaveLength(1);
+});
+
+test("the engineer on duty calls himself, the dispatcher sends a car, the concierge cheers", () => {
+    const eng = world(5, 2);
+    breakDown(eng, true);
+    run(eng, 30000);
+    const down = eng.cars.find(c => c.oos)!;
+    expect(isDown(eng, down)).toBe(true);
+    const mem = newAutoMemory();
+    expect(runAutomatics(eng, {}, 250, mem)).toEqual([]);
+    expect(runAutomatics(eng, { engineer: 1 }, 250, mem)).toContain("engineer");
+    expect(down.called).toBe(true);
+
+    const disp = world(8, 2);
+    spawn(disp, 7, 0, 1);
+    disp.passengers[0].patienceMs = 10000;
+    disp.passengers[0].arriveMs = 0;
+    disp.passengers[0].waitedMs = 7500;
+    disp.cars.forEach(c => (c.pos = 0));
+    run(disp, 50);
+    const m2 = newAutoMemory();
+    expect(patienceLeft(disp.passengers[0], disp)).toBeLessThan(0.35);
+    expect(runAutomatics(disp, { dispatcher: 1 }, 250, m2)).toContain("dispatch");
+    expect(disp.priority).not.toBeNull();
+
+    const con = world(5, 1);
+    con.cars[0].oos = true;
+    spawn(con, 3, 0, 1);
+    con.passengers[0].patienceMs = 5000;
+    run(con, 6500);
+    const before = con.passengers[0].cheers;
+    expect(runAutomatics(con, { concierge: 1 }, 250, newAutoMemory())).toContain("cheer");
+    expect(con.passengers[0].cheers).toBe(before + 1);
+});
+
+test("the second express car: its own car, its own stops, bought after the first one is fully upgraded", () => {
+    const g = newGame(LEVELS[0]);
+    const up = UPGRADES.find(u => u.id === "express2")!;
+    expect(priceOf(g, up, 4, 6)).toBeNull(); // no express car yet
+    g.bought.express = 1;
+    expect(priceOf(g, up, 4, 6)).toBeNull(); // the first one is not upgraded yet
+    g.bought.express = 2;
+    expect(priceOf(g, up, 2, 6)).toBeNull(); // needs three cars
+    expect(priceOf(g, up, 4, 6)).toBe(up.prices[0]);
+    expect(priceOf({ ...g, bought: { express: 2, express2: 2 } }, up, 4, 6)).toBeNull(); // maxed
+    const sim = createSim(9, 4);
+    sim.perks = perksFor({ express: 2, express2: 1 });
+    run(sim, 100);
+    const a = expressCarId(sim, 1);
+    const b = expressCarId(sim, 2);
+    expect(a).toBeGreaterThanOrEqual(0);
+    expect(b).toBeGreaterThanOrEqual(0);
+    expect(a).not.toBe(b);
+    expect(expressLineOf(sim, a)).toBe(1);
+    expect(expressLineOf(sim, b)).toBe(2);
+    // the lower half for the second one, the upper half for the first, and each is switched on its own
+    expect(expressStops(sim, 2, 2)).toBe(true);
+    expect(expressStops(sim, 2, 1)).toBe(false);
+    expect(expressStops(sim, 7, 1)).toBe(true);
+    expect(expressStops(sim, 7, 2)).toBe(false);
+    toggleExpressStop(sim, 7, 2);
+    expect(expressStops(sim, 7, 2)).toBe(true);
+    expect(expressStops(sim, 7, 1)).toBe(true);
+    // and the others still serve every floor: a trip between two floors that neither of them serves gets done
+    const plain = [0, 1, 2, 3].filter(i => i !== a && i !== b);
+    expect(plain).toHaveLength(2);
+    spawn(sim, 3, 4, 1);
+    for (let t = 0; t < 60000 && sim.passengers.length; t += 50) {
+        step(sim, 50);
+    }
+    expect(sim.passengers.filter(p => p.state === "waiting")).toHaveLength(0);
+});
+
+test("sending a car to a floor where a car already stands does nothing and costs nothing", () => {
+    const sim = world(6, 2);
+    run(sim, 500);
+    expect(sim.cars[0].pos).toBe(0);
+    expect(prioritize(sim, 0)).toBe(false);
+    expect(sim.priority).toBeNull();
+    expect(sim.priorityCd).toBe(0);
+    expect(prioritize(sim, 4)).toBe(true);
+});

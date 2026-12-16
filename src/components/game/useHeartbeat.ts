@@ -14,6 +14,8 @@ import {
 } from "../../game/game";
 import { RUN_S, eraIndexAt, latecomerChance, levelAt, planTick } from "../../game/director";
 import { Progress, saveProgress } from "../../game/storage";
+import { RunPlan, isUnlocked } from "../../game/runplan";
+import { AutoMemory, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
 import { rec, sample } from "../../game/telemetry";
 import { moodOf } from "../../simulation/engine";
 import { FACES } from "../stickman/StickMan";
@@ -25,6 +27,13 @@ const SPECIAL_TOAST: { [k: string]: string } = {
     cart: "A courier with a trolley takes three places!"
 };
 
+export interface RunRef {
+    plan: RunPlan;
+    eventIdx: number; // the planned events that have been handed out
+    mem: AutoMemory; // what the automatic helpers remember
+    lastT: number; // the time of the previous beat (for the new shelves of the shop)
+}
+
 type Api = React.ContextType<typeof GameApiContext>;
 
 export interface HeartbeatRefs {
@@ -35,6 +44,7 @@ export interface HeartbeatRefs {
     lastAlarmAt: MutableRefObject<number>;
     wasAlarm: MutableRefObject<boolean>;
     era: MutableRefObject<number>;
+    run: MutableRefObject<RunRef>;
 }
 
 export interface HeartbeatDeps {
@@ -45,14 +55,15 @@ export interface HeartbeatDeps {
     setNumberOfFloors: (n: number) => void;
     toast: (text: string, tone: string) => void;
     markSeen: (id: string) => void;
+    onPick: (offer: string[]) => void; // a new floor: the player chooses one of three perks
     finish: () => void;
     redraw: () => void;
 }
 
 /** one beat of the game: events of the building are scored, the day brings what the director planned, the end is checked */
 const beat = (d: HeartbeatDeps) => {
-    const { api, spawnPassengers, setNumberOfFloors, toast, markSeen, finish, redraw } = d;
-    const { game, progress, couldBuy, prevPhase, lastAlarmAt, wasAlarm, era: eraRef } = d.refs;
+    const { api, spawnPassengers, setNumberOfFloors, toast, markSeen, onPick, finish, redraw } = d;
+    const { game, progress, couldBuy, prevPhase, lastAlarmAt, wasAlarm, era: eraRef, run } = d.refs;
     const g = game.current;
     const sim = api.getSim();
     const t = sim.time / 1000;
@@ -63,6 +74,10 @@ const beat = (d: HeartbeatDeps) => {
         toast(`The building grows: now ${lv.floors} floors, and more people live here.`, "surge");
         rec("era", [eraRef.current, lv.floors]);
         markSeen("growth");
+        if (eraRef.current >= 1 && run.current.plan.picks[eraRef.current - 1]) {
+            markSeen("picks");
+            onPick(run.current.plan.picks[eraRef.current - 1]);
+        }
     }
 
     api.drainEvents().forEach(e => {
@@ -77,7 +92,15 @@ const beat = (d: HeartbeatDeps) => {
     });
 
     // tell the player when something becomes affordable
+    const fresh = UPGRADES.filter(up => run.current.plan.unlock[up.id] > run.current.lastT && isUnlocked(run.current.plan, up.id, t));
+    run.current.lastT = t;
+    if (fresh.length) {
+        toast(`New in the shop: ${fresh.map(u => u.name).join(", ")}`, "surge");
+    }
     const canBuy = UPGRADES.filter(up => {
+        if (!isUnlocked(run.current.plan, up.id, t)) {
+            return false;
+        }
         const price = priceOf(g, up, sim.cars.length, carLimit());
         return price !== null && g.coins >= price;
     }).length;
@@ -106,7 +129,9 @@ const beat = (d: HeartbeatDeps) => {
             broken: sim.cars.some(c => c.oos),
             alarmActive: sim.alarmMs > 0,
             lastAlarmAt: lastAlarmAt.current,
-            maintenance: g.bought.maintenance || 0
+            maintenance: g.bought.maintenance || 0,
+            plan: run.current.plan,
+            eventIdx: run.current.eventIdx
         },
         Math.random
     );
@@ -154,16 +179,38 @@ const beat = (d: HeartbeatDeps) => {
         markSeen(plan.special);
         toast(SPECIAL_TOAST[plan.special], "surge");
     }
+    if (plan.guest === "elder" && api.spawnSpecial("elder")) {
+        rec("sp", "elder");
+        markSeen("elder");
+        toast("An elderly guest: slow on the doorstep, but very patient.", "surge");
+    } else if (plan.guest === "tour" && spawnTourGroup(sim, Math.random)) {
+        rec("sp", "tour");
+        markSeen("tour");
+        toast("A tour group of four: they all go the same way.", "surge");
+    }
+    if (plan.event) {
+        run.current.eventIdx++;
+        const res = runEvent(sim, plan.event, Math.random);
+        rec("event", plan.event);
+        if (res) {
+            markSeen(plan.event);
+            toast(res.text, res.tone);
+        }
+    }
     if (plan.kid && api.spawnSpecial("kid")) {
         rec("sp", "kid");
         markSeen("kid");
     }
     // a car goes for maintenance, a fire alarm: no warning
     if (plan.breakdown) {
-        const out = api.breakCar();
-        rec("break", out);
-        if (out !== null) {
+        const n = runBreakdown(sim, plan.double);
+        rec("break", n);
+        if (n > 0) {
             markSeen("breakdown");
+        }
+        if (n > 1) {
+            markSeen("double");
+            toast("Two cars are down at once! Call the engineers.", "bad");
         }
     }
     if (plan.alarm) {
@@ -172,6 +219,11 @@ const beat = (d: HeartbeatDeps) => {
         lastAlarmAt.current = t;
         markSeen("alarm");
         toast("🔥 Fire alarm! The cars go down, everybody out!", "bad");
+    }
+    // the helpers you have bought
+    runAutomatics(sim, g.bought, TICK_MS, run.current.mem);
+    if (sim.powerMs > 0 && sim.passengers.some(p => p.state === "riding")) {
+        markSeen("power");
     }
     if (wasAlarm.current && sim.alarmMs <= 0) {
         g.coins += 20;

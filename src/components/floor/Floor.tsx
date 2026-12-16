@@ -1,4 +1,4 @@
-import React, { useContext, useRef } from "react";
+import React, { useContext, useRef, useState } from "react";
 import {
     FloorStyled,
     FloorNumber,
@@ -70,6 +70,8 @@ type FloorProps = {
     // the lobby left or right of the shafts; people use both
     side?: "left" | "right";
     view: FloorView;
+    // the building has just grown and this floor is new: it lights up once
+    fresh?: boolean;
 };
 
 const Floor = ({
@@ -77,6 +79,7 @@ const Floor = ({
     numberOfFloors,
     floorColor,
     side = "left",
+    fresh = false,
     view
 }: FloorProps) => {
     const { bought } = useContext(BuildingContext);
@@ -104,6 +107,7 @@ const Floor = ({
         }, 550);
     };
     const { onFloor, exiting, onStairs, display, alarm, leds, prio } = view;
+    const [flare] = useState(fresh);
     // the lobby gets comfier with every coffee upgrade: seating and a coffee
     // corner on the ground floor first, then on more and more floors
     const coffee = bought.coffee || 0;
@@ -133,6 +137,7 @@ const Floor = ({
             }}
         >
             <NightShade />
+            {flare ? <Burst /> : null}
             <HallLamp at={side === "left" ? 52 : 33} />
             {/* a phone has narrow lobbies: one window each, and the clock takes the place of the one on the top floor */}
             {phone && side === "left" && floorNumber === numberOfFloors - 1 ? null : <SkyWindow at={phone ? (side === "left" ? 52 : 18) : side === "left" ? 32 : 12} />}

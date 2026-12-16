@@ -437,3 +437,21 @@ export const AlarmBanner = styled.div`
     animation: ${alarmBlink} 0.5s ease-in-out infinite alternate;
     pointer-events: none;
 `;
+
+// a power cut: the whole building goes dim, with a grey strip at the top
+export const PowerDim = styled.div`
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    background: rgba(5, 8, 20, 0.5);
+    pointer-events: none;
+    transition: opacity 0.3s;
+    div {
+        padding: 3px 8px;
+        text-align: center;
+        font: 700 11px/14px Arial, sans-serif;
+        letter-spacing: 0.08em;
+        color: #ffe9a8;
+        background: rgba(40, 40, 50, 0.9);
+    }
+`;

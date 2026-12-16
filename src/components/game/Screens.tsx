@@ -4,6 +4,7 @@ import { Level } from "../../game/levels";
 import { Progress } from "../../game/storage";
 import { RUN_S } from "../../game/director";
 import { forTouch } from "../../screen";
+import { PICKS } from "../../game/runplan";
 import { Btn, Card, LevelCard, Overlay, Row, Small, Stars } from "./GameStyled";
 import { catalogLabel } from "./CatalogOverlay";
 import { fmt, starText } from "./shared";
@@ -12,9 +13,11 @@ export const MenuScreen: React.FC<{
     difficulty: Difficulty;
     progress: Progress;
     onDifficulty: (d: Difficulty) => void;
+    seedText: string;
+    onSeed: (text: string) => void;
     onStart: () => void;
     onCatalog: () => void;
-}> = ({ difficulty, progress, onDifficulty, onStart, onCatalog }) => (
+}> = ({ difficulty, progress, onDifficulty, seedText, onSeed, onStart, onCatalog }) => (
         <Overlay>
             <Card>
                 <h1>🏢 Lift Manager</h1>
@@ -40,6 +43,17 @@ export const MenuScreen: React.FC<{
                     <Small>One run of 30 minutes. The tower grows by itself, from 5 to 13 floors.</Small>
                     <Small>Best: {progress.best.long || 0} · {starText(progress.stars.long || 0)}</Small>
                 </LevelCard>
+                <Row style={{ margin: "0 0 8px", alignItems: "center" }}>
+                    <Small>Seed of the day (optional):</Small>
+                    <input
+                        value={seedText}
+                        placeholder="random"
+                        maxLength={9}
+                        inputMode="numeric"
+                        onChange={e => onSeed(e.target.value.replace(/[^0-9]/g, ""))}
+                        style={{ width: 90, padding: "3px 6px", borderRadius: 6, border: "1px solid #666", background: "#1c1f26", color: "#fff" }}
+                    />
+                </Row>
                 <Row>
                     <Btn small onClick={() => onCatalog()}>
                         📖 Catalog {catalogLabel(progress)}
@@ -53,14 +67,15 @@ export const MenuScreen: React.FC<{
 export const BriefingScreen: React.FC<{
     level: Level;
     difficulty: Difficulty;
+    seed: number;
     onBack: () => void;
     onStart: () => void;
-}> = ({ level, difficulty, onBack, onStart }) => (
+}> = ({ level, difficulty, seed, onBack, onStart }) => (
         <Overlay>
             <Card>
                 <h2>{level.name}</h2>
                 <p>{level.blurb}</p>
-                <Small>Difficulty: {DIFFICULTIES[difficulty].name}</Small>
+                <Small>Difficulty: {DIFFICULTIES[difficulty].name} · seed {seed}</Small>
                 <Small>
                     Survive the whole day: 30 minutes. Every six minutes the building grows by two floors.{" "}
                     If satisfaction hits zero, it is game over.
@@ -102,9 +117,10 @@ export const ResultScreen: React.FC<{
     g: GameState;
     progress: Progress;
     t: number;
+    seed: number;
     onAgain: () => void;
     onMenu: () => void;
-}> = ({ g, progress, t, onAgain, onMenu }) => (
+}> = ({ g, progress, t, seed, onAgain, onMenu }) => (
         <Overlay style={{ background: "rgba(10,10,14,0.55)" }}>
             <Card style={{ textAlign: "center" }}>
                 <h1>{g.status === "won" ? "The day is done!" : "Game over"}</h1>
@@ -116,6 +132,9 @@ export const ResultScreen: React.FC<{
                     VIPs delivered {g.vipDelivered}, lost {g.vipLost}
                     {` · best ${progress.best.long || 0} · ${fmt(Math.min(t, RUN_S))} of ${fmt(RUN_S)}`}
                 </p>
+                <Small style={{ margin: "6px 0 10px" }}>
+                    Seed of this day: <b>{seed}</b> (type it in the menu to play the same day again)
+                </Small>
                 <Row style={{ justifyContent: "center" }}>
                     <Btn onClick={() => onAgain()}>Try again</Btn>
                     <Btn onClick={() => onMenu()}>Menu</Btn>
@@ -123,4 +142,25 @@ export const ResultScreen: React.FC<{
             </Card>
         </Overlay>
 
+);
+
+/** a new floor: one of three perks, for the rest of the day */
+export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id: string) => void }> = ({ offer, floors, onPick }) => (
+    <Overlay style={{ background: "rgba(10,10,14,0.5)" }}>
+        <Card>
+            <h2>🏗 {floors} floors!</h2>
+            <Small style={{ marginBottom: 10 }}>The building grew. Choose one perk for the rest of the day:</Small>
+            {offer.map(id => {
+                const p = PICKS.find(x => x.id === id)!;
+                return (
+                    <LevelCard key={id} locked={false} onClick={() => onPick(id)} style={{ margin: "6px 0", width: "100%" }}>
+                        <b>
+                            {p.icon} {p.name}
+                        </b>
+                        <Small>{p.desc}</Small>
+                    </LevelCard>
+                );
+            })}
+        </Card>
+    </Overlay>
 );

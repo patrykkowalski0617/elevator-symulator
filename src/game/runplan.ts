@@ -1,0 +1,167 @@
+// The plan of one run. Every run has a seed; the seed decides what the day brings and in
+// which order: when the shop opens its shelves, which of the new guests come first, when
+// the special events happen and which three perks are offered at every new floor.
+// The first ninety seconds are the same for everybody. Same seed, same plan.
+// Pure functions, no randomness besides the seed: the game and the bots read the same plan.
+
+export const OPENING = 90; // seconds that are never touched by the plan
+const ERA = 360; // the same as ERA_S of the director (it imports this file, not the other way round)
+
+/** a small deterministic random generator */
+export const rngFor = (seed: number) => {
+    let s = (Math.floor(Math.abs(seed)) % 4294967296) || 1;
+    return () => {
+        s = (s * 1664525 + 1013904223) % 4294967296;
+        return s / 4294967296;
+    };
+};
+
+const shuffled = <T,>(items: T[], rnd: () => number): T[] => {
+    const a = items.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+};
+
+// ---- perks: three are offered at every new floor, you take one ---------------------------
+
+export interface Pick {
+    id: string;
+    name: string;
+    desc: string;
+    icon: string;
+}
+
+export const PICKS: Pick[] = [
+    { id: "patient", icon: "⏳", name: "Patient tenants", desc: "Everybody waits 12% longer." },
+    { id: "rent", icon: "💰", name: "Higher rent", desc: "Every delivery pays 15% more." },
+    { id: "kind", icon: "🕊", name: "Forgiving building", desc: "Losing a guest hurts the satisfaction 15% less." },
+    { id: "doors", icon: "🚪", name: "Greased doors", desc: "Doors and boarding are 10% faster." },
+    { id: "dispatch", icon: "📟", name: "Direct line", desc: "You may send a car twice as often." },
+    { id: "calm", icon: "🎶", name: "Soundproofing", desc: "Missed cars and teasing bother people 20% less." },
+    { id: "hold", icon: "✋", name: "Gentle door sensor", desc: "A held door stays open 50% longer." }
+];
+
+export interface Mods {
+    patience: number;
+    pay: number;
+    loss: number;
+    boardScale: number;
+    prioCd: number;
+    calm: number;
+    hold: number;
+}
+
+export const NO_MODS: Mods = { patience: 1, pay: 1, loss: 1, boardScale: 1, prioCd: 1, calm: 1, hold: 1 };
+
+/** what the picks of a run add up to */
+export const modsOf = (picks: string[]): Mods => {
+    const m = { ...NO_MODS };
+    picks.forEach(id => {
+        if (id === "patient") m.patience *= 1.12;
+        if (id === "rent") m.pay *= 1.15;
+        if (id === "kind") m.loss *= 0.85;
+        if (id === "doors") m.boardScale *= 0.9;
+        if (id === "dispatch") m.prioCd *= 0.5;
+        if (id === "calm") m.calm *= 0.8;
+        if (id === "hold") m.hold *= 1.5;
+    });
+    return m;
+};
+
+// ---- special events ----------------------------------------------------------------------
+
+export type EventId = "moving" | "party" | "delegation" | "heat" | "power";
+
+export const EVENT_NAMES: { [id in EventId]: string } = {
+    moving: "Moving day",
+    party: "Office party",
+    delegation: "VIP delegation",
+    heat: "Heat wave",
+    power: "Power cut"
+};
+
+// the first era in which an event may happen
+const EVENT_FROM: { [id in EventId]: number } = { moving: 0, party: 0, heat: 0, delegation: 1, power: 2 };
+
+export interface ScheduledEvent {
+    t: number; // seconds of the run
+    id: EventId;
+}
+
+// ---- the shelves of the shop ------------------------------------------------------------
+
+/** shop items that are on the shelf from the very start */
+export const FROM_START = ["car", "doors", "coffee", "music"];
+const LATER = ["sensor", "indicator", "maintenance", "engineer", "parking", "vipkey", "express", "speed", "express2", "dispatcher", "concierge"];
+
+export interface RunPlan {
+    seed: number;
+    unlock: { [shopId: string]: number }; // second of the run when an item appears in the shop
+    picks: string[][]; // the three offered at floor 2, 3, 4 and 5 (index 0 = era 1)
+    events: ScheduledEvent[];
+    elderEra: number; // the era when the elders start to come
+    tourEra: number; // the era when the tour groups start to come
+}
+
+export const makeRunPlan = (seed: number): RunPlan => {
+    const rnd = rngFor(seed * 7919 + 13);
+    // the shelves open in a drawn order, spread over the first twenty minutes (never during the opening);
+    // the express car needs two cars and the high-speed drives need money: they are never the first things on offer
+    const order = shuffled(LATER, rnd);
+    const heavy = ["express", "speed", "express2", "dispatcher"];
+    order.sort((a, b) => (heavy.includes(a) ? 1 : 0) - (heavy.includes(b) ? 1 : 0));
+    const unlock: { [id: string]: number } = {};
+    FROM_START.forEach(id => (unlock[id] = 0));
+    order.forEach((id, n) => {
+        const base = 120 + n * 105; // 2:00 ... 17:15
+        unlock[id] = Math.round(base + rnd() * 50);
+    });
+    const picks: string[][] = [];
+    for (let e = 1; e < 5; e++) {
+        picks.push(shuffled(PICKS.map(p => p.id), rnd).slice(0, 3));
+    }
+    // an event about every two and a half minutes, in a drawn order, and none is repeated before all have come
+    const events: ScheduledEvent[] = [];
+    let t = 200 + rnd() * 40;
+    let deck: EventId[] = [];
+    let guard = 0;
+    while (t < 1800 - 60 && guard++ < 100) {
+        const era = Math.floor(t / ERA);
+        if (!deck.length) {
+            deck = shuffled(Object.keys(EVENT_FROM) as EventId[], rnd);
+        }
+        const k = deck.findIndex(id => EVENT_FROM[id] <= era);
+        if (k >= 0) {
+            events.push({ t: Math.round(t), id: deck.splice(k, 1)[0] });
+        }
+        t += 130 + rnd() * 50;
+    }
+    return {
+        seed,
+        unlock,
+        picks,
+        events,
+        elderEra: Math.floor(rnd() * 2),
+        tourEra: 1 + Math.floor(rnd() * 3)
+    };
+};
+
+export const isUnlocked = (plan: RunPlan, id: string, timeS: number): boolean => {
+    const at = plan.unlock[id];
+    return at === undefined || timeS >= at;
+};
+
+/** the era (0-based) a new pick belongs to: picks are offered when era 1, 2, 3 and 4 begin */
+export const pickEra = (timeS: number): number => Math.floor(timeS / ERA);
+
+/** a fresh random seed that is easy to read out and type: six digits */
+export const newSeed = (): number => 100000 + Math.floor(Math.random() * 900000);
+
+/** the seed typed in the menu, or null when it is not a number */
+export const parseSeed = (text: string): number | null => {
+    const n = Number(text.trim());
+    return /^\d{1,9}$/.test(text.trim()) && n > 0 ? n : null;
+};
