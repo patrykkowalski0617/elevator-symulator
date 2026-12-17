@@ -26,7 +26,9 @@ export const PAINTER_DONE_EVENT = "lift-painter-done";
 // The painter paints the railings in a new colour on every visit: red first, then blue, green, ... The colour of the last finished job is
 // the colour of the building: floors built later get it from the start (module level: the floors come and go, the coat stays; a new run
 // starts with bare railings, and the catalog scene is always the first colour).
-export const PAINT_COLORS = ["#d32f2f", "#2f7fd3", "#2e9e5b", "#e08a1e", "#8e44ad"];
+// The walls take every hue from red to violet, dark and greyish: a paint has to be bright and clean to stand out on all of them
+// (no purple: it vanished on the top floors; no orange: too close to the amber of the panels).
+export const PAINT_COLORS = ["#e53935", "#f2ead8", "#43b36a", "#f2c230", "#4fa3e0"];
 let coat: string | null = null;
 export const resetCoat = () => {
     coat = null;
