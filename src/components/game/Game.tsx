@@ -534,12 +534,10 @@ const Game: React.FC = () => {
                     aria-label="Shop"
                     onClick={() => setShopOpen(true)}
                 >
-                    {/* in this order: a coin on a dark disc, the coins, how many a minute; then, at the far end, the cart with the number of
+                    {/* in this order: a green banknote, the coins, how many a minute; then, at the far end, the cart with the number of
                         things that can be bought now (plain digits in the colour of the text) */}
                     <span style={{ display: "inline-flex", alignItems: "center", gap: SP[1] + 2, minWidth: 0 }}>
-                        <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 20, height: 20, borderRadius: "50%", background: "#14100a", color: T.lamp, flex: "none" }}>
-                            <CoinMark size={14} />
-                        </span>
+                        <CoinMark size={14} />
                         <b style={{ fontSize: FS.lg, fontWeight: 700 }}>{Math.floor(g.coins)}</b>
                         <small style={{ fontSize: FS.xs, fontWeight: 500, opacity: 0.75, whiteSpace: "nowrap" }}>
                             {perMin >= 0 ? "+" : ""}

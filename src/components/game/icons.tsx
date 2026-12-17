@@ -20,13 +20,14 @@ const Svg: React.FC<{ size?: number; fill?: boolean; children: React.ReactNode }
 
 type P = { size?: number };
 
-/** a coin in the colour of the text around it (on the shop button it sits on a dark disc, so it never vanishes on the gold) */
-export const CoinMark: React.FC<P> = ({ size }) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", display: "inline-block" }}>
-        {/* a gold coin: a full disc, a darker rim inside and a glint */}
-        <circle cx="12" cy="12" r="10" fill="currentColor" />
-        <circle cx="12" cy="12" r="6.5" fill="none" stroke="rgba(0, 0, 0, 0.35)" strokeWidth="2" />
-        <path d="M8.5 8.5a5 5 0 0 1 4-1.8" fill="none" stroke="rgba(255, 255, 255, 0.7)" strokeWidth="1.6" strokeLinecap="round" />
+/** a green banknote: for the gold shop button, where the yellow money bag would vanish */
+export const CoinMark: React.FC<P> = ({ size = 16 }) => (
+    <svg width={size * 1.5} height={size} viewBox="0 0 30 20" aria-hidden="true" style={{ flex: "none", display: "inline-block" }}>
+        <rect x="1" y="2" width="28" height="16" rx="2.5" fill="#2e8b57" stroke="#14532d" strokeWidth="1.6" />
+        <rect x="4" y="5" width="22" height="10" rx="1.5" fill="none" stroke="#a8e6bf" strokeWidth="1" opacity="0.7" />
+        <circle cx="15" cy="10" r="3.6" fill="#a8e6bf" stroke="#14532d" strokeWidth="1" />
+        <circle cx="6.5" cy="10" r="1.2" fill="#a8e6bf" />
+        <circle cx="23.5" cy="10" r="1.2" fill="#a8e6bf" />
     </svg>
 );
 
