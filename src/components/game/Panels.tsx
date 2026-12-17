@@ -55,7 +55,7 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn; teach: 
                 >
                     <span>
                         {sim.priority || charging ? <LockIcon size={13} /> : <SendIcon size={13} />}
-                        {sim.priority ? `In use: car ${sim.priority.car + 1} on its way` : charging ? `Wait ${Math.ceil(sim.priorityCd / 1000)} s` : !teach ? "Send a car" : isTouch() ? "Hold a floor to send" : "Right-click a floor to send a car"}
+                        {sim.priority ? (phone ? `Car ${sim.priority.car + 1} coming` : `In use: car ${sim.priority.car + 1} on its way`) : charging ? `Wait ${Math.ceil(sim.priorityCd / 1000)} s` : !teach ? "Send a car" : isTouch() ? "Hold a floor to send" : "Right-click a floor to send a car"}
                     </span>
                 </CarChip>
             ) : null}
