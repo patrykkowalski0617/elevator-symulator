@@ -174,6 +174,7 @@ export const UPGRADES: Upgrade[] = [
     { id: "vipkey", name: "VIP service key", levels: ["A car with a VIP inside runs non-stop, and waiting VIPs are served first."], prices: [90] },
     { id: "express", name: "Express car", levels: ["The last car skips floors: it stops only in the lobby and on the floors you pick (the upper half to begin with). Needs 2+ cars.","The express car drives 50% faster."], prices: [120, 160] },
     { id: "express2", name: "Second express car", levels: ["Another car skips floors, with stops of its own (the lower half to begin with). Needs the express car at level 2 and 3+ cars.","The second express car drives 50% faster."], prices: [170, 240] },
+    { id: "service", name: "Service lift", levels: ["One car becomes the service lift (yellow band): wheelchairs, prams and trolleys ride only in it, so the other cars are never blocked by them. It carries ordinary guests too. Needs 3+ cars."], prices: [130] },
     { id: "indicator", name: "Hall indicators", levels: ["Arrows over the doors: people wait calmer once a car is on its way.","Floor numbers over the doors: where the car is now.","Arrival times over the doors: how long until the car comes."], prices: [40, 80, 140] },
     { id: "speed", name: "High-speed drives", levels: ["Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster."], prices: [150, 260, 420, 650] },
     { id: "engineer", name: "Engineer on duty", levels: ["A broken car calls its engineer by itself, the moment it has delivered its riders."], prices: [90] },
@@ -199,6 +200,7 @@ export const perksFor = (bought: GameState["bought"], picks: string[] = []): Per
         maintenance: n("maintenance"),
         express: n("express"),
         express2: n("express2"),
+        service: n("service"),
         speed: n("speed")
     };
 };
@@ -233,6 +235,9 @@ export const priceOf = (
         return null;
     }
     if (up.id === "express" && carsNow < 2) {
+        return null;
+    }
+    if (up.id === "service" && carsNow < 3) {
         return null;
     }
     if (up.id === "express2" && (carsNow < 3 || (g.bought.express || 0) < 2)) {

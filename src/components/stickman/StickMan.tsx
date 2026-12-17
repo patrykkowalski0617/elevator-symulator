@@ -1,4 +1,5 @@
 import { stampSay, sayZ } from "./sayOrder";
+import { Attrs, attrKey } from "./Attrs";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import {
     BuildingContext,
@@ -15,8 +16,10 @@ import {
     PaintKit,
     FlatCap,
     HeadGear,
+    DogPet,
+    Headlamp,
+    Thermos,
     ParcelBox,
-    Headband,
     PartyHat,
     CleanerKit,
     Above,
@@ -28,6 +31,7 @@ import {
     Cheers,
     Walk,
     Cup,
+    ChargePhone,
     Gear,
     Hat,
     STAIR_X,
@@ -103,7 +107,6 @@ export const EXTRAS: { [mood: string]: string } = {
     makeup: "🤝",
     jumping: "💨",
     pushy: "❗",
-    working: "🔧",
     rushing: "💨",
     angry: "💢",
     quitting: "💨",
@@ -181,6 +184,7 @@ type StickManProps = {
         paint?: boolean;
         parcel?: boolean;
         look?: string;
+        late?: boolean;
         lifeState: string;
         destination: number;
         carId: number | null;
@@ -216,7 +220,7 @@ const StickMan = ({ data, index }: StickManProps) => {
         destination,
         carId,
         placeInCar,
-        mood,
+        mood: simMood,
         id,
         side,
         frac,
@@ -226,6 +230,8 @@ const StickMan = ({ data, index }: StickManProps) => {
         cheers,
         cheerReady
     } = data;
+    // the night shift is always tired
+    const mood = data.look === "night" && (simMood === "calm" || simMood === "bored" || !simMood) ? "sleepy" : simMood;
     const talk = useHeldSay(mood, id !== undefined ? id : index);
     stampSay(id !== undefined ? id : -1 - index, talk, mood === "arguing");
 
@@ -237,6 +243,8 @@ const StickMan = ({ data, index }: StickManProps) => {
         quarrel1: "#243b73",
         hop: "#3a3a44",
         party: "#d81b8a",
+        dog: "#7a8f3b",
+        night: "#2c4f86",
         cleaner: "#2f8f9d"
     };
     const color =
@@ -330,6 +338,11 @@ const StickMan = ({ data, index }: StickManProps) => {
             speaking={talk ? sayZ(id !== undefined ? id : -1 - index) || 12 : 0}
             seed={(id !== undefined ? id : index) % 9}
         >
+            {lifeState === "at-charge" ? (
+                <ChargePhone>
+                    <i />
+                </ChargePhone>
+            ) : null}
             {lifeState === "at-coffee" ? (
                 <Cup>
                     <i />
@@ -403,7 +416,9 @@ const StickMan = ({ data, index }: StickManProps) => {
                     lifeState === "give-up" ||
                     lifeState === "flee" ||
                     lifeState === "to-coffee" ||
-                    lifeState === "from-coffee"
+                    lifeState === "from-coffee" ||
+                    lifeState === "to-charge" ||
+                    lifeState === "from-charge"
                 }
                 climbing={
                     lifeState === "stairs" ||
@@ -421,7 +436,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                 >
                     <StickManStyled color={color}>
                         <StickManHead>
-                            {data.kind === "tech" ? <Hat /> : null}
+                            <Attrs k={attrKey({ kind: data.kind, vip: data.vip, look: data.look, late: data.late })} />
                             {data.bags ? <ShoppingBags /> : null}
                             {data.paint ? <PaintKit /> : null}
                             {data.parcel ? <ParcelBox /> : null}
@@ -429,7 +444,10 @@ const StickMan = ({ data, index }: StickManProps) => {
                             {data.look === "quarrel0" ? <HeadGear gear="top" /> : null}
                             {data.look === "quarrel1" ? <HeadGear gear="beanie" /> : null}
                             {data.bags ? <HeadGear gear="sun" /> : null}
-                            {data.look === "hop" ? <Headband /> : null}
+                            {data.look === "dog" ? <HeadGear gear="bucket" /> : null}
+                            {data.look === "dog" ? <DogPet><b /><s /></DogPet> : null}
+                            {data.look === "night" ? <Headlamp /> : null}
+                            {data.look === "night" ? <Thermos /> : null}
                             {data.look === "party" ? <PartyHat /> : null}
                             {data.look === "cleaner" ? <CleanerKit /> : null}
                             {data.look === "cleaner" ? <FlatCap tone={3} /> : null}

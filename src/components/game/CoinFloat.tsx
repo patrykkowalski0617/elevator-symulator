@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
+import { T } from "./theme";
 
-// every gain and every spend of coins floats away from the counter like a note: green for a gain, red for a spend
+// every gain and every spend of coins floats away from the counter like a note: yellow (the colour of the coins) for a gain, red for a spend
 const drift = keyframes`
     0% { transform: translate(0, 4px) scale(0.8); opacity: 0; }
     15% { opacity: 1; transform: translate(0, -2px) scale(1.05); }
@@ -20,13 +21,13 @@ const Anchor = styled.span`
 
 const Note = styled.b<{ gain: boolean }>`
     position: absolute;
-    left: 6px;
-    bottom: 0;
+    right: 4px;
+    bottom: 100%;
     white-space: nowrap;
     font-size: 13px;
     font-weight: 700;
     line-height: 1;
-    color: ${props => (props.gain ? "#7ee89b" : "#ff7a6b")};
+    color: ${props => (props.gain ? T.lamp : T.alarm)};
     text-shadow: 0 0 4px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(0, 0, 0, 0.7);
     animation: ${drift} 1.9s ease-out both;
     z-index: 30;

@@ -3,7 +3,7 @@ import { BuildingContext, CarCountContext } from "../../context";
 import FloorsStack from "../floors_stack/FloorsStack";
 import { BuildingStyled } from "./BuildingStyled";
 import Shaft from "../shaft/Shaft";
-import { CAR_W } from "../../layout";
+import { carW } from "../../layout";
 import BuildingSky from "./BuildingSky";
 import Roof from "../roof/Roof";
 
@@ -18,7 +18,7 @@ export const BuildingView: React.FC<{ demo?: number }> = ({ demo }) => {
     const numberOfCars = useContext(CarCountContext);
 
     // Sizes
-    const carWidth: string = `${CAR_W}px`;
+    const carWidth: string = `${carW()}px`;
     const floorWidth: string = ` calc((100% - ${carWidth} * ${numberOfCars}) / 2)`;
 
     // the catalog's small buildings stay in daylight

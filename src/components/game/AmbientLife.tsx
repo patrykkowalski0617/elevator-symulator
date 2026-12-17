@@ -28,16 +28,30 @@ const sway = keyframes`
     to { transform: translateX(14px); }
 `;
 
+// the same flights inside a frame (the catalog scene), in percent of the frame instead of the window
+const acrossBox = keyframes`
+    from { left: -12%; }
+    to { left: 108%; }
+`;
+const climbBox = keyframes`
+    from { left: -12%; margin-top: 8%; }
+    to { left: 108%; margin-top: -8%; }
+`;
+const riseBox = keyframes`
+    from { top: 100%; }
+    to { top: -20%; }
+`;
+
 // machines (plane, UFO) fly smooth, only the living bob and flap
-const Mover = styled.div<{ s: number; y: number; reverse?: boolean; plane?: boolean; machine?: boolean }>`
-    position: fixed;
+const Mover = styled.div<{ s: number; y: number; reverse?: boolean; plane?: boolean; machine?: boolean; box?: boolean }>`
+    position: ${props => (props.box ? "absolute" : "fixed")};
     left: 0;
-    top: ${props => props.y}vh;
-    z-index: 45;
+    top: ${props => props.y}${props => (props.box ? "%" : "vh")};
+    z-index: ${props => (props.box ? 3 : 45)};
     pointer-events: none;
-    font-size: 22px;
+    font-size: ${props => (props.box ? 16 : 22)}px;
     white-space: nowrap;
-    animation: ${props => (props.plane ? climb : across)} ${props => props.s}s linear forwards ${props => (props.reverse ? "reverse" : "normal")};
+    animation: ${props => (props.box ? (props.plane ? climbBox : acrossBox) : props.plane ? climb : across)} ${props => props.s}s linear forwards ${props => (props.reverse ? "reverse" : "normal")};
     span {
         display: inline-block;
         ${props => (props.machine ? "" : css`animation: ${bob} 0.5s ease-in-out infinite alternate;`)}
@@ -55,14 +69,14 @@ const Mover = styled.div<{ s: number; y: number; reverse?: boolean; plane?: bool
         animation: ${flap} 0.18s ease-in-out infinite alternate;
     }
 `;
-const Riser = styled.div<{ s: number; x: number }>`
-    position: fixed;
-    left: ${props => props.x}vw;
-    top: 100vh;
-    z-index: 45;
+const Riser = styled.div<{ s: number; x: number; box?: boolean }>`
+    position: ${props => (props.box ? "absolute" : "fixed")};
+    left: ${props => props.x}${props => (props.box ? "%" : "vw")};
+    top: 100${props => (props.box ? "%" : "vh")};
+    z-index: ${props => (props.box ? 3 : 45)};
     pointer-events: none;
-    font-size: 26px;
-    animation: ${rise} ${props => props.s}s linear forwards;
+    font-size: ${props => (props.box ? 18 : 26)}px;
+    animation: ${props => (props.box ? riseBox : rise)} ${props => props.s}s linear forwards;
     span {
         display: inline-block;
         animation: ${sway} 2.4s ease-in-out infinite alternate;
@@ -71,6 +85,8 @@ const Riser = styled.div<{ s: number; x: number }>`
 
 // the test lab asks for a thing by name: window.dispatchEvent(new CustomEvent(AMBIENT_EVENT, { detail: "plane" }))
 export const AMBIENT_EVENT = "lift-ambient";
+// the small copy in the catalog listens to its own event (the one in the game must not show what the catalog plays)
+export const AMBIENT_DEMO_EVENT = "lift-ambient-demo";
 export const AMBIENT_KINDS: Array<[string, string]> = [
     ["bird", "🐦 Bird"],
     ["flock", "🐦 Flock"],
@@ -118,7 +134,7 @@ const look = (t: Thing, left: boolean) => {
     }
 };
 
-const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean }> = ({ active, isNight }) => {
+const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boolean }> = ({ active, isNight, box }) => {
     const [things, setThings] = useState<Thing[]>([]);
     useEffect(() => {
         if (!active) {
@@ -126,16 +142,19 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean }> = ({ ac
         }
         let id = 0;
         const launch = (kind: Thing["kind"]) => {
-            const t: Thing = { id: ++id, kind, y: 10 + Math.random() * 22, x: 4 + Math.random() * 90, s: kind === "plane" || kind === "ufo" ? 22 : kind === "balloon" ? 38 : 13 };
+            const t: Thing = box
+                ? { id: ++id, kind, y: 6 + Math.random() * 14, x: 10 + Math.random() * 70, s: kind === "plane" || kind === "ufo" ? 7 : kind === "balloon" ? 11 : 5 }
+                : { id: ++id, kind, y: 10 + Math.random() * 22, x: 4 + Math.random() * 90, s: kind === "plane" || kind === "ufo" ? 22 : kind === "balloon" ? 38 : 13 };
             setThings(a => [...a.slice(-3), t]);
             window.setTimeout(() => setThings(a => a.filter(x => x.id !== t.id)), t.s * 1000 + 500);
         };
         const onLab = (e: Event) => launch((e as CustomEvent).detail as Thing["kind"]);
-        window.addEventListener(AMBIENT_EVENT, onLab);
+        const name = box ? AMBIENT_DEMO_EVENT : AMBIENT_EVENT;
+        window.addEventListener(name, onLab);
         return () => {
-                window.removeEventListener(AMBIENT_EVENT, onLab);
+                window.removeEventListener(name, onLab);
         };
-    }, [active, isNight]);
+    }, [active, isNight, box]);
     if (!active) {
         return null;
     }
@@ -143,11 +162,11 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean }> = ({ ac
         <>
             {things.map(t =>
                 t.kind === "balloon" ? (
-                    <Riser key={t.id} s={t.s} x={t.x}>
+                    <Riser key={t.id} s={t.s} x={t.x} box={box}>
                         <span>🎈</span>
                     </Riser>
                 ) : (
-                    <Mover key={t.id} s={t.s} y={t.y} reverse={t.id % 2 === 0} plane={t.kind === "plane"} machine={t.kind === "plane" || t.kind === "ufo"}>
+                    <Mover key={t.id} s={t.s} y={t.y} box={box} reverse={t.id % 2 === 0} plane={t.kind === "plane"} machine={t.kind === "plane" || t.kind === "ufo"}>
                         <span>{look(t, t.id % 2 === 0)}</span>
                     </Mover>
                 )

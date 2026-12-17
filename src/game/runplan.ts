@@ -96,7 +96,7 @@ export interface ScheduledEvent {
 
 /** shop items that are on the shelf from the very start */
 export const FROM_START = ["car", "doors", "coffee", "music"];
-const LATER = ["sensor", "indicator", "maintenance", "engineer", "parking", "vipkey", "express", "speed", "express2", "dispatcher", "concierge"];
+const LATER = ["sensor", "indicator", "maintenance", "engineer", "parking", "vipkey", "express", "speed", "express2", "dispatcher", "concierge", "service"];
 
 export interface RunPlan {
     seed: number;
@@ -112,7 +112,7 @@ export const makeRunPlan = (seed: number): RunPlan => {
     // the shelves open in a drawn order, spread over the first twenty minutes (never during the opening);
     // the express car needs two cars and the high-speed drives need money: they are never the first things on offer
     const order = shuffled(LATER, rnd);
-    const heavy = ["express", "speed", "express2", "dispatcher"];
+    const heavy = ["express", "speed", "express2", "dispatcher", "service"];
     order.sort((a, b) => (heavy.includes(a) ? 1 : 0) - (heavy.includes(b) ? 1 : 0));
     const unlock: { [id: string]: number } = {};
     FROM_START.forEach(id => (unlock[id] = 0));

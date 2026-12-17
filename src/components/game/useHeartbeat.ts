@@ -36,6 +36,7 @@ export interface RunRef {
     eventIdx: number; // the planned events that have been handed out
     mem: AutoMemory; // what the automatic helpers remember
     lastT: number; // the time of the previous beat (for the new shelves of the shop)
+    quietUntil?: number; // no little surprises until then: the player is deciding what to buy
     done: boolean; // the thirty minutes are behind us (the game goes on)
     pace?: PaceState; // what the pacer has handed out (pacing.ts)
     cur?: CuriosityState; // the little surprises (curiosities.ts)
@@ -87,6 +88,14 @@ const beat = (d: HeartbeatDeps) => {
         }
     }
 
+    // the first things a player meets: the guests, the day, the three things he can do with his hands, and everything the shop shows
+    ["guest", "flow", "priority", "cheer", "lift"].forEach(markSeen);
+    UPGRADES.forEach(up => {
+        if (isUnlocked(run.current.plan, up.id, t)) {
+            markSeen(up.id);
+        }
+    });
+
     api.drainEvents().forEach(e => {
         rec("ev", e.kind === "delivered" ? ["d", e.id, Math.round(e.waitedMs), Math.round(e.rideMs), e.vip ? 1 : 0] : e.kind === "gaveup" ? ["g", e.id, e.vip ? 1 : 0, e.angry ? 1 : 0, e.floors] : ["c", e.id]);
         if (e.kind === "gaveup" || e.kind === "complaint") {
@@ -106,6 +115,7 @@ const beat = (d: HeartbeatDeps) => {
     const fresh = UPGRADES.filter(up => run.current.plan.unlock[up.id] > run.current.lastT && isUnlocked(run.current.plan, up.id, t));
     run.current.lastT = t;
     if (fresh.length) {
+        run.current.quietUntil = t + 15;
         toast(`New in the shop: ${fresh.map(u => u.name).join(", ")}`, "surge");
     }
     const canBuy = UPGRADES.filter(up => {
@@ -116,6 +126,7 @@ const beat = (d: HeartbeatDeps) => {
         return price !== null && g.coins >= price;
     }).length;
     if (canBuy > 0 && !couldBuy.current) {
+        run.current.quietUntil = t + 15;
         toast("You can afford an upgrade! Open the Shop.", "surge");
     }
     couldBuy.current = canBuy > 0;
@@ -125,9 +136,9 @@ const beat = (d: HeartbeatDeps) => {
         const m = moodOf(sim, p);
         if (FACE_HINTS[m] && !progress.current.faces[m]) {
             progress.current.faces[m] = true;
-            g.coins += 5;
+            // a collection only: no coins, so that the first run and the twentieth are the same game
             saveProgress(progress.current);
-            toast(`New face: ${FACES[m] || ""} ${FACE_HINTS[m].name}  +5 coins`, "face");
+            toast(`New face: ${FACES[m] || ""} ${FACE_HINTS[m].name}`, "face");
         }
     });
 
@@ -151,7 +162,7 @@ const beat = (d: HeartbeatDeps) => {
     const pace = run.current.pace || (run.current.pace = newPace());
     const cur = run.current.cur || (run.current.cur = newCuriosities());
     const seenBefore = (id: string) => !!(progress.current.seen || {})["cur:" + id];
-    const curId = planCuriosity(cur, t, isNight(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id), seenBefore);
+    const curId = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isNight(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id), seenBefore);
     if (curId) {
         launchSurprise(sim, curId, Math.random);
         markSeen(isSky(curId) ? "ambient" : curId);

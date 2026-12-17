@@ -26,12 +26,12 @@ export const DISPLAY = 'Bahnschrift, "DIN Alternate", "Roboto Condensed", "Segoe
 // ---- the base that every header, footer, chip and button keeps to ---------------------------------------------------------------
 // No other size, gap, radius or text size is used in the bars and their controls: pick from these.
 /** spacing: gaps, paddings, margins (px) */
-export const SP = { 1: 4, 2: 8, 3: 12, 4: 16 };
+export const SP = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 24 };
 /** corner radius: sm for readouts, meters and tags, md for buttons and chips, lg for panels and sheets */
 export const R = { sm: 6, md: 10, lg: 14 };
-/** text: xs tags, sm secondary text, md the body of the controls, lg numbers */
-export const FS = { xs: 11, sm: 12, md: 13, lg: 16 };
-/** heights: a tag (the difficulty), a readout (coins, the clock), a control you press (button, chip, icon) */
-export const H = { tag: 24, readout: 28, control: 36 };
+/** text: xs tags, sm secondary text, md the body of the controls, base the body of a card, lg numbers, xl/h2/h1 titles */
+export const FS = { xs: 11, sm: 12, md: 13, base: 14, lg: 16, xl: 20, h2: 22, display: 30, h1: 34 };
+/** heights: a readout (the difficulty, the clock, the coins), a control you press (button, chip, icon), a big touch target */
+export const H = { readout: 28, control: 36, touch: 44 };
 /** the two phone bars: the top one holds two rows (a control and a meter), the bottom one a row of controls */
 export const BAR = { meter: 20, top: SP[2] * 2 + H.control + SP[2] + 20, bottom: SP[2] * 2 + H.control };

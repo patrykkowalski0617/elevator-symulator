@@ -19,6 +19,7 @@ export interface SceneCall {
     step?: "L" | "R" | "T"; // the cleaner: mops the left lobby, then the right one, then goes up the stairs
     kit?: "paint" | "mop"; // what the one who comes down in the lift carries
     force?: boolean; // the test lab: play it again even if it has been played on this floor
+    demo?: boolean; // meant for the small building of the catalog (the game ignores it; and the catalog ignores what is not marked)
 }
 export const PAINTER_DONE_EVENT = "lift-painter-done";
 export const playScene = (call: SceneCall) => window.dispatchEvent(new CustomEvent(SCENE_EVENT, { detail: call }));
@@ -38,7 +39,7 @@ export interface FloorScene {
 }
 
 /** a floor listens for the scenes meant for it; `windows` are the middles of its windows (percent of the lobby) */
-export const useFloorScene = (floorNumber: number, side: "left" | "right", windows: number[], lampAt: number, floors: number, crossPx = 52): FloorScene => {
+export const useFloorScene = (floorNumber: number, side: "left" | "right", windows: number[], lampAt: number, floors: number, crossPx = 52, inDemo = false): FloorScene => {
     const [active, setActive] = useState<FloorScene["active"]>(null);
     const [winOpen, setWinOpen] = useState<number | null>(null);
     const [painted, setPainted] = useState(false);
@@ -64,7 +65,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
         };
         const onScene = (e: Event) => {
             const c = (e as CustomEvent).detail as SceneCall;
-            if (!c || c.floor !== floorNumber || c.side !== side) {
+            if (!c || c.floor !== floorNumber || c.side !== side || !!c.demo !== inDemo) {
                 return;
             }
             if (busy.current) {
@@ -111,7 +112,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                 // on to the next flight; after the last one he walks to the lift and rides down
                 later(() => {
                     if (floorNumber + 2 < floors) {
-                        playScene({ id: "painter", floor: floorNumber + 1, side: "left", chain: true });
+                        playScene({ demo: inDemo, id: "painter", floor: floorNumber + 1, side: "left", chain: true });
                     } else {
                         window.dispatchEvent(new CustomEvent(PAINTER_DONE_EVENT, { detail: { floor: floorNumber + 1 } }));
                     }
@@ -126,7 +127,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                 const top = floorNumber >= floors - 1;
                 if (step === "T") {
                     go("mopT", 100, 0);
-                    later(() => playScene({ id: "mop", step: "L", floor: floorNumber + 1, side: "left", chain: true }), DUR.mopT);
+                    later(() => playScene({ demo: inDemo, id: "mop", step: "L", floor: floorNumber + 1, side: "left", chain: true }), DUR.mopT);
                 } else {
                     go(step === "L" ? "mopL" : "mopR", step === "L" ? 3 : 0, spot, step === "L" && floorNumber > 0 ? STAIR_X + STAIR_W : undefined);
                     const dur = step === "L" ? DUR.mopL : DUR.mopR;
@@ -135,9 +136,9 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                     later(() => setSignAt(null), dur + 40);
                     later(() => {
                         if (step === "L") {
-                            playScene({ id: "mop", step: "R", floor: floorNumber, side: "right", chain: true });
+                            playScene({ demo: inDemo, id: "mop", step: "R", floor: floorNumber, side: "right", chain: true });
                         } else if (!top) {
-                            playScene({ id: "mop", step: "T", floor: floorNumber, side: "left", chain: true });
+                            playScene({ demo: inDemo, id: "mop", step: "T", floor: floorNumber, side: "left", chain: true });
                         } else {
                             // the last lobby: he rides down in the lift like everybody else
                             window.dispatchEvent(new CustomEvent(PAINTER_DONE_EVENT, { detail: { floor: floorNumber, kit: "mop" } }));

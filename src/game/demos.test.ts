@@ -4,7 +4,7 @@ import { DEMOS } from "./demos";
 import { perksFor } from "./game";
 
 // entries with no scene on purpose: a number or a rule rather than something to watch
-const NO_SCENE = ["flow", "shop", "growth", "picks", "ambient", "curiosities"];
+const NO_SCENE = ["flow", "growth", "picks", "ambient", "curiosities"];
 
 test("every catalog entry has a scene, except the ones that are only a rule", () => {
     CATALOG.filter(e => e.cat !== "faces").forEach(e => {

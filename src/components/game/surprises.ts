@@ -25,7 +25,7 @@ export const launchSurprise = (sim: Sim, id: string, rnd: () => number, force = 
             p.patienceMs = Math.max(p.patienceMs, 30000);
             return p;
         };
-        const fromGround = id === "shopper" || id === "courier";
+        const fromGround = id === "shopper" || id === "courier" || id === "dogwalker";
         const p = lone(fromGround ? 0 : 1, fromGround ? 2 : 0);
         if (id === "quarrel") {
             const q = lone(1, 0);

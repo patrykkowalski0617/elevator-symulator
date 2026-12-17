@@ -4,6 +4,7 @@ import { ERA_S } from "./director";
 import { createSim, step, spawn, breakDown, isDown, patienceLeft, expressCarId, expressLineOf, expressStops, toggleExpressStop, prioritize, moodOf, Sim } from "../simulation/engine";
 import { perksFor, priceOf, newGame } from "./game";
 import { LEVELS } from "./levels";
+import { applyCuriosity } from "./curiosities";
 import { newAutoMemory, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "./runevents";
 
 test("the same seed gives the same plan, different seeds give different ones", () => {
@@ -319,6 +320,27 @@ test("a bored guest who waits alone takes out the phone: the waiting counts less
     run(sim, 20000);
     expect(p.phoneMs).toBeLessThanOrEqual(0); // once, not for ever
     expect(moodOf(sim, p)).not.toBe("phone");
+});
+
+test("the wall socket: the guest walks off to charge, the waiting stands still, and nobody is calmed afterwards", () => {
+    const sim = world(5, 1);
+    sim.cars[0].oos = true;
+    spawn(sim, 2, 0, 1);
+    const p = sim.passengers[0];
+    p.arriveMs = 0;
+    p.patienceMs = 100000;
+    p.hopper = false;
+    run(sim, 2000);
+    expect(applyCuriosity(sim, "charger")).toBe(true);
+    const waited = p.waitedMs;
+    run(sim, 8000);
+    expect(p.charging).toBe(true);
+    expect(p.waitedMs).toBe(waited);
+    run(sim, 8000);
+    expect(p.charging).toBe(false);
+    expect(p.soothedMs).toBe(0);
+    run(sim, 1000);
+    expect(p.waitedMs).toBeGreaterThan(waited);
 });
 
 test("a power cut: a rider who cannot run out is never left behind open doors: the doors finish closing", () => {

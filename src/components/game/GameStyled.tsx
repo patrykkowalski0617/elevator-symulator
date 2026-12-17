@@ -1,5 +1,6 @@
 import styled, { css, keyframes } from "styled-components";
 import { BAR, BODY, DISPLAY, FS, H, R as RAD, SP, T } from "./theme";
+import { BUILDING_MAX_W } from "../../layout";
 
 const pop = keyframes`
     from { opacity: 0; transform: translateY(8px) scale(0.97); }
@@ -67,6 +68,10 @@ export const Hud = styled.div`
     /* taller than the window: scroll inside the panel */
     max-height: calc(100vh - 76px);
     overflow-y: auto;
+    /* a wide screen: the panel stands next to the building (at most BUILDING_MAX_W wide, in the middle), not at the far edge of the window */
+    @media (min-width: 1320px) {
+        left: calc(50vw - ${BUILDING_MAX_W / 2}px - ${SP[5]}px - 248px);
+    }
     @media (max-width: 1180px) {
         max-height: calc((100vh - 76px) / 0.84);
         transform: scale(0.84);
@@ -78,7 +83,7 @@ export const Hud = styled.div`
         max-height: none;
         overflow: visible;
         width: auto;
-        margin: 8px;
+        margin: ${SP[2]}px;
     }
 `;
 
@@ -92,6 +97,9 @@ export const SidePanel = styled.div`
     z-index: 50;
     max-height: calc(100vh - 76px);
     overflow-y: auto;
+    @media (min-width: 1320px) {
+        right: calc(50vw - ${BUILDING_MAX_W / 2}px - ${SP[5]}px - 268px);
+    }
     @media (max-width: 1180px) {
         max-height: calc((100vh - 76px) / 0.84);
         transform: scale(0.84);
@@ -103,24 +111,24 @@ export const SidePanel = styled.div`
         max-height: none;
         overflow: visible;
         width: auto;
-        margin: 8px;
+        margin: ${SP[2]}px;
     }
 `;
 
 export const Title = styled.div`
     ${display}
     font-weight: 600;
-    font-size: 17px;
+    font-size: ${FS.lg}px;
     letter-spacing: 0.01em;
-    margin-bottom: 8px;
+    margin-bottom: ${SP[2]}px;
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 8px;
+    gap: ${SP[2]}px;
 `;
 
 export const Small = styled.div`
-    font-size: 12px;
+    font-size: ${FS.sm}px;
     color: ${T.muted};
     line-height: 1.45;
 `;
@@ -138,10 +146,10 @@ export const Pill = styled.span<{ tone?: "easy" | "normal" | "hard" }>`
     display: inline-flex;
     align-items: center;
     box-sizing: border-box;
-    height: ${H.tag}px;
+    height: ${H.readout}px;
     padding: 0 ${SP[2]}px;
     border-radius: ${RAD.sm}px;
-    font-size: ${FS.xs}px;
+    font-size: ${FS.md}px;
     font-weight: 600;
     line-height: 1;
     color: ${props => (props.tone === "hard" ? "#ffb4a8" : props.tone === "easy" ? "#a6e8bb" : "#f2d79a")};
@@ -162,7 +170,7 @@ export const Display = styled.span<{ big?: boolean }>`
     border: 1px solid #2a2418;
     box-shadow: inset 0 0 10px rgba(255, 179, 71, 0.07);
     color: ${T.lamp};
-    font-size: ${props => (props.big ? "30px" : FS.lg + "px")};
+    font-size: ${props => (props.big ? FS.display + "px" : FS.md + "px")};
     font-weight: 600;
     line-height: 1;
     letter-spacing: 0.03em;
@@ -170,7 +178,7 @@ export const Display = styled.span<{ big?: boolean }>`
     white-space: nowrap;
     small {
         font-size: 0.55em;
-        margin-left: 4px;
+        margin-left: ${SP[1]}px;
         color: #b9863a;
         text-shadow: none;
         letter-spacing: 0;
@@ -199,16 +207,16 @@ export const ClockChip = styled.span<{ rush: boolean }>`
 `;
 
 export const Gauge = styled.div`
-    margin: 10px 0 12px;
+    margin: ${SP[2]}px 0 ${SP[3]}px;
     .head {
         display: flex;
         justify-content: space-between;
         align-items: baseline;
-        font-size: 12px;
+        font-size: ${FS.sm}px;
         color: ${T.muted};
         b {
             ${displayPlain}
-            font-size: 14px;
+            font-size: ${FS.base}px;
             color: ${T.text};
             font-weight: 600;
         }
@@ -220,7 +228,7 @@ export const Meter = styled.div`
     border-radius: ${RAD.sm}px;
     background: #2a2f38;
     overflow: hidden;
-    margin: 5px 0 0;
+    margin: ${SP[1]}px 0 0;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
 `;
 
@@ -260,24 +268,24 @@ export const MeterFill = styled.div<{ pct: number; color: string }>`
 export const Tiles = styled.div`
     display: grid;
     grid-template-columns: 1.25fr 1fr 1fr;
-    gap: 6px;
-    margin: 4px 0 8px;
+    gap: ${SP[1]}px;
+    margin: ${SP[1]}px 0 ${SP[2]}px;
 `;
 
 export const Tile = styled.div`
     background: ${T.plate};
     border: 1px solid ${T.line};
-    border-radius: 10px;
-    padding: 6px 8px 7px;
+    border-radius: ${RAD.md}px;
+    padding: ${SP[1]}px ${SP[2]}px ${SP[2]}px;
     min-width: 0;
     .label {
-        font-size: 11px;
+        font-size: ${FS.xs}px;
         color: ${T.muted};
         white-space: nowrap;
     }
     .value {
         ${displayPlain}
-        font-size: 20px;
+        font-size: ${FS.xl}px;
         font-weight: 600;
         line-height: 1.2;
         color: ${T.text};
@@ -287,8 +295,8 @@ export const Tile = styled.div`
         color: ${T.lamp};
     }
     .sub {
-        font-size: 11px;
-        color: ${T.good};
+        font-size: ${FS.xs}px;
+        color: ${T.lamp}; /* the income is coins: the colour of the coins */
         white-space: nowrap;
     }
     .sub.neg {
@@ -302,14 +310,14 @@ export const Btn = styled.button<{ primary?: boolean; small?: boolean }>`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: ${SP[1]}px;
     cursor: pointer;
     color: ${props => (props.primary ? T.lampInk : T.text)};
     background: ${props => (props.primary ? T.lamp : T.plate)};
     border: 1px solid ${props => (props.primary ? "#ffc878" : T.line)};
     box-sizing: border-box;
     border-radius: ${RAD.md}px;
-    min-height: ${props => (props.small ? H.control + "px" : "44px")};
+    min-height: ${props => (props.small ? H.control + "px" : H.touch + "px")};
     padding: ${props => (props.small ? "0 " + SP[3] + "px" : "0 " + SP[4] + "px")};
     font-size: ${props => (props.small ? FS.md + "px" : FS.lg + "px")};
     font-weight: 600;
@@ -354,21 +362,21 @@ export const Segmented = styled.div`
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
-    gap: 4px;
-    padding: 4px;
+    gap: ${SP[1]}px;
+    padding: ${SP[1]}px;
     background: #12141a;
     border: 1px solid ${T.line};
-    border-radius: 12px;
+    border-radius: ${RAD.md}px;
     button {
         ${uiFont}
         ${focusRing}
         cursor: pointer;
-        padding: 9px 8px;
-        border-radius: 8px;
+        padding: ${SP[2]}px ${SP[2]}px;
+        border-radius: ${RAD.sm}px;
         border: 0;
         background: transparent;
         color: ${T.muted};
-        font-size: 13.5px;
+        font-size: ${FS.md}px;
         font-weight: 600;
         &:hover {
             color: ${T.text};
@@ -381,7 +389,7 @@ export const Segmented = styled.div`
 `;
 
 export const Shop = styled.div`
-    margin-top: 4px;
+    margin-top: ${SP[1]}px;
 `;
 
 export const ShopItem = styled.button<{ affordable: boolean }>`
@@ -394,9 +402,9 @@ export const ShopItem = styled.button<{ affordable: boolean }>`
     color: ${T.text};
     background: ${T.plate};
     border: 1px solid ${props => (props.affordable ? T.lamp : T.line)};
-    border-radius: 12px;
-    padding: 9px 11px 10px;
-    margin: 7px 0;
+    border-radius: ${RAD.md}px;
+    padding: ${SP[2]}px ${SP[3]}px ${SP[2]}px;
+    margin: ${SP[2]}px 0;
     box-shadow: ${props => (props.affordable ? `0 0 0 3px rgba(255, 179, 71, 0.12), 0 0 18px rgba(255, 179, 71, 0.1)` : "none")};
     transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
     &:hover {
@@ -406,38 +414,38 @@ export const ShopItem = styled.button<{ affordable: boolean }>`
         display: flex;
         justify-content: space-between;
         align-items: center;
-        gap: 8px;
+        gap: ${SP[2]}px;
         font-weight: 600;
-        font-size: 13.5px;
+        font-size: ${FS.md}px;
         color: ${props => (props.affordable ? T.text : "#c3c9d1")};
     }
     .price {
         ${displayPlain}
         display: inline-flex;
         align-items: center;
-        gap: 4px;
-        font-size: 14px;
+        gap: ${SP[1]}px;
+        font-size: ${FS.base}px;
         font-weight: 600;
-        padding: 1px 8px 1px 6px;
-        border-radius: 999px;
+        padding: 0 ${SP[2]}px 0 ${SP[1]}px;
+        border-radius: ${RAD.sm}px;
         white-space: nowrap;
         color: ${props => (props.affordable ? T.lamp : T.muted)};
         background: ${props => (props.affordable ? "rgba(255, 179, 71, 0.14)" : "rgba(255, 255, 255, 0.05)")};
     }
     .price.plain {
-        font-size: 12px;
+        font-size: ${FS.sm}px;
         font-weight: 500;
     }
     .text {
-        margin-top: 3px;
-        font-size: 12px;
+        margin-top: ${SP[1]}px;
+        font-size: ${FS.sm}px;
         color: ${props => (props.affordable ? "#b4bcc7" : T.dim)};
         line-height: 1.45;
     }
     .pips {
         display: flex;
-        gap: 3px;
-        margin-top: 7px;
+        gap: ${SP[1]}px;
+        margin-top: ${SP[2]}px;
     }
     .pip {
         width: 14px;
@@ -453,37 +461,48 @@ export const ShopItem = styled.button<{ affordable: boolean }>`
 export const Locked = styled.div`
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin: 10px 2px 2px;
-    font-size: 12px;
+    gap: ${SP[1]}px;
+    margin: ${SP[2]}px ${SP[1]}px ${SP[1]}px;
+    font-size: ${FS.sm}px;
     color: ${T.dim};
 `;
 
 export const Tip = styled.div`
-    margin-top: 10px;
-    padding: 2px 0 2px 10px;
+    margin-top: ${SP[2]}px;
+    padding: ${SP[1]}px 0 ${SP[1]}px ${SP[2]}px;
     border-left: 2px solid ${T.lamp};
-    font-size: 12px;
+    font-size: ${FS.sm}px;
     color: ${T.muted};
     line-height: 1.45;
 `;
 
-export const CarChip = styled.button<{ fill: number; holding: boolean }>`
+// the recharging skill: its bar slides in stripes; when the player asks too early the whole chip flashes ("hey, it is still charging")
+const chargeStripes = keyframes`
+    from { background-position: 0 0; }
+    to { background-position: 16px 0; }
+`;
+const chargeFlash = keyframes`
+    0%, 100% { box-shadow: 0 0 0 0 rgba(127, 176, 255, 0); }
+    30% { box-shadow: 0 0 0 3px rgba(127, 176, 255, 0.85), 0 0 14px rgba(127, 176, 255, 0.7); }
+`;
+export const CarChip = styled.button<{ fill: number; holding: boolean; charging?: boolean; flash?: boolean }>`
     ${uiFont}
     ${focusRing}
     position: relative;
     overflow: hidden;
     box-sizing: border-box;
     height: ${H.control}px;
-    font-size: ${FS.sm}px;
+    font-size: ${FS.md}px;
+    font-weight: 600;
     color: ${T.text};
     cursor: pointer;
     background: ${T.plate};
-    border: 1px solid ${props => (props.holding ? T.lamp : T.line)};
+    border: 1px solid ${props => (props.holding ? T.lamp : props.charging ? T.info : T.line)};
     border-radius: ${RAD.md}px;
     padding: 0 ${SP[3]}px;
     margin: 0 ${SP[2]}px ${SP[2]}px 0;
     white-space: nowrap;
+    ${props => (props.flash ? css`animation: ${chargeFlash} 0.9s ease-out;` : "")}
     &::before {
         content: "";
         position: absolute;
@@ -491,7 +510,13 @@ export const CarChip = styled.button<{ fill: number; holding: boolean }>`
         top: 0;
         bottom: 0;
         width: ${props => props.fill * 100}%;
-        background: ${props => (props.holding ? "rgba(255, 179, 71, 0.4)" : "rgba(92, 196, 122, 0.22)")};
+        background: ${props =>
+            props.holding
+                ? "rgba(255, 179, 71, 0.4)"
+                : props.charging
+                ? css`repeating-linear-gradient(115deg, rgba(127, 176, 255, 0.4) 0 8px, rgba(127, 176, 255, 0.2) 8px 16px)`
+                : "rgba(92, 196, 122, 0.22)"};
+        ${props => (props.charging ? css`animation: ${chargeStripes} 0.7s linear infinite;` : "")}
         transition: width 0.25s linear;
     }
     span {
@@ -503,7 +528,8 @@ export const CarChip = styled.button<{ fill: number; holding: boolean }>`
 `;
 
 // full-screen dim with a card in the middle
-export const Overlay = styled.div`
+// `full`: on a phone it covers the whole screen, bars included (the catalog needs all the room it can get)
+export const Overlay = styled.div<{ full?: boolean }>`
     ${uiFont}
     position: fixed;
     inset: 0;
@@ -511,10 +537,30 @@ export const Overlay = styled.div`
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 12px;
+    padding: ${SP[3]}px;
     background: rgba(8, 9, 12, 0.72);
     backdrop-filter: blur(3px);
     color: ${T.text};
+    /* on a phone the top and the bottom bar stay above the overlay: the card lives between them */
+    @media (max-width: 820px) {
+        ${props =>
+            props.full
+                ? css`
+                      z-index: 95;
+                      padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+                      > * {
+                          height: 100%;
+                          max-width: none !important;
+                          border-radius: 0 !important;
+                      }
+                  `
+                : css`
+                      padding: ${BAR.top + SP[2]}px ${SP[3]}px calc(${BAR.bottom + SP[2]}px + env(safe-area-inset-bottom, 0px));
+                  `}
+        > * {
+            max-height: 100% !important;
+        }
+    }
 `;
 
 export const Card = styled.div`
@@ -524,38 +570,38 @@ export const Card = styled.div`
     max-width: min(92vw, 460px);
     max-height: 92vh;
     overflow: auto;
-    padding: 26px 28px 24px;
-    border-radius: 18px;
-    font-size: 14px;
+    padding: ${SP[5]}px ${SP[5]}px ${SP[5]}px;
+    border-radius: ${RAD.lg}px;
+    font-size: ${FS.base}px;
     h1 {
         ${displayPlain}
-        margin: 0 0 6px;
-        font-size: 34px;
+        margin: 0 0 ${SP[1]}px;
+        font-size: ${FS.h1}px;
         font-weight: 600;
         letter-spacing: 0.005em;
         line-height: 1.1;
     }
     h2 {
         ${displayPlain}
-        margin: 0 0 8px;
-        font-size: 22px;
+        margin: 0 0 ${SP[2]}px;
+        font-size: ${FS.h2}px;
         font-weight: 600;
         line-height: 1.2;
     }
     p {
         color: ${T.text};
-        margin: 0 0 8px;
+        margin: 0 0 ${SP[2]}px;
     }
     @media (max-width: 560px) {
-        padding: 22px 18px 20px;
+        padding: ${SP[5]}px ${SP[4]}px ${SP[4]}px;
     }
 `;
 
 export const LevelGrid = styled.div`
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin: 14px 0;
+    gap: ${SP[2]}px;
+    margin: ${SP[3]}px 0;
     @media (max-width: 560px) {
         grid-template-columns: 1fr;
     }
@@ -568,8 +614,8 @@ export const LevelCard = styled.button<{ locked: boolean }>`
     color: ${T.text};
     background: ${T.plate};
     border: 1px solid ${T.line};
-    border-radius: 12px;
-    padding: 11px 14px;
+    border-radius: ${RAD.md}px;
+    padding: ${SP[3]}px ${SP[3]}px;
     cursor: ${props => (props.locked ? "default" : "pointer")};
     opacity: ${props => (props.locked ? 0.4 : 1)};
     transition: border-color 0.15s, background 0.15s;
@@ -578,29 +624,29 @@ export const LevelCard = styled.button<{ locked: boolean }>`
         background: ${props => (props.locked ? T.plate : T.plateHi)};
     }
     b {
-        font-size: 14.5px;
+        font-size: ${FS.base}px;
     }
 `;
 
 export const Faces = styled.div`
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
-    gap: 8px;
-    margin-top: 10px;
+    gap: ${SP[2]}px;
+    margin-top: ${SP[2]}px;
 `;
 
 export const FaceCard = styled.div<{ seen: boolean }>`
     background: ${T.plate};
     border: 1px solid ${props => (props.seen ? "#5a4526" : T.line)};
-    border-radius: 12px;
-    padding: 8px 10px;
+    border-radius: ${RAD.md}px;
+    padding: ${SP[2]}px ${SP[2]}px;
     text-align: center;
-    font-size: 11.5px;
+    font-size: ${FS.xs}px;
     line-height: 1.45;
     color: ${props => (props.seen ? "#cfd5dd" : T.dim)};
     b {
         color: ${props => (props.seen ? T.text : T.muted)};
-        font-size: 12.5px;
+        font-size: ${FS.sm}px;
     }
     .face {
         font-size: ${props => (props.seen ? "26px" : "22px")};
@@ -635,12 +681,12 @@ export const Toasts = styled.div`
 export const Toast = styled.div<{ tone: string }>`
     ${uiFont}
     animation: ${slideIn} 4.5s ease-in-out forwards;
-    font-size: 13px;
+    font-size: ${FS.md}px;
     font-weight: 500;
     line-height: 1.4;
     color: ${T.text};
-    padding: 4px 14px 4px 12px;
-    border-radius: 8px;
+    padding: ${SP[1]}px ${SP[3]}px ${SP[1]}px ${SP[3]}px;
+    border-radius: ${RAD.sm}px;
     max-width: 100%;
     white-space: nowrap;
     overflow: hidden;
@@ -670,7 +716,7 @@ export const Toast = styled.div<{ tone: string }>`
         animation-play-state: paused;
     }
     @media (max-width: 820px) {
-        font-size: 12.5px;
+        font-size: ${FS.sm}px;
     }
 `;
 
@@ -686,9 +732,9 @@ export const Banner = styled.div`
 `;
 
 export const Stars = styled.div`
-    font-size: 32px;
+    font-size: ${FS.h1}px;
     letter-spacing: 6px;
-    margin: 8px 0;
+    margin: ${SP[2]}px 0;
     color: ${T.lamp};
     text-shadow: 0 0 12px ${T.lampGlow};
 `;
@@ -753,6 +799,10 @@ export const Bar = styled.div`
     background: rgba(15, 17, 21, 0.97);
     border-top: 1px solid ${T.line};
     color: ${T.text};
+    /* everything in the bar sits on one line and keeps the one gap: no margins of its own */
+    > * {
+        margin: 0;
+    }
 `;
 
 export const Sheet = styled.div`
@@ -856,4 +906,88 @@ export const PowerDim = styled.div`
         color: #ffe9a8;
         background: rgba(30, 32, 40, 0.94);
     }
+`;
+
+// a row of equal buttons (the actions under the numbers of the HUD)
+export const Actions = styled.div`
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: ${SP[2]}px;
+    margin-top: ${SP[3]}px;
+    & > button {
+        padding: 0 ${SP[2]}px;
+        min-width: 0;
+    }
+`;
+
+// the test lab: a plain panel of sections inside the HUD (the same base as everything else)
+export const LabBox = styled.div`
+    margin-top: ${SP[3]}px;
+    padding-top: ${SP[3]}px;
+    border-top: 1px solid ${T.line};
+    font-size: ${FS.sm}px;
+    color: ${T.muted};
+    h3 {
+        ${displayPlain}
+        margin: ${SP[3]}px 0 ${SP[2]}px;
+        font-size: ${FS.lg}px;
+        font-weight: 600;
+        color: ${T.text};
+    }
+    h3:first-child {
+        margin-top: 0;
+    }
+`;
+
+export const LabChips = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    gap: ${SP[2]}px;
+    margin: 0 0 ${SP[2]}px;
+    & > button {
+        min-height: ${H.readout}px;
+        padding: 0 ${SP[2]}px;
+        font-size: ${FS.sm}px;
+    }
+`;
+
+export const LabStep = styled.div`
+    display: flex;
+    align-items: center;
+    gap: ${SP[2]}px;
+    margin-bottom: ${SP[1]}px;
+    .name {
+        flex: 1;
+        min-width: 0;
+        color: ${T.text};
+    }
+    .level {
+        width: 36px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+    button {
+        min-height: ${H.readout}px;
+        width: ${H.readout}px;
+        padding: 0;
+    }
+`;
+
+// phone: the lesson of the moment, a strip under the top bar (on a computer the lesson is the Tip in the HUD)
+export const CoachStrip = styled.div`
+    ${uiFont}
+    position: fixed;
+    top: ${BAR.top + SP[2]}px;
+    left: ${SP[3]}px;
+    right: ${SP[3]}px;
+    z-index: 84;
+    padding: ${SP[2]}px ${SP[3]}px;
+    border-radius: ${RAD.md}px;
+    border-left: 2px solid ${T.lamp};
+    background: rgba(15, 17, 21, 0.94);
+    color: ${T.text};
+    font-size: ${FS.sm}px;
+    line-height: 1.45;
+    pointer-events: none;
 `;

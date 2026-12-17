@@ -17,13 +17,13 @@ import {
     PriorityMark, ConciergeWalk, Dude } from "./FloorStyled";
 import { LobbyScene, Plant, WetSign, StairScene, useFloorScene } from "./scenes";
 import { BuildingContext, CarCountContext, GameApiContext } from "../../context";
-import { CAR_W } from "../../layout";
+import { carW } from "../../layout";
 import { floorNumberColor } from "../../style_mixin";
 import { coffeeAt } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
 import { usePhone } from "../../screen";
 import { Burst, useRise } from "./Burst";
-import { StickManStyled, StickManHead, Hat, STAIR_X, STAIR_W } from "../stickman/StickManStyled";
+import { StickManStyled, StickManHead, Hat, Socket, STAIR_X, STAIR_W } from "../stickman/StickManStyled";
 
 export type PersonItem = {
     id: number;
@@ -92,7 +92,7 @@ const Floor = ({
     fresh = false,
     view
 }: FloorProps) => {
-    const { bought } = useContext(BuildingContext);
+    const { bought, isDemo } = useContext(BuildingContext);
     const numberOfCars = useContext(CarCountContext);
     const { prioritize } = useContext(GameApiContext);
     const phone = usePhone();
@@ -121,12 +121,17 @@ const Floor = ({
     const [flare] = useState(fresh);
     // the height of one floor in pixels, for the people who fall from the floor above (see the jump in StickManStyled)
     const floorRef = useRef<HTMLDivElement | null>(null);
+    // the size of this lobby: what is drawn on its wall follows it (the more cars and floors, the less room each lobby has)
+    const [dim, setDim] = useState({ w: 300, h: 93 });
     useEffect(() => {
         const el = floorRef.current;
         if (!el) {
             return;
         }
-        const set = () => el.style.setProperty("--fh", el.clientHeight + 4 + "px"); // the floor and the two borders
+        const set = () => {
+            el.style.setProperty("--fh", el.clientHeight + 4 + "px"); // the floor and the two borders
+            setDim(d => (d.w === el.clientWidth && d.h === el.clientHeight ? d : { w: el.clientWidth, h: el.clientHeight }));
+        };
         set();
         const RO = (window as any).ResizeObserver;
         if (!RO) {
@@ -137,8 +142,13 @@ const Floor = ({
         return () => ro.disconnect();
     }, []);
     // the little scenes of the building: a lamp, a window, the railing, an argument, shopping
-    const winAt = phone ? (side === "left" ? [] : [46]) : side === "left" ? [32, 72] : [12, 54];
-    const scene = useFloorScene(floorNumber, side, winAt, side === "left" ? 52 : 33, numberOfFloors, numberOfCars * CAR_W + 8);
+    // windows by the room there is: two in a wide lobby, one in a middle one, none in a narrow one; and never taller than the floor allows
+    const roomy = dim.w >= 200;
+    const narrow = dim.w < 150;
+    const winAt = side === "left" ? (roomy ? [32, 72] : []) : roomy ? [12, 54] : dim.w >= 105 ? [40] : [];
+    const winScale = Math.min(1, Math.max(0.5, (dim.h - 4) / 78));
+    const charging = onFloor.some(p => p.lifeState.indexOf("-charge") > 0);
+    const scene = useFloorScene(floorNumber, side, winAt, side === "left" ? 52 : 33, numberOfFloors, numberOfCars * carW() + 8, isDemo);
     // the lobby gets comfier with every coffee upgrade: seating and a coffee
     // corner on the ground floor first, then on more and more floors
     const coffee = bought.coffee || 0;
@@ -181,7 +191,7 @@ const Floor = ({
             <HallLamp at={side === "left" ? 52 : 33} data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? scene.active.key : "lamp"} />
             {/* a phone has narrow lobbies: one window each, and the clock takes the place of the one on the top floor */}
             {winAt.map((at, n) => (
-                <SkyWindow key={n} at={at} data-open={scene.winOpen === n ? "" : undefined} />
+                <SkyWindow key={n} at={at} data-open={scene.winOpen === n ? "" : undefined} style={{ transform: `scale(${winScale})`, transformOrigin: "50% 100%", bottom: Math.round(17 * winScale) }} />
             ))}
             <LobbyScene scene={scene.active} />
             {scene.signAt !== null ? <WetSign s={0} style={{ left: scene.signAt + "%" }} title="Wet floor" /> : null}
@@ -196,15 +206,19 @@ const Floor = ({
             {side === "right" ? (
                 <>
                     <FloorNumber
+                        style={narrow ? ({ ["--floor-font" as any]: `${Math.round((dim.h - 4) * 0.5)}px` } as React.CSSProperties) : undefined}
                         numberOfFloors={numberOfFloors}
                         color={floorNumberColor({ numberOfFloors, floorNumber })}
                     >
                         {floorNumber}
                     </FloorNumber>
+                    {roomy || charging ? <Socket title="Wall socket" /> : null}
                     {comfy ? (
                         <Decor title="Lobby seating and coffee">
                             <span>
-                                <b />
+                                <b>
+                                    <em />
+                                </b>
                                 <u />
                             </span>
                             <i />

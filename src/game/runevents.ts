@@ -33,7 +33,11 @@ export const spawnTourGroup = (sim: Sim, rnd: () => number): boolean => {
     const lobby = rnd() < 0.6;
     const from = lobby ? 0 : 1 + pick(rnd, sim.floors - 1);
     const to = lobby ? 1 + pick(rnd, sim.floors - 1) : 0;
-    return spawn(sim, from, to, 4) > 0;
+    const first = sim.passengers.length;
+    const n = spawn(sim, from, to, 4);
+    // they wear what makes a tour group: rucksacks and cameras, and the guide at the front holds up a flag
+    sim.passengers.slice(first, first + n).forEach((p, i) => (p.role = i === 0 ? "tourlead" : "tour"));
+    return n > 0;
 };
 
 export interface EventResult {

@@ -40,6 +40,9 @@ export const COFFEE_WALK_MS = 2600;
 export const COFFEE_DRINK_MS = 4000;
 export const COFFEE_BACK_MS = 2600;
 export const COFFEE_MS = COFFEE_WALK_MS + COFFEE_DRINK_MS + COFFEE_BACK_MS;
+// charging the phone at the wall socket: the same walk there and back, but a longer stay (the waiting time stands still meanwhile)
+export const CHARGE_STAY_MS = 9000;
+export const CHARGE_MS = COFFEE_WALK_MS + CHARGE_STAY_MS + COFFEE_BACK_MS;
 
 /**
  * One coffee machine per floor, one person at a time: it is free when nobody
@@ -65,12 +68,12 @@ const coffeeFree = (sim: Sim, p: Passenger): boolean => {
 };
 
 /** where somebody is in a coffee break */
-export const coffeePhase = (p: { coffeeMs: number }): "walk" | "drink" | "back" | null => {
+export const coffeePhase = (p: { coffeeMs: number; charging?: boolean }): "walk" | "drink" | "back" | null => {
     if (p.coffeeMs <= 0) {
         return null;
     }
-    const gone = COFFEE_MS - p.coffeeMs;
-    return gone < COFFEE_WALK_MS ? "walk" : gone < COFFEE_WALK_MS + COFFEE_DRINK_MS ? "drink" : "back";
+    const gone = (p.charging ? CHARGE_MS : COFFEE_MS) - p.coffeeMs;
+    return gone < COFFEE_WALK_MS ? "walk" : gone < COFFEE_WALK_MS + (p.charging ? CHARGE_STAY_MS : COFFEE_DRINK_MS) ? "drink" : "back";
 };
 
 export const PRIORITY_MS = 60000; // the longest a priority call waits to be carried out
@@ -153,6 +156,7 @@ export interface Passenger {
     quarrelRole: number; // 0 or 1: who speaks first
     quarrelled: boolean; // has had an argument: wears a flat cap for the rest of the visit (so the player knows who it was)
     cleaner: boolean; // the cleaner, on his way down in the lift after the last floor (only for the eyes)
+    role: string; // a guest of a surprise with a look of its own: "dog" (the dog walker), "night" (the night shift); only for the eyes
     party: boolean; // a guest of the office party: a party hat and a bow tie (only for the eyes)
     parcel: boolean; // a courier with a parcel in both hands (only for the eyes)
     bags: boolean; // comes back from the shop with a bag in each hand (only for the eyes)
@@ -172,6 +176,7 @@ export interface Passenger {
     soothedMs: number; // waiting time forgiven by kind words
     coffeeMs: number; // time left of a coffee break in the lobby
     coffeed: boolean; // has already had a coffee here
+    charging: boolean; // the break is not a coffee but charging the phone at the wall socket (a surprise): no soothing at the end
     arriveMs: number; // still walking in to the queue, so not waiting yet
     late: boolean; // a latecomer sprinting for a car that is about to leave
     patienceMs: number; // how long this person is willing to wait for a car
@@ -232,6 +237,7 @@ export interface Perks {
     holdCooldownMs: number;
     prioCdMs: number; // the wait before you may send another car
     express2: number; // the second express car: 0 = none, 2 = faster
+    service: number; // the service lift: 0 = none, 1 = one car takes only guests who need room
     sensor: boolean; // doors wait for people who are still walking in
     indicator: number; // hall indicators 0-3: people wait calmer once a car is coming
     coffee: number; // lobby coffee corners 0-3: where they are, fed-up people get a coffee
@@ -250,6 +256,7 @@ export const DEFAULT_PERKS: Perks = {
     holdCooldownMs: HOLD_COOLDOWN_MS,
     prioCdMs: PRIORITY_CD_MS,
     express2: 0,
+    service: 0,
     sensor: false,
     indicator: 0,
     coffee: 0,
@@ -284,6 +291,7 @@ export interface Sim {
     regroupMs: number; // after the alarm: cars wait in the lobby for the crowd that comes back
     expressId: number; // the express car (-1: none yet)
     express2Id: number; // the second express car (-1: none yet)
+    serviceId: number; // the service lift (-1: none yet): it takes only people who need room (wheels, trolleys, prams)
     expressSet2: number[] | null; // its stops (null: the default, the lower half)
     calmMs: number; // after a repair nothing breaks for a while
     clockH: number; // the hour of the day in the game (-1: no clock, e.g. the sandbox)
@@ -332,6 +340,7 @@ export const createSim = (floors: number, numberOfCars: number): Sim => ({
     priorityCd: 0,
     expressId: -1,
     express2Id: -1,
+    serviceId: -1,
     expressSet2: null,
     expressSet: null,
     clockH: -1,
@@ -392,6 +401,12 @@ export const expressCarId = (sim: Sim, line = 1): number => {
     return perk > 0 && sim.floors >= 4 && sim.cars.length >= (line === 2 ? 3 : 2) && id >= 0 && id < sim.cars.length ? id : -1;
 };
 
+/** the service lift, or -1: it needs the shop item and three cars */
+export const serviceCarId = (sim: Sim): number => {
+    const id = sim.serviceId;
+    return sim.perks.service > 0 && sim.cars.length >= 3 && id >= 0 && id < sim.cars.length ? id : -1;
+};
+
 /** 0: an ordinary car, 1 or 2: this car is the first or the second express car */
 export const expressLineOf = (sim: Sim, carId: number): number =>
     carId === expressCarId(sim, 1) ? 1 : carId === expressCarId(sim, 2) ? 2 : 0;
@@ -450,7 +465,13 @@ const speedOf = (sim: Sim, car: Car): number => {
 };
 
 /** may this person ride in this car (the express car only takes whoever starts and ends at its stops) */
-const canRide = (sim: Sim, car: Car, p: { from: number; to: number }): boolean => {
+const canRide = (sim: Sim, car: Car, p: { from: number; to: number; size?: number }): boolean => {
+    // whoever needs room rides only in the service lift (unless it is broken: then every car takes them); the service lift itself
+    // also carries ordinary guests, so that it never stands idle: the studies showed that a car kept for the rare big guests costs too much
+    const svc = serviceCarId(sim);
+    if (svc >= 0 && !sim.cars[svc].oos && car.id !== svc && (p.size || 1) > 1) {
+        return false;
+    }
     const line = expressLineOf(sim, car.id);
     return line === 0 || (expressStops(sim, p.from, line) && expressStops(sim, p.to, line));
 };
@@ -503,7 +524,7 @@ const waitingAt = (sim: Sim, floor: number) =>
 // residents leave from the upper floors, so the cars wait higher up; the rest
 // of the day they are spread over the building, the first one in the lobby.
 const parkFloor = (sim: Sim, car: Car) => {
-    if (expressLineOf(sim, car.id) > 0) {
+    if (expressLineOf(sim, car.id) > 0 || car.id === serviceCarId(sim)) {
         return 0;
     }
     const evening = sim.clockH >= 15 && sim.clockH < 18;
@@ -645,7 +666,7 @@ const callCost = (sim: Sim, car: Car, floor: number, dir: Direction) => {
     }
     // the express car answers only calls it can actually take
     if (
-        expressLineOf(sim, car.id) > 0 &&
+        (expressLineOf(sim, car.id) > 0 || serviceCarId(sim) >= 0) &&
         !waitingAt(sim, floor).some(p => dirOf(p) === dir && canRide(sim, car, p))
     ) {
         return Infinity;
@@ -1125,6 +1146,15 @@ export const step = (sim: Sim, dtMs: number): Sim => {
             }
         }
     }
+    // the service lift is the last car that is not an express car
+    if (sim.perks.service > 0 && (sim.serviceId < 0 || sim.serviceId >= sim.cars.length) && sim.cars.length >= 3) {
+        for (let i = sim.cars.length - 1; i >= 0; i--) {
+            if (i !== sim.expressId && i !== sim.express2Id) {
+                sim.serviceId = i;
+                break;
+            }
+        }
+    }
     if (sim.alarmMs > 0) {
         sim.alarmMs = Math.max(0, sim.alarmMs - dtMs);
         if (sim.alarmMs <= 0) {
@@ -1187,8 +1217,12 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                 p.coffeeMs -= dtMs;
                 if (p.coffeeMs <= 0) {
                     p.coffeeMs = 0;
-                    p.soothedMs += p.patienceMs * (0.45 + 0.1 * sim.perks.coffee);
-                    p.tease = 0;
+                    if (p.charging) {
+                        p.charging = false; // a charged phone does not calm anybody: the waiting time only stood still
+                    } else {
+                        p.soothedMs += p.patienceMs * (0.45 + 0.1 * sim.perks.coffee);
+                        p.tease = 0;
+                    }
                 }
             } else {
                 p.waitedMs += dtMs;
@@ -1401,6 +1435,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
         p.reactMs = 0;
         p.coffeed = false;
         p.coffeeMs = 0;
+        p.charging = false;
         p.late = false;
         p.viaStairs = false;
         p.stairFloors = 0;
@@ -1584,6 +1619,11 @@ const removeCar = (sim: Sim, index: number) => {
     } else if (sim.expressId > index) {
         sim.expressId--;
     }
+    if (sim.serviceId === index) {
+        sim.serviceId = -1;
+    } else if (sim.serviceId > index) {
+        sim.serviceId--;
+    }
     if (sim.express2Id === index) {
         sim.express2Id = -1;
     } else if (sim.express2Id > index) {
@@ -1702,6 +1742,7 @@ export const spawn = (
             bags: false,
             parcel: false,
             party: false,
+            role: "",
             cleaner: false,
             paint: false,
             quarrelMs: 0,
@@ -1721,6 +1762,7 @@ export const spawn = (
             soothedMs: 0,
             coffeeMs: 0,
             coffeed: false,
+            charging: false,
             arriveMs: ARRIVE_MS,
             late: false,
             // 60 - 109 s, different for everybody but reproducible
@@ -1926,6 +1968,7 @@ export const startAlarm = (sim: Sim, ms = 18000) => {
             return;
         }
         p.coffeeMs = 0;
+        p.charging = false;
         p.evac = true;
         p.dest = p.to;
         if (p.from === 0) {
@@ -1970,6 +2013,10 @@ export const prioritize = (sim: Sim, floor: number): boolean => {
     let bestCost = Infinity;
     sim.cars.forEach(c => {
         if (c.oos) {
+            return;
+        }
+        // the service lift is not sent for the guests of ordinary cars
+        if (c.id === serviceCarId(sim)) {
             return;
         }
         // the express car does not stop between the lobby and its hub
@@ -2137,7 +2184,7 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
 
     // a coffee break
     if (p.coffeeMs > 0 && p.reactMs <= 0) {
-        return "coffee";
+        return p.charging ? "calm" : "coffee"; // at the socket the phone in the hand is the one on the cable
     }
 
     // a car has just left without this person

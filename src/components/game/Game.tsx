@@ -1,4 +1,4 @@
-import { FS, SP } from "./theme";
+import { FS, SP, T } from "./theme";
 import React, {
     useCallback,
     useContext,
@@ -42,11 +42,14 @@ import { PAINTER_DONE_EVENT } from "../floor/scenes";
 import { spawn } from "../../simulation/engine";
 import { CoinFloat } from "./CoinFloat";
 import { MAX_FLOOR_PX } from "../building/BuildingStyled";
-import { BookIcon, CartIcon, CloseIcon, CoinIcon, MoonIcon, PauseIcon, PlayIcon, SunIcon } from "./icons";
+import { BookIcon, CartIcon, CloseIcon, CoinIcon, FlaskIcon, MoonIcon, PauseIcon, PlayIcon, SunIcon } from "./icons";
 import { FACE_HINTS } from "../../game/faces";
 import { loadProgress, saveProgress, Progress } from "../../game/storage";
-import { usePhone, forTouch } from "../../screen";
+import { usePhone, forTouch, isTouch } from "../../screen";
+import { coachText, newLearned } from "../../game/coach";
 import {
+    Actions,
+    CoachStrip,
     Hud,
     ClockChip,
     LabeledMeter,
@@ -93,6 +96,7 @@ const Game: React.FC = () => {
     const eraRef = useRef(0);
     const [showFaces, setShowFaces] = useState(false);
     const [showLab, setShowLab] = useState(false);
+    const learned = useRef(newLearned());
     const [labUnlocked, setLabUnlocked] = useState(labWasUnlocked);
     // opening the catalog stops the game; closing it goes on where it was
     const resumeAfterCatalog = useRef(false);
@@ -335,11 +339,9 @@ const Game: React.FC = () => {
     // typing ROBERT at any moment (capital letters) unlocks the lab, also in the production build
     useEffect(() => {
         let typed = "";
-        const onType = (e: KeyboardEvent) => {
-            if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) {
-                return;
-            }
-            typed = (typed + e.key).slice(-LAB_WORD.length);
+        let lastKeyAt = 0;
+        const feed = (ch: string) => {
+            typed = (typed + ch).slice(-LAB_WORD.length);
             if (typed === LAB_WORD) {
                 typed = "";
                 rememberLabUnlocked();
@@ -347,8 +349,27 @@ const Game: React.FC = () => {
                 setShowLab(true);
             }
         };
+        const onType = (e: KeyboardEvent) => {
+            if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) {
+                return;
+            }
+            lastKeyAt = Date.now();
+            feed(e.key);
+        };
+        // on-screen keyboards of phones often report no key at all, only the typed text
+        const onInput = (e: Event) => {
+            const data = (e as InputEvent).data;
+            if (Date.now() - lastKeyAt < 80 || !data) {
+                return;
+            }
+            data.split("").forEach(feed);
+        };
         window.addEventListener("keydown", onType);
-        return () => window.removeEventListener("keydown", onType);
+        window.addEventListener("input", onInput, true);
+        return () => {
+            window.removeEventListener("keydown", onType);
+            window.removeEventListener("input", onInput, true);
+        };
     }, []);
 
     const buy = (upId: string) => {
@@ -367,6 +388,7 @@ const Game: React.FC = () => {
         } else {
             api.setPerks(perksFor(g.bought, g.picks));
         }
+        run.current.quietUntil = sim.time / 1000 + 12; // a purchase gets the eyes of the player: no little surprise right now
         rec("buy", { id: up.id, lvl: g.bought[up.id], coins: Math.round(g.coins) });
         toast(`Bought: ${up.name}`, "good");
         redraw();
@@ -400,6 +422,22 @@ const Game: React.FC = () => {
         toast(`Lab: ${n} floors.`, "surge");
         redraw();
     };
+    // development only: ?floors=13&cars=4 in the address sets the size of the building (to see how a big one lays out on a phone)
+    useEffect(() => {
+        if (!IS_DEV || screen !== "playing") {
+            return;
+        }
+        const q = new URLSearchParams(window.location.search);
+        const fl = Number(q.get("floors"));
+        const cs = Number(q.get("cars"));
+        if (fl >= 2) {
+            labSetFloors(Math.min(13, fl));
+        }
+        if (cs >= 1) {
+            setNnmberOfCars(Math.min(carLimit(), cs));
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [screen]);
     // the test lab: set any upgrade to any level, for free
     const labLevel = (upId: string, delta: number) => {
         const g = game.current;
@@ -416,8 +454,8 @@ const Game: React.FC = () => {
                 return;
             }
             setNnmberOfCars(cars);
-        } else if (up.id === "express2" && delta > 0 && sim.cars.length < 3) {
-            toast("The second express car needs 3 or more cars.", "surge");
+        } else if ((up.id === "express2" || up.id === "service") && delta > 0 && sim.cars.length < 3) {
+            toast(up.id === "service" ? "The service lift needs 3 or more cars." : "The second express car needs 3 or more cars.", "surge");
             return;
         } else if (up.id === "express" && delta > 0 && sim.cars.length < 2) {
             toast("The express car needs 2 or more cars.", "surge");
@@ -440,7 +478,7 @@ const Game: React.FC = () => {
     const sim = api.getSim();
     const t = sim.time / 1000;
     const entriesSeen = CATALOG.filter(
-        e => e.cat !== "faces" && (IS_DEV || e.always || (progress.current.seen || {})[e.id])
+        e => e.cat !== "faces" && (progress.current.seen || {})[e.id]
     ).length;
     const entriesAll = CATALOG.length;
     const seen = ALL_MOODS.filter(m => progress.current.faces[m] && FACE_HINTS[m]);
@@ -489,8 +527,11 @@ const Game: React.FC = () => {
                     <MeterFill pct={g.satisfaction} color={satColor} />
                 </LabeledMeter>
                 <Small style={{ whiteSpace: "nowrap", fontSize: FS.xs }}>
-                    {g.delivered} delivered · {perMin >= 0 ? "+" : ""}
-                    {perMin}/min
+                    {g.delivered} delivered ·{" "}
+                    <span style={{ color: perMin < 0 ? T.alarm : T.lamp }}>
+                        {perMin >= 0 ? "+" : ""}
+                        {perMin}/min
+                    </span>
                 </Small>
             </MiniRow>
         </MiniBar>
@@ -506,9 +547,15 @@ const Game: React.FC = () => {
     }).length;
 
     const catalogCount = `${seen.length + entriesSeen}/${allFaces.length + entriesAll}`;
+    // what the opening teaches right now (the first five minutes only)
+    if (t < 1) {
+        learned.current = newLearned();
+    }
+    const lesson = screen === "playing" ? coachText(sim, g, t, learned.current, isTouch()) : null;
     const hud = phone ? (
         <>
             {miniBar}
+            {lesson ? <CoachStrip>{lesson}</CoachStrip> : null}
             <Bar>
                 {chips}
                 <span style={{ flex: 1 }} />
@@ -527,10 +574,18 @@ const Game: React.FC = () => {
                         <Display>
                             <CoinIcon size={14} /> {Math.floor(g.coins)}<CoinFloat coins={g.coins} perMin={perMin} />
                         </Display>
-                        <IconBtn aria-label="Close the shop" onClick={() => setShopOpen(false)}>
-                            <CloseIcon />
-                        </IconBtn>
+                        <span style={{ display: "flex", gap: SP[2] }}>
+                            {labUnlocked ? (
+                                <Btn small onClick={() => setShowLab(v => !v)}>
+                                    <FlaskIcon /> Lab
+                                </Btn>
+                            ) : null}
+                            <IconBtn aria-label="Close the shop" onClick={() => setShopOpen(false)}>
+                                <CloseIcon />
+                            </IconBtn>
+                        </span>
                     </Row>
+                    {labUnlocked && showLab ? <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} floors={sim.floors} onFloors={labSetFloors} onSurprise={labSurprise} /> : null}
                     {shopList}
                 </Sheet>
             ) : null}
@@ -578,20 +633,20 @@ const Game: React.FC = () => {
                     Stairs taken: {g.gaveUp}
                     {g.delivered ? ` · average wait ${avgWait.toFixed(0)} s` : ""}
                 </Small>
-                <Row style={{ marginTop: SP[3], flexWrap: "wrap", justifyContent: "flex-start" }}>
-                    <Btn small onClick={() => openCatalog()}>
-                        <BookIcon /> Catalog {catalogCount}
+                <Actions>
+                    <Btn small title={`Catalog ${catalogCount}`} onClick={() => openCatalog()}>
+                        <BookIcon /> Catalog
                     </Btn>
                     {labUnlocked ? (
                         <Btn small onClick={() => setShowLab(v => !v)}>
-                            Lab
+                            <FlaskIcon /> Lab
                         </Btn>
                     ) : null}
                     <Btn small onClick={() => setScreen(screen === "paused" ? "playing" : "paused")}>
                         {screen === "paused" ? <PlayIcon /> : <PauseIcon />}
                         {screen === "paused" ? "Resume" : "Pause"}
                     </Btn>
-                </Row>
+                </Actions>
                 {IS_DEV ? (
                     <Row>
                         <Btn small title="Dev: nothing to do right now (key B)" onClick={() => feel("boring")}>
@@ -606,7 +661,7 @@ const Game: React.FC = () => {
                     </Row>
                 ) : null}
                 {labUnlocked && showLab ? <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} floors={sim.floors} onFloors={labSetFloors} onSurprise={labSurprise} /> : null}
-                {t < 14 ? <Tip>{forTouch(level.tip)}</Tip> : null}
+                {lesson ? <Tip>{lesson}</Tip> : t < 14 ? <Tip>{forTouch(level.tip)}</Tip> : null}
             </Hud>
             <SidePanel>
                 {chips}

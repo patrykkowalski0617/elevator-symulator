@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { CATALOG, CATEGORIES, CatId } from "../../game/catalog";
 import { DEMOS } from "../../game/demos";
 import { FACE_HINTS } from "../../game/faces";
@@ -8,44 +8,91 @@ import { ALL_MOODS } from "../../simulation/engine";
 import { FACES } from "../stickman/StickMan";
 import { forTouch } from "../../screen";
 import DemoStage from "./DemoStage";
-import { Btn, Card, FaceCard, Faces, Overlay, Row, Small } from "./GameStyled";
-import { IS_DEV } from "./shared";
-import { T } from "./theme";
+import { Portrait } from "./CatalogPortrait";
+import { Btn, Card, IconBtn, FaceCard, Faces, Overlay, Row, Small } from "./GameStyled";
+import { T, SP } from "./theme";
 
+const HEAD_H = 52; // the title with the close button
+const TABS_H = 44; // the height of the row of categories
+const TOP_H = HEAD_H + TABS_H; // all of it sticks to the top; the scene sticks below it
 const allFaces = ALL_MOODS.filter(m => FACE_HINTS[m]);
 
 /** "12/80": what the player has found out so far (faces and catalog entries) */
 export const catalogLabel = (progress: Progress): string => {
     const seenFaces = allFaces.filter(m => progress.faces[m]).length;
-    const entriesSeen = CATALOG.filter(e => e.cat !== "faces" && (IS_DEV || e.always || (progress.seen || {})[e.id])).length;
+    const entriesSeen = CATALOG.filter(e => e.cat !== "faces" && (progress.seen || {})[e.id]).length;
     return `${seenFaces + entriesSeen}/${allFaces.length + CATALOG.length}`;
 };
 
 export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void }> = ({ progress, onClose }) => {
     const [catTab, setCatTab] = useState<CatId>("people");
     const [demoId, setDemoId] = useState<string | null>(null);
+    // the card that plays above: the one the player picked, or else the first one he knows (it must be marked too)
+    const knownEntry = (e: { id: string }) => !!(progress.seen || {})[e.id];
+    const tabEntries = CATALOG.filter(e => e.cat === catTab);
+    const playing = (tabEntries.find(e => e.id === demoId && knownEntry(e)) || tabEntries.find(knownEntry) || { id: "" }).id;
     const seen = ALL_MOODS.filter(m => progress.faces[m] && FACE_HINTS[m]);
+    // switching the category scrolls the list to the card that plays above (the first known one), so the player lands on it
+    const cardRef = useRef<HTMLDivElement>(null);
+    const firstTab = useRef(true);
+    useEffect(() => {
+        if (firstTab.current) {
+            firstTab.current = false;
+            return;
+        }
+        const t = window.setTimeout(() => {
+            const card = cardRef.current;
+            if (!card) {
+                return;
+            }
+            const el = card.querySelector("[data-playing=\"true\"]") as HTMLElement | null;
+            const stage = card.querySelector("[data-stage]") as HTMLElement | null;
+            const base = card.getBoundingClientRect().top;
+            card.scrollTop = el ? Math.max(0, el.getBoundingClientRect().top - base + card.scrollTop - TOP_H - (stage ? stage.offsetHeight : 0) - SP[2]) : 0;
+        }, 150);
+        return () => window.clearTimeout(t);
+    }, [catTab]);
     return (
-        <Overlay onClick={() => onClose()}>
-            <Card onClick={e => e.stopPropagation()} style={{ maxWidth: 680 }}>
-                <h2>Catalog</h2>
-                <Row style={{ flexWrap: "wrap", gap: 6, justifyContent: "flex-start" }}>
+        <Overlay full onClick={() => onClose()}>
+            <Card ref={cardRef} onClick={e => e.stopPropagation()} style={{ maxWidth: 680, paddingTop: 0 }}>
+                {/* no padding above the card: the scene below sticks to its very top edge, so nothing can scroll by above it */}
+                {/* the title with the close button and the categories (one row that scrolls sideways) stay at the top; the scene sticks right below */}
+                <div style={{ position: "sticky", top: 0, zIndex: 6, background: "rgb(23, 26, 31)", margin: `0 -${SP[1]}px`, padding: `0 ${SP[1]}px` }}>
+                <div style={{ height: HEAD_H, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <h2 style={{ margin: 0 }}>Catalog</h2>
+                    <IconBtn aria-label="Close the catalog" onClick={() => onClose()}>
+                        ✕
+                    </IconBtn>
+                </div>
+                <Row
+                    style={{
+                        height: TABS_H,
+                        alignItems: "center",
+                        flexWrap: "nowrap",
+                        overflowX: "auto",
+                        gap: SP[1],
+                        justifyContent: "flex-start",
+                        margin: 0
+                    }}
+                >
                     {CATEGORIES.map(c => (
                         <Btn
                             key={c.id}
                             small
                             primary={catTab === c.id}
+                            style={{ flex: "none" }}
                             onClick={() => setCatTab(c.id)}
                         >
                             {c.name}
                         </Btn>
                     ))}
                 </Row>
+                </div>
                 {catTab === "faces" ? (
                     <>
-                        <Small style={{ marginTop: 8 }}>
+                        <Small style={{ marginTop: SP[2] }}>
                             Faces you have seen: {seen.length}/{allFaces.length}. Every new
-                            face gives you 5 coins. Grey ones show how to find them.
+                            face is written down here. Grey ones show how to find them.
                         </Small>
                         <Faces>
                             {allFaces.map(m => {
@@ -62,45 +109,48 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                     </>
                 ) : (
                     <>
-                        <Small style={{ marginTop: 8 }}>
-                            {catTab === "people" || catTab === "events"
-                                ? "These are written down when you meet them. Grey ones show where to find them."
+                        <Small style={{ marginTop: SP[2] }}>
+                            {catTab === "people" || catTab === "events" || catTab === "upgrades" || catTab === "actions"
+                                ? "Everything you have met so far in a run is written down here, the moment you meet it."
                                 : catTab === "upgrades"
                                 ? "Everything you can buy, and what it changes in the building."
                                 : "Everything you can do with your hands."}
                         </Small>
+                        {!CATALOG.some(e => e.cat === catTab && knownEntry(e)) ? <Small style={{ marginTop: SP[3] }}>Nothing here yet. It appears the moment you meet it.</Small> : null}
                         {(() => {
                             const inTab = CATALOG.filter(e => e.cat === catTab);
-                            const isKnown = (e: { id: string; always?: boolean }) =>
-                                IS_DEV || e.always || !!(progress.seen || {})[e.id];
+                            const isKnown = (e: { id: string }) => !!(progress.seen || {})[e.id];
                             const chosen =
                                 inTab.find(e => e.id === demoId && isKnown(e)) ||
                                 inTab.find(isKnown);
                             return chosen ? (
                                 // sticky: the scene stays in view while the list scrolls
                                 <div
+                                    data-stage
                                     style={{
                                         position: "sticky",
-                                        top: -20,
+                                        top: TOP_H,
                                         zIndex: 5,
-                                        padding: "10px 0 4px",
+                                        padding: `${SP[2]}px 0 ${SP[1]}px`,
                                         margin: "0 -4px",
                                         background: "rgb(23, 26, 31)",
                                         borderBottom: `1px solid ${T.line}`
                                     }}
                                 >
-                                    <b style={{ display: "block", marginBottom: 4 }}>{chosen.name}</b>
+                                    <b style={{ display: "block", marginBottom: SP[1] }}>{chosen.name}</b>
                                     <DemoStage key={chosen.id} demo={DEMOS[chosen.id]} />
                                 </div>
                             ) : null;
                         })()}
                         <Faces style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))" }}>
-                            {CATALOG.filter(e => e.cat === catTab).map(e => {
-                                const known = IS_DEV || e.always || !!(progress.seen || {})[e.id];
-                                const picked = known && demoId === e.id;
+                            {/* only what the player has seen */}
+                            {CATALOG.filter(e => e.cat === catTab && knownEntry(e)).map(e => {
+                                const known = true;
+                                const picked = known && playing === e.id;
                                 return (
                                     <FaceCard
                                         key={e.id}
+                                        data-playing={picked}
                                         seen={known}
                                         onClick={known ? () => setDemoId(e.id) : undefined}
                                         style={{
@@ -109,22 +159,23 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                             outline: picked ? `2px solid ${T.lamp}` : undefined
                                         }}
                                     >
+                                        {e.cat === "people" ? <Portrait id={e.id} known={known} /> : null}
                                         <b>{known ? e.name : "???"}</b>
-                                        <div style={{ margin: "3px 0" }}>
-                                            {known ? forTouch(e.text) : "Not met yet."}
+                                        <div style={{ margin: `${SP[1]}px 0` }}>
+                                            {known ? forTouch(e.text) : "A surprise you have not seen yet."}
                                         </div>
                                         <div style={{ color: T.lamp }}>
                                             {e.cat === "upgrades"
                                                 ? `Price: ${(UPGRADES.find(u => u.id === e.id || (e.id === "vipkey" && u.id === "vipkey")) || { prices: [] }).prices.join(" / ")} coins`
                                                 : forTouch(e.where)}
                                         </div>
-                                        {e.chance ? (
-                                            <div style={{ color: T.info, marginTop: 3 }}>
+                                        {e.chance && known ? (
+                                            <div style={{ color: T.info, marginTop: SP[1] }}>
                                                 Chance: {forTouch(e.chance)}
                                             </div>
                                         ) : null}
                                         {known && DEMOS[e.id] ? (
-                                            <div style={{ color: T.info, marginTop: 3 }}>
+                                            <div style={{ color: T.info, marginTop: SP[1] }}>
                                                 {picked ? "Playing above" : "Watch"}
                                             </div>
                                         ) : null}
@@ -134,7 +185,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                         </Faces>
                     </>
                 )}
-                <Row style={{ justifyContent: "center", marginTop: 12 }}>
+                <Row style={{ justifyContent: "center", marginTop: SP[3] }}>
                     <Btn onClick={() => onClose()}>Close</Btn>
                 </Row>
             </Card>

@@ -27,8 +27,8 @@ export const ERAS: Era[] = [
     { floors: 5, perFloor: 3.26, vip: 0, specials: ["wheelchair", "stroller"], kids: false, breakdowns: false, alarms: false },
     { floors: 7, perFloor: 3.53, vip: 60, specials: ["wheelchair", "stroller"], kids: false, breakdowns: true, alarms: false },
     { floors: 9, perFloor: 3.77, vip: 45, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: false },
-    { floors: 11, perFloor: 3.91, vip: 40, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true },
-    { floors: 13, perFloor: 4, vip: 35, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true }
+    { floors: 11, perFloor: 3.8, vip: 40, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true },
+    { floors: 13, perFloor: 3.8, vip: 35, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true }
 ];
 
 export const RUN_S = ERAS.length * ERA_S; // the whole run: thirty minutes
@@ -39,7 +39,7 @@ export const LONG_PAY = 0.85;
 // the difficulties of the long game (tuned with the bots, see BALANCE_STUDY.md): Hard is what Normal used to be,
 // Normal is a little kinder (a first-time player has to be able to get through the first floors)
 export const LONG_NORMAL = { crowd: 1.3, patience: 0.94, loss: 1.12, coins: 1 };
-export const LONG_HARD = { crowd: 1.2, patience: 0.93, loss: 1.15, coins: 0.97 };
+export const LONG_HARD = { crowd: 1.38, patience: 0.92, loss: 1.15, coins: 0.97 };
 
 const PAY_ORIGINAL = ENDLESS_PAY;
 const HARD_ORIGINAL = { ...DIFFICULTIES.hard };

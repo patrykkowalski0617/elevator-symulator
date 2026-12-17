@@ -1,6 +1,6 @@
 import React from "react";
 import styled, { css, keyframes } from "styled-components";
-import { CAR_W, slot, CAR_PAD } from "../../layout";
+import { carW, slot, CAR_PAD, INK } from "../../layout";
 
 // How far from the doors the person number `index` of a crowd stands: `step`
 // pixels apart, but never further than half the lobby, so a big crowd packs
@@ -55,7 +55,7 @@ const getIntoCss = ({
     // seen from the right column the cars are to the left of its origin
     const left =
         side === "right"
-            ? `${-carsToRight * CAR_W + 1 + CAR_PAD + slot() * (placeInCar || 0)}px`
+            ? `${-carsToRight * carW() + 1 + CAR_PAD + slot() * (placeInCar || 0)}px`
             : `calc(${calcVal})`;
 
     return css`
@@ -125,7 +125,7 @@ const exitingCss = ({
 }) =>
     side === "right"
         ? css`
-              --exit-from: ${-carsToRight * CAR_W + 1 + CAR_PAD + slot() * (placeInCar || 0)}px;
+              --exit-from: ${-carsToRight * carW() + 1 + CAR_PAD + slot() * (placeInCar || 0)}px;
               --exit-to: calc(10px + ${spot(index, 14)});
               --exit-drift: calc(100% - 20px);
               left: var(--exit-from);
@@ -133,7 +133,7 @@ const exitingCss = ({
               animation: ${walkAway} 5s linear forwards;
           `
         : css`
-              --exit-from: calc(100% + ${4 + CAR_PAD}px + ${CAR_W}px * ${carId || 0} + ${slot()}px * ${placeInCar || 0});
+              --exit-from: calc(100% + ${4 + CAR_PAD}px + ${carW()}px * ${carId || 0} + ${slot()}px * ${placeInCar || 0});
               --exit-to: calc(100% - 24px - ${spot(index, 14)});
               --exit-drift: calc(-100% + 20px);
               left: var(--exit-from);
@@ -397,7 +397,7 @@ const toStairsCss = ({
     const x = flightStartX(atFloor);
     const target =
         side === "right"
-            ? `calc(-100% - ${carsToRight * CAR_W}px + ${x}px)`
+            ? `calc(-100% - ${carsToRight * carW()}px + ${x}px)`
             : `${x}px`;
     return css`
         left: ${target};
@@ -449,7 +449,7 @@ const runTo = keyframes`
     to { left: var(--to); }
 `;
 const fleeCss = ({ carId, placeInCar, atFloor }: { carId: number | null; placeInCar: number | null; atFloor: number }) => css`
-    --from: calc(100% + ${4 + CAR_PAD}px + ${CAR_W}px * ${carId || 0} + ${slot()}px * ${placeInCar || 0});
+    --from: calc(100% + ${4 + CAR_PAD}px + ${carW()}px * ${carId || 0} + ${slot()}px * ${placeInCar || 0});
     --to: ${flightStartX(atFloor)}px;
     left: var(--from);
     transition: none;
@@ -457,7 +457,7 @@ const fleeCss = ({ carId, placeInCar, atFloor }: { carId: number | null; placeIn
 `;
 const jumpCss = ({ side, carsToRight, atFloor }: { side: string; carsToRight: number; atFloor: number }) => css`
     /* the same spot the walk to the stairs ended at (from the right lobby it is on the other side of the shafts) */
-    left: ${side === "right" ? `calc(-100% - ${carsToRight * CAR_W}px + ${flightStartX(atFloor)}px)` : `${flightStartX(atFloor)}px`};
+    left: ${side === "right" ? `calc(-100% - ${carsToRight * carW()}px + ${flightStartX(atFloor)}px)` : `${flightStartX(atFloor)}px`};
     transform-origin: 50% 100%;
     transition: none;
     animation: ${jumpOff} 0.9s ease-in forwards;
@@ -478,20 +478,25 @@ const waitForDead = ({ index }: { index: number }) => css``;
 // The coffee corner stands at the far right end of the right lobby. People
 // from the left lobby cross the shafts to get there.
 const COFFEE_X = 30; // px from the right wall
+// px from the right wall: the wall socket, a little before the coffee corner (on a phone closer to the wall: the window is near)
+export const socketX = () => (typeof window !== "undefined" && window.innerWidth <= 820 ? 48 : 74);
 const toCoffeeCss = ({
     side,
     carsToRight,
     index,
-    walk
+    walk,
+    charge
 }: {
     side: string;
     carsToRight: number;
     index: number;
     walk: boolean;
+    charge?: boolean;
 }) => {
-    const x = `calc(100% - ${COFFEE_X}px - ${spot(index, 12)})`;
+    // at the socket the guest stands just left of it, so that the cable hangs between the two
+    const x = charge ? `calc(100% - ${socketX() + 24}px)` : `calc(100% - ${COFFEE_X}px - ${spot(index, 12)})`;
     const target =
-        side === "right" ? x : `calc(100% + ${carsToRight * CAR_W}px + ${x})`;
+        side === "right" ? x : `calc(100% + ${carsToRight * carW()}px + ${x})`;
     return css`
         left: ${target};
         transition: left ${walk ? 2.6 : 0.2}s ease-in-out;
@@ -546,14 +551,15 @@ export const Container = styled.div<{
             flip,
             atFloor
         } = props;
-        return lifeState === "to-coffee" || lifeState === "at-coffee"
+        return lifeState === "to-coffee" || lifeState === "at-coffee" || lifeState === "to-charge" || lifeState === "at-charge"
             ? toCoffeeCss({
                   side,
                   carsToRight,
                   index,
-                  walk: lifeState === "to-coffee"
+                  walk: lifeState === "to-coffee" || lifeState === "to-charge",
+                  charge: lifeState === "to-charge" || lifeState === "at-charge"
               })
-            : lifeState === "from-coffee"
+            : lifeState === "from-coffee" || lifeState === "from-charge"
             ? css`
                   ${waitForCarCass({ index, side })}
                   transition: left 2.6s ease-in-out;
@@ -716,7 +722,7 @@ export const StickManStyled = styled.div<{ color: string }>`
         height: 23px;
         display: block;
         border-radius: 5px 5px 0 0;
-        border: 2px solid;
+        border: 2px solid ${INK};
     }
     &::before {
         position: absolute;
@@ -884,6 +890,74 @@ export const Cup = styled.div`
     i:nth-child(3) { left: 4px; animation-delay: 1.2s; }
 `;
 
+const bolt = keyframes`
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 1; }
+`;
+
+// the wall socket in the lobby: a small plate with two holes and, when somebody charges there, a pilot light
+export const Socket = styled.div`
+    position: absolute;
+    right: ${() => socketX()}px;
+    bottom: 4px;
+    width: 6px;
+    height: 8px;
+    box-sizing: border-box;
+    background: #e9e6dc;
+    border: 1px solid #8a8678;
+    border-radius: 1px;
+    pointer-events: none;
+    z-index: 0;
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+        left: 1px;
+        width: 2px;
+        height: 1px;
+        background: #3a3a3a;
+    }
+    &::before { top: 1px; }
+    &::after { top: 4px; }
+`;
+
+// a phone in the hand of somebody who charges it, and the cable to the wall socket (the socket itself is drawn by the floor)
+export const ChargePhone = styled.div`
+    position: absolute;
+    left: 10px;
+    bottom: 8px;
+    width: 4px;
+    height: 7px;
+    box-sizing: border-box;
+    background: #1b1f2a;
+    border: 1px solid #c9d2e3;
+    border-radius: 1px;
+    pointer-events: none;
+    z-index: 3;
+    /* the charging bolt on the screen blinks */
+    &::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 1px;
+        width: 2px;
+        height: 3px;
+        background: #ffd24a;
+        animation: ${bolt} 1s ease-in-out infinite;
+    }
+    /* the cable: sags between the phone and the socket (10 px to the right) */
+    i {
+        position: absolute;
+        left: 3px;
+        top: 3px;
+        width: 12px;
+        height: 6px;
+        box-sizing: border-box;
+        border-bottom: 2px solid #e4e4e4;
+        border-radius: 0 0 60% 60%;
+    }
+`;
+
 // what some people bring along: a wheelchair, a pram, a trolley
 export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
     position: absolute;
@@ -979,21 +1053,33 @@ export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
               `
             : props.kind === "kid"
             ? css`
-                  /* a balloon on a string */
+                  /* a balloon on a long string, held at the side, well above the face: a shine and a knot */
                   left: 11px;
-                  bottom: 12px;
+                  bottom: 6px;
                   width: 1px;
-                  height: 14px;
-                  background: #ddd;
+                  height: 36px;
+                  background: linear-gradient(#e8e8e8, #cfcfcf);
+                  transform: rotate(6deg);
+                  transform-origin: bottom;
                   &::before {
                       content: "";
                       position: absolute;
-                      left: -4px;
-                      top: -9px;
-                      width: 9px;
-                      height: 11px;
-                      border-radius: 50%;
-                      background: #e5533d;
+                      left: -6px;
+                      top: -17px;
+                      width: 13px;
+                      height: 17px;
+                      border-radius: 50% 50% 48% 48% / 56% 56% 44% 44%;
+                      background: radial-gradient(circle at 34% 30%, #ff9b8a 0 14%, #e5533d 38%, #b52e1c 100%);
+                      box-shadow: inset -2px -2px 3px rgba(90, 10, 0, 0.35);
+                  }
+                  &::after {
+                      content: "";
+                      position: absolute;
+                      left: -2px;
+                      top: -1px;
+                      border-left: 2.5px solid transparent;
+                      border-right: 2.5px solid transparent;
+                      border-bottom: 3px solid #b52e1c;
                   }
               `
             : props.kind === "stroller"
@@ -1037,20 +1123,20 @@ export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
 `;
 
 // the ones who argue wear a flat cap (one red, one blue); the one who jumps over the railing a red headband
-export const FlatCap = styled.i<{ tone: number }>`
+export const FlatCap = styled.i<{ tone: number; big?: boolean }>`
     position: absolute;
-    left: 0;
-    top: -3px;
-    width: 14px;
-    height: 4px;
+    left: ${props => (props.big ? 1.5 : 0)}px;
+    top: ${props => (props.big ? -5 : -3)}px;
+    width: ${props => (props.big ? 17 : 14)}px;
+    height: ${props => (props.big ? 6 : 4)}px;
     border-radius: 6px 6px 0 0;
     background: ${props => ["#c0392b", "#2e86c1", "#f2b705", "#e8eef2", "#8d6e3f"][props.tone] || "#c0392b"};
     pointer-events: none;
     &::after {
         content: "";
         position: absolute;
-        left: 6px;
-        top: 3px;
+        left: ${props => (props.big ? 8 : 6)}px;
+        top: ${props => (props.big ? 5 : 3)}px;
         width: 10px;
         height: 2px;
         border-radius: 0 2px 2px 0;
@@ -1137,25 +1223,6 @@ export const CleanerKit = styled.i`
         clip-path: polygon(0 0, 100% 0, 85% 100%, 15% 100%);
     }
 `;
-export const Headband = styled.i`
-    position: absolute;
-    left: 0;
-    top: 1px;
-    width: 14px;
-    height: 3px;
-    background: #e53935;
-    pointer-events: none;
-    &::after {
-        content: "";
-        position: absolute;
-        right: -3px;
-        top: 0;
-        width: 4px;
-        height: 5px;
-        background: #e53935;
-        transform: skewX(-25deg);
-    }
-`;
 
 // the engineer's hard hat
 export const Hat = styled.i`
@@ -1171,7 +1238,7 @@ export const Hat = styled.i`
 `;
 
 // Headgear of the people of the surprises: each role has its own, so that nobody is taken for an ordinary guest.
-export type Gear = "sun" | "bowler" | "beanie" | "paper" | "top" | "chef";
+export type Gear = "sun" | "bowler" | "beanie" | "paper" | "top" | "chef" | "bucket";
 export const HeadGear = styled.i<{ gear: Gear }>`
     position: absolute;
     pointer-events: none;
@@ -1196,6 +1263,26 @@ export const HeadGear = styled.i<{ gear: Gear }>`
                         border-radius: 5px 5px 0 0;
                         background: #ecd08a;
                         border-bottom: 2px solid #c0392b;
+                    }
+                `;
+            case "bucket": // a khaki fisherman's hat with a floppy brim
+                return css`
+                    left: -2px;
+                    top: -3px;
+                    width: 18px;
+                    height: 3px;
+                    border-radius: 0 0 8px 8px;
+                    background: #a8996a;
+                    &::before {
+                        content: "";
+                        position: absolute;
+                        left: 3px;
+                        top: -4px;
+                        width: 12px;
+                        height: 5px;
+                        border-radius: 6px 6px 0 0;
+                        background: #c2b27d;
+                        border-bottom: 1px solid #7d7048;
                     }
                 `;
             case "bowler": // a dark round hat with a narrow brim
@@ -1274,4 +1361,102 @@ export const HeadGear = styled.i<{ gear: Gear }>`
                 `;
         }
     }}
+`;
+
+const wag = keyframes`
+    from { transform: rotate(-18deg); }
+    to { transform: rotate(26deg); }
+`;
+const trot = keyframes`
+    from { transform: translateY(0); }
+    to { transform: translateY(-1px); }
+`;
+// the dog of the dog walker: a small brown dog on a leash at his feet, the tail wagging
+export const DogPet = styled.i`
+    position: absolute;
+    left: 15px;
+    top: 30px;
+    width: 14px;
+    height: 8px;
+    pointer-events: none;
+    animation: ${trot} 0.35s ease-in-out infinite alternate;
+    /* the body, the head and the ear */
+    &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 1px;
+        width: 9px;
+        height: 5px;
+        border-radius: 3px;
+        background: #b5763a;
+        box-shadow: 8px -2px 0 -0.5px #b5763a, 10px -3px 0 -1.5px #6e4219;
+    }
+    /* the legs */
+    &::after {
+        content: "";
+        position: absolute;
+        left: 1px;
+        top: 5px;
+        width: 2px;
+        height: 3px;
+        background: #8a5628;
+        box-shadow: 5px 0 0 #8a5628;
+    }
+    /* the leash up to the hand, and the tail */
+    b {
+        position: absolute;
+        left: -3px;
+        top: 0;
+        width: 2px;
+        height: 3px;
+        border-radius: 2px;
+        background: #b5763a;
+        transform-origin: 50% 100%;
+        animation: ${wag} 0.22s ease-in-out infinite alternate;
+    }
+    s {
+        position: absolute;
+        left: 9px;
+        top: -12px;
+        width: 1px;
+        height: 14px;
+        background: #c0392b;
+        transform: rotate(18deg);
+        transform-origin: 50% 100%;
+    }
+`;
+
+// the night shift: a lamp on the forehead (lit), and a thermos in the hand
+export const Headlamp = styled.i`
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 14px;
+    height: 2px;
+    background: #1f2933;
+    pointer-events: none;
+    &::after {
+        content: "";
+        position: absolute;
+        left: 5px;
+        top: -3px;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #fff6c8;
+        box-shadow: 0 0 5px 2px rgba(255, 244, 180, 0.75);
+    }
+`;
+export const Thermos = styled.i`
+    position: absolute;
+    left: 12px;
+    top: 19px;
+    width: 4px;
+    height: 9px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #b9c2cc, #e9eef2 45%, #8e98a3);
+    border-top: 2px solid #d9534f;
+    pointer-events: none;
+    z-index: 2;
 `;

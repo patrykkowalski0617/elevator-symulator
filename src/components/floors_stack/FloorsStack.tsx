@@ -121,8 +121,9 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
             bags: p.bags,
             paint: p.paint,
             parcel: p.parcel,
+            late: p.late,
             // the actors of the surprises are dressed a little differently from everybody else
-            look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : undefined
+            look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : p.role || undefined
         };
         if (side === "left" && isCalling(p)) {
             const v = get(p.from);
@@ -147,11 +148,11 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
                 ...(p.state === "leaving" && p.fled && p.fleeCar !== undefined ? { carId: p.fleeCar, placeInCar: p.fleePlace === undefined ? 0 : p.fleePlace } : null),
                 lifeState:
                     coffeePhase(p) === "walk"
-                        ? "to-coffee"
+                        ? p.charging ? "to-charge" : "to-coffee"
                         : coffeePhase(p) === "drink"
-                        ? "at-coffee"
+                        ? p.charging ? "at-charge" : "at-coffee"
                         : coffeePhase(p) === "back"
-                        ? "from-coffee"
+                        ? p.charging ? "from-charge" : "from-coffee"
                         : p.state === "boarding"
                         ? "get-into-car"
                         : p.state === "leaving"

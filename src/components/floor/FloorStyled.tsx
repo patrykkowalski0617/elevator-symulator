@@ -216,6 +216,12 @@ export const HoldSign = styled.div`
     user-select: none;
 `;
 
+const steam = keyframes`
+    0% { transform: translate(0, 2px); opacity: 0; }
+    30% { opacity: 0.7; }
+    100% { transform: translate(2px, -8px) scale(1.8); opacity: 0; }
+`;
+
 // lobby seating and a coffee corner, in the right lobby: a small coffee
 // machine and a bench, drawn with CSS so they stay small on any floor
 export const Decor = styled.div`
@@ -238,7 +244,7 @@ export const Decor = styled.div`
     u {
         position: relative;
         display: block;
-        width: 15px;
+        width: 19px;
         height: 8px;
         box-sizing: border-box;
         border-top: 2px solid #8b6a44;
@@ -259,34 +265,47 @@ export const Decor = styled.div`
             right: 1px;
         }
     }
-    /* the coffee machine */
+    /* the espresso machine: a chrome top with a lit gauge, the group head with the portafilter, a cup on the drip tray, a wisp of steam */
     b {
         position: relative;
         display: block;
-        width: 9px;
-        height: 15px;
-        border-radius: 2px;
-        background: #3b3f46;
-        border: 1px solid rgba(0, 0, 0, 0.6);
+        width: 15px;
+        height: 12px;
+        box-sizing: border-box;
+        border-radius: 2px 2px 1px 1px;
+        background: linear-gradient(#d4d9e0 0 28%, #4a2a22 28% 100%);
+        border: 1px solid rgba(0, 0, 0, 0.65);
         &::before {
             content: "";
             position: absolute;
-            left: 1px;
-            top: 2px;
-            width: 5px;
+            left: 2px;
+            top: 1px;
+            width: 3px;
             height: 3px;
-            background: #ff9a2e;
-            box-shadow: 0 0 3px #ff7a00;
+            border-radius: 50%;
+            background: #ffb347;
+            box-shadow: 0 0 3px #ff8a00, 6px 0 0 -1px #9aa1ab, 8px 0 0 -1px #9aa1ab;
         }
         &::after {
             content: "";
             position: absolute;
-            left: 2px;
-            bottom: 1px;
+            left: 3px;
+            bottom: 0;
+            width: 5px;
+            height: 4px;
+            border-radius: 0 0 2px 2px;
+            background: linear-gradient(#6a3d1c 0 35%, #f6f3ea 35%);
+            box-shadow: 6px 0 0 -1px #2b2b2b;
+        }
+        em {
+            position: absolute;
+            left: 6px;
+            top: -3px;
             width: 3px;
             height: 3px;
-            background: #f2efe4;
-            border-radius: 0 0 2px 2px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.6);
+            animation: ${steam} 2.4s ease-out infinite;
         }
     }
     /* a little bench */

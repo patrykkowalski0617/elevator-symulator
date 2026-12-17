@@ -5,7 +5,7 @@ import { Above, MoodBubble, Say, Crown } from "../stickman/StickManStyled";
 import { EXTRAS, useHeldSay } from "../stickman/StickMan";
 import { CAR_PAD, slot } from "../../layout";
 import { BuildingContext, ShaftContext } from "../../context";
-import { isDown, expressLineOf, moodOf, cabinButtons, kidButtons, repairMs, REPAIR_WALK_MS } from "../../simulation/engine";
+import { isDown, expressLineOf, serviceCarId, moodOf, cabinButtons, kidButtons, repairMs, REPAIR_WALK_MS } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
 import { Burst, useRise } from "../floor/Burst";
 
@@ -155,6 +155,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                 </div>
             ) : null}
             {car.oos && !down ? <ExpressTag style={{ background: "#e0a020", color: "#222", top: "auto", bottom: 0 }}>LAST TRIP</ExpressTag> : null}
+            {carId === serviceCarId(sim) && !car.oos ? <ExpressTag style={{ background: "#f2b705", color: "#222" }}>SERVICE</ExpressTag> : null}
             {express ? <Express>VIP EXPRESS</Express> : null}
             {car.buzz > 0 ? <Buzzer title="Overload" /> : null}
             {passengers.length ? (
@@ -166,7 +167,8 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                         bags: p.bags,
                         paint: p.paint,
                         parcel: p.parcel,
-                        look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : undefined,
+                        late: p.late,
+                        look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : p.role || undefined,
                         mood: moodOf(sim, p),
                         lifeState: "in-car",
                         destination: p.to,

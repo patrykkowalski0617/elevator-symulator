@@ -229,3 +229,35 @@ Every surprise is a catalog entry in `curiosities.ts` (sky, guest, scene). The p
 Rarity tiers (iteration 15): everyday (weight x1), rare (x0.45, cooldown 300-480 s) and very rare (x0.15, cooldown 1200-2400 s). The painter and the saucer are very rare, the cleaner is rare: nobody paints stairs as often as floors are mopped. The balloon is rarer than the plane. The first surprise happens at second 0. Alarms: at least 480 s apart with a mean wait of 180 s on top (about one per 11 min in the tall tower); the power cut takes part in the event deck but never twice within 720 s. The first four minutes keep their density (one every 24 s), so the numbers of the earlier iterations do not change; the bots were NOT re-run after these changes, which is the first thing to do (quiet gap, overload, attention).
 
 The actors of surprises are dressed differently from ordinary guests (crimson/top hat, navy/woolly hat, brown uniform/yellow cap, mustard/straw hat, party hats, hard hat, paper hat, bowler), and the cars are limited to four on every screen.
+
+## Iteration 16 (not measured yet: for the night run)
+
+Added after iteration 15, all of it untested by the bots:
+
+- Two new surprises: the dog walker (rare, by day, from the ground floor) and the night shift (at night). Only for the eyes (`Passenger.role`).
+- The service lift (shop item `service`, 130 coins, needs 3 cars): the last non-express car takes only guests with size above 1 (wheelchair, pram, trolley) and no other car takes them (unless it is broken). It joins the "heavy" shelf items in `runplan.ts`, so the unlock times of the whole shop shifted (12 later items instead of 11). The bots' shopping lists (`src/game/*driver*`) do not buy it yet.
+- The opening coach (`src/game/coach.ts`): lessons only in the first five minutes (watch the first guest, cheer a waiting one, send a car), each stops being shown once the player did it.
+- Cars are limited to four on every screen.
+
+To measure at night: quiet gap, overload, style spread, attention model (about 80% bored in the last run), Hard difficulty after the surprises, and the value of the service lift for a bot.
+
+## Iteration 17 – Hard was easier than Normal
+
+Found: LONG_HARD had a smaller crowd (1.2) than LONG_NORMAL (1.3), so bots won 81–88% on Hard against 58–67% on Normal.
+Tried (16 seeds x 4 profiles, service lift in place): crowd 1.5 / patience 0.90 / loss 1.20 / coins 0.95 gave 25–56% wins (too hard);
+crowd 1.38 / patience 0.92 / loss 1.15 / coins 0.97 gave 44–56% (casual 9/16, mixed 7/16, human 9/16, novice 7/16). Kept the last one.
+Still open: longest quiet gap 37–46 s, over% 19–24, attention ~79% bored.
+
+## Iteration 18 – a surprise every 70 to 120 s in the late game
+
+curiosityGap after 600 s: was 96 to 216 s, now 70 to 120 s. Normal, 16 seeds x 4 profiles: wins 8/11/11/9 of 16 (novice/casual/mixed/human), unchanged
+within noise; losses still cluster at 1600-1800 s (eras 4 and 5). Quiet gap 40-52 s and ~79% "bored" attention did not move: the attention model gives
+a small surprise only 0.5 units, so the metric does not see them. Not changed on purpose (moving the weight would only tune the metric).
+Next lever if wanted: era 4-5 pressure (the losses), not more surprises.
+
+## Iteration 19 – the human beats the metric
+
+The user played Easy for 5 minutes: too many surprises, no attention left for the shop. Iteration 18 (more surprises) is reverted; the gap is now
+48 s up to 4 min, 48-138 s up to 10 min, then 138-238 s: twice as rare as before. A new "quiet" window (12-15 s) holds the surprises when the shop
+shelf grows, when the player can first afford an upgrade, and after a purchase (`quietUntil` in useHeartbeat). Eras 4 and 5 ease to 3.8 per floor
+(n9, Normal: casual 75%, mixed 81%, human 75%, novice 50%). The bot "bored" metric is NOT a goal any more.

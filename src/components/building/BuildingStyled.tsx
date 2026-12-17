@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { BUILDING_MAX_W, INK } from "../../layout";
 
 // a floor is never taller than this (in a small building the floors would be stretched over the whole screen)
 export const MAX_FLOOR_PX = 93;
@@ -10,10 +11,11 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number
     /* as wide as the space between the side panels allows */
     width: calc(100vw - 600px);
     /* not too wide: people walk across the lobby to the coffee corner */
-    max-width: 720px;
+    max-width: ${BUILDING_MAX_W}px;
     min-width: 560px;
     margin: calc(95vh - var(--building-h)) auto 5vh;
     background: #222;
+    color: ${INK};
     position: relative;
     display: flex;
     flex-flow: row wrap;
@@ -29,7 +31,7 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number
         height: calc(100dvh - 190px);
         min-height: 300px;
         min-width: 0;
-        margin: 36px 14px 6px;
+        margin: 36px 6px 6px;
         max-width: none;
     }
     /* a small copy of the same building, for the catalog: a fixed height */

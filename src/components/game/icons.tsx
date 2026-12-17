@@ -92,3 +92,11 @@ export const MoonIcon: React.FC<P> = ({ size = 16 }) => (
         <path d="M17.5 3.2l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" fill="#fff3b0" />
     </svg>
 );
+
+// a laboratory flask
+export const FlaskIcon: React.FC<P> = ({ size }) => (
+    <Svg size={size}>
+        <path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3" />
+        <path d="M7.5 15h9" />
+    </Svg>
+);

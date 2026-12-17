@@ -8,16 +8,16 @@ import { Btn, Card, Display, LevelCard, Overlay, Pill, Row, Segmented, Small, St
 import { catalogLabel } from "./CatalogOverlay";
 import { BookIcon, PlayIcon } from "./icons";
 import { fmt, starText } from "./shared";
-import { T } from "./theme";
+import { T, SP, FS, R } from "./theme";
 
 const seedInput: React.CSSProperties = {
     width: 104,
-    padding: "7px 10px",
-    borderRadius: 8,
+    padding: `${SP[2]}px ${SP[2]}px`,
+    borderRadius: R.sm,
     border: `1px solid ${T.line}`,
     background: "#12141a",
     color: T.text,
-    fontSize: 13,
+    fontSize: FS.md,
     textAlign: "right"
 };
 
@@ -33,7 +33,7 @@ export const MenuScreen: React.FC<{
     <Overlay>
         <Card>
             <h1>Lift Manager</h1>
-            <Small style={{ marginBottom: 18, fontSize: 13.5 }}>
+            <Small style={{ marginBottom: SP[4], fontSize: FS.md }}>
                 Keep the guests happy. Cheer people up, buy upgrades and watch their faces: there is a lot to discover.
             </Small>
             <Segmented role="radiogroup" aria-label="Difficulty">
@@ -43,15 +43,15 @@ export const MenuScreen: React.FC<{
                     </button>
                 ))}
             </Segmented>
-            <Small style={{ margin: "8px 2px 18px", minHeight: 18 }}>{DIFFICULTIES[difficulty].blurb}</Small>
-            <Btn primary style={{ width: "100%", fontSize: 16, padding: "13px 20px" }} onClick={() => onStart()}>
+            <Small style={{ margin: `${SP[2]}px ${SP[1]}px ${SP[4]}px`, minHeight: 18 }}>{DIFFICULTIES[difficulty].blurb}</Small>
+            <Btn primary style={{ width: "100%", fontSize: FS.lg, padding: `${SP[3]}px ${SP[4]}px` }} onClick={() => onStart()}>
                 <PlayIcon size={15} /> Start
             </Btn>
-            <Small style={{ textAlign: "center", margin: "10px 0 20px" }}>
+            <Small style={{ textAlign: "center", margin: `${SP[2]}px 0 ${SP[4]}px` }}>
                 Best score {progress.best.long || 0} · {starText(progress.stars.long || 0)}
             </Small>
-            <Row style={{ margin: "0 0 12px" }}>
-                <label htmlFor="seed" style={{ fontSize: 12.5, color: T.muted }}>
+            <Row style={{ margin: `0 0 ${SP[3]}px` }}>
+                <label htmlFor="seed" style={{ fontSize: FS.sm, color: T.muted }}>
                     Seed (the same seed plays the same run)
                 </label>
                 <input id="seed" value={seedText} placeholder="random" maxLength={9} inputMode="numeric" onChange={e => onSeed(e.target.value.replace(/[^0-9]/g, ""))} style={seedInput} />
@@ -73,19 +73,19 @@ export const BriefingScreen: React.FC<{
     <Overlay>
         <Card>
             <h2>{level.name}</h2>
-            <Row style={{ justifyContent: "flex-start", margin: "0 0 12px" }}>
+            <Row style={{ justifyContent: "flex-start", margin: `0 0 ${SP[3]}px` }}>
                 <Pill tone={difficulty}>{DIFFICULTIES[difficulty].name}</Pill>
                 <Small>Seed {seed}</Small>
             </Row>
             <p>{level.blurb}</p>
-            <Small style={{ marginBottom: 12 }}>
+            <Small style={{ marginBottom: SP[3] }}>
                 Every six minutes the building grows by two floors, up to thirteen. After the first thirty minutes you have seen it all, but the game goes on. If satisfaction hits zero, it is over.
             </Small>
-            <Small style={{ marginBottom: 6 }}>{forTouch(level.tip)}</Small>
+            <Small style={{ marginBottom: SP[1] }}>{forTouch(level.tip)}</Small>
             <Small>
                 Click a waiting person: a kind word makes them wait longer, but do not overdo it. Press and drag to lift them. Click a broken car to call the engineer. Crowned guests are VIPs.
             </Small>
-            <Row style={{ marginTop: 20 }}>
+            <Row style={{ marginTop: SP[4] }}>
                 <Btn onClick={() => onBack()}>Back</Btn>
                 <Btn primary onClick={() => onStart()}>
                     <PlayIcon size={14} /> Start
@@ -99,7 +99,7 @@ export const PausedScreen: React.FC<{ onResume: () => void; onRestart: () => voi
     <Overlay style={{ background: "rgba(8,9,12,0.5)" }}>
         <Card style={{ maxWidth: 340, textAlign: "center" }}>
             <h2>Paused</h2>
-            <Btn primary style={{ width: "100%", marginBottom: 8 }} onClick={() => onResume()}>
+            <Btn primary style={{ width: "100%", marginBottom: SP[2] }} onClick={() => onResume()}>
                 <PlayIcon size={14} /> Resume
             </Btn>
             <Row style={{ margin: 0 }}>
@@ -115,9 +115,9 @@ export const PausedScreen: React.FC<{ onResume: () => void; onRestart: () => voi
 );
 
 const Stat: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
-    <div style={{ background: T.plate, border: `1px solid ${T.line}`, borderRadius: 10, padding: "7px 10px", textAlign: "left" }}>
-        <div style={{ fontSize: 11.5, color: T.muted }}>{label}</div>
-        <div style={{ fontSize: 17, fontWeight: 600 }}>{value}</div>
+    <div style={{ background: T.plate, border: `1px solid ${T.line}`, borderRadius: R.md, padding: `${SP[2]}px ${SP[2]}px`, textAlign: "left" }}>
+        <div style={{ fontSize: FS.xs, color: T.muted }}>{label}</div>
+        <div style={{ fontSize: FS.lg, fontWeight: 600 }}>{value}</div>
     </div>
 );
 
@@ -132,18 +132,18 @@ export const ResultScreen: React.FC<{
     <Overlay style={{ background: "rgba(8,9,12,0.6)" }}>
         <Card style={{ textAlign: "center" }}>
             <h1>Game over</h1>
-            <Small style={{ marginBottom: 14 }}>{g.why}</Small>
+            <Small style={{ marginBottom: SP[3] }}>{g.why}</Small>
             {g.stars > 0 ? <Stars>{starText(g.stars)}</Stars> : null}
-            {g.stars > 0 ? <Small style={{ marginBottom: 10 }}>You got past 30 minutes with everything built, and kept going.</Small> : null}
+            {g.stars > 0 ? <Small style={{ marginBottom: SP[2] }}>You got past 30 minutes with everything built, and kept going.</Small> : null}
             <Display big>{g.score}</Display>
-            <Small style={{ margin: "4px 0 14px" }}>Score · best {progress.best.long || 0}</Small>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 14 }}>
+            <Small style={{ margin: `${SP[1]}px 0 ${SP[3]}px` }}>Score · best {progress.best.long || 0}</Small>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: SP[2], marginBottom: SP[3] }}>
                 <Stat label="Lasted" value={fmt(t)} />
                 <Stat label="Delivered" value={g.delivered} />
                 <Stat label="Stairs taken" value={g.gaveUp} />
                 <Stat label="VIPs delivered / lost" value={`${g.vipDelivered} / ${g.vipLost}`} />
             </div>
-            <Small style={{ marginBottom: 16 }}>
+            <Small style={{ marginBottom: SP[4] }}>
                 Seed of this run: <b style={{ color: T.text }}>{seed}</b>. Type it in the menu to play the same run again.
             </Small>
             <Row>
@@ -163,12 +163,12 @@ export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id
     <Overlay style={{ background: "rgba(8,9,12,0.55)" }}>
         <Card>
             <h2>{floors} floors</h2>
-            <Small style={{ marginBottom: 12 }}>The building grew. Choose one perk for the rest of the run.</Small>
+            <Small style={{ marginBottom: SP[3] }}>The building grew. Choose one perk for the rest of the run.</Small>
             {offer.map(id => {
                 const p = PICKS.find(x => x.id === id)!;
                 return (
-                    <LevelCard key={id} locked={false} onClick={() => onPick(id)} style={{ margin: "8px 0", width: "100%", display: "flex", gap: 12, alignItems: "center" }}>
-                        <span style={{ fontSize: 24, width: 34, textAlign: "center" }}>{p.icon}</span>
+                    <LevelCard key={id} locked={false} onClick={() => onPick(id)} style={{ margin: `${SP[2]}px 0`, width: "100%", display: "flex", gap: SP[3], alignItems: "center" }}>
+                        <span style={{ fontSize: FS.h2, width: 34, textAlign: "center" }}>{p.icon}</span>
                         <span>
                             <b>{p.name}</b>
                             <Small>{p.desc}</Small>

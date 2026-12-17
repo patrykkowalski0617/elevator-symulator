@@ -22,7 +22,7 @@ export interface Profile {
     apm?: number; // the most actions a minute a human can do (no limit by default)
 }
 
-const REST = ["car", "doors", "coffee", "music", "sensor", "maintenance", "parking", "vipkey", "indicator", "engineer", "concierge", "speed", "express", "express2", "dispatcher"];
+const REST = ["car", "doors", "coffee", "music", "sensor", "maintenance", "parking", "vipkey", "indicator", "engineer", "concierge", "speed", "express", "express2", "service", "dispatcher"];
 const full = (first: string[]) => {
     // the listed purchases first, then everything that is left, in rounds of one level each
     const left: { [k: string]: number } = {};

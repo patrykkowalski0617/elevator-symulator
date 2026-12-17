@@ -1,6 +1,5 @@
-// The catalog: everything the game can do, in categories. People and events
-// are discovered while playing (like the faces); actions and upgrades are
-// always readable.
+// The catalog: everything the game can do, in categories. One simple rule: it lists only what the player has seen (an entry is written down the
+// moment it is met in a run: see markSeen in useHeartbeat.ts). The total in "12/98" tells how much there is still to find.
 export type CatId = "people" | "actions" | "upgrades" | "events" | "faces";
 
 export const CATEGORIES: { id: CatId; name: string; icon: string }[] = [
@@ -18,7 +17,6 @@ export interface Entry {
     text: string; // how it works
     where: string; // when you meet it, or how to find it
     chance?: string; // how likely it is, with the real numbers
-    always?: boolean; // readable from the start
 }
 
 export const CATALOG: Entry[] = [
@@ -28,9 +26,8 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Guest",
         text:
-            "Comes in, presses the button and waits. The further they travel, the more patience they have. The colour of the body shows the destination floor. The bar over the head is the patience left.",
+            "Comes in, presses the button and waits. The body colour is the destination floor, the bar over the head is the patience left, and the pink number is how many kind words they will still accept (grey: too annoyed right now). Click a waiting guest for a kind word: more patience, number minus one. With no words left, or when they are annoyed, a click or a pick-up (press and drag, let go to drop) only makes them lose patience.",
         where: "Everywhere",
-        always: true,
         chance: "Always: they are most of the crowd."
     },
     {
@@ -38,7 +35,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "VIP",
         text:
-            "Wears a crown and has little patience. Delivered within 40 seconds in total (waiting plus riding) pays 25 coins (more in the endless tower) and a lot of points. A trip over 75 seconds costs you satisfaction.",
+            "Wears a crown and has little patience. Delivered within 40 seconds in total (waiting plus riding) pays 25 coins (more in the endless tower) and a lot of points. A trip over 75 seconds costs you satisfaction. He carries a briefcase.",
         where: "Some levels, every now and then",
         chance: "Levels 3 to 7: on average one every 35, 50, 30, 25 and 40 seconds. None on levels 1 and 2."
     },
@@ -47,7 +44,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Latecomer",
         text:
-            "Sprints for a car that is about to leave. Buy Polite riders, or the doors close in their face and they are annoyed.",
+            "Sprints for a car that is about to leave. Buy Polite riders, or the doors close in their face and they are annoyed. He runs with a briefcase and a puff of speed.",
         where: "Whenever a car opens",
         chance: "28% every time a car opens its doors (not in the first 6 seconds). With a busy car you will see several a minute."
     },
@@ -83,7 +80,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Naughty kid",
         text:
-            "Gets in and slams four buttons at random, whether or not they are already lit, on any floor, up or down. Each button flares up in the cabin panel. He gets off at his own floor; the car visits the pressed floors on the way and then the ones that are left.",
+            "Gets in and slams four buttons at random, whether or not they are already lit, on any floor, up or down. Each button flares up in the cabin panel (the dots in the top left corner of a cabin: one per floor, three to a row, the highest floors on top; a lit dot is a floor somebody has pressed). He gets off at his own floor; the car visits the pressed floors on the way and then the ones that are left. He has a lollipop and a balloon on a string.",
         where: "From level 3",
         chance: "From level 3: on average one every 70 seconds."
     },
@@ -92,7 +89,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Engineer",
         text:
-            "Comes when you call him to a broken lift, climbs the stairs to the floor where it stands and repairs it there. Then the repaired car is his: it answers nobody else, he boards first and rides non-stop straight to the ground floor. Only somebody who is going to the ground floor too may get in with him; whoever waits to go up has to wait for another car. He never gives up waiting and does not count for the score.",
+            "Comes when you call him to a broken lift, climbs the stairs to the floor where it stands and repairs it there. Then the repaired car is his: it answers nobody else, he boards first and rides non-stop straight to the ground floor. Only somebody who is going to the ground floor too may get in with him; whoever waits to go up has to wait for another car. He never gives up waiting and does not count for the score. Hard hat, toolbox and wrench.",
         where: "When a car breaks down",
         chance: "Appears after every breakdown, always."
     },
@@ -102,7 +99,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Elderly guest",
         text:
-            "Walks with a stick. Slow on the doorstep (boarding takes almost twice as long as for anybody else), but very patient: waits half as long again before giving up. Takes one place and can use the stairs.",
+            "Walks with a stick. Slow on the doorstep (boarding takes almost twice as long as for anybody else), but very patient: waits half as long again before giving up. Takes one place and can use the stairs. Flat cap, glasses and a stick.",
         where: "In the tower, from the first or the second six minutes (the seed of the run decides)",
         chance: "One new guest (elderly or a tour group) about every 55 seconds once the opening is over; when both kinds are in the building each is half of them."
     },
@@ -111,7 +108,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Tour group",
         text:
-            "Four people who arrive together and all go to the same floor: either from the lobby up, or from one floor down to the lobby. A full car, and a pile of impatient people if you send it the other way.",
+            "Four people who arrive together and all go to the same floor: either from the lobby up, or from one floor down to the lobby. A full car, and a pile of impatient people if you send it the other way. The guide holds up a flag; everybody wears a rucksack and a camera.",
         where: "In the tower, from the second to the fourth six minutes (the seed of the run decides)",
         chance: "Shares the 55-second draw with the elderly guest: when both are in the building, half of the new guests are tour groups."
     },
@@ -124,7 +121,6 @@ export const CATALOG: Entry[] = [
         text:
             "Right-click a floor: it always works while the skill is ready. The car that can be there first (an empty one at once, a loaded one after it has delivered its riders, taking nobody new) runs there without stopping for anything else, and a gold star shows where, until the car arrives. Only then does the skill start to recharge (12 seconds). Use it before a rush hour, or for somebody who is about to give up.",
         where: "Right-click a floor",
-        always: true
     },
     {
         id: "cheer",
@@ -133,7 +129,6 @@ export const CATALOG: Entry[] = [
         text:
             "Click a waiting person: a kind word makes the patience bar grow. Everybody takes at most two, and the number next to the bar shows how many are left. Do not overdo it: too much and they scold and curse.",
         where: "Click a person",
-        always: true
     },
     {
         id: "lift",
@@ -142,27 +137,7 @@ export const CATALOG: Entry[] = [
         text:
             "Press and drag a person: they dangle in the air and the lift cannot take them. Put them down and they are dizzy. Nobody can be held for long.",
         where: "Press and drag a person",
-        always: true
     },
-    {
-        id: "panel",
-        cat: "actions",
-        name: "Cabin buttons",
-        text:
-            "The dots in the top left corner of a cabin are its floor buttons: one per floor, three to a row, the highest floors on top. A lit dot is a floor somebody has pressed. A naughty kid lights several at once.",
-        where: "Every cabin",
-        always: true
-    },
-    {
-        id: "shop",
-        cat: "actions",
-        name: "Shop",
-        text:
-            "Spend coins on upgrades. Coins come from deliveries, VIPs, new faces and the rent from happy tenants, minus the electricity of the cars (4 coins a minute each). The small green or red number next to your coins is that running income per minute, without deliveries. Each level of an upgrade costs more. In the endless tower deliveries and VIPs pay two and a half times as much, so you can buy the whole shop on the way.",
-        where: "The shop panel",
-        always: true
-    },
-
     // ---- upgrades (names and prices come from the shop) ----------------
     {
         id: "car",
@@ -170,7 +145,6 @@ export const CATALOG: Entry[] = [
         name: "Extra car",
         text: "A new shaft with its own car. The strongest upgrade, and each car (the first one too) costs 4 coins a minute in electricity.",
         where: "Shop",
-        always: true
     },
     {
         id: "doors",
@@ -179,7 +153,6 @@ export const CATALOG: Entry[] = [
         text:
             "People get in and out faster. The doors get a metal trim (silver, then bright, then gold) and slide quicker.",
         where: "Shop",
-        always: true
     },
     {
         id: "coffee",
@@ -188,7 +161,6 @@ export const CATALOG: Entry[] = [
         text:
             "A coffee machine and a bench in the lobby: on the ground floor, then on every third floor, then on every floor. Whoever is nearly out of patience walks over, drinks a coffee (one at a time) and comes back calm.",
         where: "Shop",
-        always: true
     },
     {
         id: "music",
@@ -197,7 +169,6 @@ export const CATALOG: Entry[] = [
         text:
             "A speaker on the ceiling of every lobby with notes floating out. Missed cars and teasing bother people less.",
         where: "Shop",
-        always: true
     },
     {
         id: "sensor",
@@ -206,7 +177,6 @@ export const CATALOG: Entry[] = [
         text:
             "A plaque on the wall: please hold the door. Riders wait for people who are still walking up to the car.",
         where: "Shop",
-        always: true
     },
     {
         id: "indicator",
@@ -215,7 +185,6 @@ export const CATALOG: Entry[] = [
         text:
             "Level 1: arrows over the doors show which way a car comes. Level 2: also the floor of the nearest car. Level 3: also the time until it arrives. People wait calmer once a car is coming.",
         where: "Shop",
-        always: true
     },
     {
         id: "maintenance",
@@ -224,7 +193,6 @@ export const CATALOG: Entry[] = [
         text:
             "A service closet in the lobby: the engineer is on site, so repairs start at once instead of after a call-out. Level 2: and he works faster.",
         where: "Shop",
-        always: true
     },
     {
         id: "parking",
@@ -233,7 +201,6 @@ export const CATALOG: Entry[] = [
         text:
             "Idle cars wait where the next calls will come from. 15:00-18:00 (everybody comes home) all of them wait in the lobby, 6:00-9:00 (everybody leaves) they wait higher up, otherwise they are spread over the building with the first one in the lobby. After a fire alarm they stay in the lobby until the crowd is back. A panel in the lobby shows a lamp per car: amber moving, green parked, red broken.",
         where: "Shop",
-        always: true
     },
     {
         id: "speed",
@@ -242,7 +209,6 @@ export const CATALOG: Entry[] = [
         text:
             "Every car drives and brakes faster: each of the four levels adds a quarter to the top speed and to the acceleration (level 4: twice as fast). Short hops get quicker too, so a crowded building empties faster. Every car wears one blue chevron per level on its cabin, and a flash of light shows the upgrade. The express car keeps its own bonus on top.",
         where: "Shop",
-        always: true
     },
     {
         id: "express",
@@ -251,7 +217,6 @@ export const CATALOG: Entry[] = [
         text:
             "The last car is marked with a red EXPRESS label on its doors, on every floor, and stops only in the lobby and on the floors you pick; its doors on the skipped floors are hatched dark, a red lamp marks the floors it serves. Click the doors of the express car on any floor to switch that stop on or off. Above every one of its doors there is a bar: the demand, that is how many people have a trip to or from that floor that the express car could carry (amber from four up). A long bar over hatched doors means a floor worth adding, a long bar over a red lamp means what you would cut off by switching it off, and no bar means the stop is wasted. New express cars start with the upper half of the building. Only people whose trip starts and ends at its stops ride it, everybody else takes the other cars: it relieves a crowded upper zone but takes a car from the middle floors. Level 2: it also runs faster (its label turns orange with a glint running over it and reads »EXPRESS»). It is always one car, the last. Needs 2+ cars.",
         where: "Shop, the express car doors",
-        always: true
     },
     {
         id: "express2",
@@ -260,7 +225,14 @@ export const CATALOG: Entry[] = [
         text:
             "Another car skips floors, with stops of its own: it starts with the lower half of the building (the first express car keeps the upper half), and you switch its stops by clicking its doors, just like on the first one. It has its own bar of demand over every door. The other cars keep serving every floor: it takes nothing away from them, it only adds a second fast lane. Level 2 makes it faster. Available once the first express car is at level 2 and the building has 3+ cars.",
         where: "Shop, once it appears on the shelf; its doors on every floor",
-        always: true
+    },
+    {
+        id: "service",
+        cat: "upgrades",
+        name: "Service lift",
+        text:
+            "The last car that is not an express car becomes the service lift and wears a yellow SERVICE band. Wheelchairs, prams and trolleys with furniture ride only in it, so an ordinary car is never blocked by a trolley that takes three of its four places; when it has none of them to carry it takes ordinary guests like any other car. If the service lift breaks down, the other cars take over until it is repaired. Needs 3+ cars.",
+        where: "Shop, once it appears on the shelf; the yellow band on top of the car",
     },
     {
         id: "vipkey",
@@ -269,7 +241,6 @@ export const CATALOG: Entry[] = [
         text:
             "A key plate in the lobby. A car carrying only a VIP wears a gold EXPRESS strip and runs non-stop, and waiting VIPs are served first.",
         where: "Shop",
-        always: true
     },
 
     {
@@ -279,7 +250,6 @@ export const CATALOG: Entry[] = [
         text:
             "A broken car calls its engineer by itself, the moment it has delivered its riders: you do not have to click it. (The maintenance contract still makes him quicker.)",
         where: "Shop, once it appears on the shelf",
-        always: true
     },
     {
         id: "dispatcher",
@@ -288,7 +258,6 @@ export const CATALOG: Entry[] = [
         text:
             "Whenever your own Send a car skill is ready and somebody is about to give up (less than 35% of the patience left), a car is sent there for you. It checks every two seconds and uses the same skill, so it will not send a second car while yours is still on its way.",
         where: "Shop, once it appears on the shelf",
-        always: true
     },
     {
         id: "concierge",
@@ -297,7 +266,6 @@ export const CATALOG: Entry[] = [
         text:
             "A concierge in a suit picks the floor where the most guests need a kind word (the ones who wait longest count most), walks the stairs there, waves at two of them from a distance and gives each a kind word, then picks the next floor. With nobody to cheer he waits in the lobby. Level 2: almost twice as fast, and four guests at every stop. Uses up the cheers of a guest just like you do.",
         where: "Shop, once it appears on the shelf",
-        always: true
     },
     {
         id: "picks",
@@ -306,7 +274,6 @@ export const CATALOG: Entry[] = [
         text:
             "When the building grows, the game stops and offers three perks drawn from seven: patient tenants (+12% patience), higher rent (+15% for every delivery), a forgiving building (15% less satisfaction lost), greased doors (10% faster doors), a direct line (send a car twice as often), soundproofing (20% less bother from missed cars and teasing), a gentle door sensor (held doors stay open 50% longer). You take one. Four times in a run, so four perks. Which three you see depends on the seed.",
         where: "At 6:00, 12:00, 18:00 and 24:00",
-        always: true
     },
 
     // ---- events ----------------------------------------------------------
@@ -402,9 +369,9 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Surprises",
         text:
-            "Small harmless things that make the building feel alive: a bird, a plane, a balloon, a bat at night, a lamp that burns out, an open window, the red railing, a quarrel, shopping, somebody on the phone, somebody jumping over the railing. The first one happens the moment the game starts. Each of them is shown for the first time in the first minutes of a run, when there is nothing to fix yet: about one every half minute. After that they only come back when you have already seen them, and only when things are quiet. Later they thin out to one every minute and a half, then every few minutes, so that they stay a surprise. They come in three tiers: the everyday ones (a bird, the phone, the window, shopping, the courier, a quarrel, the lamp), the rare ones (a flock, a plane, a balloon, the cleaner, the plant, the railing jumper, the fire alarm) and the very rare ones (somebody painting the stairs, a flying saucer, the power cut). In the test lab the rare ones are marked ★ and the very rare ones ★★. They never come while you are busy, and the same one never comes twice in a row.",
+            "Small harmless things that make the building feel alive: a bird, a plane, a balloon, a bat at night, a lamp that burns out, an open window, the red railing, a quarrel, shopping, somebody on the phone, somebody jumping over the railing. The first one happens the moment the game starts. Each of them is shown for the first time in the first minutes of a run, when there is nothing to fix yet: about one every minute. After that they only come back when you have already seen them, and only when things are quiet. Later they thin out to one every two minutes, then every few minutes, so that they stay a surprise. None starts while you are deciding what to buy: for a few seconds after something new appears in the shop, after you can first afford an upgrade, and after a purchase. They come in three tiers: the everyday ones (a bird, the phone, the window, shopping, the courier, a quarrel, the lamp, the night shift), the rare ones (a flock, a plane, a balloon, the cleaner, the plant, the dog walker, the railing jumper, the fire alarm) and the very rare ones (somebody painting the stairs, a flying saucer, the power cut). In the test lab the rare ones are marked ★ and the very rare ones ★★. They never come while you are busy, and the same one never comes twice in a row.",
         where: "Anywhere, mostly at the beginning of a run",
-        chance: "From the first second on. Every 15 to 35 seconds in the first four minutes, about every 1 to 2 minutes at ten minutes."
+        chance: "From the first second on. Every 30 to 70 seconds in the first four minutes, about every 1.5 to 3 minutes at ten minutes."
     },
     {
         id: "bulb",
@@ -461,6 +428,24 @@ export const CATALOG: Entry[] = [
         chance: "One of the little surprises: see that entry."
     },
     {
+        id: "dogwalker",
+        cat: "events",
+        name: "The dog walker",
+        text:
+            "Somebody in a khaki fisherman's hat and an olive coat waits for a car with a small dog on a red leash at their feet. The dog wags its tail and trots on the spot. A guest like any other, only for the eyes.",
+        where: "The ground floor, by day",
+        chance: "A rare surprise: a few times in a long run."
+    },
+    {
+        id: "nightshift",
+        cat: "events",
+        name: "The night shift",
+        text:
+            "At night somebody in a blue overall, a lit lamp on the forehead and a thermos in the hand waits for a car: tired, with sleepy eyes, going home after the shift. A guest like any other, only for the eyes.",
+        where: "Any floor, at night",
+        chance: "One of the little surprises: see that entry."
+    },
+    {
         id: "mop",
         cat: "events",
         name: "The cleaner",
@@ -481,11 +466,20 @@ export const CATALOG: Entry[] = [
     {
         id: "phone",
         cat: "people",
-        name: "The phone",
+        name: "Phone guest",
         text:
             "Somebody who waits alone for a while takes out the phone: it is held in front of the chest, tilted, and the head is bowed over it with a smile. The waiting feels shorter while they look at it.",
         where: "Any floor, a guest who waits alone",
         chance: "One of the little surprises; early in a run about every 1 to 2 minutes."
+    },
+    {
+        id: "charger",
+        cat: "events",
+        name: "The wall socket",
+        text:
+            "A guest whose phone has run flat walks to the wall socket at the end of the lobby, plugs the charger in and stands there with the phone on its cable. While the phone charges the guest does not wait for the car and the patience stops running; then the guest walks back to the doors, no calmer than before.",
+        where: "One lobby; a guest who waits alone and is not yet fed up",
+        chance: "One of the little surprises, a rare one: a few times in a long run."
     },
     {
         id: "power",
@@ -510,7 +504,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The railing jumper",
         text:
-            "Now and then somebody who is fed up on the first floor does not bother with the stairs: they jump over the railing, land in the lobby dizzy and walk out. It counts as giving up, like the stairs. It never happens to a VIP, to somebody on wheels, or on any other floor.",
+            "Now and then somebody who is fed up on the first floor does not bother with the stairs: they jump over the railing, land in the lobby dizzy and walk out. It counts as giving up, like the stairs. It never happens to a VIP, to somebody on wheels, or on any other floor. He wears dark clothes.",
         where: "The first floor",
         chance: "About one in five of the guests who give up there."
     },

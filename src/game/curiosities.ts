@@ -1,5 +1,5 @@
 import { BOOST_BELOW, HOLD_ABOVE } from "./pacing";
-import { QUARREL_MS, Sim } from "../simulation/engine";
+import { CHARGE_MS, QUARREL_MS, Sim } from "../simulation/engine";
 
 // LITTLE SURPRISES. Rare, harmless, charming things that make the world look alive: a bird crossing the sky, somebody
 // taking out the phone, somebody jumping over the railing. They are not threats and they are not the work of the player;
@@ -37,7 +37,8 @@ export const CURIOSITIES: Curiosity[] = [
     { id: "balloon", name: "A balloon", kind: "sky", when: "day", minT: 60, weight: 0.8, cooldown: 480, rarity: "rare" },
     { id: "bat", name: "A bat", kind: "sky", when: "night", minT: 0, weight: 3, cooldown: 60 },
     { id: "ufo", name: "A flying saucer", kind: "sky", when: "night", minT: 240, weight: 0.25, cooldown: 2400, rarity: "veryrare" },
-    { id: "phone", name: "The phone", kind: "guest", when: "any", minT: 12, weight: 2.4, cooldown: 70 },
+    { id: "phone", name: "Phone guest", kind: "guest", when: "any", minT: 12, weight: 2.4, cooldown: 70 },
+    { id: "charger", name: "The wall socket", kind: "guest", when: "any", minT: 30, weight: 1.3, cooldown: 240, rarity: "rare" },
     { id: "bulb", name: "The lamp that burns out", kind: "scene", when: "night", minT: 60, weight: 1.6, cooldown: 200 },
     { id: "window", name: "The window", kind: "scene", when: "any", minT: 25, weight: 1.8, cooldown: 120 },
     { id: "painter", name: "The painter", kind: "scene", when: "any", minT: 80, weight: 1.2, cooldown: 1200, rarity: "veryrare" },
@@ -46,15 +47,17 @@ export const CURIOSITIES: Curiosity[] = [
     { id: "courier", name: "The courier", kind: "guest", when: "day", minT: 65, weight: 1.4, cooldown: 130 },
     { id: "mop", name: "The cleaner", kind: "scene", when: "any", minT: 75, weight: 1.3, cooldown: 480, rarity: "rare" },
     { id: "plant", name: "The plant", kind: "scene", when: "day", minT: 90, weight: 1, cooldown: 480, rarity: "rare" },
-    { id: "stroller", name: "👶 Pram", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
-    { id: "moving", name: "📦 Moving day", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
-    { id: "party", name: "🎉 Party", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
-    { id: "wheelchair", name: "♿ Wheelchair", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
-    { id: "cart", name: "📦 Trolley", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
-    { id: "kid", name: "😜 Kid", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
-    { id: "elder", name: "👴 Elder", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
-    { id: "alarm", name: "🔥 Alarm", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true, rarity: "rare" },
-    { id: "power", name: "⚡ Power cut", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true, rarity: "veryrare" },
+    { id: "stroller", name: "Pram", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "moving", name: "Moving day", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "party", name: "Party", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "wheelchair", name: "Wheelchair", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "cart", name: "Trolley", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "kid", name: "Kid", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "elder", name: "Elder", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "alarm", name: "Alarm", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true, rarity: "rare" },
+    { id: "power", name: "Power cut", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true, rarity: "veryrare" },
+    { id: "dogwalker", name: "The dog walker", kind: "guest", when: "day", minT: 70, weight: 1.2, cooldown: 360, rarity: "rare" },
+    { id: "nightshift", name: "The night shift", kind: "guest", when: "night", minT: 30, weight: 1.6, cooldown: 240 },
     { id: "railing", name: "The railing jumper", kind: "guest", when: "any", minT: 100, weight: 0.9, cooldown: 420, rarity: "rare" }
 ];
 
@@ -73,13 +76,14 @@ export const newCuriosities = (): CuriosityState => ({ next: FIRST_AT, lastAt: {
 
 /** seconds between two surprises at this moment of the run (before the random 0.6 to 1.5): short at the beginning, long later */
 export const curiosityGap = (t: number): number => {
+    // the player told us (Easy, five minutes in): too many to follow, and no attention left for the shop. Twice as rare as before.
     if (t < 240) {
-        return 24;
+        return 48;
     }
     if (t < 600) {
-        return 24 + (t - 240) * 0.2; // 24 to 96
+        return 48 + (t - 240) * 0.25; // 48 to 138
     }
-    return 96 + Math.min(120, (t - 600) * 0.1);
+    return 138 + Math.min(100, (t - 600) * 0.1); // 138 to 238
 };
 
 /**
@@ -152,6 +156,12 @@ export const planCuriosity = (st: CuriosityState, t: number, night: boolean, rnd
 const waitingAlone = (sim: Sim, p: Sim["passengers"][number]) =>
     p.state === "waiting" && p.arriveMs <= 0 && p.kind === "person" && !p.vip && !p.held && !sim.passengers.some(q => q.id !== p.id && q.group === p.group && q.state === "waiting");
 
+// somebody who waits alone and still has patience, and nobody is at the socket: the phone is empty
+const chargerGuest = (sim: Sim) =>
+    (!sim.passengers.some(q => q.charging && q.coffeeMs > 0) &&
+        sim.passengers.find(p => waitingAlone(sim, p) && p.coffeeMs <= 0 && !p.hopper && p.size <= 1 && p.waitedMs - p.soothedMs < p.patienceMs * 0.45)) ||
+    null;
+
 const phoneGuest = (sim: Sim) => {
     let best: Sim["passengers"][number] | null = null;
     sim.passengers.forEach(p => {
@@ -187,7 +197,11 @@ const shopperGuest = (sim: Sim) => sim.passengers.find(p => waitingAlone(sim, p)
 
 const courierGuest = (sim: Sim) => sim.passengers.find(p => waitingAlone(sim, p) && p.from === 0 && !p.bags && !p.parcel && p.size <= 1) || null;
 
-export const canApplyCuriosity = (sim: Sim, id: string): boolean => (id === "courier" ? !!courierGuest(sim) : id === "phone" ? !!phoneGuest(sim) : id === "railing" ? !!railingGuest(sim) : id === "shopper" ? !!shopperGuest(sim) : id === "quarrel" ? !!quarrelPair(sim) : true);
+const plainGuest = (p: Sim["passengers"][number]) => !p.bags && !p.parcel && !p.role && !p.party && !p.hopper && !p.quarrelled && p.size <= 1;
+const dogGuest = (sim: Sim) => sim.passengers.find(p => waitingAlone(sim, p) && p.from === 0 && plainGuest(p)) || null;
+const nightGuest = (sim: Sim) => sim.passengers.find(p => waitingAlone(sim, p) && plainGuest(p)) || null;
+
+export const canApplyCuriosity = (sim: Sim, id: string): boolean => (id === "dogwalker" ? !!dogGuest(sim) : id === "nightshift" ? !!nightGuest(sim) : id === "courier" ? !!courierGuest(sim) : id === "phone" ? !!phoneGuest(sim) : id === "charger" ? !!chargerGuest(sim) : id === "railing" ? !!railingGuest(sim) : id === "shopper" ? !!shopperGuest(sim) : id === "quarrel" ? !!quarrelPair(sim) : true);
 
 /** carries out a surprise that lives in the simulation; the sky ones return true and are left to the interface */
 export const applyCuriosity = (sim: Sim, id: string): boolean => {
@@ -195,6 +209,15 @@ export const applyCuriosity = (sim: Sim, id: string): boolean => {
         const p = phoneGuest(sim);
         if (p) {
             p.phoneAt = 1; // the next beat of the simulation takes the phone out (it needs a positive time)
+            return true;
+        }
+        return false;
+    }
+    if (id === "charger") {
+        const p = chargerGuest(sim);
+        if (p) {
+            p.charging = true;
+            p.coffeeMs = CHARGE_MS; // walks to the socket, stands there with the cable in, walks back: the waiting stands still meanwhile
             return true;
         }
         return false;
@@ -216,6 +239,14 @@ export const applyCuriosity = (sim: Sim, id: string): boolean => {
         const p = courierGuest(sim);
         if (p) {
             p.parcel = true;
+            return true;
+        }
+        return false;
+    }
+    if (id === "dogwalker" || id === "nightshift") {
+        const p = id === "dogwalker" ? dogGuest(sim) : nightGuest(sim);
+        if (p) {
+            p.role = id === "dogwalker" ? "dog" : "night";
             return true;
         }
         return false;

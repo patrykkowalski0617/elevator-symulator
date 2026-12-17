@@ -5,6 +5,8 @@ import ShaftContextProvider, { GameApiContext } from "../../context/ShaftContext
 import { BuildingView } from "../building/Building";
 import { perksFor } from "../../game/game";
 import { Demo } from "../../game/demos";
+import { Sim } from "../../simulation/engine";
+import AmbientLife from "./AmbientLife";
 import { Btn, Small } from "./GameStyled";
 
 // The real building, small: the same components, the same engine. The scenario
@@ -12,7 +14,23 @@ import { Btn, Small } from "./GameStyled";
 
 const FLOOR_PX = 84;
 // a phone has little room: the scene is lower, so that the cards stay in view
-const floorPx = () => (window.innerWidth <= 820 ? 56 : FLOOR_PX);
+// the scene may take only a part of the screen (the rest is for the list): the more floors, the lower they are
+const floorPx = (floors: number) => {
+    const phone = window.innerWidth <= 820;
+    return Math.max(28, Math.min(phone ? 56 : FLOOR_PX, Math.floor((window.innerHeight * (phone ? 0.22 : 0.4)) / floors)));
+};
+
+// Everybody in a scene does only what the scene is about: the phone and the railing jump (random habits of the game) are taken away,
+// the surprise that needs them (the phone, the jumper) asks for them itself afterwards.
+const plain = (sim: Sim, keepJumper: boolean) =>
+    sim.passengers.forEach(p => {
+        if (p.phoneAt >= 6000) {
+            p.phoneAt = -1;
+        }
+        if (!keepJumper) {
+            p.hopper = false;
+        }
+    });
 
 const Scene = ({
     demo,
@@ -25,7 +43,7 @@ const Scene = ({
     onDone: () => void;
     onPause: (paused: boolean) => void;
 }) => {
-    const { setNumberOfFloors, setNnmberOfCars, setBought, setPaused } = useContext(BuildingContext);
+    const { numberOfFloors, setNumberOfFloors, setNnmberOfCars, setBought, setPaused } = useContext(BuildingContext);
     const api = useContext(GameApiContext);
     const started = useRef(false);
 
@@ -45,6 +63,7 @@ const Scene = ({
         const st: { [k: string]: any } = {};
         const sim = api.getSim();
         demo.setup(sim, st);
+        plain(sim, !!demo.jumper);
         started.current = true;
         let ms = 0;
         const id = window.setInterval(() => {
@@ -63,9 +82,19 @@ const Scene = ({
                 return; // waiting for the player: time stands still
             }
             ms += 250;
+            // the building grows (the tower grows demo): two more floors on top, and somebody who lives there
+            if (demo.grow && ms >= demo.grow.atS * 1000 && !st.grown) {
+                st.grown = true;
+                setNumberOfFloors(demo.grow.to);
+            }
+            if (demo.addCarAtS !== undefined && ms >= demo.addCarAtS * 1000 && !st.carAdded) {
+                st.carAdded = true;
+                setNnmberOfCars(demo.cars + 1);
+            }
             if (demo.tick) {
                 demo.tick(s, ms, st);
             }
+            plain(s, !!demo.jumper);
             // the moment to decide: everything stops until it is done
             if (demo.ready && !st.doneSent && !st.stopped && demo.ready(s, st, ms)) {
                 st.stopped = true;
@@ -77,7 +106,7 @@ const Scene = ({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [run]);
 
-    return <BuildingView demo={demo.floors * floorPx() + 12} />;
+    return <BuildingView demo={numberOfFloors * floorPx(demo.grow ? demo.grow.to : demo.floors) + 12} />;
 };
 
 /** plays the scenario in a small building, and starts it over every now and then */
@@ -106,8 +135,9 @@ const DemoStage = ({ demo }: { demo: Demo | undefined }) => {
     }
     return (
         <div style={{ margin: "8px 0" }}>
-            <div style={{ position: "relative" }}>
-            <BuildingContextProvider>
+            <div style={{ position: "relative", overflow: demo.sky ? "hidden" : undefined }}>
+            {demo.sky ? <AmbientLife box active isNight={() => false} /> : null}
+            <BuildingContextProvider floors={demo.floors} cars={demo.cars} demo>
                 <ShaftContextProvider demo>
                     <Scene key={run} demo={demo} run={run} onDone={() => setDone(true)} onPause={setStopped} />
                 </ShaftContextProvider>
@@ -131,8 +161,8 @@ const DemoStage = ({ demo }: { demo: Demo | undefined }) => {
                                   return {
                                       left: 4,
                                       right: 4,
-                                      top: 4 + row * ((demo.floors * floorPx() + 4) / demo.floors),
-                                      height: (demo.floors * floorPx() + 4) / demo.floors
+                                      top: 4 + row * ((demo.floors * floorPx(demo.floors) + 4) / demo.floors),
+                                      height: (demo.floors * floorPx(demo.floors) + 4) / demo.floors
                                   };
                               })())
                     }}
@@ -146,8 +176,10 @@ const DemoStage = ({ demo }: { demo: Demo | undefined }) => {
             {demo.task ? (
                 <div
                     style={{
-                        margin: "6px 0 2px",
-                        padding: "5px 8px",
+                        margin: "4px 0 2px",
+                        padding: "3px 8px",
+                        fontSize: 12,
+                        lineHeight: 1.35,
                         borderRadius: 6,
                         fontWeight: 700,
                         background: done ? "rgba(92,196,122,0.2)" : "rgba(255,179,71,0.18)",
@@ -160,7 +192,8 @@ const DemoStage = ({ demo }: { demo: Demo | undefined }) => {
                 </div>
             ) : null}
             <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 4 }}>
-                <Small style={{ flex: 1 }}>👁 {forTouch(demo.look)}</Small>
+                {/* on a phone the line under the scene waits while the player is asked to do something: the scene must not eat the screen */}
+                {window.innerWidth <= 820 && demo.task && !done ? <span style={{ flex: 1 }} /> : <Small style={{ flex: 1 }}>👁 {forTouch(demo.look)}</Small>}
                 <Btn small onClick={() => setRun(r => r + 1)}>
                     ↻ Again
                 </Btn>

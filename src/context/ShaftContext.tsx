@@ -1,3 +1,4 @@
+import { SKILL_WAIT_EVENT } from "../game/uievents";
 import { rec as realRec } from "../game/telemetry";
 import React, {
     createContext,
@@ -224,6 +225,9 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
             },
             prioritize: floor => {
                 const ok = prioritize(simRef.current, floor);
+                if (!ok && simRef.current.priorityCd > 0 && !simRef.current.priority) {
+                    window.dispatchEvent(new CustomEvent(SKILL_WAIT_EVENT)); // still recharging: tell the player
+                }
                 rec("send", [floor, ok ? 1 : 0]);
                 return ok;
             }
