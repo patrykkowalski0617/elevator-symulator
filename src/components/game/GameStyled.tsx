@@ -324,9 +324,12 @@ export const Btn = styled.button<{ primary?: boolean; small?: boolean }>`
     line-height: 1.2;
     white-space: nowrap;
     transition: background 0.15s, border-color 0.15s, transform 0.08s;
-    &:hover:not(:disabled) {
-        background: ${props => (props.primary ? "#ffc268" : T.plateHi)};
-        border-color: ${props => (props.primary ? "#ffd69b" : "#46505e")};
+    /* only a real pointer hovers: on a touch screen :hover sticks to whatever the finger last left (e.g. after a swipe) */
+    @media (hover: hover) {
+        &:hover:not(:disabled) {
+            background: ${props => (props.primary ? "#ffc268" : T.plateHi)};
+            border-color: ${props => (props.primary ? "#ffd69b" : "#46505e")};
+        }
     }
     &:active:not(:disabled) {
         transform: translateY(1px);
@@ -859,6 +862,14 @@ export const ShopBtn = styled(Btn)<{ ready: boolean }>`
                   background: ${T.lamp};
                   border-color: #ffc878;
                   animation: ${glow} 1.4s ease-out infinite;
+                  /* it stays gold whatever the pointer does */
+                  &&:hover:not(:disabled),
+                  &&:active:not(:disabled),
+                  &&:focus {
+                      color: ${T.lampInk};
+                      background: #ffc268;
+                      border-color: #ffd69b;
+                  }
               `
             : ""}
     .count {
