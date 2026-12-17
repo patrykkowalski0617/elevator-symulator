@@ -42,6 +42,7 @@ import { spawn } from "../../simulation/engine";
 import { CoinFloat } from "./CoinFloat";
 import { MAX_FLOOR_PX } from "../building/BuildingStyled";
 import { GameClock } from "./Clock";
+import SwipeSheet from "./SwipeSheet";
 import { BookIcon, CartIcon, CloseIcon, CoinIcon, FlaskIcon, PauseIcon, PlayIcon } from "./icons";
 import { FACE_HINTS } from "../../game/faces";
 import { loadProgress, saveProgress, Progress } from "../../game/storage";
@@ -61,7 +62,6 @@ import {
     Tip,
     MiniBar,
     Bar,
-    Sheet,
     ShopBtn,
     MiniRow,
     SidePanel,
@@ -538,8 +538,7 @@ const Game: React.FC = () => {
                 </Btn>
             </Bar>
             {shopOpen ? (
-                <Sheet>
-                    <div className="grab" />
+                <SwipeSheet onClose={() => setShopOpen(false)}>
                     <Row style={{ margin: `0 0 ${SP[1]}px` }}>
                         <Display>
                             <CoinIcon size={14} /> {Math.floor(g.coins)}<CoinFloat coins={g.coins} perMin={perMin} />
@@ -557,7 +556,7 @@ const Game: React.FC = () => {
                     </Row>
                     {labUnlocked && showLab ? <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} floors={sim.floors} onFloors={labSetFloors} onSurprise={labSurprise} /> : null}
                     {shopList}
-                </Sheet>
+                </SwipeSheet>
             ) : null}
         </>
     ) : (
