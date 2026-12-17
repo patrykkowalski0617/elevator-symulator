@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { forTouch } from "../../screen";
+import { forTouch, isWideCatalog } from "../../screen";
 import BuildingContextProvider, { BuildingContext } from "../../context/BuildingContext";
 import ShaftContextProvider, { GameApiContext } from "../../context/ShaftContext";
 import { BuildingView } from "../building/Building";
@@ -19,7 +19,9 @@ const FLOOR_PX = 64;
 // less on a phone; the more floors, the lower they are
 const floorPx = (floors: number) => {
     const phone = window.innerWidth <= 820;
-    return Math.max(28, Math.min(phone ? 56 : FLOOR_PX, Math.floor((window.innerHeight * (phone ? 0.22 : 0.25)) / floors)));
+    // side by side (wide catalog) the scene has the whole height of the window to itself
+    const share = phone ? 0.22 : isWideCatalog() ? 0.5 : 0.25;
+    return Math.max(28, Math.min(phone ? 56 : FLOOR_PX, Math.floor((window.innerHeight * share) / floors)));
 };
 
 // Everybody in a scene does only what the scene is about: the phone and the railing jump (random habits of the game) are taken away,

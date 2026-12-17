@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 // The building is as wide as the screen allows, and every car takes 64 px:
 // on a phone fewer cars fit next to the lobbies.
 export const isPhone = () => window.innerWidth <= 820;
+/** wide enough for the catalog side by side: the scene on the left, the cards on the right */
+export const isWideCatalog = () => window.innerWidth >= 1000;
 
 export const maxCarsForScreen = () => {
     return 4; // the same on every screen: four cars, on a phone the riders stand closer

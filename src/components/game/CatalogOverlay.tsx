@@ -6,7 +6,7 @@ import { Progress } from "../../game/storage";
 import { UPGRADES } from "../../game/game";
 import { ALL_MOODS } from "../../simulation/engine";
 import { FACES } from "../stickman/StickMan";
-import { forTouch } from "../../screen";
+import { forTouch, isWideCatalog } from "../../screen";
 import DemoStage from "./DemoStage";
 import { Portrait } from "./CatalogPortrait";
 import { Btn, Card, IconBtn, FaceCard, Faces, Overlay, Row, Small } from "./GameStyled";
@@ -38,6 +38,13 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
         window.localStorage.setItem(REVEAL_KEY, on ? "1" : "0");
     };
     const [demoId, setDemoId] = useState<string | null>(null);
+    // on a wide screen the scene stands on the left and the cards scroll on the right
+    const [wide, setWide] = useState(isWideCatalog);
+    useEffect(() => {
+        const on = () => setWide(isWideCatalog());
+        window.addEventListener("resize", on);
+        return () => window.removeEventListener("resize", on);
+    }, []);
     // the card that plays above: the one the player picked, or else the first one he knows (it must be marked too)
     const knownEntry = (e: { id: string; cat: string; needs?: string }) => revealAll || isSeen(e, progress.seen);
     // a card with stages tells more after every sighting (all of it in the dev reveal)
@@ -62,13 +69,13 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
             const el = card.querySelector("[data-playing=\"true\"]") as HTMLElement | null;
             const stage = card.querySelector("[data-stage]") as HTMLElement | null;
             const base = card.getBoundingClientRect().top;
-            card.scrollTop = el ? Math.max(0, el.getBoundingClientRect().top - base + card.scrollTop - TOP_H - (stage ? stage.offsetHeight : 0) - SP[2]) : 0;
+            card.scrollTop = el ? Math.max(0, el.getBoundingClientRect().top - base + card.scrollTop - TOP_H - (stage && !isWideCatalog() ? stage.offsetHeight : 0) - SP[2]) : 0;
         }, 150);
         return () => window.clearTimeout(t);
     }, [catTab]);
     return (
         <Overlay full onClick={() => onClose()}>
-            <Card ref={cardRef} onClick={e => e.stopPropagation()} style={{ maxWidth: 680, paddingTop: 0 }}>
+            <Card ref={cardRef} onClick={e => e.stopPropagation()} style={{ maxWidth: wide ? 1180 : 680, paddingTop: 0 }}>
                 {/* no padding above the card: the scene below sticks to its very top edge, so nothing can scroll by above it */}
                 {/* the title with the close button and the categories (one row that scrolls sideways) stay at the top; the scene sticks right below */}
                 <div style={{ position: "sticky", top: 0, zIndex: 6, background: "rgb(23, 26, 31)", margin: `0 -${SP[1]}px`, padding: `0 ${SP[1]}px` }}>
@@ -128,14 +135,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                         </Faces>
                     </>
                 ) : (
-                    <>
-                        <Small style={{ marginTop: SP[2] }}>
-                            {catTab === "people" || catTab === "events" || catTab === "upgrades" || catTab === "actions"
-                                ? "What you have met in a run is written down here the moment you meet it. The cards with question marks are things you have not seen yet: they stay empty until you do."
-                                : catTab === "upgrades"
-                                ? "Everything you can buy, and what it changes in the building."
-                                : "Everything you can do with your hands."}
-                        </Small>
+                    <div style={wide ? { display: "flex", gap: SP[4], alignItems: "flex-start" } : undefined}>
                         {(() => {
                             const inTab = CATALOG.filter(e => e.cat === catTab);
                             const isKnown = knownEntry;
@@ -143,24 +143,43 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                 inTab.find(e => e.id === demoId && isKnown(e)) ||
                                 inTab.find(isKnown);
                             return chosen ? (
-                                // sticky: the scene stays in view while the list scrolls
+                                // sticky: the scene stays in view while the list scrolls (above it, or on the left of it on a wide screen)
                                 <div
                                     data-stage
-                                    style={{
-                                        position: "sticky",
-                                        top: TOP_H,
-                                        zIndex: 5,
-                                        padding: `${SP[2]}px 0 ${SP[1]}px`,
-                                        margin: "0 -4px",
-                                        background: "rgb(23, 26, 31)",
-                                        borderBottom: `1px solid ${T.line}`
-                                    }}
+                                    style={
+                                        wide
+                                            ? {
+                                                  position: "sticky",
+                                                  top: TOP_H + SP[2],
+                                                  zIndex: 5,
+                                                  flex: "0 0 44%",
+                                                  minWidth: 0,
+                                                  marginTop: SP[2]
+                                              }
+                                            : {
+                                                  position: "sticky",
+                                                  top: TOP_H,
+                                                  zIndex: 5,
+                                                  padding: `${SP[2]}px 0 ${SP[1]}px`,
+                                                  margin: "0 -4px",
+                                                  background: "rgb(23, 26, 31)",
+                                                  borderBottom: `1px solid ${T.line}`
+                                              }
+                                    }
                                 >
                                     <b style={{ display: "block", marginBottom: SP[1] }}>{shown(chosen).name}</b>
                                     <DemoStage key={chosen.id} demo={DEMOS[chosen.id]} />
                                 </div>
                             ) : null;
                         })()}
+                        <div style={wide ? { flex: 1, minWidth: 0 } : undefined}>
+                        <Small style={{ marginTop: SP[2] }}>
+                            {catTab === "people" || catTab === "events" || catTab === "upgrades" || catTab === "actions"
+                                ? "What you have met in a run is written down here the moment you meet it. The cards with question marks are things you have not seen yet: they stay empty until you do."
+                                : catTab === "upgrades"
+                                ? "Everything you can buy, and what it changes in the building."
+                                : "Everything you can do with your hands."}
+                        </Small>
                         <Faces style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))" }}>
                             {/* what the player has seen first; the rest are empty cards with question marks, nothing is told about them */}
                             {CATALOG.filter(e => e.cat === catTab)
@@ -199,14 +218,15 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                         ) : null}
                                         {known && DEMOS[e.id] ? (
                                             <div style={{ color: T.info, marginTop: SP[1] }}>
-                                                {picked ? "Playing above" : "Watch"}
+                                                {picked ? (wide ? "Playing on the left" : "Playing above") : "Watch"}
                                             </div>
                                         ) : null}
                                     </FaceCard>
                                 );
                             })}
                         </Faces>
-                    </>
+                        </div>
+                    </div>
                 )}
                 <Row style={{ justifyContent: "center", marginTop: SP[3] }}>
                     <Btn onClick={() => onClose()}>Close</Btn>
