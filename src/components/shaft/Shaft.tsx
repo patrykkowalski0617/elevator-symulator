@@ -151,8 +151,12 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                         if (live.cars[i] && live.cars[i].oos && !live.cars[i].asleep) {
                             // a broken car (also the express one, whose doors are
                             // in front of it): call the engineer
+                            // the flash only when the click changes something: the first one, that calls the engineer
+                            const calling = !live.cars[i].called;
                             api.hold(i);
-                            window.dispatchEvent(new CustomEvent(CAR_CALL_EVENT, { detail: { car: i } }));
+                            if (calling) {
+                                window.dispatchEvent(new CustomEvent(CAR_CALL_EVENT, { detail: { car: i } }));
+                            }
                         } else if (door && expressLineOf(live, i) > 0) {
                             // the doors of the express car: switch that stop on or off
                             toggleExpressStop(live, Number(door.getAttribute("data-stop")), expressLineOf(live, i));

@@ -152,7 +152,6 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
         >
         <CarStyled numberOfFloors={numberOfFloors}>
             {hereFlash > 0 ? <HereGlow key={hereFlash} /> : null}
-            {callFlash > 0 ? <Burst key={"call" + callFlash} tone="blue" /> : null}
             <ButtonPanel title="Floor buttons" prank={pranked.length > 0}>
                 {Array.from({ length: Math.ceil(numberOfFloors / 3) * 3 }, (_, n) => {
                     // the highest floors on top, three to a row
@@ -234,6 +233,8 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                         <span>{sign}</span>
                     </OutOfService>
                 ) : null}
+                {/* over the striped sign, not under it */}
+                {callFlash > 0 ? <Burst key={"call" + callFlash} tone="blue" /> : null}
                 {passengers.map(p => (
                     <RiderSpeech
                         key={p.id}

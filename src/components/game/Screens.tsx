@@ -177,7 +177,16 @@ export const ResultScreen: React.FC<{
 );
 
 /** a new floor: one of three perks, for the rest of the run */
-export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id: string) => void }> = ({ offer, floors, onPick }) => (
+// the choice pops up in the middle of play: a tap meant for a little person must not pick a perk, so for a moment it ignores clicks
+// (it looks the same all the time: nothing is greyed out)
+const PICK_ARM_MS = 900;
+export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id: string) => void }> = ({ offer, floors, onPick }) => {
+    const [armed, setArmed] = React.useState(false);
+    React.useEffect(() => {
+        const id = window.setTimeout(() => setArmed(true), PICK_ARM_MS);
+        return () => window.clearTimeout(id);
+    }, []);
+    return (
     <Overlay style={{ background: "rgba(8,9,12,0.55)" }}>
         <Card>
             <h2>{floors} floors</h2>
@@ -185,7 +194,7 @@ export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id
             {offer.map(id => {
                 const p = PICKS.find(x => x.id === id)!;
                 return (
-                    <LevelCard key={id} locked={false} onClick={() => onPick(id)} style={{ margin: `${SP[2]}px 0`, width: "100%", display: "flex", gap: SP[3], alignItems: "center" }}>
+                    <LevelCard key={id} locked={false} onClick={() => armed && onPick(id)} style={{ margin: `${SP[2]}px 0`, width: "100%", display: "flex", gap: SP[3], alignItems: "center" }}>
                         <span style={{ fontSize: FS.h2, width: 34, textAlign: "center" }}>{p.icon}</span>
                         <span>
                             <b>{p.name}</b>
@@ -196,4 +205,5 @@ export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id
             })}
         </Card>
     </Overlay>
-);
+    );
+};

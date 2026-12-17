@@ -536,6 +536,42 @@ export const CarChip = styled.button<{ fill: number; holding: boolean; charging?
     }
 `;
 
+// phone: how the "send a car" skill stands, as a slim gauge next to the satisfaction meter: it is a readout, not a button
+// (the skill is used on a floor, by holding it). A fill shows the recharge; a red shake when it is asked for too early.
+export const SendStatus = styled.div<{ fill: number; state: "ready" | "busy" | "charging"; flash?: boolean }>`
+    ${uiFont}
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: ${SP[1]}px;
+    box-sizing: border-box;
+    height: ${BAR.meter}px;
+    padding: 0 ${SP[2]}px;
+    border-radius: ${RAD.sm}px;
+    overflow: hidden;
+    background: #2a2f38;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+    font-size: ${FS.xs}px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: ${props => (props.state === "ready" ? "#fff" : T.muted)};
+    ${props => (props.flash ? css`animation: ${chargeFlash} 0.9s ease-out;` : "")}
+    &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: ${props => props.fill * 100}%;
+        background: ${props => (props.state === "ready" ? "rgba(92, 196, 122, 0.55)" : props.state === "busy" ? "rgba(255, 179, 71, 0.35)" : "rgba(127, 176, 255, 0.3)")};
+        transition: width 0.25s linear;
+    }
+    > * {
+        position: relative;
+    }
+`;
+
 // full-screen dim with a card in the middle
 // `full`: on a phone it covers the whole screen, bars included (the catalog needs all the room it can get)
 export const Overlay = styled.div<{ full?: boolean }>`
@@ -683,7 +719,7 @@ export const Toasts = styled.div`
     @media (max-width: 820px) {
         width: calc(100vw - 28px);
         min-width: 0;
-        top: 86px;
+        top: ${BAR.top + SP[1] + 2}px;
     }
 `;
 
@@ -791,7 +827,7 @@ export const MiniRow = styled.div`
     }
 `;
 
-// phone: the bar at the bottom (shop, faces, ...) and the sheet that slides over it
+// phone: the thin strip at the bottom (the difficulty) and the sheet that slides over it
 export const Bar = styled.div`
     ${uiFont}
     position: fixed;
@@ -805,9 +841,11 @@ export const Bar = styled.div`
     align-items: center;
     gap: ${SP[2]}px;
     padding: 0 ${SP[3]}px env(safe-area-inset-bottom, 0px);
+    justify-content: center;
     background: rgba(15, 17, 21, 0.97);
     border-top: 1px solid ${T.line};
-    color: ${T.text};
+    color: ${T.muted};
+    font-size: ${FS.xs}px;
     /* everything in the bar sits on one line and keeps the one gap: no margins of its own */
     > * {
         margin: 0;

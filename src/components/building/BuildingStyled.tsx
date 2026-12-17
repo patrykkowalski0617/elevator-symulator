@@ -27,9 +27,9 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number
     @media (max-width: 820px) {
         width: auto;
         height: 400px;
-        /* the biggest building touches the bottom bar: the top bar (80) + the roof (36) + the bottom bar (52) and nothing more */
-        height: calc(100vh - 168px - env(safe-area-inset-bottom, 0px));
-        height: calc(100dvh - 168px - env(safe-area-inset-bottom, 0px));
+        /* the biggest building reaches down to the strip at the bottom: the bar on top (88 + 4 of air) + the roof (36) + the strip (18 + 4) */
+        height: calc(100vh - 150px - env(safe-area-inset-bottom, 0px));
+        height: calc(100dvh - 150px - env(safe-area-inset-bottom, 0px));
         min-height: 300px;
         min-width: 0;
         margin: 36px 6px 0;

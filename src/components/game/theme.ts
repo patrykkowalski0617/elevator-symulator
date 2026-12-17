@@ -33,5 +33,6 @@ export const R = { sm: 6, md: 10, lg: 14 };
 export const FS = { xs: 11, sm: 12, md: 13, base: 14, lg: 16, xl: 20, h2: 22, display: 30, h1: 34 };
 /** heights: a readout (the difficulty, the clock, the coins), a control you press (button, chip, icon), a big touch target */
 export const H = { readout: 28, control: 36, touch: 44 };
-/** the two phone bars: the top one holds two rows (a control and a meter), the bottom one a row of controls */
-export const BAR = { meter: 20, top: SP[2] * 2 + H.control + SP[2] + 20, bottom: SP[2] * 2 + H.control };
+/** the phone: one bar on top (the player looks at one place): the gauges and the clock, then the buttons; at the bottom only a thin strip
+ *  with the difficulty, so that the building gets the rest */
+export const BAR = { meter: 20, top: SP[2] * 3 + H.readout + H.control, bottom: SP[4] + 2 };

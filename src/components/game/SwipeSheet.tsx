@@ -1,6 +1,6 @@
 import React, { useRef } from "react";
 import { Sheet } from "./GameStyled";
-import { SP, FS, T } from "./theme";
+import { BAR, SP, FS, T } from "./theme";
 
 const CLOSE_PX = 70; // dragged down this far (or flicked down fast), the sheet closes
 const FLICK = 0.6; // px per ms
@@ -60,7 +60,8 @@ const SwipeSheet: React.FC<{ onClose: () => void; title: string; left?: React.Re
     return (
         <>
             {/* the building above the sheet: a tap closes the shop */}
-            <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 87, background: "rgba(0, 0, 0, 0.25)" }} />
+            {/* (it starts under the bar on top: the bar stays lit, and its pause button shows the game is paused) */}
+            <div onClick={onClose} style={{ position: "fixed", top: BAR.top, left: 0, right: 0, bottom: 0, zIndex: 87, background: "rgba(0, 0, 0, 0.25)" }} />
             <Sheet
                 ref={ref}
                 onTouchStart={onStart}

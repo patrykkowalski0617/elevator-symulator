@@ -472,41 +472,6 @@ const Game: React.FC = () => {
     const clockH = sim.clockH;
     const clockChip = clockH < 0 ? null : <GameClock hour={clockH} />;
     const diffTag = <Pill tone={difficulty} title="The difficulty of this run">{DIFFICULTIES[difficulty].name}</Pill>;
-    const miniBar = (
-        <MiniBar>
-            <MiniRow>
-                <span className="name">
-                    {level.name}
-                    {diffTag}
-                </span>
-                <span className="nums">
-                    {clockChip}
-                    <Display>
-                        <CoinIcon size={13} /> {Math.floor(g.coins)}<CoinFloat coins={g.coins} perMin={perMin} />
-                    </Display>
-                    <IconBtn aria-label={screen === "paused" ? "Resume" : "Pause"} onClick={() => setScreen(screen === "paused" ? "playing" : "paused")}>
-                        {screen === "paused" ? <PlayIcon /> : <PauseIcon />}
-                    </IconBtn>
-                </span>
-            </MiniRow>
-            <MiniRow style={{ marginTop: SP[2] }}>
-                <LabeledMeter>
-                    <span className="label">
-                        <span>Satisfaction</span>
-                        <span>{Math.round(g.satisfaction)}%</span>
-                    </span>
-                    <MeterFill pct={g.satisfaction} color={satColor} />
-                </LabeledMeter>
-                <Small style={{ whiteSpace: "nowrap", fontSize: FS.xs }}>
-                    {g.delivered} delivered ·{" "}
-                    <span style={{ color: perMin < 0 ? T.alarm : T.lamp }}>
-                        {perMin >= 0 ? "+" : ""}
-                        {perMin}/min
-                    </span>
-                </Small>
-            </MiniRow>
-        </MiniBar>
-    );
     const chips = <Chips sim={sim} phone={phone} toast={toast} teach={firstPlay.current} />;
     const shopList = <ShopPanel g={g} cars={sim.cars.length} plan={run.current.plan} t={t} onBuy={buy} />;
     const affordableCount = UPGRADES.filter(up => {
@@ -522,21 +487,60 @@ const Game: React.FC = () => {
     if (t < 1) {
         learned.current = newLearned();
     }
+    // the phone's bar on top: the gauges (satisfaction, the send skill) and the clock; then the buttons: the catalog, the shop (with the
+    // coins: they are what the shop is about) and the pause. Readouts look like readouts, only buttons look like buttons.
+    const paused = screen === "paused" || shopOpen;
+    const miniBar = (
+        <MiniBar>
+            <MiniRow>
+                <LabeledMeter>
+                    <span className="label">
+                        <span>Satisfaction</span>
+                        <span>{Math.round(g.satisfaction)}%</span>
+                    </span>
+                    <MeterFill pct={g.satisfaction} color={satColor} />
+                </LabeledMeter>
+                {chips}
+                {clockChip}
+            </MiniRow>
+            <MiniRow style={{ marginTop: SP[2] }}>
+                <Btn small style={{ flex: "1 1 0", minWidth: 0 }} aria-label="Catalog" onClick={() => openCatalog()}>
+                    <BookIcon /> Catalog <span style={{ color: T.muted, fontWeight: 500 }}>{catalogCount}</span>
+                </Btn>
+                <ShopBtn small style={{ flex: "1 1 0", minWidth: 0 }} ready={affordableCount > 0} aria-label="Shop" onClick={() => setShopOpen(true)}>
+                    <CartIcon />
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+                        <CoinIcon size={13} />
+                        {Math.floor(g.coins)}
+                    </span>
+                    <small style={{ fontSize: FS.xs, fontWeight: 500, opacity: 0.8 }}>
+                        {perMin >= 0 ? "+" : ""}
+                        {perMin}/min
+                    </small>
+                    {affordableCount ? <span className="count">{affordableCount}</span> : null}
+                    <CoinFloat coins={g.coins} perMin={perMin} />
+                </ShopBtn>
+                <IconBtn
+                    aria-label={paused ? "Resume" : "Pause"}
+                    aria-pressed={paused}
+                    style={paused ? { background: T.lamp, color: T.lampInk, borderColor: "#ffc878" } : undefined}
+                    onClick={() => (shopOpen ? setShopOpen(false) : setScreen(screen === "paused" ? "playing" : "paused"))}
+                >
+                    {paused ? <PlayIcon /> : <PauseIcon />}
+                </IconBtn>
+            </MiniRow>
+        </MiniBar>
+    );
     const lesson = screen === "playing" && firstPlay.current ? coachText(sim, g, t, learned.current, isTouch()) : null;
     const hud = phone ? (
         <>
             {miniBar}
             {lesson ? <CoachStrip>{lesson}</CoachStrip> : null}
-            <Bar>
-                {chips}
-                <span style={{ flex: 1 }} />
-                <ShopBtn small ready={affordableCount > 0} onClick={() => setShopOpen(true)}>
-                    <CartIcon /> Shop
-                    {affordableCount ? <span className="count">{affordableCount}</span> : null}
-                </ShopBtn>
-                <Btn small aria-label="Catalog" onClick={() => openCatalog()}>
-                    <BookIcon /> {catalogCount}
-                </Btn>
+            {/* the thin strip at the bottom: the difficulty of this run */}
+            <Bar aria-label="Difficulty">
+                <span style={{ textAlign: "center", color: difficulty === "hard" ? T.alarm : difficulty === "easy" ? "#7fd39a" : T.muted }}>
+                    {DIFFICULTIES[difficulty].name}
+                </span>
             </Bar>
             {shopOpen ? (
                 <SwipeSheet

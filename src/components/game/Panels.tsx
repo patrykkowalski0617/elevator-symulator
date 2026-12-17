@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { SKILL_WAIT_EVENT } from "../../game/uievents";
 import { SP, FS } from "./theme";
-import { forTouch, isTouch } from "../../screen";
+import { forTouch } from "../../screen";
 import { CURIOSITIES } from "../../game/curiosities";
 import { GameApiContext } from "../../context";
 import { expressCarId, PRIORITY_CD_MS, Sim } from "../../simulation/engine";
 import { GameState, expressCarsNeeded, nextText, priceOf, UPGRADES } from "../../game/game";
 import { RunPlan, isUnlocked } from "../../game/runplan";
-import { Btn, CarChip, LabBox, LabChips, LabStep, Locked, Row, Shop, ShopItem, Small, Title } from "./GameStyled";
+import { Btn, CarChip, SendStatus, LabBox, LabChips, LabStep, Locked, Row, Shop, ShopItem, Small, Title } from "./GameStyled";
 import { CoinIcon, LockIcon, SendIcon } from "./icons";
 import { carLimit } from "./shared";
 
@@ -37,11 +37,27 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn; teach: 
         };
     }, []);
     const charging = !sim.priority && sim.priorityCd > 0;
+    if (phone) {
+        // on a phone it is a slim gauge in the bar (no button: the car is sent by holding a floor)
+        if (!sim.cars.length) {
+            return null;
+        }
+        return (
+            <SendStatus
+                state={sim.priority ? "busy" : charging ? "charging" : "ready"}
+                fill={sim.priority ? 1 : 1 - sim.priorityCd / PRIORITY_CD_MS}
+                flash={flash}
+                title="Press and hold a floor to send a car there"
+            >
+                {sim.priority || charging ? <LockIcon size={11} /> : <SendIcon size={11} />}
+                <span>{sim.priority ? `Car ${sim.priority.car + 1} coming` : charging ? `Send in ${Math.ceil(sim.priorityCd / 1000)} s` : teach ? "Hold a floor to send" : "Send ready"}</span>
+            </SendStatus>
+        );
+    }
     return (
         <div>
             {sim.cars.length ? (
                 <CarChip
-                    style={phone ? { margin: 0 } : undefined} /* on a phone the chip is in the bottom bar, which spaces its items itself */
                     holding={!!sim.priority}
                     charging={charging}
                     flash={flash}
@@ -55,7 +71,7 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn; teach: 
                 >
                     <span>
                         {sim.priority || charging ? <LockIcon size={13} /> : <SendIcon size={13} />}
-                        {sim.priority ? (phone ? `Car ${sim.priority.car + 1} coming` : `In use: car ${sim.priority.car + 1} on its way`) : charging ? `Wait ${Math.ceil(sim.priorityCd / 1000)} s` : !teach ? "Send a car" : isTouch() ? "Hold a floor to send" : "Right-click a floor to send a car"}
+                        {sim.priority ? `In use: car ${sim.priority.car + 1} on its way` : charging ? `Wait ${Math.ceil(sim.priorityCd / 1000)} s` : !teach ? "Send a car" : forTouch("Right-click a floor to send a car")}
                     </span>
                 </CarChip>
             ) : null}
