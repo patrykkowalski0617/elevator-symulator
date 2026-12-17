@@ -1,4 +1,4 @@
-import { FS, SP, T } from "./theme";
+import { BAR, FS, H, SP, T } from "./theme";
 import React, {
     useCallback,
     useContext,
@@ -44,7 +44,7 @@ import { CoinFloat } from "./CoinFloat";
 import { MAX_FLOOR_PX } from "../building/BuildingStyled";
 import { GameClock } from "./Clock";
 import SwipeSheet from "./SwipeSheet";
-import { BookIcon, CartIcon, CloseIcon, CoinIcon, FlaskIcon, PauseIcon, PlayIcon } from "./icons";
+import { BookIcon, CartIcon, CoinMark, CloseIcon, CoinIcon, FlaskIcon, PauseIcon, PlayIcon } from "./icons";
 import { FACE_HINTS } from "../../game/faces";
 import { loadProgress, saveProgress, Progress } from "../../game/storage";
 import { usePhone, forTouch, isTouch } from "../../screen";
@@ -62,7 +62,6 @@ import {
     Tiles,
     Tip,
     MiniBar,
-    Bar,
     ShopBtn,
     MiniRow,
     SidePanel,
@@ -492,6 +491,24 @@ const Game: React.FC = () => {
     const paused = screen === "paused" || shopOpen;
     const miniBar = (
         <MiniBar>
+            {/* the thin strip on top: the difficulty of this run */}
+            <div
+                aria-label="Difficulty"
+                style={{
+                    height: BAR.strip,
+                    lineHeight: BAR.strip + "px",
+                    margin: `-${SP[2]}px -${SP[3]}px ${SP[2]}px`,
+                    padding: `0 ${SP[3]}px`,
+                    fontSize: FS.xs,
+                    fontWeight: 600,
+                    textAlign: "left",
+                    background: "rgba(0, 0, 0, 0.3)",
+                    borderBottom: `1px solid ${T.line}`,
+                    color: difficulty === "hard" ? T.alarm : difficulty === "easy" ? "#7fd39a" : T.muted
+                }}
+            >
+                {DIFFICULTIES[difficulty].name}
+            </div>
             <MiniRow>
                 <LabeledMeter>
                     <span className="label">
@@ -501,23 +518,38 @@ const Game: React.FC = () => {
                     <MeterFill pct={g.satisfaction} color={satColor} />
                 </LabeledMeter>
                 {chips}
-                {clockChip}
+                {clockH < 0 ? null : <GameClock hour={clockH} slim />}
             </MiniRow>
-            <MiniRow style={{ marginTop: SP[2] }}>
-                <Btn small style={{ flex: "1 1 0", minWidth: 0 }} aria-label="Catalog" onClick={() => openCatalog()}>
+            {/* a grid of fixed shares: the catalog and the shop always half and half, whatever they say, and the pause */}
+            <MiniRow style={{ marginTop: SP[2], display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto" }}>
+                <Btn small style={{ minWidth: 0, overflow: "hidden" }} aria-label="Catalog" onClick={() => openCatalog()}>
                     <BookIcon /> Catalog <span style={{ color: T.muted, fontWeight: 500 }}>{catalogCount}</span>
                 </Btn>
-                <ShopBtn small style={{ flex: "1 1 0", minWidth: 0 }} ready={affordableCount > 0} aria-label="Shop" onClick={() => setShopOpen(true)}>
-                    <CartIcon />
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-                        <CoinIcon size={13} />
-                        {Math.floor(g.coins)}
+                {/* left: what it is (the shop, and how many things you can buy now, on the cart); right: what you pay with (the coins,
+                    and under them how fast they come) */}
+                <ShopBtn
+                    small
+                    style={{ minWidth: 0, justifyContent: "space-between", padding: `0 ${SP[3]}px` }}
+                    ready={affordableCount > 0}
+                    aria-label="Shop"
+                    onClick={() => setShopOpen(true)}
+                >
+                    {/* in this order: a coin on a dark disc, the coins, how many a minute; then, at the far end, the cart with the number of
+                        things that can be bought now (plain digits in the colour of the text) */}
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: SP[1] + 2, minWidth: 0 }}>
+                        <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 20, height: 20, borderRadius: "50%", background: "#14100a", color: T.lamp, flex: "none" }}>
+                            <CoinMark size={14} />
+                        </span>
+                        <b style={{ fontSize: FS.lg, fontWeight: 700 }}>{Math.floor(g.coins)}</b>
+                        <small style={{ fontSize: FS.xs, fontWeight: 500, opacity: 0.75, whiteSpace: "nowrap" }}>
+                            {perMin >= 0 ? "+" : ""}
+                            {perMin}/min
+                        </small>
                     </span>
-                    <small style={{ fontSize: FS.xs, fontWeight: 500, opacity: 0.8 }}>
-                        {perMin >= 0 ? "+" : ""}
-                        {perMin}/min
-                    </small>
-                    {affordableCount ? <span className="count">{affordableCount}</span> : null}
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 3, flex: "none" }}>
+                        <CartIcon size={17} />
+                        {affordableCount ? <b style={{ fontSize: FS.md, fontWeight: 700 }}>{affordableCount}</b> : null}
+                    </span>
                     <CoinFloat coins={g.coins} perMin={perMin} />
                 </ShopBtn>
                 <IconBtn
@@ -536,12 +568,6 @@ const Game: React.FC = () => {
         <>
             {miniBar}
             {lesson ? <CoachStrip>{lesson}</CoachStrip> : null}
-            {/* the thin strip at the bottom: the difficulty of this run */}
-            <Bar aria-label="Difficulty">
-                <span style={{ textAlign: "center", color: difficulty === "hard" ? T.alarm : difficulty === "easy" ? "#7fd39a" : T.muted }}>
-                    {DIFFICULTIES[difficulty].name}
-                </span>
-            </Bar>
             {shopOpen ? (
                 <SwipeSheet
                     onClose={() => setShopOpen(false)}

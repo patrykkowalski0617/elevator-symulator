@@ -21,11 +21,11 @@ body {
     background-color: #333333;
 }
 
-/* phone: a fixed bar on top and a thin strip at the bottom; the building fills the rest */
+/* phone: one fixed bar on top (with the thin difficulty strip); the building fills the rest */
 @media (max-width: 820px) {
     body {
-        /* the heights of the bar on top and the strip at the bottom: BAR in game/theme.ts (+ 4px of air) */
-        padding: 92px 0 calc(22px + env(safe-area-inset-bottom, 0px));
+        /* the height of the bar on top: BAR.top in game/theme.ts (+ 4px of air); nothing at the bottom */
+        padding: 102px 0 calc(4px + env(safe-area-inset-bottom, 0px));
     }
 }
 

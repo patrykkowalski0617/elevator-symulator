@@ -3,19 +3,24 @@ import { rushAt } from "../../game/clock";
 import { ShaftContext } from "../../context";
 import { ClockChip } from "./GameStyled";
 import { MoonIcon, SunIcon } from "./icons";
-import { SP } from "./theme";
+import { BAR, FS, SP } from "./theme";
 
 /** the time in the building, as in the top bar: red in a rush hour, a moon after dark; nothing without a clock */
-export const GameClock: React.FC<{ hour: number }> = ({ hour }) => {
+// slim: as tall as the meters next to it (the phone's bar)
+export const GameClock: React.FC<{ hour: number; slim?: boolean }> = ({ hour, slim }) => {
     if (hour < 0) {
         return null;
     }
     const min = Math.floor(hour * 12) * 5;
     const text = `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
     return (
-        <ClockChip rush={!!rushAt(hour)} title="The time in the building. Rush hours: 6-9 and 15-18">
+        <ClockChip
+            rush={!!rushAt(hour)}
+            title="The time in the building. Rush hours: 6-9 and 15-18"
+            style={slim ? { height: BAR.meter, fontSize: FS.sm, padding: `0 ${SP[1] + 2}px` } : undefined}
+        >
             <span aria-hidden="true" style={{ marginRight: SP[1], display: "inline-flex" }}>
-                {hour < 6.3 || hour >= 17.7 ? <MoonIcon size={15} /> : <SunIcon size={15} />}
+                {hour < 6.3 || hour >= 17.7 ? <MoonIcon size={slim ? 12 : 15} /> : <SunIcon size={slim ? 12 : 15} />}
             </span>
             {text}
         </ClockChip>

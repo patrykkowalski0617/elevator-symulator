@@ -20,6 +20,16 @@ const Svg: React.FC<{ size?: number; fill?: boolean; children: React.ReactNode }
 
 type P = { size?: number };
 
+/** a coin in the colour of the text around it (on the shop button it sits on a dark disc, so it never vanishes on the gold) */
+export const CoinMark: React.FC<P> = ({ size }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", display: "inline-block" }}>
+        {/* a gold coin: a full disc, a darker rim inside and a glint */}
+        <circle cx="12" cy="12" r="10" fill="currentColor" />
+        <circle cx="12" cy="12" r="6.5" fill="none" stroke="rgba(0, 0, 0, 0.35)" strokeWidth="2" />
+        <path d="M8.5 8.5a5 5 0 0 1 4-1.8" fill="none" stroke="rgba(255, 255, 255, 0.7)" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+);
+
 // the money bag stays an emoji: the players liked it
 export const CoinIcon: React.FC<P> = ({ size = 16 }) => (
     <span aria-hidden="true" style={{ fontSize: size, lineHeight: 1, display: "inline-block", flex: "none" }}>

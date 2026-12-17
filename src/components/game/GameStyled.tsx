@@ -558,7 +558,7 @@ export const SendStatus = styled.div<{ fill: number; state: "ready" | "busy" | "
     font-size: ${FS.xs}px;
     font-weight: 600;
     white-space: nowrap;
-    color: ${props => (props.state === "ready" ? "#fff" : T.muted)};
+    color: ${props => (props.state === "ready" ? "#7fd39a" : props.state === "busy" ? T.lamp : T.muted)};
     ${props => (props.flash ? css`animation: ${chargeFlash} 0.9s ease-out;` : "")}
     &::before {
         content: "";
@@ -566,8 +566,9 @@ export const SendStatus = styled.div<{ fill: number; state: "ready" | "busy" | "
         left: 0;
         top: 0;
         bottom: 0;
-        width: ${props => props.fill * 100}%;
-        background: ${props => (props.state === "ready" ? "rgba(92, 196, 122, 0.55)" : props.state === "busy" ? "rgba(255, 179, 71, 0.35)" : "rgba(127, 176, 255, 0.3)")};
+        /* only the recharge fills up (like the meter next to it); ready and busy are just words on the track */
+        width: ${props => (props.state === "charging" ? props.fill * 100 : 0)}%;
+        background: rgba(127, 176, 255, 0.3);
         transition: width 0.25s linear;
     }
     > * {
