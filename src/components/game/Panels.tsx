@@ -50,7 +50,7 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn; teach: 
                 title="Press and hold a floor to send a car there"
             >
                 {sim.priority || charging ? <LockIcon size={11} /> : <SendIcon size={11} />}
-                <span>{sim.priority ? `Car ${sim.priority.car + 1} coming` : charging ? `Send in ${Math.ceil(sim.priorityCd / 1000)} s` : teach ? "Hold a floor to send" : "Send ready"}</span>
+                <span>{sim.priority ? `Car ${sim.priority.car + 1} coming` : charging ? `Send in ${Math.ceil(sim.priorityCd / 1000)} s` : teach ? "Hold a floor" : "Send ready"}</span>
             </SendStatus>
         );
     }

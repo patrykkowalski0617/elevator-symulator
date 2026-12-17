@@ -544,8 +544,11 @@ export const SendStatus = styled.div<{ fill: number; state: "ready" | "busy" | "
     flex: none;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: ${SP[1]}px;
     box-sizing: border-box;
+    /* one width whatever it says: the meter next to it must not jump */
+    width: 96px;
     height: ${BAR.meter}px;
     padding: 0 ${SP[2]}px;
     border-radius: ${RAD.sm}px;
