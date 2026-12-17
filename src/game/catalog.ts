@@ -468,7 +468,7 @@ export const CATALOG: Entry[] = [
         id: "gas",
         cat: "people",
         name: "The smelly guest",
-        text: "A resident who lets one go just as he steps out of the lift: a green puff stays in the car for about nine seconds, and whoever gets in meanwhile (or is still riding) pulls a sick face. It is only a face, but you will see who is about to board.",
+        text: "A resident in an olive coat who lets one go just as he steps out of the lift: for a moment he stands there with a red face 😳 and a green cloud behind him, and the smell stays in the car for about nine seconds. Whoever gets in meanwhile (or is still riding) pulls a sick face 🤢. It is only a face, but you will see who is about to board.",
         where: "Any floor, any time",
         chance: "A rare little surprise: a few times in a long run.",
         hint: "Open a window."

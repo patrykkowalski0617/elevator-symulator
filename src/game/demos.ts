@@ -767,7 +767,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 4,
         cars: 1,
         lengthS: 30,
-        look: "The guest in the olive coat lets one go as he steps out of the lift: a green cloud stays in the car, and the one who gets in next makes a face.",
+        look: "The guest in the olive coat rides up, and as he steps out he lets one go: a red face 😳, a green cloud behind him and the smell in the car. The next one who gets in makes a sick face 🤢.",
         setup: sim => {
             guest(sim, 0, 3);
             sim.passengers[sim.passengers.length - 1].role = "gas";

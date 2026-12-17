@@ -36,6 +36,7 @@ import {
     ChargePhone,
     Woof,
     Gear,
+    FartCloud,
     Hat,
     STAIR_X,
     stairW,
@@ -93,7 +94,8 @@ export const FACES: { [mood: string]: string } = {
     complaining: "😤",
     cutting: "😇",
     working: "🙂",
-    stink: "🤢"
+    stink: "🤢",
+    toot: "😳"
 };
 
 // extra symbol floating next to the head
@@ -453,6 +455,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                 </>
             )}
             </Above>
+            {mood === "toot" ? <FartCloud /> : null}
             {data.kind === "wheelchair" ||
             data.kind === "stroller" ||
             data.kind === "cart" ||

@@ -2,13 +2,13 @@ import React from "react";
 import { FACES, EXTRAS } from "../stickman/StickMan";
 import { INK } from "../../layout";
 import { Attrs } from "../stickman/Attrs";
-import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers, PartyHat, HeadGear, DogPet, Headlamp, Headphones, MusicNotes, Thermos, ShoppingBags, ParcelBox, FlatCap } from "../stickman/StickManStyled";
+import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers, FartCloud, PartyHat, HeadGear, DogPet, Headlamp, Headphones, MusicNotes, Thermos, ShoppingBags, ParcelBox, FlatCap } from "../stickman/StickManStyled";
 
 // A still portrait of a kind of guest for the catalog card. The body, the face and the gear are the building's own pieces, and what makes the
 // character recognisable (hat, glasses, flag, lollipop, ...) comes from the same table as in the building (stickman/Attrs.tsx): the portrait,
 // the animation next to it and the game cannot differ.
 
-type Figure = { color: string; face: string; gear?: string; attr?: string; phone?: boolean; charging?: boolean; crown?: boolean; small?: boolean; bar?: boolean; mood?: string; head?: React.ReactNode };
+type Figure = { cloud?: boolean; color: string; face: string; gear?: string; attr?: string; phone?: boolean; charging?: boolean; crown?: boolean; small?: boolean; bar?: boolean; mood?: string; head?: React.ReactNode };
 
 const GUEST = "#3f7fb7";
 const FIGURES: { [id: string]: Figure[] } = {
@@ -56,7 +56,8 @@ const FIGURES: { [id: string]: Figure[] } = {
             )
         }
     ],
-    gas: [{ color: "#7d7b5a", face: FACES.pushy, mood: "pushy", head: <span style={{ position: "absolute", left: 14, top: 2, fontSize: 13, filter: "hue-rotate(60deg) saturate(2)" }}>💨</span> }],
+    // the moment he lets one go: the face 😳 and the green cloud behind him, as in the building
+    gas: [{ color: "#7d7b5a", face: FACES.toot, cloud: true }],
     headphones: [{ color: "#6b3fa0", face: FACES.calm, head: (
         <>
             <Headphones />
@@ -101,6 +102,7 @@ const Person = ({ f }: { f: Figure }) => (
         }}
     >
         {f.gear ? <Gear kind={f.gear} /> : null}
+        {f.cloud ? <FartCloud still /> : null}
         {f.charging ? (
             <>
                 <ChargePhone>

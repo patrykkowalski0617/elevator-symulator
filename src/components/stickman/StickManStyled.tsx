@@ -1550,6 +1550,24 @@ export const Headlamp = styled.i`
         box-shadow: 0 0 5px 2px rgba(255, 244, 180, 0.75);
     }
 `;
+// the green cloud the smelly guest leaves behind him (still = the catalog portrait: it just stays)
+const fartPuff = keyframes`
+    0% { opacity: 0; transform: scale(0.4); }
+    20% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.6) translate(-3px, -4px); }
+`;
+export const FartCloud = styled.i<{ still?: boolean }>`
+    position: absolute;
+    left: -17px;
+    bottom: 4px;
+    width: 18px;
+    height: 14px;
+    pointer-events: none;
+    z-index: 4;
+    background: radial-gradient(circle at 70% 55%, rgba(120, 190, 50, 0.95) 0 28%, transparent 62%), radial-gradient(circle at 35% 40%, rgba(150, 210, 70, 0.9) 0 26%, transparent 60%), radial-gradient(circle at 30% 75%, rgba(105, 170, 45, 0.85) 0 22%, transparent 58%);
+    ${props => (props.still ? "" : css`animation: ${fartPuff} 2.6s ease-out both;`)}
+`;
+
 export const Thermos = styled.i`
     position: absolute;
     left: 12px;

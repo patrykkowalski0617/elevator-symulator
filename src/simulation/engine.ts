@@ -83,6 +83,7 @@ export const coffeePhase = (p: { coffeeMs: number; charging?: boolean }): "walk"
 export const PRIORITY_MS = 60000; // the longest a priority call waits to be carried out
 export const PRIORITY_CD_MS = 12000; // before you may send another car
 export const STINK_MS = 9000; // how long the smell of the smelly guest stays in the car
+export const TOOT_MS = 2600; // how long he stands there with that face
 export const STINK_FACE_MS = 3500; // how long somebody who has just got in makes a face
 export const REPAIR_WALK_MS = 3000; // the engineer walks from the stairs to the lift before he works
 export const REGROUP_MS = 7000; // after an alarm the cars serve the lobby crowd first
@@ -1034,6 +1035,8 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
             if (leaving.role === "gas" && car.stinkMs <= 0) {
                 // he lets one go on the way out: the smell stays in the car for a while, and so do the people still in it
                 car.stinkMs = STINK_MS;
+                leaving.pokeMood = "toot"; // 😳 and a green cloud behind him
+                leaving.pokeMs = TOOT_MS;
                 riding(sim, car.id).forEach(q => {
                     q.pokeMood = "stink";
                     q.pokeMs = STINK_FACE_MS;
@@ -2178,6 +2181,7 @@ export type Mood =
     | "jumper" // fed up on the first floor, on the way to the railing
     | "jumping" // in the air
     | "stink" // gets into a car that smells
+    | "toot" // the smelly guest, the moment he lets one go
     | "fleeing" // ran out of a dead car and takes the stairs (not the same as being stuck inside)
     | "phone" // looking at the phone while waiting or riding
     | "panic" // stuck in a dead car, or running from it
@@ -2185,6 +2189,9 @@ export type Mood =
 
 /** how a person feels right now; drives faces and body language */
 export const moodOf = (sim: Sim, p: Passenger): Mood => {
+    if (p.role === "gas" && p.pokeMood === "toot" && p.pokeMs > 0) {
+        return "toot";
+    }
     if (p.kind === "tech" && (p.state === "repairing" || p.state === "stairs" || p.state === "leaving")) {
         return "working";
     }
@@ -2374,7 +2381,7 @@ export const ALL_MOODS: Mood[] = [
     "sleepy", "tired", "cheered", "scolding", "cursing", "quitting", "stormoff", "lifted", "surprised", "curious",
     "playful", "flattered", "amused", "confused", "unamused", "eyeroll",
     "irritated", "dizzy", "rushing", "coffee", "pushy", "working", "naughty", "cutting", "panic", "fleeing", "phone",
-    "arguing", "glaring", "makeup", "jumper", "jumping", "balloon", "complaining", "stink"
+    "arguing", "glaring", "makeup", "jumper", "jumping", "balloon", "complaining", "stink", "toot"
 ];
 
 export type PokeAction = "click" | "lift" | "drop";
