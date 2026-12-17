@@ -748,7 +748,7 @@ export const StickManStyled = styled.div<{ color: string }>`
 
 // the face / feeling shown above somebody's head
 // everything above a head stands in one column, so nothing covers anything:
-// from the head up: patience bar, mood symbol, crown, speech bubble
+// from the head up: patience bar, mood symbol, speech bubble
 export const Above = styled.div`
     position: absolute;
     bottom: 100%;
@@ -796,7 +796,7 @@ const pop = keyframes`
 `;
 
 // a speech bubble above somebody's head
-export const Say = styled.span`
+export const Say = styled.span<{ long?: boolean }>`
     padding: 1px 4px;
     border-radius: 6px;
     background: #fff;
@@ -804,19 +804,12 @@ export const Say = styled.span`
     font-size: 8px;
     line-height: 1.2;
     font-weight: 700;
-    white-space: nowrap;
+    white-space: ${props => (props.long ? "normal" : "nowrap")};
+    ${props => (props.long ? "width: max-content; max-width: 54px; text-align: center;" : "")}
     z-index: 6;
     pointer-events: none;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
     animation: ${pop} 0.25s ease-out;
-`;
-
-// VIP guests wear a crown above the destination number
-export const Crown = styled.span`
-    font-size: 11px;
-    line-height: 1;
-    pointer-events: none;
-    filter: drop-shadow(0 0 3px rgba(255, 200, 40, 0.9));
 `;
 
 // patience left, and how many kind words this person would still accept
@@ -1569,13 +1562,14 @@ export const FartCloud = styled.i<{ still?: boolean }>`
         position: absolute;
         display: block;
         border-radius: 50%;
-        background: radial-gradient(circle at 38% 32%, rgba(190, 235, 110, 0.97), rgba(110, 175, 48, 0.92) 68%, rgba(90, 150, 40, 0.8));
-        filter: blur(0.5px);
+        /* gas, not a ball: dense in the middle, fading to nothing before the edge */
+        background: radial-gradient(circle, rgba(170, 215, 90, 0.8) 0%, rgba(135, 190, 65, 0.55) 35%, rgba(115, 170, 50, 0.2) 62%, rgba(115, 170, 50, 0) 78%);
+        filter: blur(1.5px);
         transform-origin: 100% 60%;
     }
-    b:nth-child(1) { width: 11px; height: 11px; right: 0; bottom: 0; }
-    b:nth-child(2) { width: 10px; height: 10px; right: 8px; bottom: 6px; }
-    b:nth-child(3) { width: 9px; height: 9px; right: 14px; bottom: 0; }
+    b:nth-child(1) { width: 17px; height: 15px; right: -3px; bottom: -2px; }
+    b:nth-child(2) { width: 15px; height: 14px; right: 6px; bottom: 5px; }
+    b:nth-child(3) { width: 14px; height: 12px; right: 13px; bottom: -1px; }
     ${props => props.still ? "" : css`
         b { animation: ${puffOut} 2.6s ease-out both; }
         b:nth-child(2) { animation-delay: 0.18s; }

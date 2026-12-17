@@ -217,9 +217,9 @@ const beat = (d: HeartbeatDeps) => {
     }
     if (plan.vip && api.spawnVip(plan.vip.from, plan.vip.to)) {
         rec("vip", [plan.vip.from, plan.vip.to]);
-        // explained the first time only: after that the crown speaks for itself
+        // explained the first time only: after that the suit speaks for itself
         if (!(progress.current.seen || {}).vip) {
-            toast("A VIP has arrived! Look for the crown.", "vip");
+            toast("A VIP has arrived! Look for the suit and the red tie.", "vip");
         }
         markSeen("vip");
     }

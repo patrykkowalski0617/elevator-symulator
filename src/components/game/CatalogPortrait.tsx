@@ -8,12 +8,12 @@ import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, Pat
 // character recognisable (hat, glasses, flag, lollipop, ...) comes from the same table as in the building (stickman/Attrs.tsx): the portrait,
 // the animation next to it and the game cannot differ.
 
-type Figure = { cloud?: boolean; color: string; face: string; gear?: string; attr?: string; phone?: boolean; charging?: boolean; crown?: boolean; small?: boolean; bar?: boolean; mood?: string; head?: React.ReactNode };
+type Figure = { cloud?: boolean; color: string; face: string; gear?: string; attr?: string; phone?: boolean; charging?: boolean; small?: boolean; bar?: boolean; mood?: string; head?: React.ReactNode };
 
 const GUEST = "#3f7fb7";
 const FIGURES: { [id: string]: Figure[] } = {
     guest: [{ color: GUEST, face: FACES.calm, bar: true }],
-    vip: [{ color: "#c9a227", face: FACES.calm, crown: true, attr: "vip" }],
+    vip: [{ color: "#3d4352", face: FACES.calm, attr: "vip" }],
     late: [{ color: GUEST, face: FACES.rushing, mood: "rushing", attr: "late" }],
     wheelchair: [{ color: GUEST, face: FACES.calm, gear: "wheelchair" }],
     stroller: [{ color: "#b0587a", face: FACES.calm, gear: "stroller" }],
@@ -30,7 +30,7 @@ const FIGURES: { [id: string]: Figure[] } = {
     phone: [{ color: GUEST, face: FACES.phone, phone: true }],
     // the phone hangs on its cable from the wall socket: not somebody on the phone, somebody whose battery is flat
     charger: [{ color: GUEST, face: FACES.calm, charging: true }],
-    delegation: [0, 1, 2].map(() => ({ color: "#c9a227", face: FACES.calm, crown: true, attr: "vip" })),
+    delegation: [0, 1, 2].map(() => ({ color: "#3d4352", face: FACES.calm, attr: "vip" })),
     bowler: [{ color: "#2b2b30", face: FACES.unamused, attr: "inspector", head: <HeadGear gear="bowler" /> }],
     // the face after the jump, with the stars over the head (the best-known moment of the jumper)
     railing: [{ color: "#3a3a44", face: FACES.dizzy, mood: "dizzy", attr: "hop" }],
@@ -57,6 +57,13 @@ const FIGURES: { [id: string]: Figure[] } = {
         }
     ],
     // the moment he lets one go: the face 😳 and the green cloud behind him, as in the building
+    // the two who are telling each other a joke (the end of it: both laugh)
+    joke: [
+        { color: "#d4793a", face: FACES.laughing },
+        { color: GUEST, face: FACES.laughing }
+    ],
+    // the guest with a cold: nothing but the face (the sneeze) says it
+    sniffle: [{ color: "#6f8fa8", face: FACES.sneezing }],
     gas: [{ color: "#7d7b5a", face: FACES.toot, cloud: true }],
     headphones: [{ color: "#6b3fa0", face: FACES.calm, head: (
         <>
@@ -120,7 +127,6 @@ const Person = ({ f }: { f: Figure }) => (
             </div>
         ) : null}
         {f.mood && EXTRAS[f.mood] ? <span style={{ position: "absolute", top: -15, left: 1, fontSize: 11, lineHeight: 1 }}>{EXTRAS[f.mood]}</span> : null}
-        {f.crown ? <span style={{ position: "absolute", top: -15, left: -3, fontSize: 12 }}>👑</span> : null}
         <StickManStyled color={f.color}>
             <StickManHead>
                 <Attrs k={f.attr} />

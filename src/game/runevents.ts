@@ -128,7 +128,7 @@ export const runEvent = (sim: Sim, id: EventId, rnd: () => number, story: Story 
             for (let i = 0; i < 3; i++) {
                 n += spawn(sim, 0, 1 + pick(rnd, top), 1, true);
             }
-            return n ? { text: "🎩 The owner brings investors: three crowns in the lobby at once!", tone: "vip" } : null;
+            return n ? { text: "🎩 The owner brings investors: three suits in the lobby at once!", tone: "vip" } : null;
         }
         case "heat":
             sim.heatMs = HEAT_WAVE_MS;

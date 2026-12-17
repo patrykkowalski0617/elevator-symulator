@@ -27,7 +27,6 @@ import {
     Above,
     MoodBubble,
     Say,
-    Crown,
     PatienceBox,
     PatienceBar,
     Cheers,
@@ -82,7 +81,17 @@ export const FACES: { [mood: string]: string } = {
     phone: "🙂",
     arguing: "😠",
     glaring: "😒",
-    makeup: "🙂",
+    makeup: "🤗",
+    worried: "😟",
+    yawning: "🥱",
+    crying: "😭",
+    cool: "😎",
+    yum: "😋",
+    joking: "😉",
+    laughing: "🤣",
+    sneezing: "🤧",
+    embarrassed: "😳",
+    offended: "😠",
     jumper: "😤",
     jumping: "😆",
     rushing: "😅",
@@ -113,9 +122,9 @@ export const EXTRAS: { [mood: string]: string } = {
     panic: "‼️",
     fleeing: "💨",
     arguing: "💢",
-    makeup: "🤝",
     jumping: "💨",
     pushy: "❗",
+    offended: "❗",
     rushing: "💨",
     angry: "💢",
     quitting: "💨",
@@ -144,6 +153,12 @@ const SAYS: { [mood: string]: string | string[] } = {
     pushy: ["Just one more!", "Room for one?", "I'll squeeze in!"],
     arguing: ["Hey, I was first!", "You pushed in!", "Watch it!", "Excuse me?!", "Rude!", "Who asked you?"],
     makeup: ["Sorry about that.", "No hard feelings.", "Me too, sorry."],
+    crying: ["Sniff...", "I want to go home...", "Please, somebody...", "I am scared..."],
+    laughing: ["Hahaha!", "Good one!", "Ha ha ha!", "Stop it, my sides!"],
+    sneezing: ["Ah-CHOO!", "Achoo!", "Atchooo!"],
+    embarrassed: ["Sorry!", "Excuse me...", "Oops, sorry."],
+    offended: ["Excuse you!", "Cover your mouth!", "Ew!", "Use a tissue!"],
+    cool: ["Made it!", "Just in time."],
     jumper: ["Not waiting any longer!", "I am taking a shortcut!", "Stairs? Too slow!"],
     jumping: ["Geronimo!", "Wheee!", "Here I go!"],
     dizzy: ["Ouch... I am fine!", "Whoa, the room spins", "Nailed it... I think"],
@@ -249,6 +264,7 @@ type StickManProps = {
         paint?: boolean;
         parcel?: boolean;
         look?: string;
+        line?: string; // a joke told in the queue: the line this person says now
         late?: boolean;
         barking?: boolean;
         noBalloon?: boolean; // a kid whose balloon has flown away
@@ -292,18 +308,23 @@ const StickMan = ({ data, index }: StickManProps) => {
         side,
         frac,
         floor,
-        vip,
         patience,
         cheers,
         cheerReady
     } = data;
     // the night shift is always tired
-    const mood = data.look === "night" && (simMood === "calm" || simMood === "bored" || !simMood) ? "sleepy" : simMood;
+    // (a yawn, and only now and then a real sleep)
+    const mood =
+        data.look === "night" && (simMood === "calm" || simMood === "bored" || !simMood)
+            ? (id !== undefined ? id : index) % 4 === 0
+                ? "sleepy"
+                : "yawning"
+            : simMood;
     const said = useHeldSay(mood, id !== undefined ? id : index);
     // a role line when somebody walks in (only the characters: see GREETINGS)
     const greeting = useGreeting(lifeState === "wait-for-car", greetingOf(data, id !== undefined ? id : index));
-    const talk = said || greeting;
-    stampSay(id !== undefined ? id : -1 - index, talk, mood === "arguing");
+    const talk = data.line || said || greeting;
+    stampSay(id !== undefined ? id : -1 - index, talk, mood === "arguing" || mood === "joking");
 
     // the engineer wears orange overalls
     // the people of the surprises have clothes of their own, so that they cannot be taken for ordinary guests
@@ -318,11 +339,14 @@ const StickMan = ({ data, index }: StickManProps) => {
         inspector: "#2b2b30",
         music: "#6b3fa0",
         cleaner: "#2f8f9d",
-        gas: "#7d7b5a"
+        gas: "#7d7b5a",
+        sniffle: "#6f8fa8"
     };
     const color =
         data.kind === "tech"
             ? "#e8791c"
+            : data.vip
+            ? "#3d4352" // the VIP and the investors: a grey suit, a red tie (Attrs) and a briefcase
             : (data.look && roleColor[data.look]) || (data.bags ? "#c98a2b" : floorColor({ numberOfFloors, floorNumber: destination }));
 
     // somebody who shows up on a floor walks in from the edge of the building
@@ -449,8 +473,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             {lifeState === "in-car" ? null : (
                 <>
                 {mood && EXTRAS[mood] ? <MoodBubble>{EXTRAS[mood]}</MoodBubble> : null}
-                {vip ? <Crown>👑</Crown> : null}
-                {talk ? <Say>{talk}</Say> : null}
+                {talk ? <Say long={talk.length > 12}>{talk}</Say> : null}
 
                 </>
             )}

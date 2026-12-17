@@ -40,7 +40,7 @@ export const ATTENTION: { [kind: string]: AttentionKind } = {
     moving: { w: 2.0, span: 25, what: "moving day: three trolleys" },
     tenants: { w: 1.8, span: 25, what: "new tenants: two trolleys of furniture going up" },
     party: { w: 1.5, span: 25, what: "a house-warming party: a crowd going to one floor" },
-    delegation: { w: 2.5, span: 25, what: "the investors: three crowns at once" },
+    delegation: { w: 2.5, span: 25, what: "the investors: three suits at once" },
     // the shop and the building
     unlock: { w: 0.6, span: 8, what: "something new on the shelf of the shop" },
     afford: { w: 0.8, span: 12, what: "the player can afford something and has to decide" },

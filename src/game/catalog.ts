@@ -51,10 +51,10 @@ export const CATALOG: Entry[] = [
         id: "vip",
         cat: "people",
         name: "VIP",
-        text: "A crown, a briefcase and very little patience. A VIP counts the whole trip, waiting plus riding: under 40 seconds pays a fat tip (about 20 coins) and a lot of points, over 75 seconds and the boss hears about it.",
+        text: "A grey suit with a red tie, a briefcase and very little patience. A VIP counts the whole trip, waiting plus riding: under 40 seconds pays a fat tip (about 20 coins) and a lot of points, over 75 seconds and the boss hears about it.",
         where: "From 6 minutes of play (7 floors)",
         chance: "On average one every 60 seconds at 7 floors, 45 at 9, 40 at 11 and 35 at 13.",
-        hint: "Wears something heavy on the head."
+        hint: "Wears a tie and carries a briefcase."
     },
     {
         id: "late",
@@ -274,7 +274,7 @@ export const CATALOG: Entry[] = [
         name: "VIP service key",
         text: "A key plate in the lobby. Waiting VIPs are served first, and a car carrying a VIP alone wears a gold VIP EXPRESS strip and runs non-stop.",
         where: "Shop",
-        hint: "Crowns go first."
+        hint: "Suits go first."
     },
 
     {
@@ -387,7 +387,7 @@ export const CATALOG: Entry[] = [
         id: "delegation",
         cat: "people",
         name: "The investors",
-        text: "The owner shows the tower to investors: three VIPs in the lobby at once, three crowns, three different floors, three short tempers.",
+        text: "The owner shows the tower to investors: three VIPs in the lobby at once, three suits, three different floors, three short tempers.",
         where: "Late in the morning, from 6 minutes of play",
         chance: "A planned event: one every 2-3 minutes from about 4:20 of play, each at its own time of day. Every kind comes once before any comes again.",
         hint: "The owner has guests."
@@ -438,6 +438,15 @@ export const CATALOG: Entry[] = [
         hint: "Words are exchanged."
     },
     {
+        id: "joke",
+        cat: "people",
+        name: "The joke",
+        text: "Two strangers side by side in a queue: one tells a joke, the other answers (\"Who's there?\" in the knock-knock ones), and at the end both burst out laughing 🤣. One of a hundred short jokes. Then they go back to waiting. Just for the eyes.",
+        where: "Any queue",
+        chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
+        hint: "Did you hear the one about..."
+    },
+    {
         id: "shopper",
         cat: "people",
         name: "Shopping",
@@ -472,6 +481,15 @@ export const CATALOG: Entry[] = [
         where: "Any floor, any time",
         chance: "A rare little surprise: a few times in a long run.",
         hint: "Open a window."
+    },
+    {
+        id: "sniffle",
+        cat: "people",
+        name: "The sniffler",
+        text: "A resident in a blue-grey coat with a cold who sneezes every six seconds or so 🤧. Everybody in the same queue or car answers with an indignant face and a ❗, and he is left red in the face 😳 for a moment. Just for the eyes.",
+        where: "Any floor, any time",
+        chance: "A rare little surprise: a few times in a long run.",
+        hint: "Bless you."
     },
     {
         id: "headphones",

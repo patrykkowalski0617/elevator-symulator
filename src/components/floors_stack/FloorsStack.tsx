@@ -1,3 +1,4 @@
+import { jokeLine } from "../../game/jokes";
 import React, { useContext, useRef } from "react";
 import { BuildingContext, ShaftContext } from "../../context";
 import Floor, { FloorView, PersonItem } from "../floor/Floor";
@@ -122,6 +123,7 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
             paint: p.paint,
             parcel: p.parcel,
             late: p.late,
+            line: jokeLine(p),
             barking: p.role === "dog" && isCalling(p) && p.calmMs <= 0,
             noBalloon: p.kind === "kid" && !!p.balloonGone,
             // the actors of the surprises are dressed a little differently from everybody else

@@ -3,7 +3,7 @@ import styled, { keyframes } from "styled-components";
 import { CAR_CALL_EVENT, CAR_HERE_EVENT } from "../../game/uievents";
 import { stampSay, sayZ } from "../stickman/sayOrder";
 import { CarSlot, CarStyled, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express, ExpressTag, SpeedMarks, DoorMarks } from "./CarStyled";
-import { Above, MoodBubble, Say, Crown } from "../stickman/StickManStyled";
+import { Above, MoodBubble, Say } from "../stickman/StickManStyled";
 import { EXTRAS, useHeldSay } from "../stickman/StickMan";
 import { CAR_PAD, slot } from "../../layout";
 import { BuildingContext, ShaftContext } from "../../context";
@@ -41,8 +41,9 @@ const Stink = styled.div`
         position: absolute;
         display: block;
         border-radius: 50%;
-        background: radial-gradient(circle at 40% 35%, rgba(185, 232, 105, 0.8), rgba(115, 180, 50, 0.7) 70%, rgba(100, 165, 45, 0.45));
-        filter: blur(1px);
+        /* gas, not a ball: dense in the middle, fading to nothing before the edge */
+        background: radial-gradient(circle, rgba(170, 215, 90, 0.7) 0%, rgba(135, 190, 65, 0.45) 40%, rgba(115, 170, 50, 0.15) 66%, rgba(115, 170, 50, 0) 80%);
+        filter: blur(3px);
         animation: ${smellIn} 0.9s ease-out both, ${drift} 1.8s ease-in-out 0.9s infinite alternate;
     }
     i:nth-child(1) { width: 55%; height: 42%; left: 4%; bottom: 0; }
@@ -82,17 +83,15 @@ const useCarEvent = (name: string, carId: number) => {
 const RiderSpeech = ({
     id,
     mood,
-    place,
-    vip
+    place
 }: {
     id: number;
     mood: string;
     place: number;
-    vip: boolean;
 }) => {
     const talk = useHeldSay(mood, id);
     stampSay(id, talk);
-    if (!talk && !EXTRAS[mood] && !vip) {
+    if (!talk && !EXTRAS[mood]) {
         return null;
     }
     return (
@@ -107,7 +106,6 @@ const RiderSpeech = ({
         >
             <Above>
                 {EXTRAS[mood] ? <MoodBubble>{EXTRAS[mood]}</MoodBubble> : null}
-                {vip ? <Crown>👑</Crown> : null}
                 {talk ? <Say>{talk}</Say> : null}
             </Above>
         </div>
@@ -271,7 +269,6 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                         id={p.id}
                         mood={moodOf(sim, p)}
                         place={p.place || 0}
-                        vip={p.vip}
                     />
                 ))}
             </CarOverlay>

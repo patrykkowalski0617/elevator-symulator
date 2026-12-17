@@ -1,5 +1,6 @@
 import { BOOST_BELOW, HOLD_ABOVE } from "./pacing";
 import { CHARGE_MS, QUARREL_MS, Sim } from "../simulation/engine";
+import { jokeTotalMs, JOKES } from "./jokes";
 
 // LITTLE SURPRISES. Rare, harmless, charming things that make the world look alive: a bird crossing the sky, somebody
 // taking out the phone, somebody jumping over the railing. They are not threats and they are not the work of the player;
@@ -44,6 +45,8 @@ export const CURIOSITIES: Curiosity[] = [
     { id: "window", name: "The window", kind: "scene", when: "any", minT: 25, weight: 1.8, cooldown: 120 },
     { id: "painter", name: "The painter", kind: "scene", when: "any", minT: 80, weight: 1.2, cooldown: 1200, rarity: "veryrare" },
     { id: "quarrel", name: "The quarrel", kind: "guest", when: "any", minT: 70, weight: 1.4, cooldown: 110 },
+    // two strangers in a queue: one tells a joke (from game/jokes.ts), the other answers, and at the end they laugh
+    { id: "joke", name: "The joke", kind: "guest", when: "any", minT: 60, weight: 1.3, cooldown: 120 },
     { id: "shopper", name: "Shopping", kind: "guest", when: "day", minT: 55, weight: 1.6, cooldown: 110 },
     { id: "courier", name: "The courier", kind: "guest", when: "day", minT: 65, weight: 1.4, cooldown: 130 },
     { id: "mop", name: "The cleaner", kind: "scene", when: "any", minT: 75, weight: 1.3, cooldown: 480, rarity: "rare" },
@@ -67,6 +70,8 @@ export const CURIOSITIES: Curiosity[] = [
     { id: "headphones", name: "Headphones", kind: "guest", when: "any", minT: 45, weight: 1.4, cooldown: 200 },
     // lets one go as he leaves the lift (green puff): the smell stays in the car, whoever gets in makes a face
     { id: "gas", name: "The smelly guest", kind: "guest", when: "any", minT: 80, weight: 1, cooldown: 260, rarity: "rare" },
+    // a cold: sneezes again and again (the others in the queue or the car are not amused), then is embarrassed
+    { id: "sniffle", name: "The sniffler", kind: "guest", when: "any", minT: 90, weight: 1, cooldown: 300, rarity: "rare" },
     { id: "railing", name: "The railing jumper", kind: "guest", when: "any", minT: 100, weight: 0.9, cooldown: 420, rarity: "rare" }
 ];
 
@@ -189,7 +194,7 @@ const railingGuest = (sim: Sim) =>
 // two people next to each other in one queue (different parties, nobody important, nobody about to give up)
 const quarrelPair = (sim: Sim): [Sim["passengers"][number], Sim["passengers"][number]] | null => {
     const ok = (p: Sim["passengers"][number]) =>
-        p.state === "waiting" && p.arriveMs <= 0 && p.kind === "person" && !p.vip && !p.held && p.quarrelMs <= 0 && p.phoneMs <= 0 && p.waitedMs - p.soothedMs < p.patienceMs * 0.55;
+        p.state === "waiting" && p.arriveMs <= 0 && p.kind === "person" && !p.vip && !p.held && p.quarrelMs <= 0 && p.jokeMs <= 0 && p.phoneMs <= 0 && p.waitedMs - p.soothedMs < p.patienceMs * 0.55;
     const list = sim.passengers.filter(ok);
     for (let i = 0; i < list.length; i++) {
         for (let j = i + 1; j < list.length; j++) {
@@ -230,7 +235,7 @@ const musicGuest = inspectorGuest;
 // the music makes the wait pass: half as much patience again
 export const MUSIC_PATIENCE = 1.5;
 
-export const canApplyCuriosity = (sim: Sim, id: string): boolean => (id === "inspector" || id === "headphones" ? !!inspectorGuest(sim) : id === "dogwalker" ? !!dogGuest(sim) : id === "nightshift" ? !!nightGuest(sim) : id === "courier" ? !!courierGuest(sim) : id === "phone" ? !!phoneGuest(sim) : id === "charger" ? !!chargerGuest(sim) : id === "railing" ? !!railingGuest(sim) : id === "shopper" ? !!shopperGuest(sim) : id === "quarrel" ? !!quarrelPair(sim) : id === "gas" ? !!inspectorGuest(sim) : true);
+export const canApplyCuriosity = (sim: Sim, id: string): boolean => (id === "inspector" || id === "headphones" ? !!inspectorGuest(sim) : id === "dogwalker" ? !!dogGuest(sim) : id === "nightshift" ? !!nightGuest(sim) : id === "courier" ? !!courierGuest(sim) : id === "phone" ? !!phoneGuest(sim) : id === "charger" ? !!chargerGuest(sim) : id === "railing" ? !!railingGuest(sim) : id === "shopper" ? !!shopperGuest(sim) : id === "quarrel" || id === "joke" ? !!quarrelPair(sim) : id === "sniffle" ? !!inspectorGuest(sim) : id === "gas" ? !!inspectorGuest(sim) : true);
 
 /** carries out a surprise that lives in the simulation; the sky ones return true and are left to the interface */
 export const applyCuriosity = (sim: Sim, id: string): boolean => {
@@ -260,6 +265,30 @@ export const applyCuriosity = (sim: Sim, id: string): boolean => {
             pair[1].quarrelRole = 1;
             pair[0].quarrelled = true;
             pair[1].quarrelled = true;
+            return true;
+        }
+        return false;
+    }
+    if (id === "joke") {
+        const pair = quarrelPair(sim);
+        if (pair) {
+            // which joke: a different one almost every time (from who they are and when)
+            const idx = (pair[0].id * 7 + pair[1].id * 13 + Math.floor(sim.time / 1000) * 31) % JOKES.length;
+            pair.forEach((p, i) => {
+                p.jokeIdx = idx;
+                p.jokeTotal = jokeTotalMs(idx);
+                p.jokeMs = p.jokeTotal;
+                p.jokeRole = i; // the first one tells it
+            });
+            return true;
+        }
+        return false;
+    }
+    if (id === "sniffle") {
+        const p = inspectorGuest(sim);
+        if (p) {
+            p.role = "sniffle";
+            p.sneezeMs = 2500; // the first sneeze comes soon, so that it is noticed
             return true;
         }
         return false;

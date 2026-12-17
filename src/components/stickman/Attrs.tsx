@@ -16,13 +16,14 @@ export interface Attr {
     cap?: number; // a flat cap (its tone)
     bigCap?: boolean; // a big one, as wide as the head and a little more
     glasses?: boolean; // two rings and a bridge, drawn over the eyes
+    suit?: boolean; // a white shirt front, a red tie and lapels on a grey jacket (the VIP, the investors)
     props: Prop[];
 }
 
 const CASE: Prop = { e: "💼", l: 6, t: 18 };
 
 export const ATTRS: { [key: string]: Attr } = {
-    vip: { props: [CASE] },
+    vip: { suit: true, props: [CASE] },
     late: { props: [CASE] }, // the puff of speed above his head is the mood "rushing"
     tech: { hat: true, props: [{ e: "🔧", l: -10, t: 17, s: 11, r: -30 }] }, // the toolbox is his gear (Gear in StickManStyled)
     elder: { cap: 1, bigCap: true, glasses: true, props: [] },
@@ -68,6 +69,13 @@ export const Attrs = ({ k }: { k: string | undefined }) => {
                         <circle cx="9.3" cy="5.2" r="2" />
                         <path d="M6.7 5.0 Q7 4.2 7.3 5.0" />
                     </g>
+                </svg>
+            ) : null}
+            {a.suit ? (
+                <svg width="10" height="14" viewBox="0 0 10 14" style={{ position: "absolute", left: 2, top: 13, zIndex: 3, pointerEvents: "none" }}>
+                    <path d="M1.8 0 L5 5.6 L8.2 0 Z" fill="#f4f4f0" />
+                    <path d="M1.2 0 L4.4 6.4 L3.2 0 Z M8.8 0 L5.6 6.4 L6.8 0 Z" fill="#2a2f3b" />
+                    <path d="M4.3 1.2 L5.7 1.2 L5.5 2.2 L6 7.4 L5 8.6 L4 7.4 L4.5 2.2 Z" fill="#c8202a" />
                 </svg>
             ) : null}
             {a.props.map((p, i) => (

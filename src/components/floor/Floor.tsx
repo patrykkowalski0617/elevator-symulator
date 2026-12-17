@@ -40,6 +40,7 @@ export type PersonItem = {
     paint?: boolean;
     parcel?: boolean;
     barking?: boolean;
+    line?: string; // a joke told in the queue: what this person says now
     look?: string;
     mood: string;
     lifeState: string;

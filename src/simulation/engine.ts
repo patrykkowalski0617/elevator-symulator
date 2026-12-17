@@ -17,6 +17,8 @@
  *        -> closing -> idle / moving ...
  */
 
+import { jokeStage } from "../game/jokes";
+
 export const CAR_CAPACITY = 4;
 export const MAX_WAITING_PER_FLOOR = 8;
 
@@ -91,6 +93,8 @@ export const ARRIVE_MS = 1800; // walking in from outside: cannot call a car yet
 export const JUMP_MS = 900; // the jump over the railing, at the end of the walk to the stairs
 export const QUARREL_MS = 12000; // an argument in the queue: 9 s of words, 3 s of making up
 export const QUARREL_WORDS_MS = 9000;
+export const SNEEZE_FX_MS = 3200; // a sneeze: the sneeze itself (the first second), then the embarrassment
+export const SNEEZE_REACT_MS = 2200; // how long the others show what they think of it
 export const LEAVE_MS = 1800; // walk to the stairs after losing patience...
 export const LEAVE_FAR_MS = 4200; // ...from the far side of the building
 export const STAIRS_UP_SPEED = 0.28; // floors / s on foot
@@ -163,6 +167,12 @@ export interface Passenger {
     paint: boolean; // the painter of the stair railings, on his way down in the lift (only for the eyes)
     quarrelMs: number; // time left of an argument with the person next to them in the queue (0: none)
     quarrelRole: number; // 0 or 1: who speaks first
+    jokeMs: number; // time left of a joke told to the person next to them in the queue (0: none)
+    jokeTotal: number; // how long the whole joke takes (the lines, then the laughter)
+    jokeIdx: number; // which joke (game/jokes.ts)
+    jokeRole: number; // 0 tells it (the even lines), 1 listens (the odd lines)
+    sneezeMs: number; // the sniffler: time until the next sneeze
+    sneezeFx: number; // the sniffler: time left of the sneeze and the embarrassment after it
     quarrelled: boolean; // has had an argument: wears a flat cap for the rest of the visit (so the player knows who it was)
     cleaner: boolean; // the cleaner, on his way down in the lift after the last floor (only for the eyes)
     calmMs: number; // the dog walker's dog is calmed by a click: no barking for this long
@@ -1276,6 +1286,33 @@ export const step = (sim: Sim, dtMs: number): Sim => {
         });
     });
 
+    // the sniffler sneezes again and again: the others in the same queue or the same car show what they think of it, he is embarrassed
+    sim.passengers.forEach(p => {
+        if (p.role !== "sniffle") {
+            return;
+        }
+        p.sneezeFx = Math.max(0, p.sneezeFx - dtMs);
+        const inQueue = p.state === "waiting" && p.arriveMs <= 0;
+        if ((!inQueue && p.state !== "riding") || p.held) {
+            return;
+        }
+        p.sneezeMs -= dtMs;
+        if (p.sneezeMs > 0) {
+            return;
+        }
+        p.sneezeMs = 4500 + ((p.id * 2654435761 + Math.floor(sim.time / 1000) * 40503) >>> 0) % 3500;
+        p.sneezeFx = SNEEZE_FX_MS;
+        sim.passengers.forEach(q => {
+            const near = inQueue
+                ? q.state === "waiting" && q.arriveMs <= 0 && q.from === p.from && q.side === p.side
+                : q.state === "riding" && q.carId === p.carId;
+            if (q !== p && near && q.role !== "sniffle" && !q.held && q.kind !== "tech") {
+                q.pokeMood = "offended";
+                q.pokeMs = SNEEZE_REACT_MS;
+            }
+        });
+    });
+
     sim.passengers.forEach(p => {
         if (p.arriveMs > 0) {
             p.arriveMs -= dtMs;
@@ -1298,6 +1335,9 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                 p.waitedMs += dtMs;
                 if (p.quarrelMs > 0) {
                     p.quarrelMs = Math.max(0, p.quarrelMs - dtMs);
+                }
+                if (p.jokeMs > 0) {
+                    p.jokeMs = Math.max(0, p.jokeMs - dtMs);
                 }
                 // bored and alone: out comes the phone, and the waiting does not feel so long
                 if (p.phoneMs > 0) {
@@ -1820,6 +1860,12 @@ export const spawn = (
             quarrelMs: 0,
             calmMs: 0,
             quarrelRole: 0,
+            jokeMs: 0,
+            jokeTotal: 0,
+            jokeIdx: 0,
+            jokeRole: 0,
+            sneezeMs: 0,
+            sneezeFx: 0,
             quarrelled: false,
             fixCar: -1,
             evac: false,
@@ -2190,6 +2236,16 @@ export type Mood =
     | "jumper" // fed up on the first floor, on the way to the railing
     | "jumping" // in the air
     | "stink" // gets into a car that smells
+    | "worried" // a little impatient: not annoyed yet, only worried (half of the people)
+    | "yawning" // a long ride
+    | "crying" // stuck in a dead car, in tears
+    | "cool" // has just jumped into a car in the last second
+    | "yum" // a coffee, with relish
+    | "joking" // a joke in the queue: this one is speaking
+    | "laughing" // the end of the joke
+    | "sneezing" // the sniffler: the sneeze
+    | "embarrassed" // the sniffler: after the sneeze
+    | "offended" // the people around a sneeze
     | "toot" // the smelly guest, the moment he lets one go
     | "fleeing" // ran out of a dead car and takes the stairs (not the same as being stuck inside)
     | "phone" // looking at the phone while waiting or riding
@@ -2200,6 +2256,9 @@ export type Mood =
 export const moodOf = (sim: Sim, p: Passenger): Mood => {
     if (p.role === "gas" && p.pokeMood === "toot" && p.pokeMs > 0) {
         return "toot";
+    }
+    if (p.role === "sniffle" && p.sneezeFx > 0 && !p.held && (p.state === "waiting" || p.state === "riding")) {
+        return p.sneezeFx > SNEEZE_FX_MS - 1000 ? "sneezing" : "embarrassed";
     }
     if (p.kind === "tech" && (p.state === "repairing" || p.state === "stairs" || p.state === "leaving")) {
         return "working";
@@ -2221,7 +2280,7 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
         return "fleeing";
     }
     if (sim.powerMs > 0 && (p.state === "riding" || p.state === "boarding") && p.kind !== "tech") {
-        return "panic";
+        return p.id % 3 === 0 ? "crying" : "panic"; // some of them cry
     }
     switch (p.state) {
         case "leaving":
@@ -2230,6 +2289,9 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
             }
             return p.snubs >= 2 || p.tease >= 4 ? "stormoff" : "quitting";
         case "boarding":
+            if (p.late) {
+                return "cool"; // made it just in time
+            }
             return p.waitedMs > 30000 ? "relieved" : "happy";
         case "stairs":
             return p.stairFloors >= 3 ? "tired" : "calm";
@@ -2251,6 +2313,9 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
             if (p.kind === "kid" && car && car.extra.length > 0) {
                 return "naughty";
             }
+            if (p.late && p.rideMs < 4500) {
+                return "cool";
+            }
             if (car && loadOf(sim, car.id) >= CAR_CAPACITY) {
                 return "squeezed";
             }
@@ -2260,7 +2325,8 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
             if (p.phoneAt > 0 && p.rideMs > 10000 && p.rideMs <= 40000) {
                 return "phone"; // nobody to talk to: the phone, instead of sleeping
             }
-            return p.rideMs > 18000 ? "sleepy" : "calm";
+            // a yawn is the common thing, a real sleep is rare
+            return p.rideMs > 18000 ? (p.id % 4 === 0 ? "sleepy" : "yawning") : "calm";
         }
         default:
             break;
@@ -2278,7 +2344,7 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
 
     // a coffee break
     if (p.coffeeMs > 0 && p.reactMs <= 0) {
-        return p.charging ? "calm" : "coffee"; // at the socket the phone in the hand is the one on the cable
+        return p.charging ? "calm" : p.id % 3 === 0 ? "yum" : "coffee"; // at the socket the phone in the hand is the one on the cable
     }
 
     // somebody on wheels who has run out of patience: no stairs for them, so they stay and complain, loudly, until a car comes
@@ -2328,6 +2394,13 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
         return e >= QUARREL_WORDS_MS - 2200 || Math.floor(e / 1800) % 2 === p.quarrelRole ? "arguing" : "glaring";
     }
 
+    // a joke told in the queue: they speak by turns (the one who is not speaking just listens), at the end both laugh
+    if (p.jokeMs > 0) {
+        const e = p.jokeTotal - p.jokeMs;
+        const stage = jokeStage(p.jokeIdx, e);
+        return stage.laugh ? "laughing" : stage.k % 2 === p.jokeRole ? "joking" : "calm";
+    }
+
     // looking at the phone while waiting
     if (p.phoneMs > 0) {
         return "phone";
@@ -2344,7 +2417,8 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
         return friendsWaiting(sim, p) ? "chatting" : "bored";
     }
     if (used < 0.55) {
-        return "impatient";
+        // half of them are only worried at this point (the face 😒 was too common)
+        return p.id % 2 === 0 ? "worried" : "impatient";
     }
     if (used < 0.8) {
         return "annoyed";
@@ -2390,7 +2464,8 @@ export const ALL_MOODS: Mood[] = [
     "sleepy", "tired", "cheered", "scolding", "cursing", "quitting", "stormoff", "lifted", "surprised", "curious",
     "playful", "flattered", "amused", "confused", "unamused", "eyeroll",
     "irritated", "dizzy", "rushing", "coffee", "pushy", "working", "naughty", "cutting", "panic", "fleeing", "phone",
-    "arguing", "glaring", "makeup", "jumper", "jumping", "balloon", "complaining", "stink", "toot"
+    "arguing", "glaring", "makeup", "jumper", "jumping", "balloon", "complaining", "stink", "toot",
+    "worried", "yawning", "crying", "cool", "yum", "joking", "laughing", "sneezing", "embarrassed", "offended"
 ];
 
 export type PokeAction = "click" | "lift" | "drop";

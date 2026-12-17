@@ -191,6 +191,52 @@ export const DEMOS: { [id: string]: Demo } = {
             applyCuriosity(sim, "quarrel");
         }
     },
+    joke: {
+        floors: 4,
+        cars: 1,
+        lengthS: 26,
+        look: "Two people next to each other in the queue: one tells a joke, the other answers, and at the end both laugh.",
+        setup: sim => {
+            still(sim);
+            guest(sim, 1, 0);
+            guest(sim, 1, 0);
+            sim.passengers.forEach(p => {
+                p.arriveMs = 0;
+                p.patienceMs = 90000;
+                p.side = "right";
+                p.phoneAt = -1;
+            });
+            applyCuriosity(sim, "joke");
+        }
+    },
+    sniffle: {
+        floors: 4,
+        cars: 1,
+        lengthS: 32,
+        look: "The guest in the blue-grey coat sneezes, in the queue and in the car: whoever stands next to him answers with an indignant face and a !, and he is embarrassed for a moment.",
+        setup: sim => {
+            // three people at the top who go down together: the sneeze is heard in the queue, and again in the car
+            guest(sim, 3, 0);
+            guest(sim, 3, 0);
+            guest(sim, 3, 0);
+            sim.passengers.forEach(p => {
+                p.arriveMs = 0;
+                p.hopper = false;
+                p.patienceMs = 90000;
+                p.side = "right";
+                p.phoneAt = -1;
+            });
+            applyCuriosity(sim, "sniffle");
+        },
+        // the car ride is short: in it he sneezes soon after getting in, so that it is seen
+        tick: sim => {
+            sim.passengers.forEach(p => {
+                if (p.role === "sniffle" && p.state === "riding" && p.sneezeMs > 1500) {
+                    p.sneezeMs = 1500;
+                }
+            });
+        }
+    },
     mop: sceneDemo("mop", 0, "left", "The caretaker mops every lobby, left and right, with the bucket on the floor beside him, then climbs the stairs to the next floor. At the top he rides down in the lift.", 75),
     plant: sceneDemo("plant", 1, "right", "Somebody brings a plant, puts it down and waters it. It stays.", 18),
     courier: {
@@ -323,7 +369,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 4,
         cars: 1,
         lengthS: 30,
-        look: "Next to an ordinary guest, the VIP (crown, briefcase) loses patience faster: his bar runs down first. Fetch him quickly: that is worth a fat tip.",
+        look: "Next to an ordinary guest, the VIP (suit, red tie, briefcase) loses patience faster: his bar runs down first. Fetch him quickly: that is worth a fat tip.",
         setup: sim => {
             // both wait at the top and the car is down below: the two bars run side by side
             sim.patienceScale = 0.45;
@@ -694,7 +740,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 5,
         cars: 2,
         lengthS: 22,
-        look: "The owner's investors: three crowns in the lobby at once, each going to a different floor.",
+        look: "The owner's investors: three suits in the lobby at once, each going to a different floor.",
         setup: sim => {
             runEvent(sim, "delegation", () => 0.5);
         }
