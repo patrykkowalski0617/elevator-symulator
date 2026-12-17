@@ -616,28 +616,6 @@ export const DEMOS: { [id: string]: Demo } = {
         tick: (sim, ms, st) => runAutomatics(sim, { concierge: 1 }, 264, st.mem)
     },
 
-    express2: {
-        floors: 6,
-        cars: 3,
-        bought: { express: 2, express2: 2 },
-        lengthS: 45,
-        look: "Two express cars: the last one serves the upper floors, the one before it the lower ones. Each has its own stops and its own bars over the doors.",
-        setup: sim => {
-            guest(sim, 0, 5);
-            guest(sim, 0, 1);
-            guest(sim, 4, 0);
-            guest(sim, 2, 0);
-            guest(sim, 1, 4);
-        },
-        tick: (sim, ms, st) => {
-            if (Math.floor(ms / 7000) !== st.round) {
-                st.round = Math.floor(ms / 7000);
-                guest(sim, 0, st.round % 2 ? 4 : 2);
-                guest(sim, st.round % 2 ? 5 : 1, 0);
-            }
-        }
-    },
-
     service: {
         floors: 5,
         cars: 3,

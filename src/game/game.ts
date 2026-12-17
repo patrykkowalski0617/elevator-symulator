@@ -177,8 +177,8 @@ export const UPGRADES: Upgrade[] = [
     { id: "maintenance", name: "Maintenance contract", levels: ["The engineer is on site: he arrives in 4 seconds instead of 14, and breakdowns come less often.","The engineer repairs faster (6 seconds instead of 10), and breakdowns come even less often."], prices: [70, 120] },
     { id: "parking", name: "Group control", levels: ["Idle cars wait where the next calls will come from: in the lobby before people come home, upstairs before they leave."], prices: [80] },
     { id: "vipkey", name: "VIP service key", levels: ["Waiting VIPs are served first, and a VIP riding alone goes non-stop."], prices: [90] },
-    { id: "express", name: "Express car", levels: ["The last car skips floors: it stops only in the lobby and on the floors you pick (the upper half to begin with). Needs 2+ cars.","The express car drives 50% faster."], prices: [120, 160] },
-    { id: "express2", name: "Second express car", levels: ["Another car skips floors, with stops of its own (the lower half to begin with). Needs the express car at level 2 and 3+ cars.","The second express car drives 50% faster."], prices: [170, 240] },
+    // one upgrade in four steps: the express car, faster, then a second express car (it needs a third car), faster too
+    { id: "express", name: "Express car", levels: ["The last car skips floors: it stops only in the lobby and on the floors you pick (the upper half to begin with). Needs 2+ cars.","The express car drives 50% faster.","A second express car, with stops of its own (the lower half to begin with). Needs 3+ cars.","The second express car drives 50% faster too."], prices: [120, 160, 170, 240] },
     { id: "service", name: "Service lift", levels: ["One car becomes the service lift (yellow band): wheelchairs, prams and trolleys ride only in it, so the other cars are never blocked by them. It carries everybody else too. Needs 3+ cars."], prices: [130] },
     { id: "indicator", name: "Hall indicators", levels: ["Arrows over the doors: people wait calmer once a car is on its way.","Floor numbers over the doors: where the car is now.","Arrival times over the doors: how long until the car comes."], prices: [40, 80, 140] },
     { id: "speed", name: "High-speed drives", levels: ["Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster."], prices: [150, 260, 420, 650] },
@@ -203,8 +203,9 @@ export const perksFor = (bought: GameState["bought"], picks: string[] = []): Per
         parking: n("parking") > 0,
         vipKey: n("vipkey") > 0,
         maintenance: n("maintenance"),
-        express: n("express"),
-        express2: n("express2"),
+        // levels 1-2 are the first express car, levels 3-4 the second one
+        express: Math.min(2, n("express")),
+        express2: Math.max(0, n("express") - 2),
         service: n("service"),
         speed: n("speed")
     };
@@ -225,6 +226,9 @@ export const netPerSecond = (g: GameState, cars: number): number => {
     return rent - Math.min(ELECTRICITY_PER_CAR_S * cars, ELECTRICITY_SHARE_MAX * rent);
 };
 
+/** the cars the next level of the express upgrade needs: two for the first express car, three for the second one */
+export const expressCarsNeeded = (have: number): number => (have < 2 ? 2 : 3);
+
 /** price of the next level of an upgrade, or null when maxed out (or no room for another car) */
 export const priceOf = (
     g: GameState,
@@ -239,13 +243,10 @@ export const priceOf = (
     if (up.id === "car" && carsNow >= maxCars) {
         return null;
     }
-    if (up.id === "express" && carsNow < 2) {
+    if (up.id === "express" && carsNow < expressCarsNeeded(have)) {
         return null;
     }
     if (up.id === "service" && carsNow < 3) {
-        return null;
-    }
-    if (up.id === "express2" && (carsNow < 3 || (g.bought.express || 0) < 2)) {
         return null;
     }
     return up.prices[have];

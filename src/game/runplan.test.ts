@@ -213,18 +213,20 @@ test("the engineer on duty calls himself, the dispatcher sends a car, the concie
     expect(con.concierge).toBeNull();
 });
 
-test("the second express car: its own car, its own stops, bought after the first one is fully upgraded", () => {
+test("the second express car is the third level of the express upgrade: its own car, its own stops", () => {
     const g = newGame(LEVELS[0]);
-    const up = UPGRADES.find(u => u.id === "express2")!;
-    expect(priceOf(g, up, 4, 6)).toBeNull(); // no express car yet
-    g.bought.express = 1;
-    expect(priceOf(g, up, 4, 6)).toBeNull(); // the first one is not upgraded yet
+    expect(UPGRADES.some(u => u.id === "express2")).toBe(false); // not a shop item of its own
+    const up = UPGRADES.find(u => u.id === "express")!;
+    expect(priceOf(g, up, 1, 6)).toBeNull(); // the first express car needs two cars
+    expect(priceOf(g, up, 2, 6)).toBe(up.prices[0]);
     g.bought.express = 2;
-    expect(priceOf(g, up, 2, 6)).toBeNull(); // needs three cars
-    expect(priceOf(g, up, 4, 6)).toBe(up.prices[0]);
-    expect(priceOf({ ...g, bought: { express: 2, express2: 2 } }, up, 4, 6)).toBeNull(); // maxed
+    expect(priceOf(g, up, 2, 6)).toBeNull(); // the second one needs three cars
+    expect(priceOf(g, up, 3, 6)).toBe(up.prices[2]);
+    expect(priceOf({ ...g, bought: { express: 4 } }, up, 4, 6)).toBeNull(); // complete
+    expect(perksFor({ express: 1 })).toMatchObject({ express: 1, express2: 0 });
+    expect(perksFor({ express: 4 })).toMatchObject({ express: 2, express2: 2 });
     const sim = createSim(9, 4);
-    sim.perks = perksFor({ express: 2, express2: 1 });
+    sim.perks = perksFor({ express: 3 });
     run(sim, 100);
     const a = expressCarId(sim, 1);
     const b = expressCarId(sim, 2);

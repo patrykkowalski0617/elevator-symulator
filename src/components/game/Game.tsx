@@ -32,7 +32,8 @@ import {
     perksFor,
     priceOf,
     UPGRADES,
-    netPerSecond
+    netPerSecond,
+    expressCarsNeeded
 } from "../../game/game";
 import AmbientLife from "./AmbientLife";
 import { holdFlashes } from "../floor/Burst";
@@ -433,11 +434,11 @@ const Game: React.FC = () => {
                 return;
             }
             setNnmberOfCars(cars);
-        } else if ((up.id === "express2" || up.id === "service") && delta > 0 && sim.cars.length < 3) {
-            toast(up.id === "service" ? "The service lift needs 3 or more cars." : "The second express car needs 3 or more cars.", "surge");
+        } else if (up.id === "service" && delta > 0 && sim.cars.length < 3) {
+            toast("The service lift needs 3 or more cars.", "surge");
             return;
-        } else if (up.id === "express" && delta > 0 && sim.cars.length < 2) {
-            toast("The express car needs 2 or more cars.", "surge");
+        } else if (up.id === "express" && delta > 0 && sim.cars.length < expressCarsNeeded(have)) {
+            toast(have < 2 ? "The express car needs 2 or more cars." : "The second express car needs 3 or more cars.", "surge");
             return;
         }
         g.bought[up.id] = next;
