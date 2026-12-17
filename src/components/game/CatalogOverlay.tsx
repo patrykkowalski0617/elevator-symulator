@@ -121,7 +121,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                     <FaceCard key={m} seen={known}>
                                         <div className="face">{known ? FACES[m] : "?"}</div>
                                         <b>{known ? FACE_HINTS[m].name : "???"}</b>
-                                        <div>{FACE_HINTS[m].hint}</div>
+                                        <div>{forTouch(FACE_HINTS[m].hint)}</div>
                                     </FaceCard>
                                 );
                             })}

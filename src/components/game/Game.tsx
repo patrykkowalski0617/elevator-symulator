@@ -624,7 +624,7 @@ const Game: React.FC = () => {
                     </Row>
                 ) : null}
                 {labUnlocked && showLab ? <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} floors={sim.floors} onFloors={labSetFloors} onSurprise={labSurprise} /> : null}
-                {lesson ? <Tip>{lesson}</Tip> : t < 14 ? <Tip>{forTouch(level.tip)}</Tip> : null}
+                {lesson ? <Tip>{forTouch(lesson)}</Tip> : t < 14 ? <Tip>{forTouch(level.tip)}</Tip> : null}
             </Hud>
             <SidePanel>
                 {chips}

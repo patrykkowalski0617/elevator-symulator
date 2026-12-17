@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { SKILL_WAIT_EVENT } from "../../game/uievents";
 import { SP, FS } from "./theme";
+import { forTouch, isTouch } from "../../screen";
 import { CURIOSITIES } from "../../game/curiosities";
 import { GameApiContext } from "../../context";
 import { expressCarId, PRIORITY_CD_MS, Sim } from "../../simulation/engine";
@@ -45,11 +46,11 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn }> = ({ 
                     flash={flash}
                     fill={sim.priority ? 1 : 1 - sim.priorityCd / PRIORITY_CD_MS}
                     title="Right-click (on a phone: press and hold) a floor to send a car there as soon as possible"
-                    onClick={() => toast(phone ? "Press and hold a floor to send a car there as soon as possible." : "Right-click a floor to send a car there as soon as possible.", "surge")}
+                    onClick={() => toast(forTouch("Right-click a floor to send a car there as soon as possible."), "surge")}
                 >
                     <span>
                         <SendIcon size={13} />
-                        {sim.priority ? `Car ${sim.priority.car + 1} is on its way` : charging ? `Recharging ${Math.ceil(sim.priorityCd / 1000)} s` : phone ? "Hold a floor to send" : "Right-click a floor to send a car"}
+                        {sim.priority ? `Car ${sim.priority.car + 1} is on its way` : charging ? `Recharging ${Math.ceil(sim.priorityCd / 1000)} s` : isTouch() ? "Hold a floor to send" : "Right-click a floor to send a car"}
                     </span>
                 </CarChip>
             ) : null}
@@ -58,10 +59,10 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn }> = ({ 
                     holding={false}
                     fill={0}
                     title="Click the doors of the express car on a floor to switch that stop on or off. The bar over the doors is the demand there."
-                    onClick={() => toast("Click the doors of the express car on a floor to switch that stop on or off. The bar over them is how many people would ride it.", "surge")}
+                    onClick={() => toast(forTouch("Click the doors of the express car on a floor to switch that stop on or off. The bar over them is how many people would ride it."), "surge")}
                 >
                     <span>
-                        <b style={{ color: "#ff8a7a" }}>Express</b> · click its doors
+                        <b style={{ color: "#ff8a7a" }}>Express</b> · {forTouch("click its doors")}
                     </span>
                 </CarChip>
             ) : null}

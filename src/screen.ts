@@ -22,8 +22,12 @@ export const usePhone = () => {
     return phone;
 };
 
-/** a touch screen: no mouse, no right click */
-export const isTouch = () => window.matchMedia("(pointer: coarse)").matches;
+const media = (q: string) => !!window.matchMedia && window.matchMedia(q).matches;
+const touchPoints = () => (typeof navigator !== "undefined" && navigator.maxTouchPoints) || 0;
+/** a touch screen: no mouse, no right click (a finger is the main pointer, or there is a touch screen and nothing can hover) */
+export const isTouch = () => media("(pointer: coarse)") || (touchPoints() > 0 && media("(hover: none)"));
+/** a mouse and a touch screen both (a laptop with a touch screen): the texts name both ways */
+const isHybrid = () => !isTouch() && (media("(any-pointer: coarse)") || touchPoints() > 0);
 
 /** the texts of the game talk about clicks: on a touch screen it is taps and a long press */
 export const forTouch = (text: string): string =>
@@ -31,7 +35,12 @@ export const forTouch = (text: string): string =>
         ? text
               .replace(/Right-click/g, "Press and hold")
               .replace(/right-click/g, "press and hold")
+              .replace(/\bClicks\b/g, "Taps")
+              .replace(/\bclicks\b/g, "taps")
               .replace(/\bClick\b/g, "Tap")
               .replace(/\bclick\b/g, "tap")
+              .replace(/\bclicked\b/g, "tapped")
               .replace(/🖱/g, "👆")
+        : isHybrid()
+        ? text.replace(/Right-click/g, "Right-click (or press and hold)").replace(/right-click/g, "right-click (or press and hold)")
         : text;
