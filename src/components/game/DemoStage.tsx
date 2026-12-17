@@ -12,12 +12,13 @@ import { Btn, Small } from "./GameStyled";
 // The real building, small: the same components, the same engine. The scenario
 // (see game/demos.ts) only puts people and events into it.
 
-const FLOOR_PX = 84;
-// a phone has little room: the scene is lower, so that the cards stay in view
-// the scene may take only a part of the screen (the rest is for the list): the more floors, the lower they are
+const FLOOR_PX = 64;
+// the scene sticks to the top of the catalog while the cards scroll under it, so it may take only a small part of the screen:
+// about a quarter of it on a computer (with the title, the tabs and the line under it the sticky part stays under half), a little
+// less on a phone; the more floors, the lower they are
 const floorPx = (floors: number) => {
     const phone = window.innerWidth <= 820;
-    return Math.max(28, Math.min(phone ? 56 : FLOOR_PX, Math.floor((window.innerHeight * (phone ? 0.22 : 0.4)) / floors)));
+    return Math.max(28, Math.min(phone ? 56 : FLOOR_PX, Math.floor((window.innerHeight * (phone ? 0.22 : 0.25)) / floors)));
 };
 
 // Everybody in a scene does only what the scene is about: the phone and the railing jump (random habits of the game) are taken away,
@@ -62,6 +63,9 @@ const Scene = ({
         });
         const st: { [k: string]: any } = {};
         const sim = api.getSim();
+        // the building as in the game: windows with the sky and the hall lamps are drawn only with a clock (midday, unless the scene sets
+        // its own hour)
+        sim.clockH = 12;
         demo.setup(sim, st);
         plain(sim, !!demo.jumper);
         started.current = true;
@@ -183,7 +187,9 @@ const DemoStage = ({ demo }: { demo: Demo | undefined }) => {
                         borderRadius: 6,
                         fontWeight: 700,
                         background: done ? "rgba(92,196,122,0.2)" : "rgba(255,179,71,0.18)",
-                        color: done ? "#8fe3a8" : "#ffb347"
+                        color: done ? "#8fe3a8" : "#ffb347",
+                        // the ask pulses until it is done: this is where the player is expected to act
+                        animation: done ? undefined : "taskPulse 1s ease-in-out infinite"
                     }}
                 >
                     {done

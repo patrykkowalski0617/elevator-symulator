@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { CATALOG, CATEGORIES, CatId, isSeen } from "../../game/catalog";
+import { CATALOG, CATEGORIES, CatId, isSeen, stageOf } from "../../game/catalog";
 import { DEMOS } from "../../game/demos";
 import { FACE_HINTS } from "../../game/faces";
 import { Progress } from "../../game/storage";
@@ -39,7 +39,10 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
     };
     const [demoId, setDemoId] = useState<string | null>(null);
     // the card that plays above: the one the player picked, or else the first one he knows (it must be marked too)
-    const knownEntry = (e: { id: string; cat: string }) => revealAll || isSeen(e, progress.seen);
+    const knownEntry = (e: { id: string; cat: string; needs?: string }) => revealAll || isSeen(e, progress.seen);
+    // a card with stages tells more after every sighting (all of it in the dev reveal)
+    const shown = (e: typeof CATALOG[number]) =>
+        stageOf(e, revealAll && e.stages ? Object.assign({}, progress.seen, ...e.stages.map((_, i) => ({ [e.id + "#" + (i + 1)]: true }))) : progress.seen);
     const tabEntries = CATALOG.filter(e => e.cat === catTab);
     const playing = (tabEntries.find(e => e.id === demoId && knownEntry(e)) || tabEntries.find(knownEntry) || { id: "" }).id;
     const seen = ALL_MOODS.filter(m => progress.faces[m] && FACE_HINTS[m]);
@@ -153,7 +156,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                         borderBottom: `1px solid ${T.line}`
                                     }}
                                 >
-                                    <b style={{ display: "block", marginBottom: SP[1] }}>{chosen.name}</b>
+                                    <b style={{ display: "block", marginBottom: SP[1] }}>{shown(chosen).name}</b>
                                     <DemoStage key={chosen.id} demo={DEMOS[chosen.id]} />
                                 </div>
                             ) : null;
@@ -178,14 +181,14 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                         }}
                                     >
                                         {e.cat === "people" ? <Portrait id={e.id} known={known} /> : null}
-                                        <b>{known ? e.name : "???"}</b>
+                                        <b>{known ? shown(e).name : "???"}</b>
                                         <div style={{ margin: `${SP[1]}px 0` }}>
-                                            {known ? forTouch(e.text) : `${UNSEEN[e.cat] || "Something"} you have not seen yet.`}
+                                            {known ? forTouch(shown(e).text) : e.hint ? <i>{forTouch(e.hint)}</i> : `${UNSEEN[e.cat] || "Something"} you have not seen yet.`}
                                         </div>
                                         {known ? (
                                         <div style={{ color: T.lamp }}>
-                                            {e.cat === "upgrades"
-                                                ? `Price: ${(UPGRADES.find(u => u.id === e.id || (e.id === "vipkey" && u.id === "vipkey")) || { prices: [] }).prices.join(" / ")} coins`
+                                            {e.cat === "upgrades" && UPGRADES.some(u => u.id === e.id)
+                                                ? `Price: ${UPGRADES.find(u => u.id === e.id)!.prices.join(" / ")} coins`
                                                 : forTouch(e.where)}
                                         </div>
                                         ) : null}

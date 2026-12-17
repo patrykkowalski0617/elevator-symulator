@@ -12,7 +12,7 @@ const fresh = () => {
 test("the opening says what to watch first, then teaches the cheer, and stops once it is done", () => {
     const { sim, g } = fresh();
     const learned = newLearned();
-    expect(coachText(sim, g, 3, learned, false)).toMatch(/Guests call a car/);
+    expect(coachText(sim, g, 3, learned, false)).toMatch(/Residents call a car/);
     // somebody who has waited long and nobody has cheered them yet
     sim.cars[0].oos = true;
     spawn(sim, 0, 3, 1);

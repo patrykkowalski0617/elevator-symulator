@@ -62,9 +62,6 @@ export const eraAt = (timeS: number): Era => ERAS[eraIndexAt(timeS)];
 export const levelAt = (timeS: number): Level => ({
     ...LEVELS[LEVELS.length - 1],
     id: "endless",
-    name: "Lift Manager",
-    blurb: "A tower that keeps growing: it starts with five floors and ends with thirteen.",
-    tip: "Cheer up whoever is about to give up, buy upgrades when you can, and keep up: the building grows every six minutes.",
     floors: labFloors.value === null ? eraAt(timeS).floors : labFloors.value,
 });
 
@@ -133,7 +130,9 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     const mult = pace ? rate(pace, t) : 1;
     const go = (kind: string) => !pace || canStart(pace, kind, t, rnd);
     const mark = (kind: string) => pace && started(pace, kind, t, rnd);
-    if (!calm && era.vip && rnd() < (tickMs / (era.vip * 1000)) * mult && go("vip")) {
+    // never a third of a kind in a row (the pacer varies the specials by itself; the VIPs have only this rule)
+    const third = (kind: string) => !!pace && pace.history.length >= 2 && pace.history.slice(-2).every(k => k === kind);
+    if (!calm && era.vip && rnd() < (tickMs / (era.vip * 1000)) * mult && !third("vip") && go("vip")) {
         const a = newArrival(level, rnd);
         plan.vip = { from: a.from, to: a.to };
         mark("vip");

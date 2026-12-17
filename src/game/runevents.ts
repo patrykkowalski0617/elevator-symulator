@@ -25,7 +25,9 @@ export const HEAT_WAVE_MS = 90000;
 
 const pick = (rnd: () => number, n: number) => Math.floor(rnd() * n);
 
-/** a tour group: four people from the same place going to the same floor, one after another */
+/** a flat viewing: an estate agent and three buyers, from the same place to the same floor. The agent keeps them chatting, so they
+ *  wait a little longer than most (VIEWING_PATIENCE) */
+export const VIEWING_PATIENCE = 1.15;
 export const spawnTourGroup = (sim: Sim, rnd: () => number): boolean => {
     if (sim.floors < 3) {
         return false;
@@ -35,10 +37,23 @@ export const spawnTourGroup = (sim: Sim, rnd: () => number): boolean => {
     const to = lobby ? 1 + pick(rnd, sim.floors - 1) : 0;
     const first = sim.passengers.length;
     const n = spawn(sim, from, to, 4);
-    // they wear what makes a tour group: rucksacks and cameras, and the guide at the front holds up a flag
-    sim.passengers.slice(first, first + n).forEach((p, i) => (p.role = i === 0 ? "tourlead" : "tour"));
+    // the agent at the front holds a clipboard and the keys, the buyers take photos
+    sim.passengers.slice(first, first + n).forEach((p, i) => {
+        p.role = i === 0 ? "tourlead" : "tour";
+        p.patienceMs *= VIEWING_PATIENCE;
+    });
     return n > 0;
 };
+
+/** What the day remembers, so that the events of a run tell one story: a flat that was left empty on moving day gets new tenants,
+ *  and the new tenants throw a house-warming, which may end with burnt snacks and a fire alarm. */
+export interface Story {
+    vacant: number; // a floor somebody has moved out of (-1: none)
+    home: number; // a floor the new tenants have just moved into (-1: none)
+    partyAt: number; // seconds of the run of the last house-warming (-1: none)
+    partyFloor: number;
+}
+export const newStory = (): Story => ({ vacant: -1, home: -1, partyAt: -1, partyFloor: -1 });
 
 export interface EventResult {
     text: string; // for the toast
@@ -46,7 +61,7 @@ export interface EventResult {
 }
 
 /** a special event of the plan happens now; returns what to tell the player */
-export const runEvent = (sim: Sim, id: EventId, rnd: () => number): EventResult | null => {
+export const runEvent = (sim: Sim, id: EventId, rnd: () => number, story: Story = newStory()): EventResult | null => {
     const top = sim.floors - 1;
     if (top < 2) {
         return null;
@@ -59,11 +74,34 @@ export const runEvent = (sim: Sim, id: EventId, rnd: () => number): EventResult 
             for (let i = 0; i < 3; i++) {
                 n += spawn(sim, from, 0, 1, false, "cart");
             }
-            return n ? { text: `📦 Moving day! Trolleys with furniture wait on floor ${from}.`, tone: "surge" } : null;
+            if (n) {
+                story.vacant = from;
+            }
+            return n ? { text: `📦 Somebody is moving out of floor ${from}: three trolleys of furniture wait for a car.`, tone: "surge" } : null;
+        }
+        case "tenants": {
+            // new tenants: the flat that was left empty, or one of the newest floors; their furniture goes up from the lobby
+            const to = story.vacant > 0 && story.vacant <= top ? story.vacant : Math.max(1, top - pick(rnd, 2));
+            const chain = story.vacant === to;
+            let n = 0;
+            for (let i = 0; i < 2; i++) {
+                n += spawn(sim, 0, to, 1, false, "cart");
+            }
+            if (!n) {
+                return null;
+            }
+            story.vacant = -1;
+            story.home = to;
+            return {
+                text: chain ? `🛋 New tenants for the empty flat on floor ${to}! Their furniture waits in the lobby.` : `🛋 New tenants move in on floor ${to}! Their furniture waits in the lobby.`,
+                tone: "surge"
+            };
         }
         case "party": {
             // a crowd goes up to a party, and an hour later (in the game: a minute) some of it needs to come back
-            const to = 1 + pick(rnd, top);
+            // the new tenants celebrate in their new home; without new tenants, somebody else does
+            const chain = story.home > 0 && story.home <= top;
+            const to = chain ? story.home : 1 + pick(rnd, top);
             const n = spawn(sim, 0, to, 6);
             // dressed for the occasion: a party hat and a bow tie
             // they come as one crowd: from the same side (one group) and, as they came together, they leave towards the same side too
@@ -74,15 +112,21 @@ export const runEvent = (sim: Sim, id: EventId, rnd: () => number): EventResult 
                 p.side = way;
                 p.exitSide = way === "left" ? "right" : "left";
             });
-            return n ? { text: `🎉 Office party on floor ${to}! A crowd waits in the lobby.`, tone: "surge" } : null;
+            if (!n) {
+                return null;
+            }
+            story.home = -1;
+            story.partyAt = sim.time / 1000;
+            story.partyFloor = to;
+            return { text: chain ? `🎉 The new tenants of floor ${to} throw a house-warming! The guests wait in the lobby.` : `🎉 A house-warming on floor ${to}! The guests wait in the lobby.`, tone: "surge" };
         }
         case "delegation": {
-            // important guests in a row
+            // the owner shows the tower to investors: important guests in a row
             let n = 0;
             for (let i = 0; i < 3; i++) {
                 n += spawn(sim, 0, 1 + pick(rnd, top), 1, true);
             }
-            return n ? { text: "🎩 A VIP delegation arrives in the lobby: three crowns at once!", tone: "vip" } : null;
+            return n ? { text: "🎩 The owner brings investors: three crowns in the lobby at once!", tone: "vip" } : null;
         }
         case "heat":
             sim.heatMs = HEAT_WAVE_MS;
@@ -190,7 +234,8 @@ export const runAutomatics = (
                 if (f === c.last) {
                     continue;
                 }
-                const score = needy(f).reduce((s, p) => s + 1.2 - patienceLeft(p, sim), 0) - 0.1 * Math.abs(f - c.pos);
+                // a VIP counts double: the concierge knows who pays for the penthouse
+                const score = needy(f).reduce((s, p) => s + (1.2 - patienceLeft(p, sim)) * (p.vip ? 2 : 1), 0) - 0.1 * Math.abs(f - c.pos);
                 if (score > bestScore) {
                     best = f;
                     bestScore = score;
@@ -212,7 +257,7 @@ export const runAutomatics = (
             } else if (c.left > 0) {
                 let who: Passenger | null = null;
                 needy(c.target).forEach(p => {
-                    if (!who || patienceLeft(p, sim) < patienceLeft(who, sim)) {
+                    if (!who || (p.vip && !(who as Passenger).vip) || ((p.vip === (who as Passenger).vip) && patienceLeft(p, sim) < patienceLeft(who, sim))) {
                         who = p;
                     }
                 });

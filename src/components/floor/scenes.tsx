@@ -97,7 +97,8 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                     } else {
                         close(idx);
                     }
-                }, WINDOW_OPEN_S[0] + Math.random() * (WINDOW_OPEN_S[1] - WINDOW_OPEN_S[0]));
+                    // (the catalog scene cannot wait a minute and more: there he comes right after the opener has gone)
+                }, inDemo ? DUR.window + 1.5 : WINDOW_OPEN_S[0] + Math.random() * (WINDOW_OPEN_S[1] - WINDOW_OPEN_S[0]));
             } else if (c.id === "painter") {
                 if (stateRef.current.painted) {
                     if (!c.force && !c.chain) {
@@ -574,7 +575,8 @@ export const LobbyScene: React.FC<{ scene: FloorScene["active"] }> = ({ scene })
             return (
                 <>
                     <Walker key={scene.key} s={s} mode="bulb" style={{ ...vars, "--b": `calc(${scene.to}% - 15px)` } as React.CSSProperties}>
-                        <Figure color="#4a6fa5" kind="engineer" hat />
+                        {/* the caretaker (the same teal overall as when he mops the floors), in a hard hat for the ladder */}
+                        <Figure color="#2f8f9d" kind="engineer" hat />
                     </Walker>
                     <Ladder s={s} style={{ left: `calc(${scene.to}% - 15px)` }} />
                 </>
@@ -619,7 +621,8 @@ export const LobbyScene: React.FC<{ scene: FloorScene["active"] }> = ({ scene })
         case "windowClose":
             return (
                 <Walker key={scene.key} s={s} mode="errand" p1="40%" p2="62%" style={vars}>
-                    <Figure color={scene.id === "window" ? "#7d5ba6" : "#3f8a73"} gear="bowler" />
+                    {/* a resident opens the window; the man in the black bowler hat, in a dark suit, comes to shut it */}
+                    {scene.id === "window" ? <Figure color="#7d5ba6" /> : <Figure color="#2b2b30" gear="bowler" />}
                 </Walker>
             );
         default:

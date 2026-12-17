@@ -4,8 +4,8 @@ import { CHARGE_MS, QUARREL_MS, Sim } from "../simulation/engine";
 // LITTLE SURPRISES. Rare, harmless, charming things that make the world look alive: a bird crossing the sky, somebody
 // taking out the phone, somebody jumping over the railing. They are not threats and they are not the work of the player;
 // they are there to be noticed. The beginning of a run is the quietest part of the game (nothing to fix yet, nothing to
-// buy), so that is where most of them live: one every 20 to 35 seconds in the first four minutes, then they thin out
-// (one every minute and a half at ten minutes, one every few minutes later), so that they stay a surprise.
+// buy), so that is where most of them live: about one every 50 seconds in the first four minutes, then they thin out
+// (one every two minutes at ten minutes, one every few minutes later), so that they stay a surprise.
 //
 // How it works: this module is a catalog (CURIOSITIES) plus a small scheduler (planCuriosity). The scheduler knows when the
 // last one was, which one, and how many; it draws the next one with weights (variety: never the same twice in a row, an
@@ -34,7 +34,8 @@ export const CURIOSITIES: Curiosity[] = [
     { id: "bird", name: "A bird", kind: "sky", when: "day", minT: 0, weight: 3, cooldown: 60 },
     { id: "flock", name: "A flock of birds", kind: "sky", when: "day", minT: 40, weight: 2, cooldown: 300, rarity: "rare" },
     { id: "plane", name: "A plane", kind: "sky", when: "day", minT: 50, weight: 1.6, cooldown: 300, rarity: "rare" },
-    { id: "balloon", name: "A balloon", kind: "sky", when: "day", minT: 60, weight: 0.8, cooldown: 480, rarity: "rare" },
+    // the balloon is the kid's: it flies away when a kid gets out of the lift (useHeartbeat), never on its own
+    { id: "balloon", name: "A balloon", kind: "sky", when: "day", minT: 0, weight: 0, cooldown: 0, manual: true, rarity: "rare" },
     { id: "bat", name: "A bat", kind: "sky", when: "night", minT: 0, weight: 3, cooldown: 60 },
     { id: "ufo", name: "A flying saucer", kind: "sky", when: "night", minT: 240, weight: 0.25, cooldown: 2400, rarity: "veryrare" },
     { id: "phone", name: "Phone guest", kind: "guest", when: "any", minT: 12, weight: 2.4, cooldown: 70 },
@@ -49,7 +50,8 @@ export const CURIOSITIES: Curiosity[] = [
     { id: "plant", name: "The plant", kind: "scene", when: "day", minT: 90, weight: 1, cooldown: 480, rarity: "rare" },
     { id: "stroller", name: "Pram", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
     { id: "moving", name: "Moving day", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
-    { id: "party", name: "Party", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "party", name: "House-warming", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "tenants", name: "New tenants", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
     { id: "wheelchair", name: "Wheelchair", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
     { id: "cart", name: "Trolley", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
     { id: "kid", name: "Kid", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
@@ -57,7 +59,12 @@ export const CURIOSITIES: Curiosity[] = [
     { id: "alarm", name: "Alarm", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true, rarity: "rare" },
     { id: "power", name: "Power cut", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true, rarity: "veryrare" },
     { id: "dogwalker", name: "The dog walker", kind: "guest", when: "day", minT: 70, weight: 1.2, cooldown: 360, rarity: "rare" },
-    { id: "nightshift", name: "The night shift", kind: "guest", when: "night", minT: 30, weight: 1.6, cooldown: 240 },
+    // home after the night shift in the small hours, off to it in the late evening (canApplyCuriosity checks the hour)
+    { id: "nightshift", name: "The night shift", kind: "guest", when: "any", minT: 30, weight: 1.6, cooldown: 240 },
+    // the man in the bowler hat: he shuts the windows, rides the lift with a notebook and walks the new floors (see the catalog)
+    { id: "inspector", name: "The man in the bowler hat", kind: "guest", when: "day", minT: 150, weight: 1, cooldown: 600, rarity: "rare" },
+    // big headphones on: the music makes the wait pass, so they have half as much patience again
+    { id: "headphones", name: "Headphones", kind: "guest", when: "any", minT: 45, weight: 1.4, cooldown: 200 },
     { id: "railing", name: "The railing jumper", kind: "guest", when: "any", minT: 100, weight: 0.9, cooldown: 420, rarity: "rare" }
 ];
 
@@ -156,10 +163,10 @@ export const planCuriosity = (st: CuriosityState, t: number, night: boolean, rnd
 const waitingAlone = (sim: Sim, p: Sim["passengers"][number]) =>
     p.state === "waiting" && p.arriveMs <= 0 && p.kind === "person" && !p.vip && !p.held && !sim.passengers.some(q => q.id !== p.id && q.group === p.group && q.state === "waiting");
 
-// somebody who waits alone and still has patience, and nobody is at the socket: the phone is empty
+// somebody who has been on the phone while waiting alone and still has patience, and nobody is at the socket: the battery is flat
 const chargerGuest = (sim: Sim) =>
     (!sim.passengers.some(q => q.charging && q.coffeeMs > 0) &&
-        sim.passengers.find(p => waitingAlone(sim, p) && p.coffeeMs <= 0 && !p.hopper && p.size <= 1 && p.waitedMs - p.soothedMs < p.patienceMs * 0.45)) ||
+        sim.passengers.find(p => waitingAlone(sim, p) && p.phoned && p.phoneMs <= 0 && p.coffeeMs <= 0 && !p.hopper && p.size <= 1 && p.waitedMs - p.soothedMs < p.patienceMs * 0.45)) ||
     null;
 
 const phoneGuest = (sim: Sim) => {
@@ -198,10 +205,30 @@ const shopperGuest = (sim: Sim) => sim.passengers.find(p => waitingAlone(sim, p)
 const courierGuest = (sim: Sim) => sim.passengers.find(p => waitingAlone(sim, p) && p.from === 0 && !p.bags && !p.parcel && p.size <= 1) || null;
 
 const plainGuest = (p: Sim["passengers"][number]) => !p.bags && !p.parcel && !p.role && !p.party && !p.hopper && !p.quarrelled && p.size <= 1;
-const dogGuest = (sim: Sim) => sim.passengers.find(p => waitingAlone(sim, p) && p.from === 0 && plainGuest(p)) || null;
-const nightGuest = (sim: Sim) => sim.passengers.find(p => waitingAlone(sim, p) && plainGuest(p)) || null;
+// no clock (the catalog scenes, the test lab): any time of the day will do
+const hour = (sim: Sim) => sim.clockH;
+const anyTime = (sim: Sim) => sim.clockH < 0;
+// the dog goes out for a walk in the morning (down to the lobby) and comes home later in the day (up from the lobby)
+const dogGuest = (sim: Sim) => {
+    const morning = hour(sim) >= 6 && hour(sim) < 12;
+    return sim.passengers.find(p => waitingAlone(sim, p) && (anyTime(sim) ? p.from === 0 || p.to === 0 : morning ? p.to === 0 && p.from > 0 : p.from === 0) && plainGuest(p)) || null;
+};
+// home from the night shift in the small hours (up from the lobby), off to it in the late evening (down to the lobby)
+const nightGuest = (sim: Sim) => {
+    const h = hour(sim);
+    const home = h >= 1 && h < 5;
+    const out = h >= 20;
+    if (anyTime(sim)) {
+        return sim.passengers.find(p => waitingAlone(sim, p) && plainGuest(p)) || null;
+    }
+    return (home || out ? sim.passengers.find(p => waitingAlone(sim, p) && (home ? p.from === 0 : p.to === 0) && plainGuest(p)) : null) || null;
+};
+const inspectorGuest = (sim: Sim) => sim.passengers.find(p => waitingAlone(sim, p) && plainGuest(p)) || null;
+const musicGuest = inspectorGuest;
+// the music makes the wait pass: half as much patience again
+export const MUSIC_PATIENCE = 1.5;
 
-export const canApplyCuriosity = (sim: Sim, id: string): boolean => (id === "dogwalker" ? !!dogGuest(sim) : id === "nightshift" ? !!nightGuest(sim) : id === "courier" ? !!courierGuest(sim) : id === "phone" ? !!phoneGuest(sim) : id === "charger" ? !!chargerGuest(sim) : id === "railing" ? !!railingGuest(sim) : id === "shopper" ? !!shopperGuest(sim) : id === "quarrel" ? !!quarrelPair(sim) : true);
+export const canApplyCuriosity = (sim: Sim, id: string): boolean => (id === "inspector" || id === "headphones" ? !!inspectorGuest(sim) : id === "dogwalker" ? !!dogGuest(sim) : id === "nightshift" ? !!nightGuest(sim) : id === "courier" ? !!courierGuest(sim) : id === "phone" ? !!phoneGuest(sim) : id === "charger" ? !!chargerGuest(sim) : id === "railing" ? !!railingGuest(sim) : id === "shopper" ? !!shopperGuest(sim) : id === "quarrel" ? !!quarrelPair(sim) : true);
 
 /** carries out a surprise that lives in the simulation; the sky ones return true and are left to the interface */
 export const applyCuriosity = (sim: Sim, id: string): boolean => {
@@ -243,10 +270,19 @@ export const applyCuriosity = (sim: Sim, id: string): boolean => {
         }
         return false;
     }
-    if (id === "dogwalker" || id === "nightshift") {
-        const p = id === "dogwalker" ? dogGuest(sim) : nightGuest(sim);
+    if (id === "dogwalker" || id === "nightshift" || id === "inspector") {
+        const p = id === "dogwalker" ? dogGuest(sim) : id === "nightshift" ? nightGuest(sim) : inspectorGuest(sim);
         if (p) {
-            p.role = id === "dogwalker" ? "dog" : "night";
+            p.role = id === "dogwalker" ? "dog" : id === "nightshift" ? "night" : "inspector";
+            return true;
+        }
+        return false;
+    }
+    if (id === "headphones") {
+        const p = musicGuest(sim);
+        if (p) {
+            p.role = "music";
+            p.patienceMs *= MUSIC_PATIENCE;
             return true;
         }
         return false;
@@ -263,7 +299,8 @@ export const applyCuriosity = (sim: Sim, id: string): boolean => {
         const p = railingGuest(sim);
         if (p) {
             p.hopper = true;
-            // fed up in a quarter of a minute, unless a car comes first
+            p.stunt = true; // he jumps for fun: no satisfaction lost (applyEvent)
+            // over the railing in a quarter of a minute, unless a car comes first
             p.patienceMs = Math.max(2000, p.waitedMs - p.soothedMs) + 16000;
             return true;
         }

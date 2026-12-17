@@ -155,14 +155,16 @@ export interface Passenger {
     phoneMs: number; // time left on the phone: while it lasts the waiting counts less
     hopper: boolean; // the kind who, when fed up on the first floor, jumps over the stair railing to the lobby
     hop?: boolean; // is doing it now
+    stunt?: boolean; // the jumper of a little surprise: jumps for fun, not because he is fed up (it costs the player nothing)
+    balloonGone?: boolean; // a kid whose balloon has flown away (it rises into the sky)
     paint: boolean; // the painter of the stair railings, on his way down in the lift (only for the eyes)
     quarrelMs: number; // time left of an argument with the person next to them in the queue (0: none)
     quarrelRole: number; // 0 or 1: who speaks first
     quarrelled: boolean; // has had an argument: wears a flat cap for the rest of the visit (so the player knows who it was)
     cleaner: boolean; // the cleaner, on his way down in the lift after the last floor (only for the eyes)
     calmMs: number; // the dog walker's dog is calmed by a click: no barking for this long
-    role: string; // a guest of a surprise with a look of its own: "dog" (the dog walker), "night" (the night shift); only for the eyes
-    party: boolean; // a guest of the office party: a party hat and a bow tie (only for the eyes)
+    role: string; // a guest with a look of its own: "dog" (the dog walker), "night" (the night shift), "inspector" (the man in the bowler hat), "tour"/"tourlead" (a flat viewing), "music" (big headphones, more patience)
+    party: boolean; // a guest of the house-warming: a party hat and a bow tie (only for the eyes)
     parcel: boolean; // a courier with a parcel in both hands (only for the eyes)
     bags: boolean; // comes back from the shop with a bag in each hand (only for the eyes)
     phoned: boolean; // has already looked at the phone while waiting
@@ -218,6 +220,7 @@ export interface Car {
     holdCd: number; // ms until the doors can be held again
     buzz: number; // overload buzzer: ms left
     oos: boolean; // out of service (maintenance)
+    asleep?: boolean; // a catalog scene: the car stands still and answers nobody (with oos), but it is not broken and does not look it
     extra: number[]; // buttons a kid has pressed: stops to make whoever is inside
     called: boolean; // the manager has called the engineer (a click on the broken car)
     svcTotal: number; // how long the engineer takes to arrive, once called
@@ -230,7 +233,7 @@ export interface Car {
 /** what happened, for the game to score (only recorded when sim.collect) */
 export type SimEvent =
     | { kind: "delivered"; time: number; id: number; waitedMs: number; rideMs: number; vip: boolean }
-    | { kind: "gaveup"; time: number; id: number; vip: boolean; angry: boolean; floors: number; hop?: boolean }
+    | { kind: "gaveup"; time: number; id: number; vip: boolean; angry: boolean; floors: number; hop?: boolean; stunt?: boolean }
     | { kind: "complaint"; time: number; id: number };
 
 /** upgrades bought in the game */
@@ -1423,7 +1426,8 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                         vip: p.vip,
                         angry: p.snubs >= 2 || p.tease >= 4,
                         floors: Math.abs(p.to - p.from),
-                        hop: p.hopper && p.from === 1 && !p.vip
+                        hop: p.hopper && p.from === 1 && !p.vip,
+                        stunt: !!p.stunt && p.from === 1
                     });
                 }
                 p.hop = p.hopper && p.from === 1 && !p.vip;
@@ -1916,7 +1920,7 @@ export const breakDown = (sim: Sim, force = false, extra = false): number | null
 /** the manager's job: click a broken car to call the engineer */
 /** a car that has been taken out of service has finished its trip: empty and standing still */
 export const isDown = (sim: Sim, car: Car): boolean =>
-    car.oos && car.phase === "idle" && onboard(sim, car.id).length === 0;
+    car.oos && !car.asleep && car.phase === "idle" && onboard(sim, car.id).length === 0;
 
 export const callEngineer = (sim: Sim, carId: number): boolean => {
     const car = sim.cars[carId];
@@ -2121,7 +2125,10 @@ export type Mood =
     | "coffee" // a coffee break in the lobby
     | "pushy" // trying to squeeze into a full car
     | "working" // the engineer
-    | "naughty" // a kid who has pressed all the buttons
+    | "naughty" // a kid who has pressed a handful of buttons
+    | "balloon" // a kid whose balloon has just flown away
+    | "shush" // the dog walker hushes the dog
+    | "complaining" // somebody on wheels out of patience: stays and complains
     | "arguing" // a quarrel in the queue: this one is speaking
     | "glaring" // a quarrel in the queue: listening
     | "makeup" // a quarrel in the queue: making up
@@ -2167,6 +2174,9 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
         case "stairs":
             return p.stairFloors >= 3 ? "tired" : "calm";
         case "exiting":
+            if (p.kind === "kid" && p.balloonGone) {
+                return "balloon";
+            }
             if (p.hop) {
                 return "dizzy";
             }
@@ -2209,6 +2219,11 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
     // a coffee break
     if (p.coffeeMs > 0 && p.reactMs <= 0) {
         return p.charging ? "calm" : "coffee"; // at the socket the phone in the hand is the one on the cable
+    }
+
+    // somebody on wheels who has run out of patience: no stairs for them, so they stay and complain, loudly, until a car comes
+    if (p.complained && p.state === "waiting") {
+        return "complaining";
     }
 
     // a car has just left without this person
@@ -2314,7 +2329,8 @@ export const ALL_MOODS: Mood[] = [
     "disappointed", "frustrated", "furious", "happy", "relieved", "squeezed",
     "sleepy", "tired", "cheered", "scolding", "cursing", "quitting", "stormoff", "lifted", "surprised", "curious",
     "playful", "flattered", "amused", "confused", "unamused", "eyeroll",
-    "irritated", "dizzy", "rushing", "coffee", "pushy", "working", "naughty", "cutting", "panic", "fleeing", "phone"
+    "irritated", "dizzy", "rushing", "coffee", "pushy", "working", "naughty", "cutting", "panic", "fleeing", "phone",
+    "arguing", "glaring", "makeup", "jumper", "jumping", "balloon", "complaining"
 ];
 
 export type PokeAction = "click" | "lift" | "drop";
@@ -2386,12 +2402,15 @@ export const poke = (sim: Sim, id: number, action: PokeAction): Mood | null => {
         p.pokeMs = 0;
         return "lifted";
     }
-    // a click on the dog walker calms the dog (it is not a kind word: nobody's cheers are used up)
-    if (action === "click" && p.role === "dog" && p.state === "waiting" && p.calmMs <= 0) {
+    // a click on the dog walker is for the dog, never a kind word for the owner: it calms the dog, and while the dog is quiet
+    // a click does nothing at all
+    if (action === "click" && p.role === "dog" && p.state === "waiting") {
+        if (p.calmMs > 0) {
+            return null;
+        }
         p.held = false;
         p.calmMs = DOG_CALM_MS;
-        p.pokes++;
-        p.pokeMood = CHEERED[(p.id + p.pokes) % CHEERED.length];
+        p.pokeMood = "shush";
         p.pokeMs = REACTION_MS;
         return p.pokeMood;
     }

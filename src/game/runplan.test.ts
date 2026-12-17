@@ -1,4 +1,5 @@
-import { FROM_START, OPENING, PICKS, isUnlocked, makeRunPlan, modsOf, newSeed, parseSeed } from "./runplan";
+import { FROM_START, OPENING, PICKS, fitsHour, isUnlocked, makeRunPlan, modsOf, newSeed, parseSeed } from "./runplan";
+import { hourAt } from "./clock";
 import { UPGRADES, nextText } from "./game";
 import { ERA_S } from "./director";
 import { createSim, step, spawn, poke, breakDown, isDown, patienceLeft, expressCarId, expressLineOf, expressStops, toggleExpressStop, prioritize, moodOf, Sim } from "../simulation/engine";
@@ -54,15 +55,18 @@ test("three different perks are offered at every new floor", () => {
     PICKS.forEach(p => expect(modsOf([p.id])).not.toEqual(modsOf([])));
 });
 
-test("events: one about every two to three minutes, no kind twice before all kinds have come, the late ones only late", () => {
+test("events: one about every two to three minutes, the late ones only late, every one at its own hour of the day", () => {
     for (let seed = 1; seed <= 40; seed++) {
         const { events } = makeRunPlan(seed);
         expect(events.length).toBeGreaterThanOrEqual(8);
         events.forEach((e, i) => {
             if (i) {
                 expect(e.t - events[i - 1].t).toBeGreaterThanOrEqual(130);
-                expect(e.t - events[i - 1].t).toBeLessThanOrEqual(181);
+                // an event that would fall into the night waits for the morning (the night and the early morning: 80 s at most)
+                expect(e.t - events[i - 1].t).toBeLessThanOrEqual(181 + 80);
             }
+            // nobody moves house at three in the morning, and a house-warming is an evening thing
+            expect(fitsHour(e.id, hourAt(e.t))).toBe(true);
             if (e.id === "power") {
                 expect(e.t).toBeGreaterThanOrEqual(2 * ERA_S);
             }
@@ -71,6 +75,8 @@ test("events: one about every two to three minutes, no kind twice before all kin
             }
         });
         expect(events[events.length - 1].t).toBeGreaterThan(1800); // the game goes on after thirty minutes
+        // every kind comes in a long run
+        ["moving", "tenants", "party", "delegation", "heat", "power"].forEach(id => expect(events.some(e => e.id === id)).toBe(true));
     }
 });
 
@@ -330,6 +336,7 @@ test("the wall socket: the guest walks off to charge, the waiting stands still, 
     p.arriveMs = 0;
     p.patienceMs = 100000;
     p.hopper = false;
+    p.phoned = true; // the battery ran flat on the phone
     run(sim, 2000);
     expect(applyCuriosity(sim, "charger")).toBe(true);
     const waited = p.waitedMs;

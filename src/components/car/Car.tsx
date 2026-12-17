@@ -154,7 +154,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                     <Burst key={expressFlash} />
                 </div>
             ) : null}
-            {car.oos && !down ? <ExpressTag style={{ background: "#e0a020", color: "#222", top: "auto", bottom: 0 }}>LAST TRIP</ExpressTag> : null}
+            {car.oos && !car.asleep && !down ? <ExpressTag style={{ background: "#e0a020", color: "#222", top: "auto", bottom: 0 }}>LAST TRIP</ExpressTag> : null}
             {carId === serviceCarId(sim) && !car.oos ? <ExpressTag style={{ background: "#f2b705", color: "#222" }}>SERVICE</ExpressTag> : null}
             {express ? <Express>VIP EXPRESS</Express> : null}
             {car.buzz > 0 ? <Buzzer title="Overload" /> : null}

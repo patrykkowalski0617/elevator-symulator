@@ -147,7 +147,7 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                     onClick={(e: React.MouseEvent) => {
                         const live = api.getSim();
                         const door = (e.target as HTMLElement).closest("[data-stop]");
-                        if (live.cars[i] && live.cars[i].oos) {
+                        if (live.cars[i] && live.cars[i].oos && !live.cars[i].asleep) {
                             // a broken car (also the express one, whose doors are
                             // in front of it): call the engineer
                             api.hold(i);
@@ -156,7 +156,7 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                             toggleExpressStop(live, Number(door.getAttribute("data-stop")), expressLineOf(live, i));
                         }
                     }}
-                    style={{ cursor: sim.cars[i] && sim.cars[i].oos ? "pointer" : undefined }}
+                    style={{ cursor: sim.cars[i] && sim.cars[i].oos && !sim.cars[i].asleep ? "pointer" : undefined }}
                 >
                     <Slabs>
                         <SlabStack numberOfFloors={numberOfFloors} />

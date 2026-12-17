@@ -91,7 +91,7 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
     }
     // group control: the lamps of the cars, in the lobby
     if (sim.perks.parking && side === "right") {
-        get(0).leds = sim.cars.map(c => (c.oos ? "x" : c.phase === "idle" ? "p" : "m"));
+        get(0).leds = sim.cars.map(c => (c.oos && !c.asleep ? "x" : c.phase === "idle" ? "p" : "m"));
     }
     // the dispatcher's lamp in the lobby
     if (sim.dispatchMs > 0 && side === "right") {
@@ -116,13 +116,14 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
                 p.state === "waiting" && p.arriveMs <= 0
                     ? Math.round(patienceLeft(p, sim) * 20) / 20
                     : undefined,
-            cheers: p.state === "waiting" ? cheersLeft(p) : undefined,
+            cheers: p.state === "waiting" && p.role !== "dog" ? cheersLeft(p) : undefined,
             cheerReady: p.tease < CHEER_TEASE_LIMIT,
             bags: p.bags,
             paint: p.paint,
             parcel: p.parcel,
             late: p.late,
             barking: p.role === "dog" && isCalling(p) && p.calmMs <= 0,
+            noBalloon: p.kind === "kid" && !!p.balloonGone,
             // the actors of the surprises are dressed a little differently from everybody else
             look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : p.role || undefined
         };

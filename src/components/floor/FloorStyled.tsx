@@ -725,25 +725,6 @@ export const SkyWindow = styled.div<{ at: number }>`
     }
 `;
 
-// the clock on the wall of the top floor: small and quiet, a warmer tint in the rush hours
-export const ClockPlate = styled.div<{ rush: boolean; at: number }>`
-    position: absolute;
-    top: 16%;
-    left: ${props => props.at}%;
-    transform: translateX(-50%);
-    padding: 1px 4px;
-    border-radius: 3px;
-    font: 600 9px/1.2 "Courier New", monospace;
-    letter-spacing: 0.5px;
-    /* in the rush hours the plate wears the colours of the express car */
-    color: ${props => (props.rush ? "#fff" : "rgba(220, 230, 235, 0.65)")};
-    background: ${props => (props.rush ? "#d8352a" : "rgba(0, 0, 0, 0.28)")};
-    transition: background 1s;
-    pointer-events: none;
-    user-select: none;
-    z-index: 1;
-`;
-
 // the lamp of a hall: the same dome as the fire alarm lamp, but it only
 // switches on or off (on while it is dark outside, see BuildingSky)
 const deadLamp = keyframes`

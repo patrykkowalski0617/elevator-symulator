@@ -208,10 +208,11 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
                         startAlarm(sim);
                         return "Fire alarm!";
                     case "elder":
-                        return spawn(sim, 0, far(), 1, false, "elder") ? "An elderly guest is in the lobby." : "Not now.";
+                        return spawn(sim, 0, far(), 1, false, "elder") ? "An elderly resident is in the lobby." : "Not now.";
                     case "tour":
-                        return spawnTourGroup(sim, Math.random) ? "A tour group of four is in the lobby." : "Not now.";
+                        return spawnTourGroup(sim, Math.random) ? "A flat viewing: the agent and three buyers are waiting." : "Not now.";
                     case "moving":
+                    case "tenants":
                     case "party":
                     case "delegation":
                     case "heat":

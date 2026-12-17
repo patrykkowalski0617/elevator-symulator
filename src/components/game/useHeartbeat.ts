@@ -19,16 +19,17 @@ import { RunPlan, isUnlocked } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
 import { CuriosityState, canApplyCuriosity, isSky, newCuriosities, planCuriosity } from "../../game/curiosities";
 import { launchSurprise } from "./surprises";
-import { AutoMemory, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
+import { AutoMemory, Story, newStory, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
+import { AMBIENT_EVENT } from "./AmbientLife";
 import { rec, sample } from "../../game/telemetry";
-import { moodOf } from "../../simulation/engine";
+import { moodOf, spawn } from "../../simulation/engine";
 import { FACES } from "../stickman/StickMan";
 import { carLimit, starText, TICK_MS } from "./shared";
 
 const SPECIAL_TOAST: { [k: string]: string } = {
     wheelchair: "A wheelchair user is waiting. No stairs for them, so be quick!",
-    stroller: "A parent with a pram: it takes two places.",
-    cart: "A courier with a trolley takes three places!"
+    stroller: "A parent with a pram: two places, and first in the queue.",
+    cart: "A mover with a furniture trolley: three places!"
 };
 
 export interface RunRef {
@@ -40,7 +41,33 @@ export interface RunRef {
     done: boolean; // the thirty minutes are behind us (the game goes on)
     pace?: PaceState; // what the pacer has handed out (pacing.ts)
     cur?: CuriosityState; // the little surprises (curiosities.ts)
+    story?: Story; // what the events of this run remember of each other (runevents.ts)
+    balloonAt?: number; // the last time a kid's balloon flew away
 }
+
+// The owner of the tower speaks when it grows: one line for every new pair of floors.
+const OWNER_LINES = [
+    "Two new floors, {n} now. The owner: \"Don't let me down.\"",
+    "{n} floors. The owner: \"Investors are watching. Keep it moving.\"",
+    "{n} floors. The owner: \"Nearly there. Nobody takes the stairs in my tower.\"",
+    "{n} floors: the tower is complete. The owner is already sketching floor 14."
+];
+
+// Every run has its own elderly regular, with a name and a home floor (from the seed), so the tower is not full of strangers.
+const REGULARS = ["Mrs Rose", "Mr Bloom", "Mrs Wren", "Mr Hale", "Mrs Finch", "Mr Ash"];
+/** the man in the bowler hat was seen once more: his catalog card tells a little more each time (three sightings in all) */
+const sighting = (markSeen: (id: string) => void, seen: { [id: string]: boolean } | undefined) => {
+    let n = 1;
+    while (n <= 3 && (seen || {})["bowler#" + n]) {
+        n++;
+    }
+    if (n <= 3) {
+        markSeen("bowler#" + n);
+    }
+    markSeen("bowler");
+};
+
+export const regularOf = (seed: number) => ({ name: REGULARS[seed % REGULARS.length], home: 1 + (Math.floor(seed / 7) % 4) });
 
 type Api = React.ContextType<typeof GameApiContext>;
 
@@ -79,7 +106,12 @@ const beat = (d: HeartbeatDeps) => {
     if (eraIndexAt(t) !== eraRef.current) {
         eraRef.current = eraIndexAt(t);
         setNumberOfFloors(lv.floors);
-        toast(`The building grows: now ${lv.floors} floors, and more people live here.`, "surge");
+        toast(OWNER_LINES[Math.min(OWNER_LINES.length, eraRef.current) - 1].replace("{n}", String(lv.floors)), "surge");
+        if (eraRef.current >= 2) {
+            // the man in the bowler hat walks the new floors with his notebook
+            window.setTimeout(() => toast("A man in a black bowler hat walks the new floors, writing something down.", "surge"), 6000);
+            sighting(markSeen, progress.current.seen);
+        }
         rec("era", [eraRef.current, lv.floors]);
         markSeen("growth");
         if (eraRef.current >= 1 && run.current.plan.picks[eraRef.current - 1]) {
@@ -106,7 +138,7 @@ const beat = (d: HeartbeatDeps) => {
             toast(fb.text, fb.tone);
         }
         if (e.kind === "gaveup" && e.hop) {
-            toast("Somebody jumped over the stair railing instead of waiting!", "surge");
+            toast(e.stunt ? "Somebody vaulted the railing just for fun. No harm done!" : "Somebody jumped over the stair railing instead of waiting!", "surge");
             markSeen("railing");
         }
     });
@@ -169,6 +201,9 @@ const beat = (d: HeartbeatDeps) => {
             markSeen(curId); // the things that fly by (a bird, the saucer) are not in the catalog
         }
         markSeen("cur:" + curId); // the catalog of surprises: what the player has seen may come back later in the run
+        if (curId === "window" || curId === "inspector") {
+            sighting(markSeen, progress.current.seen); // the man in the bowler hat: shuts the window, or rides the lift
+        }
         noted(pace, "curiosity", t);
     }
     if (plan.arrival) {
@@ -215,18 +250,40 @@ const beat = (d: HeartbeatDeps) => {
         markSeen(plan.special);
         toast(SPECIAL_TOAST[plan.special], "surge");
     }
-    if (plan.guest === "elder" && api.spawnSpecial("elder")) {
+    const regular = regularOf(run.current.plan.seed);
+    const regularHome = Math.min(regular.home, sim.floors - 1);
+    const goingOut = Math.random() < 0.5;
+    if (plan.guest === "elder" && spawn(sim, goingOut ? regularHome : 0, goingOut ? 0 : regularHome, 1, false, "elder")) {
         rec("sp", "elder");
+        const first = !(progress.current.seen || {}).elder;
         markSeen("elder");
-        toast("An elderly guest: slow on the doorstep, but very patient.", "surge");
+        toast(
+            first
+                ? `${regular.name} from floor ${regularHome}: slow on the doorstep, but very patient.`
+                : goingOut
+                ? `${regular.name} from floor ${regularHome} is off to the shops.`
+                : `${regular.name} is on the way home to floor ${regularHome}.`,
+            "surge"
+        );
     } else if (plan.guest === "tour" && spawnTourGroup(sim, Math.random)) {
         rec("sp", "tour");
         markSeen("tour");
-        toast("A tour group of four: they all go the same way.", "surge");
+        toast("A flat viewing: an estate agent and three buyers, all going the same way.", "surge");
     }
+    // a kid gets out of the lift, and now and then the balloon slips away and rises into the sky
+    sim.passengers.forEach(p => {
+        if (p.kind === "kid" && p.state === "exiting" && !p.balloonGone && !p.evac && !isNight(hourAt(t)) && t - (run.current.balloonAt || -999) > 240 && Math.random() < 0.004) {
+            p.balloonGone = true;
+            run.current.balloonAt = t;
+            window.dispatchEvent(new CustomEvent(AMBIENT_EVENT, { detail: "balloon" }));
+            markSeen("cur:balloon");
+            markSeen("balloon");
+        }
+    });
     if (plan.event) {
         run.current.eventIdx++;
-        const res = runEvent(sim, plan.event, Math.random);
+        const story = run.current.story || (run.current.story = newStory());
+        const res = runEvent(sim, plan.event, Math.random, story);
         rec("event", plan.event);
         if (res) {
             markSeen(plan.event);
@@ -254,7 +311,13 @@ const beat = (d: HeartbeatDeps) => {
         rec("alarm");
         lastAlarmAt.current = t;
         markSeen("alarm");
-        toast("🔥 Fire alarm! The cars go down, everybody out!", "bad");
+        const st = run.current.story;
+        toast(
+            st && st.partyAt >= 0 && t - st.partyAt < 120
+                ? `🔥 Somebody at the house-warming on floor ${st.partyFloor} burnt the snacks. Fire alarm, everybody out!`
+                : "🔥 Fire alarm! The cars go down, everybody out!",
+            "bad"
+        );
     }
     // the helpers you have bought
     runAutomatics(sim, g.bought, TICK_MS, run.current.mem);
@@ -289,8 +352,8 @@ const beat = (d: HeartbeatDeps) => {
         rec("milestone", [g.stars, Math.round(g.score)]);
         toast(
             shopDone
-                ? `🏆 You have reached all the upgrades! ${starText(g.stars)} The game goes on.`
-                : `🏆 The tower is complete! ${starText(g.stars)} There is still more to buy. The game goes on.`,
+                ? `🏆 Thirty minutes, and every upgrade in place! ${starText(g.stars)} The owner is impressed. The day goes on.`
+                : `🏆 Thirty minutes, and the tower stands! ${starText(g.stars)} There is still more to buy. The day goes on.`,
             "good"
         );
     }

@@ -1135,18 +1135,18 @@ export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
 // the ones who argue wear a flat cap (one red, one blue); the one who jumps over the railing a red headband
 export const FlatCap = styled.i<{ tone: number; big?: boolean }>`
     position: absolute;
-    left: ${props => (props.big ? 1.5 : 0)}px;
-    top: ${props => (props.big ? -5 : -3)}px;
-    width: ${props => (props.big ? 17 : 14)}px;
-    height: ${props => (props.big ? 6 : 4)}px;
+    left: ${props => (props.big ? 0.5 : 0)}px;
+    top: ${props => (props.big ? -3 : -2)}px;
+    width: ${props => (props.big ? 15 : 14)}px;
+    height: ${props => (props.big ? 5 : 4)}px;
     border-radius: 6px 6px 0 0;
     background: ${props => ["#c0392b", "#2e86c1", "#f2b705", "#e8eef2", "#8d6e3f"][props.tone] || "#c0392b"};
     pointer-events: none;
     &::after {
         content: "";
         position: absolute;
-        left: ${props => (props.big ? 8 : 6)}px;
-        top: ${props => (props.big ? 5 : 3)}px;
+        left: ${props => (props.big ? 7 : 6)}px;
+        top: ${props => (props.big ? 4 : 3)}px;
         width: 10px;
         height: 2px;
         border-radius: 0 2px 2px 0;
@@ -1179,18 +1179,18 @@ export const ParcelBox = styled.i`
 export const PartyHat = styled.i`
     position: absolute;
     left: 0;
-    top: -10px;
+    top: -4px;
     width: 14px;
-    height: 14px;
-    background: radial-gradient(circle at 50% 2px, #4fc3f7 2px, transparent 2.6px);
+    height: 9px;
+    background: radial-gradient(circle at 50% 1.5px, #4fc3f7 1.5px, transparent 2px);
     pointer-events: none;
     &::before {
         content: "";
         position: absolute;
-        left: 3px;
-        top: 2px;
-        width: 8px;
-        height: 10px;
+        left: 4px;
+        top: 1.5px;
+        width: 6px;
+        height: 7px;
         background: repeating-linear-gradient(160deg, #e91e63 0 3px, #ffeb3b 3px 6px);
         clip-path: polygon(50% 0, 100% 100%, 0 100%);
     }
@@ -1198,7 +1198,7 @@ export const PartyHat = styled.i`
         content: "";
         position: absolute;
         left: 1px;
-        top: 25px;
+        top: 19px;
         width: 12px;
         height: 5px;
         background: radial-gradient(circle at 25% 50%, #ff5252 45%, transparent 48%), radial-gradient(circle at 75% 50%, #4fc3f7 45%, transparent 48%);
@@ -1238,7 +1238,7 @@ export const CleanerKit = styled.i`
 export const Hat = styled.i`
     position: absolute;
     left: 1px;
-    top: -3px;
+    top: -2px;
     width: 12px;
     height: 5px;
     border-radius: 6px 6px 0 0;
@@ -1248,6 +1248,7 @@ export const Hat = styled.i`
 `;
 
 // Headgear of the people of the surprises: each role has its own, so that nobody is taken for an ordinary guest.
+// Every hat sits low on the head and rises at most 3-4 px above it: the patience bar is drawn right over the head and must stay visible.
 export type Gear = "sun" | "bowler" | "beanie" | "paper" | "top" | "chef" | "bucket";
 export const HeadGear = styled.i<{ gear: Gear }>`
     position: absolute;
@@ -1256,20 +1257,20 @@ export const HeadGear = styled.i<{ gear: Gear }>`
         switch (props.gear) {
             case "sun": // wide straw brim with a red ribbon
                 return css`
-                    left: -4px;
-                    top: -3px;
-                    width: 22px;
-                    height: 3px;
+                    left: -2px;
+                    top: 1px;
+                    width: 18px;
+                    height: 2px;
                     border-radius: 50%;
                     background: #e3c16f;
                     box-shadow: 0 1px 0 #a98a3c;
                     &::before {
                         content: "";
                         position: absolute;
-                        left: 6px;
-                        top: -5px;
-                        width: 10px;
-                        height: 6px;
+                        left: 5px;
+                        top: -4px;
+                        width: 8px;
+                        height: 5px;
                         border-radius: 5px 5px 0 0;
                         background: #ecd08a;
                         border-bottom: 2px solid #c0392b;
@@ -1277,9 +1278,9 @@ export const HeadGear = styled.i<{ gear: Gear }>`
                 `;
             case "bucket": // a khaki fisherman's hat with a floppy brim
                 return css`
-                    left: -2px;
-                    top: -3px;
-                    width: 18px;
+                    left: -1px;
+                    top: 1px;
+                    width: 16px;
                     height: 3px;
                     border-radius: 0 0 8px 8px;
                     background: #a8996a;
@@ -1287,9 +1288,9 @@ export const HeadGear = styled.i<{ gear: Gear }>`
                         content: "";
                         position: absolute;
                         left: 3px;
-                        top: -4px;
-                        width: 12px;
-                        height: 5px;
+                        top: -3px;
+                        width: 10px;
+                        height: 4px;
                         border-radius: 6px 6px 0 0;
                         background: #c2b27d;
                         border-bottom: 1px solid #7d7048;
@@ -1297,55 +1298,55 @@ export const HeadGear = styled.i<{ gear: Gear }>`
                 `;
             case "bowler": // a dark round hat with a narrow brim
                 return css`
-                    left: -1px;
-                    top: -2px;
-                    width: 16px;
+                    left: 0;
+                    top: 2px;
+                    width: 14px;
                     height: 2px;
                     background: #262626;
                     &::before {
                         content: "";
                         position: absolute;
-                        left: 3px;
-                        top: -6px;
-                        width: 10px;
-                        height: 7px;
+                        left: 2.5px;
+                        top: -5px;
+                        width: 9px;
+                        height: 6px;
                         border-radius: 5px 5px 0 0;
                         background: #262626;
                     }
                 `;
             case "top": // a tall top hat
                 return css`
-                    left: -1px;
-                    top: -2px;
-                    width: 16px;
+                    left: 0;
+                    top: 2px;
+                    width: 14px;
                     height: 2px;
                     background: #151515;
                     &::before {
                         content: "";
                         position: absolute;
                         left: 3px;
-                        top: -11px;
-                        width: 10px;
-                        height: 11px;
+                        top: -6px;
+                        width: 8px;
+                        height: 7px;
                         background: #151515;
                         border-bottom: 2px solid #b71c1c;
                     }
                 `;
             case "beanie": // a woolly hat with a bobble
                 return css`
-                    left: 0;
-                    top: -4px;
-                    width: 14px;
-                    height: 7px;
-                    border-radius: 7px 7px 1px 1px;
+                    left: 1px;
+                    top: -1px;
+                    width: 12px;
+                    height: 5px;
+                    border-radius: 6px 6px 1px 1px;
                     background: #c8502a;
                     &::after {
                         content: "";
                         position: absolute;
-                        left: 5px;
-                        top: -4px;
-                        width: 5px;
-                        height: 5px;
+                        left: 4px;
+                        top: -2px;
+                        width: 4px;
+                        height: 4px;
                         border-radius: 50%;
                         background: #f4f1e8;
                     }
@@ -1353,18 +1354,18 @@ export const HeadGear = styled.i<{ gear: Gear }>`
             case "paper": // a hat folded from a newspaper
                 return css`
                     left: 1px;
-                    top: -6px;
-                    width: 14px;
-                    height: 9px;
+                    top: -3px;
+                    width: 12px;
+                    height: 6px;
                     background: repeating-linear-gradient(0deg, #f2f2ee 0 1.5px, #bdbdb5 1.5px 2.2px);
                     clip-path: polygon(0 100%, 12% 25%, 50% 0, 88% 25%, 100% 100%);
                 `;
             default: // a tall white chef's hat
                 return css`
-                    left: 1px;
-                    top: -9px;
-                    width: 12px;
-                    height: 11px;
+                    left: 1.5px;
+                    top: -4px;
+                    width: 11px;
+                    height: 7px;
                     border-radius: 6px 6px 1px 1px;
                     background: #fafafa;
                     border-bottom: 2px solid #cfcfcf;
@@ -1458,6 +1459,38 @@ export const DogPet = styled.i<{ barking?: boolean }>`
         background: #c0392b;
         transform: rotate(-57deg);
         transform-origin: 50% 100%;
+    }
+`;
+
+// the music lover: big over-ear headphones, a band over the head and a cup on each ear (kept low: the patience bar is above)
+export const Headphones = styled.i`
+    position: absolute;
+    left: -1px;
+    top: -1px;
+    width: 16px;
+    height: 9px;
+    box-sizing: border-box;
+    border: 2px solid #1d1d24;
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    pointer-events: none;
+    z-index: 2;
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+        top: 4px;
+        width: 5px;
+        height: 7px;
+        border-radius: 2px;
+        background: #e0457b;
+        box-shadow: inset 0 0 0 1px #1d1d24;
+    }
+    &::before {
+        left: -4px;
+    }
+    &::after {
+        right: -4px;
     }
 `;
 

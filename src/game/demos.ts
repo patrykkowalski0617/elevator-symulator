@@ -1,4 +1,4 @@
-import { applyCuriosity } from "./curiosities";
+import { MUSIC_PATIENCE, applyCuriosity } from "./curiosities";
 import { runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
 import {
     Sim,
@@ -51,6 +51,11 @@ const once = (st: { [k: string]: any }, key: string, ms: number, at: number, fn:
     }
 };
 const last = (sim: Sim) => sim.passengers[sim.passengers.length - 1];
+// the scenes of somebody who waits: the car stands still and takes nobody, without looking broken (no sign, no stripes)
+const still = (sim: Sim) => {
+    sim.cars[0].oos = true;
+    sim.cars[0].asleep = true;
+};
 
 // a rider with a short temper: the bar runs down in seconds
 const hurry = (sim: Sim, ms: number) => {
@@ -64,9 +69,19 @@ const kidScene: Demo = {
     floors: 4,
     cars: 1,
     lengthS: 28,
-    look: "The panel top left of the cabin: the kid's buttons flare up, the car stops at them, he gets off at his own floor.",
+    sky: true,
+    look: "The panel top left of the cabin: the kid's buttons flare up, the car stops at them, he gets off at his own floor, and the balloon slips away into the sky.",
     setup: sim => {
         spawn(sim, 0, 3, 1, false, "kid");
+    },
+    // getting out, the kid lets go of the balloon (in the game: now and then) and it rises in the sky of the scene
+    tick: (sim, ms, st) => {
+        const kid = sim.passengers.find(p => p.kind === "kid" && p.state === "exiting" && !p.balloonGone);
+        if (kid && !st.balloon) {
+            st.balloon = true;
+            kid.balloonGone = true;
+            window.dispatchEvent(new CustomEvent("lift-ambient-demo", { detail: "balloon" }));
+        }
     }
 };
 
@@ -131,7 +146,8 @@ const sceneDemo = (id: string, floor: number, side: "left" | "right", look: stri
     lengthS,
     look,
     setup: sim => {
-        sim.cars[0].oos = true;
+        // the lamp burns out at night (with the lamps on); the rest by day
+        sim.clockH = id === "bulb" ? 2 : 12;
     },
     tick: (sim, ms, st) => {
         if (!st.played && ms >= 500) {
@@ -151,29 +167,29 @@ const waiting = (sim: Sim, from: number, to: number) => {
 };
 
 export const DEMOS: { [id: string]: Demo } = {
-    bulb: sceneDemo("bulb", 1, "right", "At night a lamp sputters, flares up and goes dead. Somebody brings a ladder and changes it.", 20),
-    window: sceneDemo("window", 1, "right", "Somebody slides up the lower sash of the window. It stays open for a long time, until somebody else comes and closes it.", 24),
-    painter: sceneDemo("painter", 0, "left", "Somebody with a bucket and a brush climbs the stairs and paints the railing red, flight after flight.", 18),
+    bulb: sceneDemo("bulb", 1, "right", "At night a lamp sputters, flares up and goes dead. The caretaker brings a ladder and changes it.", 20),
+    window: sceneDemo("window", 1, "right", "Somebody slides up the lower sash of the window and the sky looks in. Then a man in a black bowler hat comes and shuts it.", 26),
+    painter: sceneDemo("painter", 0, "left", "A painter with a bucket and a brush climbs the stairs and paints the railing red, flight after flight, then rides the lift down.", 34),
     quarrel: {
         floors: 4,
         cars: 1,
         lengthS: 24,
         look: "Two people next to each other in the queue argue by turns, then make up and go on waiting.",
         setup: sim => {
-            sim.cars[0].oos = true;
+            still(sim);
             guest(sim, 1, 0);
             guest(sim, 1, 0);
             sim.passengers.forEach(p => {
                 p.arriveMs = 0;
                 p.patienceMs = 90000;
                 p.side = "right";
-                p.quarrelMs = 12000;
+                p.phoneAt = -1;
             });
-            sim.passengers[0].quarrelRole = 0;
-            sim.passengers[1].quarrelRole = 1;
+            // the same as in the game: the crimson top hat and the navy woolly hat, words by turns, then making up
+            applyCuriosity(sim, "quarrel");
         }
     },
-    mop: sceneDemo("mop", 0, "left", "A cleaner mops every lobby, left and right, with the bucket on the floor beside him, then climbs the stairs to the next floor. At the top he rides down in the lift.", 75),
+    mop: sceneDemo("mop", 0, "left", "The caretaker mops every lobby, left and right, with the bucket on the floor beside him, then climbs the stairs to the next floor. At the top he rides down in the lift.", 75),
     plant: sceneDemo("plant", 1, "right", "Somebody brings a plant, puts it down and waters it. It stays.", 18),
     courier: {
         floors: 4,
@@ -181,7 +197,7 @@ export const DEMOS: { [id: string]: Demo } = {
         lengthS: 20,
         look: "A courier in a yellow cap waits for a car with a parcel in his hands.",
         setup: sim => {
-            sim.cars[0].oos = true;
+            still(sim);
             guest(sim, 0, 2);
             const p = sim.passengers[sim.passengers.length - 1];
             p.arriveMs = 0;
@@ -195,7 +211,7 @@ export const DEMOS: { [id: string]: Demo } = {
         lengthS: 30,
         look: "The dog barks and annoys whoever stands right next to its owner. A click on the dog walker calms the dog for half a minute.",
         setup: sim => {
-            sim.cars[0].oos = true;
+            still(sim);
             guest(sim, 0, 2);
             const p = sim.passengers[sim.passengers.length - 1];
             p.arriveMs = 0;
@@ -208,18 +224,33 @@ export const DEMOS: { [id: string]: Demo } = {
             q.patienceMs = 60000;
         })
     },
+    headphones: {
+        floors: 4,
+        cars: 1,
+        lengthS: 20,
+        look: "No lift comes, and still the resident in big headphones stays calm: the music makes the wait pass, and the patience bar falls slowly.",
+        setup: sim => {
+            still(sim);
+            guest(sim, 0, 3);
+            const p = sim.passengers[sim.passengers.length - 1];
+            p.arriveMs = 0;
+            p.role = "music";
+            p.patienceMs *= MUSIC_PATIENCE;
+        }
+    },
     nightshift: {
         floors: 4,
         cars: 1,
         lengthS: 20,
-        look: "A tired worker with a lamp on the forehead and a thermos waits for a car after the night shift.",
+        look: "Late in the evening: a tired worker with a lamp on the forehead and a thermos goes down, off to the night shift.",
         setup: sim => {
-            sim.cars[0].oos = true;
+            still(sim);
             guest(sim, 2, 0);
             const p = sim.passengers[sim.passengers.length - 1];
             p.arriveMs = 0;
             p.patienceMs = 60000;
             p.role = "night";
+            sim.clockH = 22; // late in the evening: the lamps are on
         }
     },
     shopper: {
@@ -228,7 +259,7 @@ export const DEMOS: { [id: string]: Demo } = {
         lengthS: 20,
         look: "Somebody who has just come in from the street waits for a car with a bag in each hand: the shopping goes home.",
         setup: sim => {
-            sim.cars[0].oos = true;
+            still(sim);
             guest(sim, 0, 2);
             const p = sim.passengers[sim.passengers.length - 1];
             p.arriveMs = 0;
@@ -241,7 +272,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 4,
         cars: 2,
         lengthS: 34,
-        look: "The clock on the top floor: in the morning everybody leaves for work and the crowd heads for the lobby; in the evening they come back.",
+        look: "In the morning everybody leaves for work and the crowd heads for the lobby; in the evening they come back.",
         setup: sim => {
             sim.clockH = 7;
             guest(sim, 1, 0, 2);
@@ -262,7 +293,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 1,
         grow: { to: 5, atS: 1.5 },
         lengthS: 24,
-        look: "Two more floors appear on top, and people live in them: the first guest of the new floor is already waiting.",
+        look: "Two more floors appear on top, and people live in them: the first resident of the new floor is already waiting.",
         setup: sim => {
             guest(sim, 0, 2);
         },
@@ -288,11 +319,13 @@ export const DEMOS: { [id: string]: Demo } = {
     vip: {
         floors: 4,
         cars: 1,
-        lengthS: 26,
-        look: "The crown, and a very short patience.",
+        lengthS: 30,
+        look: "Next to an ordinary guest, the VIP (crown, briefcase) loses patience faster: his bar runs down first. Fetch him quickly: that is worth a fat tip.",
         setup: sim => {
-            spawn(sim, 0, 3, 1, true);
-            guest(sim, 0, 2);
+            // both wait at the top and the car is down below: the two bars run side by side
+            sim.patienceScale = 0.45;
+            guest(sim, 3, 0);
+            spawn(sim, 3, 0, 1, true);
         }
     },
     late: {
@@ -359,7 +392,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 5,
         cars: 1,
         lengthS: 23,
-        look: "Four people arrive together and all go to the same floor: a full car.",
+        look: "An estate agent and three buyers arrive together and all go to the same floor: a full car.",
         setup: sim => {
             spawnTourGroup(sim, () => 0.5);
         }
@@ -506,19 +539,20 @@ export const DEMOS: { [id: string]: Demo } = {
         }
     },
     express: {
-        floors: 7,
+        // five floors are enough to see it: the express takes the upper half (3 and 4), the other car the floors in between
+        floors: 5,
         cars: 2,
         bought: { express: 2 },
-        lengthS: 30,
-        look: "The red car (EXPRESS) flies from the lobby to the upper floors and skips the hatched ones; the other car takes the middle floors.",
+        lengthS: 26,
+        look: "The red car (EXPRESS) flies from the lobby to the upper floors and skips the hatched ones; the other car takes the floors in between.",
         setup: sim => {
-            guest(sim, 0, 5, 2);
-            guest(sim, 0, 2, 1);
+            guest(sim, 0, 4, 2);
+            guest(sim, 0, 1, 1);
         },
         tick: (sim, ms, st) => {
-            once(st, "a", ms, 1500, () => guest(sim, 0, 6, 2));
-            once(st, "b", ms, 2500, () => guest(sim, 0, 1, 1));
-            once(st, "c", ms, 4000, () => guest(sim, 6, 0, 1));
+            once(st, "a", ms, 1500, () => guest(sim, 0, 3, 2));
+            once(st, "b", ms, 2500, () => guest(sim, 0, 2, 1));
+            once(st, "c", ms, 4000, () => guest(sim, 4, 0, 1));
         }
     },
     vipkey: {
@@ -526,7 +560,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 1,
         lengthS: 19,
         bought: { vipkey: 1 },
-        look: "A car carrying only a VIP wears a gold EXPRESS strip and runs non-stop.",
+        look: "A car carrying only a VIP wears a gold VIP EXPRESS strip and runs non-stop.",
         setup: sim => {
             spawn(sim, 0, 3, 1, true);
         }
@@ -572,7 +606,7 @@ export const DEMOS: { [id: string]: Demo } = {
         setup: (sim, st) => {
             st.mem = newAutoMemory();
             sim.cars[0].pos = 0;
-            sim.cars[0].oos = true;
+            still(sim);
             guest(sim, 3, 0);
             hurry(sim, 10000);
         },
@@ -580,23 +614,23 @@ export const DEMOS: { [id: string]: Demo } = {
     },
 
     express2: {
-        floors: 8,
+        floors: 6,
         cars: 3,
         bought: { express: 2, express2: 2 },
         lengthS: 45,
         look: "Two express cars: the last one serves the upper floors, the one before it the lower ones. Each has its own stops and its own bars over the doors.",
         setup: sim => {
-            guest(sim, 0, 7);
-            guest(sim, 0, 2);
-            guest(sim, 6, 0);
-            guest(sim, 3, 0);
-            guest(sim, 1, 5);
+            guest(sim, 0, 5);
+            guest(sim, 0, 1);
+            guest(sim, 4, 0);
+            guest(sim, 2, 0);
+            guest(sim, 1, 4);
         },
         tick: (sim, ms, st) => {
             if (Math.floor(ms / 7000) !== st.round) {
                 st.round = Math.floor(ms / 7000);
-                guest(sim, 0, st.round % 2 ? 6 : 2);
-                guest(sim, st.round % 2 ? 7 : 3, 0);
+                guest(sim, 0, st.round % 2 ? 4 : 2);
+                guest(sim, st.round % 2 ? 5 : 1, 0);
             }
         }
     },
@@ -657,11 +691,20 @@ export const DEMOS: { [id: string]: Demo } = {
             runEvent(sim, "moving", () => 0.5);
         }
     },
+    tenants: {
+        floors: 5,
+        cars: 2,
+        lengthS: 30,
+        look: "Two trolleys of furniture in the lobby, both going up to the same flat: a car for each.",
+        setup: sim => {
+            runEvent(sim, "tenants", () => 0.5);
+        }
+    },
     party: {
         floors: 5,
         cars: 2,
         lengthS: 26,
-        look: "Six people in the lobby, all going to the same floor.",
+        look: "Six party guests in the lobby, all going to the same floor.",
         setup: sim => {
             runEvent(sim, "party", () => 0.5);
         }
@@ -670,7 +713,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 5,
         cars: 2,
         lengthS: 22,
-        look: "Three crowns in the lobby at once, each going to a different floor.",
+        look: "The owner's investors: three crowns in the lobby at once, each going to a different floor.",
         setup: sim => {
             runEvent(sim, "delegation", () => 0.5);
         }
@@ -681,7 +724,7 @@ export const DEMOS: { [id: string]: Demo } = {
         lengthS: 30,
         look: "The guest who arrived before the heat has a long patience bar; the ones who arrive during it have shorter bars.",
         setup: sim => {
-            sim.cars[0].oos = true;
+            still(sim);
             guest(sim, 1, 3);
             runEvent(sim, "heat", () => 0.5);
             guest(sim, 2, 0);
@@ -714,7 +757,7 @@ export const DEMOS: { [id: string]: Demo } = {
         lengthS: 20,
         look: "A guest who waits alone takes out the phone and looks at it.",
         setup: sim => {
-            sim.cars[0].oos = true;
+            still(sim);
             guest(sim, 1, 0);
             const p = sim.passengers[sim.passengers.length - 1];
             p.arriveMs = 0;
@@ -729,12 +772,13 @@ export const DEMOS: { [id: string]: Demo } = {
         lengthS: 22,
         look: "A guest with a flat phone walks to the wall socket, plugs in the cable and waits there. The patience bar stands still until the guest is back.",
         setup: sim => {
-            sim.cars[0].oos = true;
+            still(sim);
             guest(sim, 1, 0);
             const p = sim.passengers[sim.passengers.length - 1];
             p.arriveMs = 0;
             p.patienceMs = 40000;
             p.waitedMs = 3000;
+            p.phoned = true; // the battery ran flat while they were on the phone
         },
         tick: (sim, ms, st) => once(st, "plug", ms, 1500, () => applyCuriosity(sim, "charger"))
     },
@@ -745,7 +789,7 @@ export const DEMOS: { [id: string]: Demo } = {
         lengthS: 20,
         look: "A fed-up guest on the first floor jumps over the stair railing, lands dizzy in the lobby and walks out.",
         setup: sim => {
-            sim.cars[0].oos = true;
+            still(sim);
             guest(sim, 1, 0);
             const p = sim.passengers[sim.passengers.length - 1];
             p.hopper = true;
@@ -758,22 +802,29 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 4,
         cars: 1,
         lengthS: 25,
-        look: "Out of patience: they take the stairs.",
+        look: "No lift comes. The patience bar runs out, and they take the stairs.",
         setup: sim => {
-            sim.cars[0].pos = 0;
+            still(sim); // no car comes: the whole point is the wait
             guest(sim, 3, 0);
-            hurry(sim, 1500);
+            hurry(sim, 5000);
         }
     },
     complaint: {
         floors: 4,
         cars: 1,
         lengthS: 22,
-        look: "A guest on wheels cannot take the stairs: out of patience, they complain.",
+        look: "No lift comes. Somebody on wheels cannot take the stairs: the patience runs out, and they stay where they are and complain.",
         setup: sim => {
-            sim.cars[0].pos = 0;
+            still(sim); // no car comes: they wait, run out of patience and complain
             spawn(sim, 3, 0, 1, false, "wheelchair" as Kind);
-            hurry(sim, 1500);
+            hurry(sim, 5000);
         }
     }
 };
+
+// the cards that show a scene of another card: the man in the bowler hat shuts the window, and the actions are done on the scenes
+// of what they act on (the broken car, the express doors, the dog walker)
+DEMOS.bowler = DEMOS.window;
+DEMOS.callengineer = DEMOS.breakdown;
+DEMOS.expressstop = DEMOS.express;
+DEMOS.calmdog = DEMOS.dogwalker;

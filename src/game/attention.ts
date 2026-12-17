@@ -23,7 +23,7 @@ export interface AttentionKind {
 
 export const ATTENTION: { [kind: string]: AttentionKind } = {
     // guests
-    guest_new: { w: 1.2, span: 10, what: "a kind of guest the player has not met before (elder, tour group, ...)" },
+    guest_new: { w: 1.2, span: 10, what: "a kind of guest the player has not met before (elder, flat viewing, ...)" },
     guest_special: { w: 0.8, span: 12, what: "a wheelchair, a pram or a trolley: it needs the right car" },
     vip: { w: 1.0, span: 25, what: "a VIP, until delivered" },
     kid: { w: 1.0, span: 15, what: "the kid pressing the buttons" },
@@ -38,8 +38,9 @@ export const ATTENTION: { [kind: string]: AttentionKind } = {
     heat: { w: 1.0, span: 15, what: "a heat wave: shorter patience" },
     // planned events
     moving: { w: 2.0, span: 25, what: "moving day: three trolleys" },
-    party: { w: 1.5, span: 25, what: "an office party: a crowd going to one floor" },
-    delegation: { w: 2.5, span: 25, what: "a VIP delegation: three crowns at once" },
+    tenants: { w: 1.8, span: 25, what: "new tenants: two trolleys of furniture going up" },
+    party: { w: 1.5, span: 25, what: "a house-warming party: a crowd going to one floor" },
+    delegation: { w: 2.5, span: 25, what: "the investors: three crowns at once" },
     // the shop and the building
     unlock: { w: 0.6, span: 8, what: "something new on the shelf of the shop" },
     afford: { w: 0.8, span: 12, what: "the player can afford something and has to decide" },

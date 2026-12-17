@@ -27,8 +27,11 @@ export const ATTRS: { [key: string]: Attr } = {
     tech: { hat: true, props: [{ e: "🔧", l: -10, t: 17, s: 11, r: -30 }] }, // the toolbox is his gear (Gear in StickManStyled)
     elder: { cap: 1, bigCap: true, glasses: true, props: [] },
     kid: { props: [{ e: "🍭", l: -10, t: 14, s: 11, r: -20 }] }, // the balloon on a string is his gear
-    tour: { props: [{ e: "🎒", l: 5, t: 14 }, { e: "📷", l: 6, t: 20, s: 8 }] },
-    tourlead: { props: [{ e: "🚩", l: -9, t: -4, s: 12 }, { e: "🎒", l: 5, t: 14 }] },
+    // a flat viewing: the buyers take photos of everything, the estate agent holds the clipboard and the keys
+    tour: { props: [{ e: "📷", l: 6, t: 18, s: 9 }] },
+    tourlead: { props: [{ e: "📋", l: 6, t: 16, s: 10 }, { e: "🔑", l: -9, t: 14, s: 9, r: -20 }] },
+    // the man in the bowler hat: a notebook he keeps writing in (the hat is drawn by HeadGear)
+    inspector: { props: [{ e: "📓", l: 6, t: 17, s: 9 }] },
     hop: { props: [] } // the railing jumper: only dark clothes (nothing on his head: the headband was taken off)
 };
 
@@ -42,7 +45,7 @@ export const attrKey = (d: { kind?: string; vip?: boolean; look?: string; late?:
         ? "kid"
         : d.vip
         ? "vip"
-        : d.look === "tour" || d.look === "tourlead" || d.look === "hop"
+        : d.look === "tour" || d.look === "tourlead" || d.look === "hop" || d.look === "inspector"
         ? d.look
         : d.late
         ? "late"

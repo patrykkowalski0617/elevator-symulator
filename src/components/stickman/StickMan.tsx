@@ -18,6 +18,7 @@ import {
     HeadGear,
     DogPet,
     Headlamp,
+    Headphones,
     Thermos,
     ParcelBox,
     PartyHat,
@@ -86,6 +87,9 @@ export const FACES: { [mood: string]: string } = {
     coffee: "😌",
     pushy: "😏",
     naughty: "😜",
+    balloon: "😢",
+    shush: "🤫",
+    complaining: "😤",
     cutting: "😇",
     working: "🙂"
 };
@@ -112,6 +116,7 @@ export const EXTRAS: { [mood: string]: string } = {
     angry: "💢",
     quitting: "💨",
     stormoff: "💢",
+    complaining: "💢",
     tired: "💦",
     cheered: "❤️",
     cursing: "💢",
@@ -127,6 +132,9 @@ const SAYS: { [mood: string]: string | string[] } = {
     fleeing: ["Stairs, quick!", "Not waiting for this lift!", "I am out of here!", "Run, run!", "Never again!"],
     rushing: ["Wait!", "Hold the door!", "One second!"],
     naughty: ["Hehe!", "I press them all!", "Look, buttons!"],
+    balloon: ["My balloon!", "Nooo, come back!", "Bye, balloon..."],
+    shush: ["Shh, Biscuit!", "Quiet, boy!", "Sit. Good dog."],
+    complaining: ["I want to see the manager!", "This is outrageous!", "I am filing a complaint!", "Is anybody coming?!"],
     cutting: ["Excuse me, baby on board!", "Sorry, the pram!", "Coming through!"],
     irritated: ["Hey, we were first!", "The queue is there!", "Seriously?"],
     pushy: ["Just one more!", "Room for one?", "I'll squeeze in!"],
@@ -141,6 +149,58 @@ const SAYS: { [mood: string]: string | string[] } = {
     flattered: "Aww, thanks!",
     scolding: ["Hey, stop that!", "That's enough!", "Quit it!", "I'm waiting!"],
     cursing: ["#@%&!", "You pest!", "Get lost!", "Bleep off!", "Go away!!"]
+};
+
+// The characters say who they are when they walk in: one line, once, so that the tower is full of people and not of stick figures.
+// Ordinary people say nothing (there are many of them); in a crowd only some speak.
+const GREETINGS: { [who: string]: string[] } = {
+    vip: ["Do you know who I am?", "Penthouse, please.", "I have a meeting."],
+    tourlead: ["This way, please!", "Lovely views up there!", "Stay together, please!"],
+    elder: ["In my day we took the stairs.", "No rush, dear.", "Lovely day, isn't it?"],
+    courier: ["Parcel for upstairs!", "Sign here, please."],
+    nighthome: ["Long night...", "Bed. Now."],
+    nightout: ["Another night shift...", "Coffee, coffee."],
+    dog: ["Sit, Biscuit!", "Good boy!", "Walkies!"],
+    inspector: ["Hm.", "Interesting...", "*scribbles*"],
+    music: ["♪ ♫ ♪", "*hums along*", "Ooh, this one!"],
+    party: ["Party time!", "Is it this floor?", "I brought cake!"],
+    cart: ["Mind your toes!", "Heavy one!"],
+    shopper: ["The ice cream is melting!", "Groceries!"],
+    kid: ["Can I press the buttons?", "Weee!"]
+};
+export const greetingOf = (d: { vip?: boolean; kind?: string; look?: string; bags?: boolean; destination: number }, seed: number): string | undefined => {
+    const who = d.vip
+        ? "vip"
+        : d.kind === "elder" || d.kind === "kid" || d.kind === "cart"
+        ? d.kind
+        : d.look === "night"
+        ? d.destination === 0
+            ? "nightout"
+            : "nighthome"
+        : d.look === "party"
+        ? seed % 3 === 0
+            ? "party"
+            : undefined
+        : d.bags
+        ? "shopper"
+        : d.look === "tourlead" || d.look === "courier" || d.look === "dog" || d.look === "inspector" || d.look === "music"
+        ? d.look
+        : undefined;
+    const lines = who ? GREETINGS[who] : undefined;
+    return lines ? lines[seed % lines.length] : undefined;
+};
+const GREET_MS = 4500;
+const useGreeting = (fresh: boolean, line: string | undefined) => {
+    const [shown, setShown] = useState(fresh ? line : undefined);
+    useEffect(() => {
+        if (!shown) {
+            return;
+        }
+        const t = window.setTimeout(() => setShown(undefined), GREET_MS);
+        return () => window.clearTimeout(t);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    return shown;
 };
 
 // a speech bubble stays on for a good while after the words were said
@@ -187,6 +247,7 @@ type StickManProps = {
         look?: string;
         late?: boolean;
         barking?: boolean;
+        noBalloon?: boolean; // a kid whose balloon has flown away
         lifeState: string;
         destination: number;
         carId: number | null;
@@ -234,7 +295,10 @@ const StickMan = ({ data, index }: StickManProps) => {
     } = data;
     // the night shift is always tired
     const mood = data.look === "night" && (simMood === "calm" || simMood === "bored" || !simMood) ? "sleepy" : simMood;
-    const talk = useHeldSay(mood, id !== undefined ? id : index);
+    const said = useHeldSay(mood, id !== undefined ? id : index);
+    // a role line when somebody walks in (only the characters: see GREETINGS)
+    const greeting = useGreeting(lifeState === "wait-for-car", greetingOf(data, id !== undefined ? id : index));
+    const talk = said || greeting;
     stampSay(id !== undefined ? id : -1 - index, talk, mood === "arguing");
 
     // the engineer wears orange overalls
@@ -247,6 +311,8 @@ const StickMan = ({ data, index }: StickManProps) => {
         party: "#d81b8a",
         dog: "#7a8f3b",
         night: "#2c4f86",
+        inspector: "#2b2b30",
+        music: "#6b3fa0",
         cleaner: "#2f8f9d"
     };
     const color =
@@ -389,7 +455,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             data.kind === "cart" ||
             data.kind === "tech" ||
             data.kind === "elder" ||
-            data.kind === "kid" ? (
+            (data.kind === "kid" && !data.noBalloon) ? (
                 <Gear
                     kind={data.kind}
                     faceLeft={(() => {
@@ -448,6 +514,8 @@ const StickMan = ({ data, index }: StickManProps) => {
                             {data.bags ? <HeadGear gear="sun" /> : null}
                             {data.look === "dog" ? <HeadGear gear="bucket" /> : null}
                             {data.look === "dog" ? <DogPet barking={data.barking}><b /><s />{data.barking ? <Woof>Woof!</Woof> : null}</DogPet> : null}
+                            {data.look === "inspector" ? <HeadGear gear="bowler" /> : null}
+                            {data.look === "music" ? <Headphones /> : null}
                             {data.look === "night" ? <Headlamp /> : null}
                             {data.look === "night" ? <Thermos /> : null}
                             {data.look === "party" ? <PartyHat /> : null}

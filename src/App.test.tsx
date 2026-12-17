@@ -52,18 +52,3 @@ test("the heartbeat runs for a while without trouble: the first people arrive", 
         jest.useRealTimers();
     }
 });
-
-test("typing ROBERT in capital letters opens the lab, even in the production build", () => {
-    window.localStorage.removeItem("lift-lab-unlocked");
-    render(<App />);
-    fireEvent.click(screen.getByText("Start"));
-    fireEvent.click(screen.getByText("Start"));
-    expect(screen.queryByText("Lab")).toBeNull();
-    // lower case does nothing
-    "robert".split("").forEach(key => fireEvent.keyDown(window, { key }));
-    expect(screen.queryByText("Lab")).toBeNull();
-    "ROBERT".split("").forEach(key => fireEvent.keyDown(window, { key }));
-    expect(screen.getByText("Lab")).toBeTruthy();
-    expect(screen.getByText(/Test lab/)).toBeTruthy();
-    window.localStorage.removeItem("lift-lab-unlocked");
-});

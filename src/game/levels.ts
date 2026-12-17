@@ -17,8 +17,8 @@ export const LEVELS: Level[] = [
     {
         id: "endless",
         name: "Lift Manager",
-        blurb: "A tower that keeps growing.",
-        tip: "Cheer up whoever is about to give up, and spend your coins.",
+        blurb: "The owner has big plans for this tower: five floors today, thirteen soon. You run the lifts.",
+        tip: "Cheer up whoever is about to give up, buy upgrades when you can, and keep up: the tower grows every six minutes.",
         floors: 5,
         cars: 1,
         patienceScale: 0.9,

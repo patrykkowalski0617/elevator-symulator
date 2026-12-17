@@ -27,6 +27,9 @@ export const launchSurprise = (sim: Sim, id: string, rnd: () => number, force = 
         };
         const fromGround = id === "shopper" || id === "courier" || id === "dogwalker";
         const p = lone(fromGround ? 0 : 1, fromGround ? 2 : 0);
+        if (id === "charger") {
+            p.phoned = true; // the battery ran flat on the phone they were looking at
+        }
         if (id === "quarrel") {
             const q = lone(1, 0);
             q.side = p.side;

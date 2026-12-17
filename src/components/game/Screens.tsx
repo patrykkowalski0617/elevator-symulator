@@ -34,7 +34,7 @@ export const MenuScreen: React.FC<{
         <Card>
             <h1>Lift Manager</h1>
             <Small style={{ marginBottom: SP[4], fontSize: FS.md }}>
-                Keep the guests happy. Cheer people up, buy upgrades and watch their faces: there is a lot to discover.
+                You run the lifts of a tower that keeps growing. Keep the residents happy, cheer them up, buy upgrades and watch their faces: there is a lot to discover.
             </Small>
             <Segmented role="radiogroup" aria-label="Difficulty">
                 {(Object.keys(DIFFICULTIES) as Difficulty[]).map(d => (
@@ -79,11 +79,11 @@ export const BriefingScreen: React.FC<{
             </Row>
             <p>{level.blurb}</p>
             <Small style={{ marginBottom: SP[3] }}>
-                Every six minutes the building grows by two floors, up to thirteen. After the first thirty minutes you have seen it all, but the game goes on. If satisfaction hits zero, it is over.
+                Every six minutes the building grows by two floors, up to thirteen. After thirty minutes the tower is complete, but the day goes on. If satisfaction hits zero, it is over.
             </Small>
             <Small style={{ marginBottom: SP[1] }}>{forTouch(level.tip)}</Small>
             <Small>
-                Click a waiting person: a kind word makes them wait longer, but do not overdo it. Press and drag to lift them. Click a broken car to call the engineer. Crowned guests are VIPs.
+                Click a waiting person: a kind word makes them wait longer, but do not overdo it. Press and drag to lift them. Click a broken car to call the engineer. Crowned people are VIPs.
             </Small>
             <Row style={{ marginTop: SP[4] }}>
                 <Btn onClick={() => onBack()}>Back</Btn>
@@ -134,7 +134,7 @@ export const ResultScreen: React.FC<{
             <h1>Game over</h1>
             <Small style={{ marginBottom: SP[3] }}>{g.why}</Small>
             {g.stars > 0 ? <Stars>{starText(g.stars)}</Stars> : null}
-            {g.stars > 0 ? <Small style={{ marginBottom: SP[2] }}>You got past 30 minutes with everything built, and kept going.</Small> : null}
+            {g.stars > 0 ? <Small style={{ marginBottom: SP[2] }}>You made it past thirty minutes, and kept going.</Small> : null}
             <Display big>{g.score}</Display>
             <Small style={{ margin: `${SP[1]}px 0 ${SP[3]}px` }}>Score · best {progress.best.long || 0}</Small>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: SP[2], marginBottom: SP[3] }}>

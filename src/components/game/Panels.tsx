@@ -143,7 +143,7 @@ export const TestLab: React.FC<{
                     ["overload", "Overload"],
                     ["rush", "Crowd"],
                     ["breakdown", "Breakdown"],
-                    ["tour", "Tour group"],
+                    ["tour", "Flat viewing"],
                     ["delegation", "Delegation"],
                     ["heat", "Heat wave"]
                 ].map(([id, label]) => (
@@ -168,7 +168,7 @@ export const TestLab: React.FC<{
                         key={c.id}
                         small
                         title={c.kind + (c.when === "any" ? "" : ", " + c.when) + (c.rarity === "veryrare" ? ", very rare" : c.rarity === "rare" ? ", rare" : "")}
-                        onClick={() => (c.manual ? launch(c.id) : onSurprise(c.id))}
+                        onClick={() => (c.manual && c.kind !== "sky" ? launch(c.id) : onSurprise(c.id))}
                     >
                         {c.name}
                         {c.rarity === "veryrare" ? " ★★" : c.rarity === "rare" ? " ★" : ""}

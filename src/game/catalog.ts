@@ -17,103 +17,117 @@ export interface Entry {
     text: string; // how it works
     where: string; // when you meet it, or how to find it
     chance?: string; // how likely it is, with the real numbers
+    hint?: string; // a riddle on the empty card, before it is seen
+    needs?: string; // an action that is known only once this entry has been seen (you cannot calm a dog you have never met)
+    stages?: { name?: string; text: string }[]; // a card that tells more every time: stage n is shown after n sightings (seen "id#n")
 }
 
 /** has the player seen it? What he does with his own hands (the actions) is known from the start: the rest is written down when he meets it */
-export const isSeen = (e: { id: string; cat: string }, seen: { [id: string]: boolean } | undefined): boolean => e.cat === "actions" || !!(seen || {})[e.id];
+export const isSeen = (e: { id: string; cat: string; needs?: string }, seen: { [id: string]: boolean } | undefined): boolean =>
+    e.cat === "actions" ? !e.needs || !!(seen || {})[e.needs] : !!(seen || {})[e.id];
+
+/** the name and the text of a card with stages: the more sightings, the more it tells */
+export const stageOf = (e: Entry, seen: { [id: string]: boolean } | undefined): { name: string; text: string } => {
+    let n = 0;
+    while (e.stages && n < e.stages.length && (seen || {})[e.id + "#" + (n + 1)]) {
+        n++;
+    }
+    const st = e.stages && n > 0 ? e.stages[n - 1] : null;
+    return { name: (st && st.name) || e.name, text: st ? st.text : e.text };
+};
 
 export const CATALOG: Entry[] = [
     // ---- people ----------------------------------------------------------
     {
         id: "guest",
         cat: "people",
-        name: "Guest",
-        text:
-            "Comes in, presses the button and waits. The body colour is the destination floor, the bar over the head is the patience left, and the pink number is how many kind words they will still accept (grey: too annoyed right now). Click a waiting guest for a kind word: more patience, number minus one. With no words left, or when they are annoyed, a click or a pick-up (press and drag, let go to drop) only makes them lose patience.",
+        name: "Resident",
+        text: "Lives in the tower, or visits somebody who does. Calls a lift and waits. The body colour is the floor they want, the bar over the head is their patience, the pink number is how many kind words they will still take (grey: too cross to listen).",
         where: "Everywhere",
-        chance: "Always: they are most of the crowd."
+        chance: "Always: most of the crowd.",
+        hint: "Most of the crowd. You meet them first."
     },
     {
         id: "vip",
         cat: "people",
         name: "VIP",
-        text:
-            "Wears a crown and has little patience. Delivered within 40 seconds in total (waiting plus riding) pays 25 coins (more in the endless tower) and a lot of points. A trip over 75 seconds costs you satisfaction. He carries a briefcase.",
-        where: "Some levels, every now and then",
-        chance: "Levels 3 to 7: on average one every 35, 50, 30, 25 and 40 seconds. None on levels 1 and 2."
+        text: "A crown, a briefcase and very little patience. A VIP counts the whole trip, waiting plus riding: under 40 seconds pays a fat tip (about 20 coins) and a lot of points, over 75 seconds and the boss hears about it.",
+        where: "From 6 minutes of play (7 floors)",
+        chance: "On average one every 60 seconds at 7 floors, 45 at 9, 40 at 11 and 35 at 13.",
+        hint: "Wears something heavy on the head."
     },
     {
         id: "late",
         cat: "people",
         name: "Latecomer",
-        text:
-            "Sprints for a car that is about to leave. Buy Polite riders, or the doors close in their face and they are annoyed. He runs with a briefcase and a puff of speed.",
-        where: "Whenever a car opens",
-        chance: "28% every time a car opens its doors (not in the first 6 seconds). With a busy car you will see several a minute."
+        text: "Sprints for a car whose doors are already closing. Without Polite riders the doors shut in their face, and they do not forget it.",
+        where: "Whenever a car opens its doors",
+        chance: "28% every time a car opens, once the calm first 90 seconds are over.",
+        hint: "Hold the door!"
     },
     {
         id: "wheelchair",
         cat: "people",
         name: "Wheelchair user",
-        text:
-            "Takes 2 of the 4 places in a car and boards slowly. Cannot take the stairs: when the wait is too long they stay and file a complaint.",
-        where: "From level 2",
-        chance: "From level 2: on average one special guest every 38 seconds, each kind equally likely. Level 2 has two kinds, so about one wheelchair per 76 seconds."
+        text: "Takes 2 of the 4 places and boards slowly. No stairs for them: when the wait runs out, they stay and complain.",
+        where: "From 1:30 of play",
+        chance: "Guests with special needs come about every 20 seconds between rush hours (40 in a rush), shared between wheelchairs, prams and, from 12 minutes, trolleys.",
+        hint: "Never takes the stairs."
     },
     {
         id: "stroller",
         cat: "people",
         name: "Parent with a pram",
-        text:
-            "Takes 2 places and pushes to the front of the queue. Whoever was there first is not amused and gets annoyed.",
-        where: "From level 2",
-        chance: "From level 2: the same draw as the wheelchair, about one pram per 76 seconds on level 2 and per 115 seconds from level 3."
+        text: "Takes 2 places, boards slowly and cuts to the front of the queue. Whoever was there first is not amused.",
+        where: "From 1:30 of play",
+        chance: "Shares the draw with wheelchairs and trolleys: about every 40 seconds between rush hours, rarer once trolleys join in.",
+        hint: "Excuse me, coming through!"
     },
     {
         id: "cart",
         cat: "people",
-        name: "Courier with a trolley",
-        text:
-            "Takes 3 of the 4 places and boards slowly. Cannot take the stairs. Think twice before sending them with a crowd.",
-        where: "From level 3",
-        chance: "From level 3 only: about one courier per 115 seconds."
+        name: "Mover with a trolley",
+        text: "A trolley of furniture: 3 of the 4 places, slow to board, and no stairs. Send it with a crowd and somebody stays behind.",
+        where: "From 12 minutes of play (9 floors), and on moving day",
+        chance: "A third of the guests with special needs: about one every minute between rush hours.",
+        hint: "Takes three places and never apologises."
     },
     {
         id: "kid",
         cat: "people",
         name: "Naughty kid",
-        text:
-            "Gets in and slams four buttons at random, whether or not they are already lit, on any floor, up or down. Each button flares up in the cabin panel (the dots in the top left corner of a cabin: one per floor, three to a row, the highest floors on top; a lit dot is a floor somebody has pressed). He gets off at his own floor; the car visits the pressed floors on the way and then the ones that are left. He has a lollipop and a balloon on a string.",
-        where: "From level 3",
-        chance: "From level 3: on average one every 70 seconds."
+        text: "Gets in and presses four buttons at random. The dots in the corner of the cabin are the floors the car must now visit (one per floor, the top floors on top). A lollipop, a balloon and no remorse. Getting out, the kid sometimes lets go of the balloon: look up.",
+        where: "From 12 minutes of play (9 floors)",
+        chance: "About one every 70 seconds.",
+        hint: "Small, quick, and fond of buttons."
     },
     {
         id: "tech",
         cat: "people",
         name: "Engineer",
-        text:
-            "Comes when you call him to a broken lift, climbs the stairs to the floor where it stands and repairs it there. Then the repaired car is his: it answers nobody else, he boards first and rides non-stop straight to the ground floor. Only somebody who is going to the ground floor too may get in with him; whoever waits to go up has to wait for another car. He never gives up waiting and does not count for the score. Hard hat, toolbox and wrench.",
-        where: "When a car breaks down",
-        chance: "Appears after every breakdown, always."
+        text: "Comes when you call him to a broken car, climbs the stairs to it and repairs it on the spot. Then the car is his: he rides it non-stop to the ground floor and takes only people going that way. Never loses patience, never counts for the score.",
+        where: "Every breakdown",
+        chance: "Always, after every breakdown.",
+        hint: "Hard hat, toolbox, no hurry."
     },
 
     {
         id: "elder",
         cat: "people",
         name: "Elderly guest",
-        text:
-            "Walks with a stick. Slow on the doorstep (boarding takes almost twice as long as for anybody else), but very patient: waits half as long again before giving up. Takes one place and can use the stairs. Flat cap, glasses and a stick.",
-        where: "In the tower, from the first or the second six minutes (the seed of the run decides)",
-        chance: "One new guest (elderly or a tour group) about every 55 seconds once the opening is over; when both kinds are in the building each is half of them."
+        text: "Every run has its own regular, with a name and a home floor: off to the shops, back home again. Walks with a stick and takes almost twice as long on the doorstep, but waits half as long again before giving up. Can manage the stairs.",
+        where: "From the start or from 6 minutes (the seed decides)",
+        chance: "A new visitor (the elderly regular or a flat viewing) about every 55 seconds after the opening; with both around, half and half.",
+        hint: "Lives on the same floor every day. Never in a hurry."
     },
     {
         id: "tour",
         cat: "people",
-        name: "Tour group",
-        text:
-            "Four people who arrive together and all go to the same floor: either from the lobby up, or from one floor down to the lobby. A full car, and a pile of impatient people if you send it the other way. The guide holds up a flag; everybody wears a rucksack and a camera.",
-        where: "In the tower, from the second to the fourth six minutes (the seed of the run decides)",
-        chance: "Shares the 55-second draw with the elderly guest: when both are in the building, half of the new guests are tour groups."
+        name: "Flat viewing",
+        text: "An estate agent with a clipboard and three buyers with cameras, all to the same floor: up from the lobby to see a flat, or back down after it. They fill a car exactly; split them and the sale is in danger. The agent keeps them chatting, so they wait a little longer than most.",
+        where: "From 6, 12 or 18 minutes (the seed decides)",
+        chance: "Shares the 55-second draw with the elderly regular.",
+        hint: "Four people, one set of keys."
     },
 
     // ---- actions ---------------------------------------------------------
@@ -121,162 +135,187 @@ export const CATALOG: Entry[] = [
         id: "priority",
         cat: "actions",
         name: "Send a car",
-        text:
-            "Right-click a floor: it always works while the skill is ready. The car that can be there first (an empty one at once, a loaded one after it has delivered its riders, taking nobody new) runs there without stopping for anything else, and a gold star shows where, until the car arrives. Only then does the skill start to recharge (12 seconds). Use it before a rush hour, or for somebody who is about to give up.",
-        where: "Right-click a floor",
+        text: "Right-click a floor. The car that can get there first goes straight there (a loaded one drops its riders first and picks nobody up), and a gold star marks the floor. The 12-second recharge starts when it arrives. Save it for a rush hour or for somebody on the brink.",
+        where: "Right-click a floor"
     },
     {
         id: "cheer",
         cat: "actions",
         name: "Cheer somebody up",
-        text:
-            "Click a waiting person: a kind word makes the patience bar grow. Everybody takes at most two, and the number next to the bar shows how many are left. Do not overdo it: too much and they scold and curse.",
-        where: "Click a person",
+        text: "Click a waiting person: a kind word gives back some patience. Two per person at most (the pink number). Push your luck and they scold, then curse.",
+        where: "Click a person"
     },
     {
         id: "lift",
         cat: "actions",
         name: "Pick somebody up",
-        text:
-            "Press and drag a person: they dangle in the air and the lift cannot take them. Put them down and they are dizzy. Nobody can be held for long.",
-        where: "Press and drag a person",
+        text: "Press and drag somebody: they dangle in the air and no lift can take them. Put them down and they are dizzy. Nobody likes being held for long.",
+        where: "Press and drag a person"
     },
-    // ---- upgrades (names and prices come from the shop) ----------------
+    {
+        id: "callengineer",
+        cat: "actions",
+        name: "Call the engineer",
+        text: "Click a broken car (the one with the yellow sign) to call the engineer. The sign follows the repair: called, on the way, repairing. With remote monitoring the car calls him by itself.",
+        where: "Click a broken car",
+        hint: "Something to do once something breaks.",
+        needs: "breakdown"
+    },
+    {
+        id: "expressstop",
+        cat: "actions",
+        name: "Switch an express stop",
+        text: "Click the doors of the express car on any floor to add or drop that stop. A red lamp: it stops here. Hatched doors: it skips. The bar over the doors says how many people would use the stop.",
+        where: "Click the doors of an express car",
+        hint: "Some doors open only where you say.",
+        needs: "express"
+    },
+    {
+        id: "calmdog",
+        cat: "actions",
+        name: "Calm the dog",
+        text: "Click the dog walker: the dog stops barking for half a minute. It is not a kind word: the owner's patience does not change, and while the dog is quiet a click does nothing.",
+        where: "Click the dog walker",
+        hint: "Good boy.",
+        needs: "dogwalker"
+    },
+    // ---- upgrades (the prices come from the shop) ---------------------
     {
         id: "car",
         cat: "upgrades",
         name: "Extra car",
-        text: "A new shaft with its own car. The strongest upgrade, and each car (the first one too) costs 4 coins a minute in electricity.",
+        text: "A new shaft with its own car: the strongest upgrade there is. Every car, the first one too, burns 4 coins a minute of electricity.",
         where: "Shop",
+        hint: "More shafts, more power bills."
     },
     {
         id: "doors",
         cat: "upgrades",
         name: "Faster door operators",
-        text:
-            "People get in and out faster. The doors get a metal trim (silver, then bright, then gold) and slide quicker.",
+        text: "People get in and out 20% faster with every level. The doors get a trim to show it: silver, bright, gold.",
         where: "Shop",
+        hint: "Faster in, faster out."
     },
     {
         id: "coffee",
         cat: "upgrades",
         name: "Lobby seating & coffee",
-        text:
-            "A coffee machine and a bench in the lobby: on the ground floor, then on every third floor, then on every floor. Whoever is nearly out of patience walks over, drinks a coffee (one at a time) and comes back calm.",
+        text: "A bench and a coffee machine: first in the lobby, then on every third floor, then everywhere. Every level, everybody waits 15% longer, and whoever is about to give up goes for a coffee instead and comes back calm.",
         where: "Shop",
+        hint: "A cup of patience."
     },
     {
         id: "music",
         cat: "upgrades",
         name: "Elevator music",
-        text:
-            "A speaker on the ceiling of every lobby with notes floating out. Missed cars and teasing bother people less.",
+        text: "A speaker in every lobby, notes drifting out. Every level, missed cars and teasing sting 25% less.",
         where: "Shop",
+        hint: "Ding, ding, ding."
     },
     {
         id: "sensor",
         cat: "upgrades",
         name: "Polite riders",
-        text:
-            "A plaque on the wall: please hold the door. Riders wait for people who are still walking up to the car.",
+        text: "A small plaque: please hold the door. Riders wait for anybody still walking up to the car: no more latecomers left on the doorstep.",
         where: "Shop",
+        hint: "Please hold the door."
     },
     {
         id: "indicator",
         cat: "upgrades",
         name: "Hall indicators",
-        text:
-            "Level 1: arrows over the doors show which way a car comes. Level 2: also the floor of the nearest car. Level 3: also the time until it arrives. People wait calmer once a car is coming.",
+        text: "Level 1: arrows over the doors, and people wait calmer once a car is on its way. Level 2: the floor of the nearest car. Level 3: the seconds until it arrives.",
         where: "Shop",
+        hint: "Where is it now?"
     },
     {
         id: "maintenance",
         cat: "upgrades",
         name: "Maintenance contract",
-        text:
-            "A service closet in the lobby: the engineer is on site, so repairs start at once instead of after a call-out. Level 2: and he works faster.",
+        text: "A service closet in the lobby: the engineer is on site (there in 4 seconds instead of 14) and breakdowns come less often. Level 2: he repairs in 6 seconds instead of 10, and breakdowns are rarer still.",
         where: "Shop",
+        hint: "Somebody on call."
     },
     {
         id: "parking",
         cat: "upgrades",
         name: "Group control",
-        text:
-            "Idle cars wait where the next calls will come from. 15:00-18:00 (everybody comes home) all of them wait in the lobby, 6:00-9:00 (everybody leaves) they wait higher up, otherwise they are spread over the building with the first one in the lobby. After a fire alarm they stay in the lobby until the crowd is back. A panel in the lobby shows a lamp per car: amber moving, green parked, red broken.",
+        text: "Idle cars wait where the next calls will come from: in the lobby when people come home (15-18), upstairs when they leave for work (6-9), spread out the rest of the day. After a fire alarm they stay in the lobby until the crowd is back. A lamp per car in the lobby: amber moving, green parked, red broken.",
         where: "Shop",
+        hint: "Cars that wait in the right place."
     },
     {
         id: "speed",
         cat: "upgrades",
         name: "High-speed drives",
-        text:
-            "Every car drives and brakes faster: each of the four levels adds a quarter to the top speed and to the acceleration (level 4: twice as fast). Short hops get quicker too, so a crowded building empties faster. Every car wears one blue chevron per level on its cabin, and a flash of light shows the upgrade. The express car keeps its own bonus on top.",
+        text: "Each of four levels adds a quarter to the top speed and the acceleration of every car (level 4: twice as fast). One blue chevron per level on every cabin. The express car keeps its own bonus on top.",
         where: "Shop",
+        hint: "Faster. Faster still."
     },
     {
         id: "express",
         cat: "upgrades",
         name: "Express car",
-        text:
-            "The last car is marked with a red EXPRESS label on its doors, on every floor, and stops only in the lobby and on the floors you pick; its doors on the skipped floors are hatched dark, a red lamp marks the floors it serves. Click the doors of the express car on any floor to switch that stop on or off. Above every one of its doors there is a bar: the demand, that is how many people have a trip to or from that floor that the express car could carry (amber from four up). A long bar over hatched doors means a floor worth adding, a long bar over a red lamp means what you would cut off by switching it off, and no bar means the stop is wasted. New express cars start with the upper half of the building. Only people whose trip starts and ends at its stops ride it, everybody else takes the other cars: it relieves a crowded upper zone but takes a car from the middle floors. Level 2: it also runs faster (its label turns orange with a glint running over it and reads »EXPRESS»). It is always one car, the last. Needs 2+ cars.",
-        where: "Shop, the express car doors",
+        text: "The last car becomes the EXPRESS: it stops only in the lobby and on the floors you choose (the upper half to begin with). Click its doors on any floor to add or drop that stop: a red lamp means it stops, hatched doors mean it skips. The bar over its doors is demand: a long bar over hatched doors is a stop worth adding, no bar over a red lamp is a wasted one. Only people whose whole trip is on its stops ride it. Level 2: 50% faster, an orange label with a glint. Needs 2+ cars.",
+        where: "Shop; then the doors of the express car",
+        hint: "Not every floor deserves a stop."
     },
     {
         id: "express2",
         cat: "upgrades",
         name: "Second express car",
-        text:
-            "Another car skips floors, with stops of its own: it starts with the lower half of the building (the first express car keeps the upper half), and you switch its stops by clicking its doors, just like on the first one. It has its own bar of demand over every door. The other cars keep serving every floor: it takes nothing away from them, it only adds a second fast lane. Level 2 makes it faster. Available once the first express car is at level 2 and the building has 3+ cars.",
-        where: "Shop, once it appears on the shelf; its doors on every floor",
+        text: "A second fast lane, starting with the lower half of the building (the first one keeps the upper half). Same rules: click its doors, read its demand bars. Level 2: 50% faster. Needs the first express car at level 2 and 3+ cars.",
+        where: "Shop; then the doors of the second express car",
+        hint: "A second fast lane."
     },
     {
         id: "service",
         cat: "upgrades",
         name: "Service lift",
-        text:
-            "The last car that is not an express car becomes the service lift and wears a yellow SERVICE band. Wheelchairs, prams and trolleys with furniture ride only in it, so an ordinary car is never blocked by a trolley that takes three of its four places; when it has none of them to carry it takes ordinary guests like any other car. If the service lift breaks down, the other cars take over until it is repaired. Needs 3+ cars.",
-        where: "Shop, once it appears on the shelf; the yellow band on top of the car",
+        text: "The last ordinary car gets a yellow SERVICE band. Wheelchairs, prams and furniture trolleys ride only in it, so they never block the other cars; with none of them waiting it carries everybody else. If it breaks down, the others stand in. Needs 3+ cars.",
+        where: "Shop",
+        hint: "For wheels and furniture."
     },
     {
         id: "vipkey",
         cat: "upgrades",
         name: "VIP service key",
-        text:
-            "A key plate in the lobby. A car carrying only a VIP wears a gold EXPRESS strip and runs non-stop, and waiting VIPs are served first.",
+        text: "A key plate in the lobby. Waiting VIPs are served first, and a car carrying a VIP alone wears a gold VIP EXPRESS strip and runs non-stop.",
         where: "Shop",
+        hint: "Crowns go first."
     },
 
     {
         id: "engineer",
         cat: "upgrades",
-        name: "Engineer on duty",
-        text:
-            "A broken car calls its engineer by itself, the moment it has delivered its riders: you do not have to click it. (The maintenance contract still makes him quicker.)",
-        where: "Shop, once it appears on the shelf",
+        name: "Remote monitoring",
+        text: "A broken car calls the engineer by itself as soon as it has dropped off its riders: no click needed. The maintenance contract still makes him faster.",
+        where: "Shop",
+        hint: "The car calls for help by itself."
     },
     {
         id: "dispatcher",
         cat: "upgrades",
         name: "Dispatcher",
-        text:
-            "Whenever your own Send a car skill is ready and somebody is about to give up (less than 35% of the patience left), a car is sent there for you. It checks every two seconds and uses the same skill, so it will not send a second car while yours is still on its way.",
-        where: "Shop, once it appears on the shelf",
+        text: "When your Send a car is ready and somebody is down to the last third of their patience, the dispatcher sends a car there for you. It uses your skill, so it never sends a second car while one is on its way.",
+        where: "Shop",
+        hint: "Somebody else's finger on the button."
     },
     {
         id: "concierge",
         cat: "upgrades",
         name: "Concierge",
-        text:
-            "A concierge in a suit picks the floor where the most guests need a kind word (the ones who wait longest count most), walks the stairs there, waves at two of them from a distance and gives each a kind word, then picks the next floor. With nobody to cheer he waits in the lobby. Level 2: almost twice as fast, and four guests at every stop. Uses up the cheers of a guest just like you do.",
-        where: "Shop, once it appears on the shelf",
+        text: "A man in a suit walks the stairs to the floor where kind words are needed most (VIPs first, then the longest waits), waves at two people and cheers them up, then moves on. With nobody to cheer he waits in the lobby. Level 2: almost twice as fast, four people a stop. His kind words use up theirs, just like yours.",
+        where: "Shop",
+        hint: "A suit with a kind word."
     },
     {
         id: "picks",
         cat: "upgrades",
         name: "A perk for every new floor",
-        text:
-            "When the building grows, the game stops and offers three perks drawn from seven: patient tenants (+12% patience), higher rent (+15% for every delivery), a forgiving building (15% less satisfaction lost), greased doors (10% faster doors), a direct line (send a car twice as often), soundproofing (20% less bother from missed cars and teasing), a gentle door sensor (held doors stay open 50% longer). You take one. Four times in a run, so four perks. Which three you see depends on the seed.",
-        where: "At 6:00, 12:00, 18:00 and 24:00",
+        text: "Every time the building grows, the game stops and offers three of seven perks; you keep one for the rest of the run: patient tenants (+12% patience), higher rent (+15% pay), a forgiving building (15% less satisfaction lost), greased doors (10% faster boarding), a direct line (send a car twice as often), soundproofing (20% less bother), a gentle door sensor (held doors stay open 50% longer). Four perks a run; the seed decides which ones you are offered.",
+        where: "After 6, 12, 18 and 24 minutes of play",
+        hint: "A gift with every new floor."
     },
 
     // ---- events ----------------------------------------------------------
@@ -284,231 +323,266 @@ export const CATALOG: Entry[] = [
         id: "flow",
         cat: "events",
         name: "Rush hours",
-        text:
-            "A residential house with a clock on the wall of the top floor, and windows. A day on the clock lasts four minutes of play and then comes round again. 6:00-9:00: everybody leaves for work, the crowd is bigger and heads for the lobby. 15:00-18:00: everybody comes home, the crowd is bigger and heads up. In between it is calmer, and from 1:00 to 5:00 hardly anybody uses the lift: a quiet night to catch your breath (and to spend the money). In the rush hours the plate of the clock turns red, like the label of the express car. All windows show the same: blue-grey by day, grey at night. When the sun is down (before 6:20 and after 17:40) the hall lamps switch on (on or off, nothing in between) and the house dims slightly.",
-        where: "Every level",
-        chance: "Always. In the endless tower a day lasts four minutes and comes round again."
+        text: "A day passes every four minutes; the clock in the top bar keeps the time. 6-9: everybody leaves for work and the crowd heads down to the lobby. 15-18: everybody comes home and heads up. In a rush hour the clock turns red. From 1:00 to 5:00 the house sleeps: hardly anybody rides, a good moment to shop. After dark the hall lamps come on.",
+        where: "Always: watch the clock",
+        chance: "Every day, again and again.",
+        hint: "Tick, tock."
     },
     {
         id: "growth",
         cat: "events",
         name: "The tower grows",
-        text:
-            "In the tower the building grows by itself every six minutes: two more floors on top (5, 7, 9, 11, 13) and more people living in it. The crowd grows with it, and with the new floors come new guests: VIPs, people with prams and trolleys, kids, breakdowns and, in the tall tower, fire alarms. The first minute and a half is always the same and calm.",
-        where: "The whole run",
-        chance: "Every six minutes, for thirty minutes."
+        text: "Every six minutes the owner adds two floors (5, 7, 9, 11, 13), new tenants move in, and new trouble moves in with them: VIPs and breakdowns at 7 floors; kids, furniture trolleys and double breakdowns at 9; fire alarms at 11. The first minute and a half is always calm.",
+        where: "After 6, 12, 18 and 24 minutes of play",
+        chance: "Four times a run; then the tower is complete.",
+        hint: "Up, and up."
     },
     {
         id: "overload",
         cat: "events",
         name: "Overload",
-        text:
-            "When a car is full, a fifth person may try to squeeze in. A red lamp flashes in the cabin and the doors stay open for a couple of seconds.",
+        text: "A full car, and a fifth person tries to squeeze in anyway. A red lamp flashes in the cabin and the doors stay open a couple of seconds longer.",
         where: "Full cars",
-        chance: "When a car is full and somebody waits at the floor: each waiting person has a 50% chance to try, once."
+        chance: "Each person waiting at a full car has a 50% chance to try, once.",
+        hint: "Room for one more?"
     },
     {
         id: "breakdown",
         cat: "events",
         name: "Breakdown",
-        text:
-            "A car goes out of service without warning. It delivers its riders first, wearing a yellow LAST TRIP strip. Then it is your job: click the broken car to call the engineer. The sign tells what happens: click to call, engineer called, on the way, repair in progress. Without a contract he takes a while to arrive. Left alone, a car comes back by itself after a very long time.",
-        where: "From level 3, with more than one car",
-        chance: "From level 3, with 2 or more cars: on average once every 75 seconds (with a maintenance contract 110 or 150 seconds). Only one car at a time, and never within a minute of a repair."
+        text: "No warning. The car finishes its last trip under a yellow LAST TRIP strip, then stops. Click it to call the engineer; the sign on it tells you how it goes. Without a contract he takes his time. Left alone, the car comes back by itself... eventually.",
+        where: "From 6 minutes of play, with 2+ cars",
+        chance: "About one every 75 seconds (112 with a maintenance contract, 150 at its level 2). One car at a time, and never within a minute of a repair.",
+        hint: "Everything breaks eventually."
     },
     {
         id: "alarm",
         cat: "events",
         name: "Fire alarm",
-        text:
-            "A fire drill starts without warning: red strobe lamps shine on every floor. All cars go to the ground floor, nobody comes in and everybody waiting leaves by the stairs. Riders get out on the ground floor too. When it is over, whoever is still on the stairs goes to the lift on the floor they have reached, and whoever got out comes back to the lobby: everybody goes on to the floor they were heading for. No penalty, and 20 coins for handling it.",
-        where: "From level 5",
-        chance: "From level 5: about a 35% to 45% chance that it happens once in a level (never in the first minute). On the endless level it is rare: about once in 11 minutes, never twice within 8."
+        text: "Red strobes on every floor. All cars go down to the ground floor, riders get out there, everybody waiting takes the stairs. When it is over, everybody carries on from wherever they ended up. Usually a drill; sometimes somebody at a house-warming has burnt the snacks. No penalty, and 20 coins for keeping calm.",
+        where: "From 18 minutes of play (11 floors)",
+        chance: "Rare: about once every 11 minutes, never twice within 8.",
+        hint: "Everybody out!"
     },
     {
         id: "moving",
         cat: "events",
         name: "Moving day",
-        text:
-            "Three trolleys with furniture wait on the same upper floor, all going down to the lobby. Each takes three of the four places, so every one of them needs a car of its own.",
-        where: "A planned event of the run",
-        chance: "One event about every 130 to 180 seconds, from 3:20 on; each kind comes once in a drawn order before any comes again."
+        text: "Somebody is moving out: three trolleys of furniture on one upper floor, all bound for the lobby. Each takes three of the four places, so each needs a car to itself. The flat will not stay empty for long.",
+        where: "By day, from about 4:20 of play",
+        chance: "A planned event: one every 2-3 minutes from about 4:20 of play, each at its own time of day. Every kind comes once before any comes again.",
+        hint: "Everything must go."
+    },
+    {
+        id: "tenants",
+        cat: "events",
+        name: "New tenants",
+        text: "New tenants move in: two trolleys of furniture wait in the lobby, bound for the flat that was left empty on moving day (or for one of the newest floors). Each takes three of the four places. Their house-warming is next.",
+        where: "By day, from about 4:20 of play",
+        chance: "A planned event: one every 2-3 minutes from about 4:20 of play, each at its own time of day. Every kind comes once before any comes again.",
+        hint: "Everything must come in."
     },
     {
         id: "party",
         cat: "people",
-        name: "Office party",
-        text: "Six people in party hats and bow ties wait in the lobby, all going up to the same floor. They come as one crowd, from the same side, and when they go home they all leave towards the same side. Send a car, or two.",
-        where: "A planned event of the run",
-        chance: "One event about every 130 to 180 seconds, from 3:20 on; each kind comes once in a drawn order before any comes again."
+        name: "House-warming party",
+        text: "New tenants celebrate: six people in party hats and bow ties, all going to the same floor. They arrive as one crowd and, later, leave as one. Send a car. Or two. And keep an eye on the snacks.",
+        where: "In the evening, from about 4:20 of play",
+        chance: "A planned event: one every 2-3 minutes from about 4:20 of play, each at its own time of day. Every kind comes once before any comes again.",
+        hint: "Bring a bottle."
     },
     {
         id: "delegation",
-        cat: "events",
-        name: "VIP delegation",
-        text: "Three VIPs arrive in the lobby at once, each with a different floor to go to. Three crowns, three short tempers.",
-        where: "A planned event of the run, from the second six minutes",
-        chance: "One event about every 130 to 180 seconds; the delegation takes part in the draw from 6:00 on."
+        cat: "people",
+        name: "The investors",
+        text: "The owner shows the tower to investors: three VIPs in the lobby at once, three crowns, three different floors, three short tempers.",
+        where: "Late in the morning, from 6 minutes of play",
+        chance: "A planned event: one every 2-3 minutes from about 4:20 of play, each at its own time of day. Every kind comes once before any comes again.",
+        hint: "The owner has guests."
     },
     {
         id: "heat",
         cat: "events",
         name: "Heat wave",
-        text: "For 90 seconds the people who arrive have only 80% of their usual patience. Those who were already waiting are not affected.",
-        where: "A planned event of the run",
-        chance: "One event about every 130 to 180 seconds, from 3:20 on; each kind comes once in a drawn order before any comes again."
+        text: "For 90 seconds everybody who arrives has only 80% of their usual patience. Those already waiting keep theirs.",
+        where: "Around midday, from about 4:20 of play",
+        chance: "A planned event: one every 2-3 minutes from about 4:20 of play, each at its own time of day. Every kind comes once before any comes again.",
+        hint: "Somebody open a window."
     },
     {
         id: "bulb",
         cat: "events",
         name: "The lamp that burns out",
-        text:
-            "At night a lamp in one of the lobbies starts to sputter: it stutters, flares up brighter than ever, stutters again, one last white flash and it is dead. The warm light of the floor goes out with it and only the cold light of the windows stays. Somebody in a yellow hard hat comes with a ladder, climbs it until his head touches the ceiling, changes the bulb and goes away. It changes nothing in the game.",
-        where: "One lobby, at night",
-        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
+        text: "Late at night a lobby lamp starts to sputter: it flickers, flares brighter than ever and dies in one white flash. Only the cold light of the windows is left. Soon the caretaker comes with a ladder and a hard hat, changes the bulb and goes. Just for the eyes.",
+        where: "A lobby, at night",
+        chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
+        hint: "Flicker, flicker, gone."
     },
     {
         id: "window",
         cat: "events",
         name: "The window",
-        text:
-            "The windows are English sash windows: the upper sash with six panes stays, the lower one is a single pane that slides up behind it. Somebody walks up to a window and opens it, and through the gap you see the sky without any glass. It stays open for a minute or two, then somebody else in a black bowler hat comes and closes it. Only for the eyes.",
-        where: "A queue of two or more people, any floor",
-        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
+        text: "A resident slides up the lower pane of a sash window, and for a minute or two the sky looks in with no glass between. Then a stranger in a black bowler hat comes along and shuts it. Nobody knows who he is.",
+        where: "Any floor",
+        chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
+        hint: "Who closes it?"
     },
     {
         id: "painter",
         cat: "events",
         name: "The painter",
-        text:
-            "Somebody in a white overall and a paper hat, with a bucket and a brush, climbs the stairs and paints the railing of every flight red, from the ground floor to the top, with a \"Wet paint\" sign next to the stairs. When he is done he takes the lift down like everybody else. The railings stay red for the rest of the run. Very rare: nobody paints the stairs as often as the floors are cleaned.",
-        where: "The stairs of one floor",
-        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
+        text: "A painter in white overalls and a paper hat climbs the stairs with a bucket and paints every railing red, from the ground floor to the top, leaving a WET PAINT sign behind. Then he takes the lift down like anybody else. The railings stay red for the rest of the run.",
+        where: "The stairs, all the way up",
+        chance: "A very rare surprise: once in a long while.",
+        hint: "The railings will never be the same."
     },
     {
         id: "quarrel",
         cat: "people",
         name: "The quarrel",
-        text:
-            "Two people who stand next to each other in a queue, one in crimson with a top hat and one in navy with a woolly hat, start an argument: first one speaks, then the other, at the end both at once. Then they make up, and go on waiting for the lift like everybody else. Only for the eyes.",
-        where: "One lobby, any time",
-        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
+        text: "Two strangers side by side in a queue, a crimson top hat and a navy woolly hat. Words fly, one at a time, then both at once. Then they make up and go back to waiting. Just for the eyes.",
+        where: "Any queue",
+        chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
+        hint: "Words are exchanged."
     },
     {
         id: "shopper",
         cat: "people",
         name: "Shopping",
-        text:
-            "Somebody who has just come in from the street waits for a car with a shopping bag in each hand, in a mustard coat and a straw hat: the shopping goes home. The dog barks (\"Woof!\") and annoys the people standing right next to its owner: they lose patience about 40% faster. A click on the dog walker calms the dog for half a minute, and it uses up nobody's kind words.",
+        text: "Just in from the street, a bag in each hand, a mustard coat and a straw hat: the shopping is going home.",
         where: "The ground floor, by day",
-        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
+        chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
+        hint: "Two bags, one straw hat."
     },
     {
         id: "courier",
         cat: "people",
         name: "The courier",
-        text:
-            "A courier in a brown uniform and a yellow cap waits for a car with a parcel held in front of his chest. A guest like any other, only for the eyes.",
+        text: "A brown uniform, a yellow cap and a parcel held to the chest. Somebody upstairs is waiting for it.",
         where: "The ground floor, by day",
-        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
+        chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
+        hint: "Somebody upstairs is waiting for it."
     },
     {
         id: "dogwalker",
         cat: "people",
         name: "The dog walker",
-        text:
-            "Somebody in a khaki fisherman's hat and an olive coat waits for a car with a small dog on a red leash at their feet. The dog wags its tail and trots on the spot. A guest like any other, only for the eyes.",
-        where: "The ground floor, by day",
-        chance: "A rare surprise: a few times in a long run."
+        text: "A fisherman's hat, an olive coat and a small dog on a red leash: out for a walk in the morning, home again later. The dog barks, and whoever stands right next to it loses patience about 40% faster. Click the owner to calm the dog for half a minute. The click is for the dog only: the owner gets no kind word from it.",
+        where: "Down to the lobby in the morning, up from it later in the day",
+        chance: "A rare surprise: a few times in a long run.",
+        hint: "Woof."
+    },
+    {
+        id: "headphones",
+        cat: "people",
+        name: "Headphones",
+        text: "Big headphones and a purple hoodie: a resident who brought a soundtrack for the wait. The music makes the time pass, so they have half as much patience again as anybody else.",
+        where: "Any floor, any time",
+        chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
+        hint: "Can't hear you."
     },
     {
         id: "nightshift",
         cat: "people",
         name: "The night shift",
-        text:
-            "At night somebody in a blue overall, a lit lamp on the forehead and a thermos in the hand waits for a car: tired, with sleepy eyes, going home after the shift. A guest like any other, only for the eyes.",
-        where: "Any floor, at night",
-        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
+        text: "A blue overall, a lamp on the forehead and a thermos: off to the night shift in the late evening, home again in the small hours with sleepy eyes.",
+        where: "Down to the lobby after 20:00, up from it between 1:00 and 5:00",
+        chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
+        hint: "Works while you sleep."
     },
     {
         id: "mop",
         cat: "events",
-        name: "The cleaner",
-        text:
-            "A cleaner in a teal overall and a white cap comes in from the street with a mop and a bucket and mops the floor of every floor, the left lobby and the right one, walking across the shafts in full view: he puts the bucket down next to him, leaves a yellow \"wet floor\" sign behind, and climbs the stairs to the next floor. At the top he takes the lift down like everybody else. It takes a few minutes. A rare one: a few times in a long run.",
-        where: "One lobby, any time",
-        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
+        name: "The caretaker",
+        text: "The caretaker comes in from the street with a mop and a bucket and works his way up: both lobbies of every floor, a yellow WET FLOOR sign left behind, then up the stairs to the next. At the top he rides the lift down. It takes a few minutes. He also changes the bulbs.",
+        where: "Every floor, from the ground up",
+        chance: "A rare surprise: a few times in a long run.",
+        hint: "Mind the wet floor."
     },
     {
         id: "plant",
         cat: "events",
         name: "The plant",
-        text:
-            "Somebody in a straw hat and a green coat brings a potted plant, puts it down in a lobby and waters it. The plant stays there for the rest of the run: the building slowly gets greener.",
-        where: "One lobby, by day",
-        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
+        text: "Somebody in a straw hat brings a potted plant, sets it down in a lobby and waters it. It stays for the rest of the run: the building gets a little greener every time.",
+        where: "A lobby, by day",
+        chance: "A rare surprise: a few times in a long run.",
+        hint: "The tower gets greener."
     },
     {
         id: "phone",
         cat: "people",
         name: "Phone guest",
-        text:
-            "Somebody who waits alone for a while takes out the phone: it is held in front of the chest, tilted, and the head is bowed over it with a smile. The waiting feels shorter while they look at it.",
-        where: "Any floor, a guest who waits alone",
-        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds."
+        text: "Left alone long enough, some people take out their phone: head bowed, a little smile. Time flies when you scroll: their patience runs out more slowly.",
+        where: "Any floor, somebody waiting alone",
+        chance: "Everyday: about one in four ordinary guests, after 6 to 12 seconds alone. Sometimes also as a little surprise.",
+        hint: "Time flies when you scroll."
     },
     {
         id: "charger",
-        cat: "events",
-        name: "The wall socket",
-        text:
-            "A guest whose phone has run flat walks to the wall socket at the end of the lobby, plugs the charger in and stands there with the phone on its cable. While the phone charges the guest does not wait for the car and the patience stops running; then the guest walks back to the doors, no calmer than before.",
-        where: "One lobby; a guest who waits alone and is not yet fed up",
-        chance: "One of the little surprises, a rare one: a few times in a long run."
+        cat: "people",
+        name: "Flat battery",
+        text: "Too long on the phone, and the battery is dead. Its owner walks to the wall socket at the end of the lobby and stands there, plugged in: not waiting for the lift, patience standing still. Then back to the doors, no calmer than before.",
+        where: "A lobby; somebody waiting alone after a while on the phone",
+        chance: "A rare surprise: a few times in a long run.",
+        hint: "1% left."
     },
     {
         id: "power",
         cat: "events",
         name: "Power cut",
-        text:
-            "For 18 seconds every car stands still where it is, with whoever is inside: the riders panic (😱), the people waiting keep running out of patience. If the doors of a dead car are still open, whoever is inside runs out and takes the stairs (shouting \"Stairs, quick!\", not \"We are stuck!\"); people on wheels cannot, they stay inside and the doors finish closing: nobody is left trapped behind open doors. The building goes dim. Afterwards everything goes on as it was.",
-        where: "A planned event of the run, from the third six minutes",
-        chance: "Very rare: it takes part in the draw of the run events from 12:00 on, and never twice within 12 minutes."
+        text: "18 seconds of darkness. Every car stops where it is, the riders panic, and the people waiting keep losing patience. Whoever is in a car with its doors still open runs for the stairs; people on wheels stay inside. The building goes dim, then everything picks up where it left off.",
+        where: "Any time, from 12 minutes of play",
+        chance: "Very rare: a planned event, never twice within 12 minutes.",
+        hint: "Eighteen seconds of darkness."
     },
     {
         id: "double",
         cat: "events",
         name: "Two cars down",
-        text:
-            "Sometimes a breakdown takes a second car with it. Both finish their last trip, both need an engineer: click each, or buy the engineer on duty.",
-        where: "In a building with three or more cars, from 12:00",
-        chance: "30% of the breakdowns from 12:00 on (a breakdown comes about every 75 seconds)."
+        text: "Sometimes one breakdown takes a second car down with it. Both finish their last trip, both need an engineer: click each one, or buy remote monitoring.",
+        where: "From 12 minutes of play, with 3+ cars",
+        chance: "30% of the breakdowns from 12 minutes on.",
+        hint: "Bad luck comes in pairs."
     },
     {
         id: "railing",
         cat: "people",
         name: "The railing jumper",
-        text:
-            "Now and then somebody who is fed up on the first floor does not bother with the stairs: they jump over the railing, land in the lobby dizzy and walk out. It counts as giving up, like the stairs. It never happens to a VIP, to somebody on wheels, or on any other floor. He wears dark clothes.",
+        text: "Somebody on the first floor has had enough and will not take the stairs: over the railing, a hard landing in the lobby, a dizzy walk out of the door. It counts as giving up. Now and then somebody does it just for fun, and that costs you nothing. Never a VIP, never somebody on wheels.",
         where: "The first floor",
-        chance: "About one in five of the guests who give up there."
+        chance: "About one in five of those who give up on the first floor; the ones who jump for fun are a rare surprise.",
+        hint: "A shortcut nobody recommends."
+    },
+    {
+        id: "bowler",
+        cat: "people",
+        name: "The man in the bowler hat",
+        text: "A stranger in a black bowler hat and a dark suit. He shuts the windows other people open, and says nothing. Who is he?",
+        where: "Anywhere. Look closely.",
+        chance: "Rare, and never the same way twice. Three sightings tell his story.",
+        hint: "Somebody is keeping notes.",
+        stages: [
+            { text: "A stranger in a black bowler hat and a dark suit. He shuts the windows other people open, and says nothing. Who is he?" },
+            { text: "Him again. He rides the lift without a word, writing in a little notebook. What is he counting?" },
+            { name: "The inspector", text: "Now you know: the building inspector. Every new floor, every open window, every slow lift goes into the notebook. He has been here from the start." }
+        ]
     },
     {
         id: "gaveup",
         cat: "events",
         name: "Taking the stairs",
-        text:
-            "Somebody runs out of patience and walks. It costs satisfaction, more when they were furious. Prevent it with coffee, kind words, indicators and faster lifts.",
+        text: "Somebody runs out of patience and walks. It costs satisfaction, more when they leave furious and the climb is long. Coffee, kind words, indicators and faster lifts keep them waiting.",
         where: "When people wait too long",
-        chance: "Whenever somebody's patience bar runs out."
+        chance: "Whenever somebody's patience runs out.",
+        hint: "Stairs, then."
     },
     {
         id: "complaint",
         cat: "events",
         name: "Complaint",
-        text:
-            "A guest on wheels who cannot take the stairs waited far too long and complains. It costs satisfaction.",
+        text: "Somebody who cannot take the stairs has waited far too long and files a complaint. It costs more satisfaction than a walk-out.",
         where: "Wheelchairs, prams and trolleys",
-        chance: "Whenever a guest who cannot take the stairs runs out of patience (once per guest)."
+        chance: "Whenever such a guest runs out of patience (once per guest).",
+        hint: "Somebody who could not walk away."
     }
 ];

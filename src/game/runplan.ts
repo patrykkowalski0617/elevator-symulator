@@ -4,6 +4,8 @@
 // The first ninety seconds are the same for everybody. Same seed, same plan.
 // Pure functions, no randomness besides the seed: the game and the bots read the same plan.
 
+import { hourAt } from "./clock";
+
 export const OPENING = 90; // seconds that are never touched by the plan
 const ERA = 360; // the same as ERA_S of the director (it imports this file, not the other way round)
 
@@ -73,19 +75,27 @@ export const modsOf = (picks: string[]): Mods => {
 
 // ---- special events ----------------------------------------------------------------------
 
-export type EventId = "moving" | "party" | "delegation" | "heat" | "power";
-
-export const EVENT_NAMES: { [id in EventId]: string } = {
-    moving: "Moving day",
-    party: "Office party",
-    delegation: "VIP delegation",
-    heat: "Heat wave",
-    power: "Power cut"
-};
+export type EventId = "moving" | "tenants" | "party" | "delegation" | "heat" | "power";
 
 // the first era in which an event may happen
 const POWER_GAP_S = 720;
-const EVENT_FROM: { [id in EventId]: number } = { moving: 0, party: 0, heat: 0, delegation: 1, power: 2 };
+const EVENT_FROM: { [id in EventId]: number } = { moving: 0, tenants: 0, party: 0, heat: 0, delegation: 1, power: 2 };
+
+// The hours of the clock (hourAt) when each event may be planned, so that the day tells a story: nobody moves house or brings
+// investors at three in the morning, a house-warming is an evening thing. The ends leave room for the pacer, which may hold an
+// event back up to 30 seconds (three hours of the clock). A power cut does not care about the time.
+export const EVENT_HOURS: { [id in EventId]: [number, number] } = {
+    moving: [7, 18],
+    tenants: [7, 18],
+    party: [17, 25], // until one in the morning
+    delegation: [8, 15],
+    heat: [9, 16],
+    power: [0, 24]
+};
+export const fitsHour = (id: EventId, hour: number): boolean => {
+    const [from, to] = EVENT_HOURS[id];
+    return (hour >= from && hour < to) || (to > 24 && hour < to - 24);
+};
 
 export interface ScheduledEvent {
     t: number; // seconds of the run
@@ -133,23 +143,31 @@ export const makeRunPlan = (seed: number): RunPlan => {
     let deck: EventId[] = [];
     let guard = 0;
     let lastPower = -Infinity;
-    while (t < 5400 && guard++ < 400) {
+    while (t < 5400 && guard++ < 3000) {
         const era = Math.floor(t / ERA);
         if (!deck.length) {
             deck = shuffled(Object.keys(EVENT_FROM) as EventId[], rnd);
         }
         // a power cut is a rare thing: never twice within twelve minutes, even though it is in the deck
-        const ok = (id: EventId) => EVENT_FROM[id] <= era && !(id === "power" && t - lastPower < POWER_GAP_S);
-        if (!deck.some(ok)) {
-            // only the power cut is left and it is too soon: a fresh round of the others goes in front of it
-            deck = shuffled((Object.keys(EVENT_FROM) as EventId[]).filter(id => id !== "power"), rnd).concat(deck);
+        t = Math.round(t); // whole seconds, so that the hour checked is the hour of the event
+        const hour = hourAt(t);
+        const ok = (id: EventId) => EVENT_FROM[id] <= era && fitsHour(id, hour) && !(id === "power" && t - lastPower < POWER_GAP_S);
+        let id: EventId | undefined = deck.find(ok);
+        if (id) {
+            deck.splice(deck.indexOf(id), 1);
+        } else {
+            // nothing left in the deck fits this hour: the kind that fits and has come least often so far (the deck keeps the rest
+            // for their own time of day); at night nothing fits, and the event waits for the morning
+            const fit = (Object.keys(EVENT_FROM) as EventId[]).filter(ok);
+            if (!fit.length) {
+                t += 10;
+                continue;
+            }
+            const times = (k: EventId) => events.filter(e => e.id === k).length;
+            id = fit.reduce((best, k) => (times(k) < times(best) ? k : best), fit[Math.floor(rnd() * fit.length)]);
         }
-        const k = deck.findIndex(ok);
-        if (k >= 0) {
-            const id = deck.splice(k, 1)[0];
-            lastPower = id === "power" ? t : lastPower;
-            events.push({ t: Math.round(t), id });
-        }
+        lastPower = id === "power" ? t : lastPower;
+        events.push({ t, id });
         t += 130 + rnd() * 50;
     }
     return {

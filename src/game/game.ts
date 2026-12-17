@@ -1,6 +1,7 @@
 import { SimEvent, Perks, HOLD_MS, HOLD_COOLDOWN_MS, PRIORITY_CD_MS } from "../simulation/engine";
 import { Level } from "./levels";
 import { modsOf } from "./runplan";
+import { flowAt } from "./clock";
 
 export type Difficulty = "easy" | "normal" | "hard";
 
@@ -100,7 +101,7 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
             const total = (e.waitedMs + e.rideMs) / 1000;
             if (total > 75) {
                 g.satisfaction = clamp(g.satisfaction - 4 * loss);
-                return { text: "The VIP arrived far too late. The boss noticed.", tone: "bad" };
+                return { text: "The VIP arrived far too late. The owner noticed.", tone: "bad" };
             }
             const quick = total < 40;
             g.satisfaction = clamp(g.satisfaction + (quick ? 4 : 1));
@@ -120,7 +121,11 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
         // somebody who cannot take the stairs has waited far too long
         g.satisfaction = clamp(g.satisfaction - 7 * loss);
         g.score = Math.max(0, g.score - 15);
-        return { text: "A guest on wheels waited far too long. A complaint!", tone: "bad" };
+        return { text: "Somebody on wheels waited far too long. A complaint!", tone: "bad" };
+    }
+    if (e.stunt) {
+        // the jumper of a little surprise did it for fun: no harm done, nothing lost
+        return null;
     }
     g.gaveUp++;
     // walking one or two floors is no disaster; a long climb is
@@ -130,7 +135,7 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
     if (e.vip) {
         g.vipLost++;
         g.satisfaction = clamp(g.satisfaction - 8 * loss);
-        return { text: "A VIP took the stairs! The boss is not happy.", tone: "bad" };
+        return { text: "A VIP took the stairs! The owner is not happy.", tone: "bad" };
     }
     return {
         text: e.angry
@@ -147,7 +152,7 @@ export const checkEnd = (g: GameState) => {
     }
     if (g.satisfaction <= 0) {
         g.status = "lost";
-        g.why = "The guests are fed up. Your tower is empty!";
+        g.why = "The tenants have had enough. They are moving out, all of them.";
     }
 };
 
@@ -170,16 +175,16 @@ export const UPGRADES: Upgrade[] = [
     { id: "music", name: "Elevator music", levels: ["Missed cars and teasing bother people 25% less.","Missed cars and teasing bother people 25% less."], prices: [30, 55] },
     { id: "sensor", name: "Polite riders", levels: ["Riders hold the door for people who are still walking up to the car."], prices: [55] },
     { id: "maintenance", name: "Maintenance contract", levels: ["The engineer is on site: he arrives in 4 seconds instead of 14, and breakdowns come less often.","The engineer repairs faster (6 seconds instead of 10), and breakdowns come even less often."], prices: [70, 120] },
-    { id: "parking", name: "Group control", levels: ["Idle cars wait spread over the building, the first one in the lobby."], prices: [80] },
-    { id: "vipkey", name: "VIP service key", levels: ["A car with a VIP inside runs non-stop, and waiting VIPs are served first."], prices: [90] },
+    { id: "parking", name: "Group control", levels: ["Idle cars wait where the next calls will come from: in the lobby before people come home, upstairs before they leave."], prices: [80] },
+    { id: "vipkey", name: "VIP service key", levels: ["Waiting VIPs are served first, and a VIP riding alone goes non-stop."], prices: [90] },
     { id: "express", name: "Express car", levels: ["The last car skips floors: it stops only in the lobby and on the floors you pick (the upper half to begin with). Needs 2+ cars.","The express car drives 50% faster."], prices: [120, 160] },
     { id: "express2", name: "Second express car", levels: ["Another car skips floors, with stops of its own (the lower half to begin with). Needs the express car at level 2 and 3+ cars.","The second express car drives 50% faster."], prices: [170, 240] },
-    { id: "service", name: "Service lift", levels: ["One car becomes the service lift (yellow band): wheelchairs, prams and trolleys ride only in it, so the other cars are never blocked by them. It carries ordinary guests too. Needs 3+ cars."], prices: [130] },
+    { id: "service", name: "Service lift", levels: ["One car becomes the service lift (yellow band): wheelchairs, prams and trolleys ride only in it, so the other cars are never blocked by them. It carries everybody else too. Needs 3+ cars."], prices: [130] },
     { id: "indicator", name: "Hall indicators", levels: ["Arrows over the doors: people wait calmer once a car is on its way.","Floor numbers over the doors: where the car is now.","Arrival times over the doors: how long until the car comes."], prices: [40, 80, 140] },
     { id: "speed", name: "High-speed drives", levels: ["Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster."], prices: [150, 260, 420, 650] },
-    { id: "engineer", name: "Engineer on duty", levels: ["A broken car calls its engineer by itself, the moment it has delivered its riders."], prices: [90] },
+    { id: "engineer", name: "Remote monitoring", levels: ["A broken car calls its engineer by itself, the moment it has delivered its riders."], prices: [90] },
     { id: "dispatcher", name: "Dispatcher", levels: ["Sends a car by itself to a floor where somebody is about to give up, whenever your own skill is ready."], prices: [140] },
-    { id: "concierge", name: "Concierge", levels: ["A concierge in a suit picks the floor where the most guests need a kind word, walks the stairs there, cheers up two of them and goes on to the next floor.","He walks almost twice as fast and cheers up four guests at every stop."], prices: [110, 190] }
+    { id: "concierge", name: "Concierge", levels: ["A concierge in a suit walks the stairs to whoever needs a kind word most (VIPs first) and cheers up two people at every stop.","He walks almost twice as fast and cheers up four people at every stop."], prices: [110, 190] }
 ];
 
 export const perksFor = (bought: GameState["bought"], picks: string[] = []): Perks => {
@@ -251,28 +256,8 @@ export const priceOf = (
 const randomInt = (rnd: () => number, min: number, max: number) =>
     Math.floor(rnd() * (max - min + 1)) + min;
 
-// ---- the day ------------------------------------------------------------
-// A residential building that lives through a whole day in four minutes, again
-// and again (the clock starts at 5:00). People leave for work between 6 and 9 and come home between 15 and 18.
-export const DAY_START_H = 4;
-export const ENDLESS_S_PER_H = 10;
-export const MORNING_RUSH: [number, number] = [6, 9];
-export const EVENING_RUSH: [number, number] = [15, 18];
-/** the hour of the day (0..24) this many seconds into the game */
-export const hourAt = (timeS: number): number => (DAY_START_H + 1 + timeS / ENDLESS_S_PER_H) % 24;
-
-export const rushAt = (hour: number): "morning" | "evening" | null =>
-    hour >= MORNING_RUSH[0] && hour < MORNING_RUSH[1]
-        ? "morning"
-        : hour >= EVENING_RUSH[0] && hour < EVENING_RUSH[1]
-        ? "evening"
-        : null;
-
-/** the dead of the night: from 1:00 to 5:00 hardly anybody uses the lift */
-export const isNight = (hour: number): boolean => hour >= 1 && hour < 5;
-
-/** morning: everybody leaves for work, evening: everybody comes home */
-export const flowAt = (timeS: number): "morning" | "day" | "evening" => rushAt(hourAt(timeS)) || "day";
+// ---- the day: see clock.ts ---------------------------------------------
+export { DAY_START_H, ENDLESS_S_PER_H, MORNING_RUSH, EVENING_RUSH, hourAt, rushAt, isNight, flowAt } from "./clock";
 
 /** a new group of people: where they stand and where they want to go */
 export const newArrival = (level: Level, rnd: () => number, timeS = 0) => {

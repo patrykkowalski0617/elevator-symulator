@@ -196,7 +196,7 @@ const Floor = ({
             {scene.active && scene.active.id === "bulb" ? <DayLight windows={winAt} dead key={"m" + scene.active.key} /> : null}
             {flare ? <Burst /> : null}
             <HallLamp at={lampAt} data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? scene.active.key : "lamp"} />
-            {/* a phone has narrow lobbies: one window each, and the clock takes the place of the one on the top floor */}
+            {/* a phone has narrow lobbies: one window each */}
             {winAt.map((at, n) => (
                 <SkyWindow key={n} at={at} data-open={scene.winOpen === n ? "" : undefined} style={{ transform: `scale(${winScale})`, transformOrigin: "50% 100%", bottom: winBottom }} />
             ))}
@@ -310,7 +310,7 @@ const Floor = ({
                         </ConciergeWalk>
                     ) : null}
                     {bought.engineer && floorNumber === 0 ? (
-                        <div title="Engineer on duty" style={{ position: "absolute", left: 50, bottom: 3, zIndex: 3, pointerEvents: "none" }}>
+                        <div title="Remote monitoring" style={{ position: "absolute", left: 50, bottom: 3, zIndex: 3, pointerEvents: "none" }}>
                             <Dude kind="engineer">
                                 <StickManStyled color="#ff8a1f">
                                     <StickManHead>

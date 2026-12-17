@@ -16,7 +16,7 @@ import { CATALOG, isSeen } from "../../game/catalog";
 import { CatalogOverlay } from "./CatalogOverlay";
 import { BriefingScreen, MenuScreen, PausedScreen, PickScreen, ResultScreen } from "./Screens";
 import { Chips, ShopPanel, TestLab } from "./Panels";
-import { IS_DEV, LAB_WORD, carLimit, fmt, labWasUnlocked, rememberLabUnlocked } from "./shared";
+import { IS_DEV, carLimit, fmt } from "./shared";
 import { RunRef, useHeartbeat } from "./useHeartbeat";
 import { isUnlocked, makeRunPlan, newSeed, parseSeed } from "../../game/runplan";
 import { newAutoMemory } from "../../game/runevents";
@@ -97,7 +97,8 @@ const Game: React.FC = () => {
     const [showFaces, setShowFaces] = useState(false);
     const [showLab, setShowLab] = useState(false);
     const learned = useRef(newLearned());
-    const [labUnlocked, setLabUnlocked] = useState(labWasUnlocked);
+    // the test lab is a development tool only
+    const labUnlocked = IS_DEV;
     // opening the catalog stops the game; closing it goes on where it was
     const resumeAfterCatalog = useRef(false);
     const openCatalog = () => {
@@ -187,8 +188,9 @@ const Game: React.FC = () => {
 
     // everything except playing freezes the building
     useEffect(() => {
-        setPaused(screen !== "playing" && screen !== "off");
-    }, [screen, setPaused]);
+        // on a phone the open shop drawer covers the building, so it freezes it too (buying stays allowed: the screen is still "playing")
+        setPaused((screen !== "playing" && screen !== "off") || (phone && shopOpen));
+    }, [screen, setPaused, phone, shopOpen]);
 
     const openBriefing = () => {
         setLongRules(true);
@@ -335,42 +337,6 @@ const Game: React.FC = () => {
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
     }, [screen, api]);
-
-    // typing ROBERT at any moment (capital letters) unlocks the lab, also in the production build
-    useEffect(() => {
-        let typed = "";
-        let lastKeyAt = 0;
-        const feed = (ch: string) => {
-            typed = (typed + ch).slice(-LAB_WORD.length);
-            if (typed === LAB_WORD) {
-                typed = "";
-                rememberLabUnlocked();
-                setLabUnlocked(true);
-                setShowLab(true);
-            }
-        };
-        const onType = (e: KeyboardEvent) => {
-            if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) {
-                return;
-            }
-            lastKeyAt = Date.now();
-            feed(e.key);
-        };
-        // on-screen keyboards of phones often report no key at all, only the typed text
-        const onInput = (e: Event) => {
-            const data = (e as InputEvent).data;
-            if (Date.now() - lastKeyAt < 80 || !data) {
-                return;
-            }
-            data.split("").forEach(feed);
-        };
-        window.addEventListener("keydown", onType);
-        window.addEventListener("input", onInput, true);
-        return () => {
-            window.removeEventListener("keydown", onType);
-            window.removeEventListener("input", onInput, true);
-        };
-    }, []);
 
     const buy = (upId: string) => {
         // nothing is bought while the game is paused (or a choice is open): time must pass for the price of it
