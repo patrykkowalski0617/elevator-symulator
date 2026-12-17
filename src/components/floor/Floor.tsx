@@ -157,9 +157,8 @@ const Floor = ({
     const winBottom = Math.round(Math.min(24, Math.max(10, dim.h - 4 - 30 * winScale - 6)));
     const socketScale = Math.min(1, Math.max(0.6, (dim.h - 4) / 70));
     // the lamp hangs exactly in the middle of the lobby, on both sides
-    // (unless the hall indicator, grown wide on a narrow lobby, would reach it: then it hangs in the middle of what is left)
-    const indLeft = dim.w - 4 - indW;
-    const lampAt = side === "left" && indW > 0 && indLeft < dim.w / 2 + 9 ? ((indLeft / 2) / dim.w) * 100 : 50;
+    // (the hall indicator hangs lower than the lamp: they never meet, even on a narrow lobby)
+    const lampAt = 50;
     const scene = useFloorScene(floorNumber, side, winAt, lampAt, numberOfFloors, numberOfCars * carW() + 8, isDemo);
     // the lobby gets comfier with every coffee upgrade: seating and a coffee
     // corner on the ground floor first, then on more and more floors
