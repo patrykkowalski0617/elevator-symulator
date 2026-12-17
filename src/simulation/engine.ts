@@ -234,7 +234,8 @@ export interface Car {
 export type SimEvent =
     | { kind: "delivered"; time: number; id: number; waitedMs: number; rideMs: number; vip: boolean }
     | { kind: "gaveup"; time: number; id: number; vip: boolean; angry: boolean; floors: number; hop?: boolean; stunt?: boolean }
-    | { kind: "complaint"; time: number; id: number };
+    | { kind: "complaint"; time: number; id: number }
+    | { kind: "callout"; time: number; id: number }; // the engineer was called out: a one-off fee (a maintenance contract covers it)
 
 /** upgrades bought in the game */
 export interface Perks {
@@ -1931,6 +1932,9 @@ export const callEngineer = (sim: Sim, carId: number): boolean => {
         return false;
     }
     car.called = true;
+    if (sim.collect && sim.perks.maintenance < 1) {
+        sim.log.push({ kind: "callout", time: sim.time, id: carId });
+    }
     // with a maintenance contract the engineer is in the building: he arrives much sooner
     car.svcTotal = car.svcMs = sim.perks.maintenance >= 1 ? 4000 : 14000;
     return true;

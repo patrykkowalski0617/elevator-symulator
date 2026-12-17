@@ -12,7 +12,7 @@ import {
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
 import { ERAS, ERA_S, levelAt, crowdLong } from "./director";
-import { newGame, applyEvent, checkEnd, newArrival, netPerSecond, perksFor, priceOf, UPGRADES } from "./game";
+import { newGame, applyEvent, checkEnd, newArrival, netPerSecond, feeOf, CALLOUT_FEE, perksFor, priceOf, UPGRADES } from "./game";
 
 const run = (sim: Sim, ms: number, each?: (s: Sim) => void) => {
     for (let t = 0; t < ms; t += 33) {
@@ -255,4 +255,37 @@ test("the electricity never drives the income below zero", () => {
     // with happy tenants the cars still cost what they cost
     g.satisfaction = 100;
     expect(netPerSecond(g, 3)).toBeCloseTo(0.3 - 0.21, 5);
+});
+
+test("people are on the payroll and services are subscriptions: they cost every minute and are never capped by the rent", () => {
+    const g = newGame(LEVELS[0], "normal");
+    g.satisfaction = 100;
+    const free = netPerSecond(g, 1);
+    expect(feeOf(g.bought)).toBe(0);
+    g.bought.concierge = 1; // salary 2
+    g.bought.maintenance = 1; // subscription 2
+    expect(feeOf(g.bought)).toBe(4);
+    expect(netPerSecond(g, 1)).toBeCloseTo(free - 4 / 60, 5);
+    // a higher level replaces the fee of the one before it (it is not added to it)
+    g.bought.concierge = 2;
+    expect(feeOf(g.bought)).toBe(4 + 2);
+    // the electricity is capped, the payroll is not: with unhappy tenants a full payroll takes the balance below zero (the coins stop at zero)
+    UPGRADES.forEach(u => (g.bought[u.id] = u.prices.length));
+    g.satisfaction = 100;
+    expect(netPerSecond(g, 4)).toBeCloseTo(0.3 - Math.min(0.07 * 4, 0.7 * 0.3) - feeOf(g.bought) / 60, 5);
+    g.satisfaction = 0;
+    expect(netPerSecond(g, 4)).toBeCloseTo(-feeOf(g.bought) / 60, 5);
+    // the people and the contracts are the ones that cost: the rest is paid once
+    expect(UPGRADES.filter(u => u.fee).map(u => u.id).sort()).toEqual(["concierge", "dispatcher", "engineer", "maintenance"]);
+});
+
+test("the engineer who just comes charges once for the visit (never more than you have)", () => {
+    const g = newGame(LEVELS[0], "normal");
+    g.coins = 50;
+    const fb = applyEvent(g, { kind: "callout", time: 0, id: 0 });
+    expect(g.coins).toBe(50 - CALLOUT_FEE);
+    expect(fb && fb.tone).toBe("bad");
+    g.coins = 3;
+    applyEvent(g, { kind: "callout", time: 0, id: 0 });
+    expect(g.coins).toBe(0);
 });

@@ -33,7 +33,8 @@ import {
     priceOf,
     UPGRADES,
     netPerSecond,
-    expressCarsNeeded
+    expressCarsNeeded,
+    FEE_WORD
 } from "../../game/game";
 import AmbientLife from "./AmbientLife";
 import { holdFlashes } from "../floor/Burst";
@@ -370,7 +371,7 @@ const Game: React.FC = () => {
         }
         run.current.quietUntil = sim.time / 1000 + 12; // a purchase gets the eyes of the player: no little surprise right now
         rec("buy", { id: up.id, lvl: g.bought[up.id], coins: Math.round(g.coins) });
-        toast(`Bought: ${up.name}`, "good");
+        toast(up.fee ? `Bought: ${up.name}. ${FEE_WORD[up.feeKind || "subscription"]}: ${up.fee[g.bought[up.id] - 1]} coins a minute from now on.` : `Bought: ${up.name}`, "good");
         redraw();
     };
 
@@ -624,7 +625,7 @@ const Game: React.FC = () => {
                             {Math.floor(g.coins)}
                             <CoinFloat coins={g.coins} perMin={perMin} />
                         </div>
-                        <div className={perMin < 0 ? "sub neg" : "sub"} title="Rent from happy tenants minus the electricity of the cars (4 coins a minute per car). Deliveries come on top.">
+                        <div className={perMin < 0 ? "sub neg" : "sub"} title="Rent from happy tenants minus the electricity of the cars (4 coins a minute per car) and the salaries and subscriptions you pay. Deliveries come on top.">
                             {perMin >= 0 ? "+" : ""}
                             {perMin}/min
                         </div>

@@ -5,9 +5,9 @@ import { forTouch } from "../../screen";
 import { CURIOSITIES } from "../../game/curiosities";
 import { GameApiContext } from "../../context";
 import { expressCarId, PRIORITY_CD_MS, Sim } from "../../simulation/engine";
-import { GameState, expressCarsNeeded, nextText, priceOf, UPGRADES } from "../../game/game";
+import { FEE_WORD, feeOf, GameState, expressCarsNeeded, nextText, priceOf, UPGRADES } from "../../game/game";
 import { RunPlan, isUnlocked } from "../../game/runplan";
-import { Btn, CarChip, SendStatus, LabBox, LabChips, LabStep, Locked, Row, Shop, ShopItem, Small, Title } from "./GameStyled";
+import { Btn, CarChip, SendStatus, LabBox, Payroll, LabChips, LabStep, Locked, Row, Shop, ShopItem, Small, Title } from "./GameStyled";
 import { CoinIcon, LockIcon, SendIcon } from "./icons";
 import { carLimit } from "./shared";
 
@@ -95,6 +95,12 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn; teach: 
 export const ShopPanel: React.FC<{ g: GameState; cars: number; plan: RunPlan; t: number; onBuy: (id: string) => void }> = ({ g, cars, plan, t, onBuy }) => (
         <Shop>
             <Title>Shop</Title>
+            {feeOf(g.bought) > 0 ? (
+                <Payroll title="Salaries and subscriptions are paid every minute, out of the rent. The number next to your coins already has them taken off.">
+                    <span>Salaries and subscriptions</span>
+                    <b>−{feeOf(g.bought)} / min</b>
+                </Payroll>
+            ) : null}
             {UPGRADES.filter(up => isUnlocked(plan, up.id, t)).map(up => {
                 const price = priceOf(g, up, cars, carLimit());
                 const have = g.bought[up.id] || 0;
@@ -119,6 +125,14 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; plan: RunPlan; t:
                             )}
                         </div>
                         <div className="text">{nextText(up, have)}</div>
+                        {up.fee && price !== null ? (
+                            <div className={"fee " + up.feeKind}>
+                                <b>{FEE_WORD[up.feeKind || "subscription"]}</b>
+                                <span>
+                                    {have > 0 ? `rises from ${up.fee[have - 1]} to ${up.fee[have]}` : `${up.fee[0]}`} coins a minute, paid every minute
+                                </span>
+                            </div>
+                        ) : null}
                         {levels > 1 ? (
                             <div className="pips" title={`Level ${have} of ${levels}`}>
                                 {Array.from({ length: levels }, (_, i) => (

@@ -129,7 +129,7 @@ const beat = (d: HeartbeatDeps) => {
     });
 
     api.drainEvents().forEach(e => {
-        rec("ev", e.kind === "delivered" ? ["d", e.id, Math.round(e.waitedMs), Math.round(e.rideMs), e.vip ? 1 : 0] : e.kind === "gaveup" ? ["g", e.id, e.vip ? 1 : 0, e.angry ? 1 : 0, e.floors] : ["c", e.id]);
+        rec("ev", e.kind === "delivered" ? ["d", e.id, Math.round(e.waitedMs), Math.round(e.rideMs), e.vip ? 1 : 0] : e.kind === "gaveup" ? ["g", e.id, e.vip ? 1 : 0, e.angry ? 1 : 0, e.floors] : e.kind === "callout" ? ["o", e.id] : ["c", e.id]);
         if (e.kind === "gaveup" || e.kind === "complaint") {
             markSeen(e.kind);
         }
@@ -183,6 +183,7 @@ const beat = (d: HeartbeatDeps) => {
             t,
             tickMs: TICK_MS,
             crowd: DIFFICULTIES[g.diff].crowd,
+            sat: g.satisfaction,
             broken: sim.cars.some(c => c.oos),
             alarmActive: sim.alarmMs > 0,
             lastAlarmAt: lastAlarmAt.current,

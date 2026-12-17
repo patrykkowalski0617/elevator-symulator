@@ -77,6 +77,13 @@ export const setEndlessPay = (n: number) => {
     ENDLESS_PAY = n;
 };
 
+/**
+ * How fast the bar of satisfaction recovers: a good delivery warms the tenants by this much of what it used to (the harm of a
+ * failure is never scaled). A bar that recovers too fast sits at the top for the whole run and there is no drama.
+ */
+export const satTune = { gain: 1 };
+const warm = (x: number): number => (x > 0 ? x * satTune.gain : x);
+
 export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
     if (g.status !== "playing") {
         return null;
@@ -89,10 +96,7 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
         const waited = e.waitedMs / 1000;
         g.delivered++;
         g.waitTotalMs += e.waitedMs;
-        g.satisfaction = clamp(
-            g.satisfaction +
-                (waited < 15 ? 2.5 : waited < 35 ? 1.5 : waited < 60 ? 0.5 : -0.5)
-        );
+        g.satisfaction = clamp(g.satisfaction + warm(waited < 15 ? 2.5 : waited < 35 ? 1.5 : waited < 60 ? 0.5 : -0.5));
         g.coins += Math.round((4 + (waited < 20 ? 3 : 0)) * pay);
         g.score += 10 + Math.max(0, 40 - Math.round(waited));
         if (e.vip) {
@@ -104,7 +108,7 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
                 return { text: "The VIP arrived far too late. The owner noticed.", tone: "bad" };
             }
             const quick = total < 40;
-            g.satisfaction = clamp(g.satisfaction + (quick ? 4 : 1));
+            g.satisfaction = clamp(g.satisfaction + warm(quick ? 4 : 1));
             const prize = Math.round((quick ? 25 : 10) * pay);
             g.coins += prize;
             g.score += quick ? 150 : 60;
@@ -116,6 +120,12 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
             };
         }
         return null;
+    }
+    if (e.kind === "callout") {
+        // the engineer who just comes charges once for the visit
+        const fee = Math.min(CALLOUT_FEE, Math.floor(g.coins));
+        g.coins -= fee;
+        return { text: `The engineer's visit: ${fee} coins. A maintenance contract covers it.`, tone: "bad" };
     }
     if (e.kind === "complaint") {
         // somebody who cannot take the stairs has waited far too long
@@ -163,7 +173,23 @@ export interface Upgrade {
     name: string;
     levels: string[]; // what each level adds: the shop shows only the next one
     prices: number[]; // price of each level
+    /** a running cost: what the level costs EVERY minute from the day it is bought (it replaces the fee of the level before) */
+    fee?: number[];
+    /** a person on the payroll (salary) or a service you pay for (subscription) */
+    feeKind?: "salary" | "subscription";
 }
+
+/** what one visit of the engineer costs when there is no maintenance contract (paid once, per visit) */
+export const CALLOUT_FEE = 10;
+
+export const FEE_WORD = { salary: "Salary", subscription: "Subscription" };
+
+/** coins a minute that everything bought costs: the salaries of the people and the subscriptions of the services */
+export const feeOf = (bought: { [id: string]: number }): number =>
+    UPGRADES.reduce((sum, up) => {
+        const have = Math.min(bought[up.id] || 0, up.fee ? up.fee.length : 0);
+        return sum + (up.fee && have > 0 ? up.fee[have - 1] : 0);
+    }, 0);
 
 /** the text of the shop: what the next level brings (a finished item shows what its last level did) */
 export const nextText = (up: Upgrade, have: number): string => up.levels[Math.min(have, up.levels.length - 1)];
@@ -174,7 +200,7 @@ export const UPGRADES: Upgrade[] = [
     { id: "coffee", name: "Lobby seating & coffee", levels: ["A comfy lobby with seating and a coffee corner: people losing patience grab a coffee and calm down, and everybody waits 15% longer.","Coffee corners on more floors, and everybody waits another 15% longer.","Coffee corners on even more floors, and everybody waits another 15% longer."], prices: [50, 90, 150] },
     { id: "music", name: "Elevator music", levels: ["Missed cars and teasing bother people 25% less.","Missed cars and teasing bother people 25% less."], prices: [30, 55] },
     { id: "sensor", name: "Polite riders", levels: ["Riders hold the door for people who are still walking up to the car."], prices: [55] },
-    { id: "maintenance", name: "Maintenance contract", levels: ["The engineer is on site: he arrives in 4 seconds instead of 14, and breakdowns come less often.","The engineer repairs faster (6 seconds instead of 10), and breakdowns come even less often."], prices: [70, 120] },
+    { id: "maintenance", name: "Maintenance contract", levels: ["The engineer is on site: he arrives in 4 seconds instead of 14, his visits are free (without a contract each one costs 10 coins), and breakdowns come less often.","The engineer repairs faster (6 seconds instead of 10), and breakdowns come even less often."], prices: [70, 120], feeKind: "subscription", fee: [2, 3] },
     { id: "parking", name: "Group control", levels: ["Idle cars wait where the next calls will come from: in the lobby before people come home, upstairs before they leave."], prices: [80] },
     { id: "vipkey", name: "VIP service key", levels: ["Waiting VIPs are served first, and a VIP riding alone goes non-stop."], prices: [90] },
     // one upgrade in four steps: the express car, faster, then a second express car (it needs a third car), faster too
@@ -182,9 +208,9 @@ export const UPGRADES: Upgrade[] = [
     { id: "service", name: "Service lift", levels: ["One car becomes the service lift (yellow band): wheelchairs, prams and trolleys ride only in it, so the other cars are never blocked by them. It carries everybody else too. Needs 3+ cars."], prices: [130] },
     { id: "indicator", name: "Hall indicators", levels: ["Arrows over the doors: people wait calmer once a car is on its way.","Floor numbers over the doors: where the car is now.","Arrival times over the doors: how long until the car comes."], prices: [40, 80, 140] },
     { id: "speed", name: "High-speed drives", levels: ["Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster."], prices: [150, 260, 420, 650] },
-    { id: "engineer", name: "Remote monitoring", levels: ["A broken car calls its engineer by itself, the moment it has delivered its riders."], prices: [90] },
-    { id: "dispatcher", name: "Dispatcher", levels: ["Sends a car by itself to a floor where somebody is about to give up, whenever your own skill is ready."], prices: [140] },
-    { id: "concierge", name: "Concierge", levels: ["A concierge in a suit walks the stairs to whoever needs a kind word most (VIPs first) and cheers up two people at every stop.","He walks almost twice as fast and cheers up four people at every stop."], prices: [110, 190] }
+    { id: "engineer", name: "Remote monitoring", levels: ["A broken car calls its engineer by itself, the moment it has delivered its riders."], prices: [90], feeKind: "subscription", fee: [2] },
+    { id: "dispatcher", name: "Dispatcher", levels: ["Sends a car by itself to a floor where somebody is about to give up, whenever your own skill is ready."], prices: [140], feeKind: "salary", fee: [3] },
+    { id: "concierge", name: "Concierge", levels: ["A concierge in a suit walks the stairs to whoever needs a kind word most (VIPs first) and cheers up two people at every stop.","He walks almost twice as fast and cheers up four people at every stop."], prices: [110, 190], feeKind: "salary", fee: [2, 4] }
 ];
 
 export const perksFor = (bought: GameState["bought"], picks: string[] = []): Perks => {
@@ -214,7 +240,7 @@ export const perksFor = (bought: GameState["bought"], picks: string[] = []): Per
 // ---- running costs -----------------------------------------------------
 
 /**
- * coins per second: rent from happy tenants minus the electricity of the cars.
+ * coins per second: rent from happy tenants minus the electricity of the cars and the salaries and subscriptions of what was bought.
  * Safeguard: the electricity never takes more than 70% of the rent, so the balance can never sink for good: with unhappy tenants
  * the income is small, but it is never negative, and a player with many cars and low satisfaction is not stuck at zero.
  */
@@ -223,7 +249,9 @@ export const ELECTRICITY_PER_CAR_S = 0.07;
 export const ELECTRICITY_SHARE_MAX = 0.7;
 export const netPerSecond = (g: GameState, cars: number): number => {
     const rent = RENT_PER_S * (g.satisfaction / 100);
-    return rent - Math.min(ELECTRICITY_PER_CAR_S * cars, ELECTRICITY_SHARE_MAX * rent);
+    // the electricity is capped (see above); the salaries and subscriptions are a choice of the player and are always paid in full:
+    // the balance may go down (the coins stop at zero), and then he knows what he has signed up for
+    return rent - Math.min(ELECTRICITY_PER_CAR_S * cars, ELECTRICITY_SHARE_MAX * rent) - feeOf(g.bought) / 60;
 };
 
 /** the cars the next level of the express upgrade needs: two for the first express car, three for the second one */

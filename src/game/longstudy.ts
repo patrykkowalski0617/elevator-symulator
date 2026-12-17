@@ -26,10 +26,12 @@ export interface LongResult {
     ops: number[]; // new things to decide per minute, for every era
     maxGap: number; // the longest stretch (s) without a new thing to do, after the first minute
     gapAt: number; // when that stretch began
+    zones: number[]; // % of the run with the bar green (>60), yellow (30-60) and red (<30)
     overload: number; // % of the time with more than three new things to decide within the last ten seconds
     flow: number; // % of the time with one to three new things to decide within the last ten seconds (busy, but manageable)
     picks: string[]; // the perks the bot took
     att: AttentionSummary; // the load on the attention of the player (see attention.ts)
+    crowd: { mean: number[]; max: number[]; perFloor: number[]; stuck: number; byHour: number[] }; // people waiting in the lobbies: per era mean and peak, per floor mean, and % of the last era above 2 per floor
     trail: number[]; // satisfaction, those who gave up and deliveries at 2, 5 and 8 minutes
     helped: number; // what the automatic helpers did
 }
@@ -48,6 +50,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     let eventIdx = 0;
     let helped = 0;
     const trail: number[] = [];
+    const waitLog: { t: number; n: number; floors: number }[] = [];
     const forced = process.env.LONG_PICK;
     sim.perks = perksFor(g.bought, g.picks);
     const queue = profile.order.slice();
@@ -96,6 +99,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     let affordable = false;
     let ticks = 0;
     let overTicks = 0;
+    const zoneTicks = [0, 0, 0];
     let flowTicks = 0;
     let status = "cap";
     const shopDone = () => UPGRADES.every(u => (g.bought[u.id] || 0) >= u.prices.length);
@@ -150,6 +154,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 t,
                 tickMs: TICK,
                 crowd: DIFFICULTIES[diff].crowd,
+                sat: g.satisfaction,
                 broken: sim.cars.some(c => c.oos),
                 alarmActive: sim.alarmMs > 0,
                 lastAlarmAt: lastAlarm,
@@ -289,6 +294,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 count[p.from]++;
             }
         });
+        waitLog.push({ t: sim.time / 1000, n: count.reduce((a, b) => a + b, 0), floors: level.floors });
         if (profile.send && !sim.priority && sim.priorityCd <= 0 && sim.alarmMs <= 0) {
             const worst = count.reduce((b, n, f) => (n > count[b] ? f : b), 0);
             if (count[worst] >= 4 && act()) {
@@ -403,6 +409,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             flowTicks++;
         }
         minSat = Math.min(minSat, g.satisfaction);
+        zoneTicks[g.satisfaction > 60 ? 0 : g.satisfaction > 30 ? 1 : 2]++;
 
         if (fullAt < 0 && profile.buy && shopDone()) {
             fullAt = t;
@@ -436,6 +443,34 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         maxGap = end - last;
         gapAt = last;
     }
+    const eraOf = (x: number) => Math.min(ERAS.length - 1, Math.floor(x / ERA_S));
+    const mean = ERAS.map(() => 0);
+    const max = ERAS.map(() => 0);
+    const pf = ERAS.map(() => 0);
+    const cnt = ERAS.map(() => 0);
+    waitLog.forEach(w => {
+        const e = eraOf(w.t);
+        mean[e] += w.n;
+        pf[e] += w.n / w.floors;
+        max[e] = Math.max(max[e], w.n);
+        cnt[e]++;
+    });
+    const lastE = eraOf(end);
+    const inLast = waitLog.filter(w => eraOf(w.t) === lastE);
+    const hb = new Array(24).fill(0);
+    const hn = new Array(24).fill(0);
+    waitLog.filter(w => w.t >= 2 * ERA_S).forEach(w => {
+        const h = Math.floor(hourAt(w.t)) % 24;
+        hb[h] += w.n / w.floors;
+        hn[h]++;
+    });
+    const crowd = {
+        byHour: hb.map((v, h) => (hn[h] ? Math.round((100 * v) / hn[h]) / 100 : 0)),
+        mean: mean.map((m, i) => (cnt[i] ? Math.round((10 * m) / cnt[i]) / 10 : 0)),
+        max,
+        perFloor: pf.map((m, i) => (cnt[i] ? Math.round((100 * m) / cnt[i]) / 100 : 0)),
+        stuck: Math.round((100 * inLast.filter(w => w.n / w.floors > 2).length) / Math.max(1, inLast.length))
+    };
     return {
         diff,
         profile: profile.name,
@@ -448,10 +483,12 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         ops: perEra,
         maxGap: Math.round(maxGap),
         gapAt: Math.round(gapAt),
+        zones: zoneTicks.map(n => Math.round((100 * n) / Math.max(1, ticks))),
         overload: Math.round((100 * overTicks) / Math.max(1, ticks)),
         flow: Math.round((100 * flowTicks) / Math.max(1, ticks)),
         picks: g.picks,
         att: summarize(loads, TICK / 1000, ERA_S, ERAS.length, loadsW, loadsS),
+        crowd,
         trail,
         helped
     };

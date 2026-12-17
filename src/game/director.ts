@@ -72,6 +72,26 @@ const QUIET = 0.8;
 const NIGHT = 0.3; // 1:00-5:00 of the clock on the wall
 
 /**
+ * The tension director: the bar of satisfaction is the dramaturgy. While the tenants are content (a green bar) the building asks
+ * more of you: more people come. In the yellow it pushes only a little, carefully, and in the red it eases, so that a bad moment
+ * can be survived and the bar never sits at the top for the whole run. A multiplier on the arrivals, from 0.7 to 1.3.
+ * (the studies switch it off with `tension.on = false` to see the building without it)
+ */
+export const tension = { on: false }; // off until the bars are tuned (see BALANCE_STUDY.md)
+export const tensionAt = (sat: number): number =>
+    !tension.on
+        ? 1
+        : sat >= 85
+        ? 1.3
+        : sat >= 60
+        ? 1.12 + (0.18 * (sat - 60)) / 25 // green: the push grows with the contentment
+        : sat >= 30
+        ? 1 + (0.12 * (sat - 30)) / 30 // yellow: a careful push
+        : sat >= 15
+        ? 0.8 + (0.2 * (sat - 15)) / 15 // red: it eases
+        : 0.7;
+
+/**
  * groups of people per minute: it grows with the size of the building, and a little
  * inside every era (the new floors fill up), then it stays where it is (the last era is the plateau)
  */
@@ -94,6 +114,7 @@ export interface DayState {
     t: number; // seconds of the run
     tickMs: number;
     crowd: number; // the multiplier of the difficulty
+    sat?: number; // the satisfaction of the tenants now (0-100): the tension director reads it
     broken: boolean; // a car is already out of service
     alarmActive: boolean;
     lastAlarmAt: number; // seconds of the run, -9999 = never
@@ -122,7 +143,7 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     const calm = t < OPENING_S;
     const plan: DayPlan = { arrival: null, vip: null, special: null, guest: null, kid: false, breakdown: false, double: false, alarm: false, event: null };
 
-    if (t < 0.6 || rnd() < ((crowdLong(t) * s.crowd) / 60000) * tickMs) {
+    if (t < 0.6 || rnd() < ((crowdLong(t) * s.crowd * tensionAt(s.sat === undefined ? 70 : s.sat)) / 60000) * tickMs) {
         plan.arrival = newArrival(level, rnd, t);
     }
     // the pacer (pacing.ts) decides when a notable guest may start and which one: irregular gaps, variety, and the attention of the player

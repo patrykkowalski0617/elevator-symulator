@@ -445,6 +445,27 @@ export const ShopItem = styled.button<{ affordable: boolean }>`
         color: ${props => (props.affordable ? "#b4bcc7" : T.dim)};
         line-height: 1.45;
     }
+    .fee {
+        display: flex;
+        align-items: baseline;
+        gap: ${SP[2]}px;
+        margin-top: ${SP[2]}px;
+        padding: ${SP[1]}px ${SP[2]}px;
+        border-radius: ${RAD.sm}px;
+        border: 1px dashed ${T.info};
+        background: rgba(127, 176, 255, 0.08);
+        font-size: ${FS.sm}px;
+        color: ${T.info};
+        line-height: 1.35;
+    }
+    .fee.salary {
+        border-color: ${T.caution};
+        background: rgba(230, 176, 53, 0.08);
+        color: ${T.caution};
+    }
+    .fee b {
+        white-space: nowrap;
+    }
     .pips {
         display: flex;
         gap: ${SP[1]}px;
@@ -458,6 +479,25 @@ export const ShopItem = styled.button<{ affordable: boolean }>`
     }
     .pip.on {
         background: ${T.lamp};
+    }
+`;
+
+/** the line over the shop list: what the people and services bought so far cost every minute */
+export const Payroll = styled.div`
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: ${SP[2]}px;
+    margin: ${SP[2]}px 0;
+    padding: ${SP[1]}px ${SP[3]}px;
+    border-radius: ${RAD.sm}px;
+    border: 1px dashed ${T.alarm};
+    font-size: ${FS.sm}px;
+    color: ${T.muted};
+    b {
+        ${displayPlain}
+        color: ${T.alarm};
+        font-size: ${FS.base}px;
     }
 `;
 

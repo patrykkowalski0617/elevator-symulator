@@ -232,7 +232,7 @@ export const CATALOG: Entry[] = [
         id: "maintenance",
         cat: "upgrades",
         name: "Maintenance contract",
-        text: "A service closet in the lobby: the engineer is on site (there in 4 seconds instead of 14) and breakdowns come less often. Level 2: he repairs in 6 seconds instead of 10, and breakdowns are rarer still.",
+        text: "A service closet in the lobby: the engineer is on site (there in 4 seconds instead of 14, and his visits are free: without a contract each one costs 10 coins) and breakdowns come less often. Level 2: he repairs in 6 seconds instead of 10, and breakdowns are rarer still. A contract is a subscription: 2 coins a minute, 3 on level 2.",
         where: "Shop",
         hint: "Somebody on call."
     },
@@ -281,7 +281,7 @@ export const CATALOG: Entry[] = [
         id: "engineer",
         cat: "upgrades",
         name: "Remote monitoring",
-        text: "A broken car calls the engineer by itself as soon as it has dropped off its riders: no click needed. The maintenance contract still makes him faster.",
+        text: "A broken car calls the engineer by itself as soon as it has dropped off its riders: no click needed. The maintenance contract still makes him faster. It is a subscription: 2 coins a minute.",
         where: "Shop",
         hint: "The car calls for help by itself."
     },
@@ -289,7 +289,7 @@ export const CATALOG: Entry[] = [
         id: "dispatcher",
         cat: "upgrades",
         name: "Dispatcher",
-        text: "When your Send a car is ready and somebody is down to the last third of their patience, the dispatcher sends a car there for you. It uses your skill, so it never sends a second car while one is on its way.",
+        text: "When your Send a car is ready and somebody is down to the last third of their patience, the dispatcher sends a car there for you. It uses your skill, so it never sends a second car while one is on its way. He is on the payroll: a salary of 3 coins a minute.",
         where: "Shop",
         hint: "Somebody else's finger on the button."
     },
@@ -297,7 +297,7 @@ export const CATALOG: Entry[] = [
         id: "concierge",
         cat: "upgrades",
         name: "Concierge",
-        text: "A man in a suit walks the stairs to the floor where kind words are needed most (VIPs first, then the longest waits), waves at two people and cheers them up, then moves on. With nobody to cheer he waits in the lobby. Level 2: almost twice as fast, four people a stop. His kind words use up theirs, just like yours.",
+        text: "A man in a suit walks the stairs to the floor where kind words are needed most (VIPs first, then the longest waits), waves at two people and cheers them up, then moves on. With nobody to cheer he waits in the lobby. Level 2: almost twice as fast, four people a stop. His kind words use up theirs, just like yours. He is on the payroll: a salary of 2 coins a minute, 4 on level 2.",
         where: "Shop",
         hint: "A suit with a kind word."
     },
