@@ -1,4 +1,6 @@
-import React, { useContext } from "react";
+import React, { useContext, useEffect, useState } from "react";
+import styled, { keyframes } from "styled-components";
+import { CAR_HERE_EVENT } from "../../game/uievents";
 import { stampSay, sayZ } from "../stickman/sayOrder";
 import { CarSlot, CarStyled, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express, ExpressTag, SpeedMarks, DoorMarks } from "./CarStyled";
 import { Above, MoodBubble, Say, Crown } from "../stickman/StickManStyled";
@@ -10,6 +12,41 @@ import StickManSet from "../stickman_set/StickManSet";
 import { Burst, useRise } from "../floor/Burst";
 
 type CarProps = { numberOfFloors: number; carId: number };
+
+// "a car is already here": a send to a floor where this car stands lights it up yellow, so the player sees the mistake, not a fault
+const hereGlow = keyframes`
+    0% { opacity: 0; }
+    15%, 55% { opacity: 1; }
+    35%, 75% { opacity: 0.45; }
+    100% { opacity: 0; }
+`;
+const HereGlow = styled.div`
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    border: 3px solid #ffd23f;
+    border-radius: 3px;
+    background: rgba(255, 210, 63, 0.22);
+    box-shadow: 0 0 12px 4px rgba(255, 210, 63, 0.75);
+    pointer-events: none;
+    z-index: 6;
+    animation: ${hereGlow} 1.4s ease-out both;
+`;
+const useHereFlash = (carId: number) => {
+    const [n, setN] = useState(0);
+    useEffect(() => {
+        const on = (e: Event) => {
+            if ((e as CustomEvent).detail?.car === carId) {
+                setN(k => k + 1);
+            }
+        };
+        window.addEventListener(CAR_HERE_EVENT, on);
+        return () => window.removeEventListener(CAR_HERE_EVENT, on);
+    }, [carId]);
+    return n;
+};
 
 // what a rider says or feels, drawn in front of the doors
 const RiderSpeech = ({
@@ -59,6 +96,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
     const expressFlash = useRise(isExpressCar ? 1 + (expressLine === 2 ? sim.perks.express2 : sim.perks.express) : 0);
     const speedFlash = useRise(sim.perks.speed);
     const doorsFlash = useRise(doors);
+    const hereFlash = useHereFlash(carId);
     if (!car) {
         return null;
     }
@@ -111,6 +149,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
             }}
         >
         <CarStyled numberOfFloors={numberOfFloors}>
+            {hereFlash > 0 ? <HereGlow key={hereFlash} /> : null}
             <ButtonPanel title="Floor buttons" prank={pranked.length > 0}>
                 {Array.from({ length: Math.ceil(numberOfFloors / 3) * 3 }, (_, n) => {
                     // the highest floors on top, three to a row

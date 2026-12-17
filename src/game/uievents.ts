@@ -1,3 +1,5 @@
 // Small events between the game and its interface (the game never imports a component).
 /** the player asked for the skill "send a car" while it is still recharging: the bar of the skill lights up for a moment */
 export const SKILL_WAIT_EVENT = "lift-skill-wait";
+/** the player sent a car to a floor where one already stands (detail: { car }): that car lights up yellow, it is already there */
+export const CAR_HERE_EVENT = "lift-car-here";

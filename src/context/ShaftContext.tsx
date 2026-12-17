@@ -1,4 +1,4 @@
-import { SKILL_WAIT_EVENT } from "../game/uievents";
+import { CAR_HERE_EVENT, SKILL_WAIT_EVENT } from "../game/uievents";
 import { rec as realRec } from "../game/telemetry";
 import React, {
     createContext,
@@ -17,6 +17,7 @@ import {
     spawn,
     spawnLatecomer,
     prioritize,
+    carStandingAt,
     callEngineer,
     spawnSpecial,
     breakDown,
@@ -226,7 +227,10 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
             },
             prioritize: floor => {
                 const ok = prioritize(simRef.current, floor);
-                if (!ok && (simRef.current.priorityCd > 0 || simRef.current.priority)) {
+                const here = ok ? -1 : carStandingAt(simRef.current, floor);
+                if (here >= 0 && !simRef.current.priority && simRef.current.priorityCd <= 0) {
+                    window.dispatchEvent(new CustomEvent(CAR_HERE_EVENT, { detail: { car: here } })); // a car is already here: show it
+                } else if (!ok && (simRef.current.priorityCd > 0 || simRef.current.priority)) {
                     window.dispatchEvent(new CustomEvent(SKILL_WAIT_EVENT)); // already used or still recharging: tell the player
                 }
                 rec("send", [floor, ok ? 1 : 0]);

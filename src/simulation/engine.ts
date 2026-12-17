@@ -2021,6 +2021,14 @@ export const startAlarm = (sim: Sim, ms = 18000) => {
  * anything else. Only one at a time; the pause before the next one starts
  * when this one has been carried out.
  */
+/** the car that already stands at this floor and serves it (doors open or closed, not moving), or -1 */
+export const carStandingAt = (sim: Sim, floor: number): number => {
+    const c = sim.cars.find(
+        c => !c.oos && c.phase !== "moving" && Math.abs(c.pos - floor) < 0.05 && (expressLineOf(sim, c.id) === 0 || expressStops(sim, floor, expressLineOf(sim, c.id)))
+    );
+    return c ? c.id : -1;
+};
+
 export const prioritize = (sim: Sim, floor: number): boolean => {
     if (
         sim.alarmMs > 0 ||
@@ -2032,11 +2040,7 @@ export const prioritize = (sim: Sim, floor: number): boolean => {
         return false;
     }
     // a car already stands at this floor: nothing to send, and the skill is not used up
-    if (
-        sim.cars.some(
-            c => !c.oos && c.phase !== "moving" && Math.abs(c.pos - floor) < 0.05 && (expressLineOf(sim, c.id) === 0 || expressStops(sim, floor, expressLineOf(sim, c.id)))
-        )
-    ) {
+    if (carStandingAt(sim, floor) >= 0) {
         return false;
     }
     // the car that would be there first
