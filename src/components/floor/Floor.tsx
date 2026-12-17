@@ -299,7 +299,7 @@ const Floor = ({
                             />
                         </Flight>
                     ) : null}
-                    <StairScene scene={scene.active} painted={scene.painted} wet={scene.wet} flip={floorNumber % 2 === 1} Flight={Flight} last={floorNumber >= numberOfFloors - 1} />
+                    <StairScene scene={scene.active} paintColor={scene.paintColor} wet={scene.wet} flip={floorNumber % 2 === 1} Flight={Flight} last={floorNumber >= numberOfFloors - 1} />
                     {concierge ? (
                         <ConciergeWalk title="Concierge">
                             <i style={{ left: STAIR_X + stairW() * (floorNumber % 2 === 1 ? 1 - concierge.frac : concierge.frac) - 2, bottom: `${concierge.frac * 100}%` }}>

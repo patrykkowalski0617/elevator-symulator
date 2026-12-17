@@ -423,7 +423,7 @@ export const CATALOG: Entry[] = [
         id: "painter",
         cat: "events",
         name: "The painter",
-        text: "A painter in white overalls and a paper hat climbs the stairs with a bucket and paints every railing red, from the ground floor to the top, leaving a WET PAINT sign behind. Then he takes the lift down like anybody else. The railings stay red for the rest of the run.",
+        text: "A painter in white overalls and a paper hat climbs the stairs with a bucket and paints every railing, from the ground floor to the top, leaving a WET PAINT sign behind. Then he takes the lift down like anybody else. The railings keep the colour for the rest of the run, and floors built later get it too. If he comes again, he paints over it in a new colour: red first, then blue, green, orange, purple.",
         where: "The stairs, all the way up",
         chance: "A very rare surprise: once in a long while.",
         hint: "The railings will never be the same."

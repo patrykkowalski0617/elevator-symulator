@@ -38,7 +38,7 @@ import {
 import AmbientLife from "./AmbientLife";
 import { holdFlashes } from "../floor/Burst";
 import { launchSurprise } from "./surprises";
-import { PAINTER_DONE_EVENT } from "../floor/scenes";
+import { PAINTER_DONE_EVENT, resetCoat } from "../floor/scenes";
 import { spawn } from "../../simulation/engine";
 import { CoinFloat } from "./CoinFloat";
 import { MAX_FLOOR_PX } from "../building/BuildingStyled";
@@ -218,6 +218,7 @@ const Game: React.FC = () => {
             collect: true
         });
         setClock(() => api.getSim().time);
+        resetCoat(); // a new run: bare railings
         firstPlay.current = !progress.current.coached;
         if (firstPlay.current) {
             progress.current.coached = true;

@@ -171,7 +171,7 @@ const waiting = (sim: Sim, from: number, to: number) => {
 export const DEMOS: { [id: string]: Demo } = {
     bulb: sceneDemo("bulb", 1, "right", "At night a lamp sputters, flares up and goes dead. The caretaker brings a ladder and changes it.", 20),
     window: sceneDemo("window", 1, "right", "Somebody slides up the lower sash of the window and the sky looks in. Then a man in a black bowler hat comes and shuts it.", 26),
-    painter: sceneDemo("painter", 0, "left", "A painter with a bucket and a brush climbs the stairs and paints the railing red, flight after flight, then rides the lift down.", 34),
+    painter: sceneDemo("painter", 0, "left", "A painter with a bucket and a brush climbs the stairs and paints the railing red, flight after flight, then rides the lift down. The next time he comes, he paints in another colour.", 34),
     quarrel: {
         floors: 4,
         cars: 1,

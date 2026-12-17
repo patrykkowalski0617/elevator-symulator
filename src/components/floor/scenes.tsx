@@ -18,10 +18,20 @@ export interface SceneCall {
     chain?: boolean; // the painter / the cleaner has just come from the floor or the lobby before
     step?: "L" | "R" | "T"; // the cleaner: mops the left lobby, then the right one, then goes up the stairs
     kit?: "paint" | "mop"; // what the one who comes down in the lift carries
+    color?: string; // the painter: the colour of this job (the first flight draws it, the next ones get it)
     force?: boolean; // the test lab: play it again even if it has been played on this floor
     demo?: boolean; // meant for the small building of the catalog (the game ignores it; and the catalog ignores what is not marked)
 }
 export const PAINTER_DONE_EVENT = "lift-painter-done";
+// The painter paints the railings in a new colour on every visit: red first, then blue, green, ... The colour of the last finished job is
+// the colour of the building: floors built later get it from the start (module level: the floors come and go, the coat stays; a new run
+// starts with bare railings, and the catalog scene is always the first colour).
+export const PAINT_COLORS = ["#d32f2f", "#2f7fd3", "#2e9e5b", "#e08a1e", "#8e44ad"];
+let coat: string | null = null;
+export const resetCoat = () => {
+    coat = null;
+};
+const nextCoat = (inDemo: boolean): string => (inDemo ? PAINT_COLORS[0] : PAINT_COLORS[(PAINT_COLORS.indexOf(coat || "") + 1) % PAINT_COLORS.length]);
 export const playScene = (call: SceneCall) => window.dispatchEvent(new CustomEvent(SCENE_EVENT, { detail: call }));
 
 // seconds
@@ -30,9 +40,9 @@ const WET_PAINT_S = 45; // how long the sign stays after the last stroke
 const WINDOW_OPEN_S: [number, number] = [70, 120]; // how long a window stays open before somebody closes it
 
 export interface FloorScene {
-    active: { id: string; key: number; at: number; to: number; atPx?: number; cross: number } | null;
+    active: { id: string; key: number; at: number; to: number; atPx?: number; cross: number; color?: string } | null;
     winOpen: number | null; // the window that is open now (0 or 1)
-    painted: boolean;
+    paintColor: string | null; // the colour of the railing of this flight (null: bare)
     signAt: number | null; // the "wet floor" sign of the cleaner (percent of the lobby)
     wet: boolean; // the sign "Wet paint" is up (while the painter works and for a while after)
     plantAt: number | null; // where the plant that somebody has brought stands (percent of the lobby)
@@ -42,7 +52,7 @@ export interface FloorScene {
 export const useFloorScene = (floorNumber: number, side: "left" | "right", windows: number[], lampAt: number, floors: number, crossPx = 52, inDemo = false): FloorScene => {
     const [active, setActive] = useState<FloorScene["active"]>(null);
     const [winOpen, setWinOpen] = useState<number | null>(null);
-    const [painted, setPainted] = useState(false);
+    const [paintColor, setPaintColor] = useState<string | null>(inDemo ? null : coat);
     const [plantAt, setPlantAt] = useState<number | null>(null);
     const [wet, setWet] = useState(false);
     const [signAt, setSignAt] = useState<number | null>(null);
@@ -51,13 +61,13 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
     const timers = useRef<number[]>([]);
     const key = useRef(0);
     const later = (fn: () => void, s: number) => timers.current.push(window.setTimeout(fn, s * 1000));
-    const stateRef = useRef<{ painted: boolean; windows: number[]; plantAt: number | null }>({ painted: false, windows, plantAt: null });
-    stateRef.current = { painted, windows, plantAt };
+    const stateRef = useRef<{ windows: number[]; plantAt: number | null }>({ windows, plantAt: null });
+    stateRef.current = { windows, plantAt };
 
     useEffect(() => {
-        const go = (id: string, at: number, to: number, atPx?: number) => {
+        const go = (id: string, at: number, to: number, atPx?: number, color?: string) => {
             busy.current = true;
-            setActive({ id, key: ++key.current, at, to, atPx, cross: crossPx });
+            setActive({ id, key: ++key.current, at, to, atPx, cross: crossPx, color });
             later(() => {
                 busy.current = false;
                 setActive(null);
@@ -100,21 +110,20 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                     // (the catalog scene cannot wait a minute and more: there he comes right after the opener has gone)
                 }, inDemo ? DUR.window + 1.5 : WINDOW_OPEN_S[0] + Math.random() * (WINDOW_OPEN_S[1] - WINDOW_OPEN_S[0]));
             } else if (c.id === "painter") {
-                if (stateRef.current.painted) {
-                    if (!c.force && !c.chain) {
-                        return;
-                    }
-                    setPainted(false);
-                }
-                go("painter", 0, 0);
+                // a flight that is painted already is painted over in the colour of this visit (the old one shows until the brush comes)
+                const color = c.color || nextCoat(inDemo);
+                go("painter", 0, 0, undefined, color);
                 setWet(true);
                 later(() => setWet(false), DUR.painter + WET_PAINT_S);
-                later(() => setPainted(true), DUR.painter - 0.3);
+                later(() => setPaintColor(color), DUR.painter - 0.3);
                 // on to the next flight; after the last one he walks to the lift and rides down
                 later(() => {
                     if (floorNumber + 2 < floors) {
-                        playScene({ demo: inDemo, id: "painter", floor: floorNumber + 1, side: "left", chain: true });
+                        playScene({ demo: inDemo, id: "painter", floor: floorNumber + 1, side: "left", chain: true, color });
                     } else {
+                        if (!inDemo) {
+                            coat = color; // the whole building has this colour now: floors built later get it too
+                        }
                         window.dispatchEvent(new CustomEvent(PAINTER_DONE_EVENT, { detail: { floor: floorNumber + 1 } }));
                     }
                 }, DUR.painter);
@@ -179,7 +188,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [floorNumber, side]);
 
-    return { active, winOpen, painted, plantAt, wet, signAt };
+    return { active, winOpen, paintColor, plantAt, wet, signAt };
 };
 
 // ---- the pieces --------------------------------------------------------------------------------------------------------------
@@ -631,7 +640,7 @@ export const LobbyScene: React.FC<{ scene: FloorScene["active"] }> = ({ scene })
 };
 
 /** the painter on the stairs and the red railing behind him */
-export const StairScene: React.FC<{ scene: FloorScene["active"]; painted: boolean; wet: boolean; flip: boolean; Flight: React.ComponentType<any>; last: boolean }> = ({ scene, painted, wet, flip, Flight, last }) => {
+export const StairScene: React.FC<{ scene: FloorScene["active"]; paintColor: string | null; wet: boolean; flip: boolean; Flight: React.ComponentType<any>; last: boolean }> = ({ scene, paintColor, wet, flip, Flight, last }) => {
     if (last) {
         return null;
     }
@@ -649,10 +658,18 @@ export const StairScene: React.FC<{ scene: FloorScene["active"]; painted: boolea
                 </Climber>
             ) : null}
             {wet ? <WetPaint>Wet paint</WetPaint> : null}
-            {painted || painting ? (
-                <PaintRail done={painted} flip={flip} s={DUR.painter} key={painting ? scene!.key : "done"}>
+            {/* the coat that is there (it stays under the brush of the next one) */}
+            {paintColor ? (
+                <PaintRail done flip={flip} s={DUR.painter} key="done">
                     <Flight flip={flip} viewBox="0 0 100 100" preserveAspectRatio="none">
-                        <line x1="0" y1="82" x2="100" y2="-4" stroke="#d32f2f" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+                        <line x1="0" y1="82" x2="100" y2="-4" stroke={paintColor} strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+                    </Flight>
+                </PaintRail>
+            ) : null}
+            {painting ? (
+                <PaintRail done={false} flip={flip} s={DUR.painter} key={scene!.key}>
+                    <Flight flip={flip} viewBox="0 0 100 100" preserveAspectRatio="none">
+                        <line x1="0" y1="82" x2="100" y2="-4" stroke={scene!.color || PAINT_COLORS[0]} strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
                     </Flight>
                 </PaintRail>
             ) : null}
