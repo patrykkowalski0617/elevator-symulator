@@ -534,21 +534,26 @@ const Game: React.FC = () => {
                     aria-label="Shop"
                     onClick={() => setShopOpen(true)}
                 >
-                    {/* in this order: a green banknote, the coins, how many a minute; then, at the far end, the cart with the number of
-                        things that can be bought now (plain digits in the colour of the text) */}
+                    {/* in this order: a green banknote, the coins with their rate right next to them; then, at the far edge, the number of
+                        things that can be bought now and the cart (plain digits in the colour of the text) */}
                     <span style={{ display: "inline-flex", alignItems: "center", gap: SP[1] + 2, minWidth: 0 }}>
-                        <CoinMark size={14} />
-                        <b style={{ fontSize: FS.lg, fontWeight: 700 }}>{Math.floor(g.coins)}</b>
-                        <small style={{ fontSize: FS.xs, fontWeight: 500, opacity: 0.75, whiteSpace: "nowrap" }}>
-                            {perMin >= 0 ? "+" : ""}
-                            {perMin}/min
-                        </small>
+                        <CoinMark size={18} />
+                        <span style={{ display: "inline-flex", alignItems: "baseline", gap: 3 }}>
+                            <b style={{ fontSize: FS.lg, fontWeight: 700 }}>
+                                {Math.floor(g.coins)}
+                                {/* the notes of gained and spent coins come out of the number */}
+                                <CoinFloat coins={g.coins} perMin={perMin} onGold />
+                            </b>
+                            <small style={{ fontSize: FS.xs, fontWeight: 500, opacity: 0.75, whiteSpace: "nowrap" }}>
+                                {perMin >= 0 ? "+" : ""}
+                                {perMin}/min
+                            </small>
+                        </span>
                     </span>
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 3, flex: "none" }}>
-                        <CartIcon size={17} />
                         {affordableCount ? <b style={{ fontSize: FS.md, fontWeight: 700 }}>{affordableCount}</b> : null}
+                        <CartIcon size={17} />
                     </span>
-                    <CoinFloat coins={g.coins} perMin={perMin} />
                 </ShopBtn>
                 <IconBtn
                     aria-label={paused ? "Resume" : "Pause"}

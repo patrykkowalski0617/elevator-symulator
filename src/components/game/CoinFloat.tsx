@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
 import { T } from "./theme";
 
-// every gain and every spend of coins floats away from the counter like a note: yellow (the colour of the coins) for a gain, red for a spend
+// every gain and every spend of coins floats up from the number itself like a note: green for a gain (money), red for a spend
 const drift = keyframes`
     0% { transform: translate(0, 4px) scale(0.8); opacity: 0; }
     15% { opacity: 1; transform: translate(0, -2px) scale(1.05); }
@@ -19,16 +19,18 @@ const Anchor = styled.span`
     pointer-events: none;
 `;
 
-const Note = styled.b<{ gain: boolean }>`
+const Note = styled.b<{ gain: boolean; onGold?: boolean }>`
     position: absolute;
-    right: 4px;
-    bottom: 100%;
+    /* it starts on the number and leaves it upwards: the new coins come out of the old ones */
+    right: 0;
+    bottom: 0;
     white-space: nowrap;
     font-size: 13px;
     font-weight: 700;
     line-height: 1;
-    color: ${props => (props.gain ? T.lamp : T.alarm)};
-    text-shadow: 0 0 4px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(0, 0, 0, 0.7);
+    /* on the gold shop button a dark green with a light edge, elsewhere the green of the interface with a dark edge */
+    color: ${props => (props.gain ? (props.onGold ? "#0b6b32" : T.good) : T.alarm)};
+    text-shadow: ${props => (props.onGold ? "0 0 3px rgba(255, 244, 214, 0.95), 0 0 1px rgba(255, 244, 214, 1)" : "0 0 4px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(0, 0, 0, 0.7)")};
     animation: ${drift} 1.9s ease-out both;
     z-index: 30;
 `;
@@ -40,7 +42,7 @@ interface Note {
 }
 
 /** put it next to the number of coins; `perMin` is the quiet drip (rent minus electricity) that is not worth a note */
-export const CoinFloat: React.FC<{ coins: number; perMin: number }> = ({ coins, perMin }) => {
+export const CoinFloat: React.FC<{ coins: number; perMin: number; onGold?: boolean }> = ({ coins, perMin, onGold }) => {
     const [notes, setNotes] = useState<Note[]>([]);
     const prev = useRef<{ c: number; at: number } | null>(null);
     const pending = useRef(0);
@@ -69,7 +71,7 @@ export const CoinFloat: React.FC<{ coins: number; perMin: number }> = ({ coins, 
     return (
         <Anchor aria-hidden="true">
             {notes.map(n => (
-                <Note key={n.id} gain={n.v > 0} style={{ ["--dx" as any]: n.dx + "px" }}>
+                <Note key={n.id} gain={n.v > 0} onGold={onGold} style={{ ["--dx" as any]: n.dx + "px" }}>
                     {n.v > 0 ? "+" : "−"}
                     {Math.abs(n.v)}
                 </Note>

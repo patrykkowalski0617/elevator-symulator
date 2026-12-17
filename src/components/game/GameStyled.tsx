@@ -889,12 +889,7 @@ export const Sheet = styled.div`
     }
 `;
 
-const glow = keyframes`
-    from { box-shadow: 0 0 0 0 rgba(255, 179, 71, 0.7); }
-    to { box-shadow: 0 0 0 8px rgba(255, 179, 71, 0); }
-`;
-
-// the shop button lights up and pulses when something can be bought
+// the shop button turns gold when something can be bought (steadily: no blinking)
 export const ShopBtn = styled(Btn)<{ ready: boolean }>`
     position: relative;
     ${props =>
@@ -903,7 +898,6 @@ export const ShopBtn = styled(Btn)<{ ready: boolean }>`
                   color: ${T.lampInk};
                   background: ${T.lamp};
                   border-color: #ffc878;
-                  animation: ${glow} 1.4s ease-out infinite;
                   /* it stays gold whatever the pointer does */
                   &&:hover:not(:disabled),
                   &&:active:not(:disabled),
