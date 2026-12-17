@@ -763,6 +763,24 @@ export const DEMOS: { [id: string]: Demo } = {
         },
         tick: (sim, ms, st) => once(st, "plug", ms, 1500, () => applyCuriosity(sim, "charger"))
     },
+    gas: {
+        floors: 4,
+        cars: 1,
+        lengthS: 30,
+        look: "The guest in the olive coat lets one go as he steps out of the lift: a green cloud stays in the car, and the one who gets in next makes a face.",
+        setup: sim => {
+            guest(sim, 0, 3);
+            sim.passengers[sim.passengers.length - 1].role = "gas";
+        },
+        tick: (sim, ms, st) => {
+            // the one on the top floor comes just after the smelly guest has left the car
+            if (!st.next && sim.cars[0].stinkMs > 0) {
+                st.next = true;
+                guest(sim, 3, 0);
+                sim.passengers[sim.passengers.length - 1].arriveMs = 0;
+            }
+        }
+    },
     railing: {
         floors: 4,
         cars: 1,

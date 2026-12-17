@@ -20,6 +20,22 @@ const hereGlow = keyframes`
     35%, 75% { opacity: 0.45; }
     100% { opacity: 0; }
 `;
+// the smell of the smelly guest: green clouds drift in the car and thin out as it goes
+const drift = keyframes`
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(3px, -4px) scale(1.25); }
+`;
+const Stink = styled.div`
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    pointer-events: none;
+    z-index: 5;
+    background: radial-gradient(circle at 30% 65%, rgba(140, 200, 60, 0.75) 0 18%, transparent 46%), radial-gradient(circle at 68% 40%, rgba(120, 185, 50, 0.7) 0 20%, transparent 50%), radial-gradient(circle at 45% 25%, rgba(160, 210, 70, 0.55) 0 14%, transparent 42%);
+    animation: ${drift} 1.6s ease-in-out infinite alternate;
+`;
 const HereGlow = styled.div`
     position: absolute;
     top: -2px;
@@ -152,6 +168,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
         >
         <CarStyled numberOfFloors={numberOfFloors}>
             {hereFlash > 0 ? <HereGlow key={hereFlash} /> : null}
+            {car.stinkMs > 0 ? <Stink style={{ opacity: Math.min(1, car.stinkMs / 3500) }} /> : null}
             <ButtonPanel title="Floor buttons" prank={pranked.length > 0}>
                 {Array.from({ length: Math.ceil(numberOfFloors / 3) * 3 }, (_, n) => {
                     // the highest floors on top, three to a row

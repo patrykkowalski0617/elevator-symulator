@@ -3,12 +3,12 @@ import { CATALOG, CATEGORIES, CatId, isSeen, stageOf } from "../../game/catalog"
 import { DEMOS } from "../../game/demos";
 import { FACE_HINTS } from "../../game/faces";
 import { Progress } from "../../game/storage";
-import { FEE_WORD, UPGRADES } from "../../game/game";
+import { FEE_WORD, perDay, UPGRADES } from "../../game/game";
 
-/** ". Salary: 2 / 4 coins a minute" for what is paid every minute */
+/** ". Salary: 8 / 16 coins a day" for what is paid every day of the clock */
 const feeText = (id: string): string => {
     const u = UPGRADES.find(x => x.id === id);
-    return u && u.fee ? ". " + FEE_WORD[u.feeKind || "subscription"] + ": " + u.fee.join(" / ") + " coins a minute" : "";
+    return u && u.fee ? ". " + FEE_WORD[u.feeKind || "subscription"] + ": " + u.fee.map(perDay).join(" / ") + " coins a day" : "";
 };
 import { ALL_MOODS } from "../../simulation/engine";
 import { FACES } from "../stickman/StickMan";

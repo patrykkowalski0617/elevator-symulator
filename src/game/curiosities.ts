@@ -65,6 +65,8 @@ export const CURIOSITIES: Curiosity[] = [
     { id: "inspector", name: "The man in the bowler hat", kind: "guest", when: "day", minT: 150, weight: 1, cooldown: 600, rarity: "rare" },
     // big headphones on: the music makes the wait pass, so they have half as much patience again
     { id: "headphones", name: "Headphones", kind: "guest", when: "any", minT: 45, weight: 1.4, cooldown: 200 },
+    // lets one go as he leaves the lift (green puff): the smell stays in the car, whoever gets in makes a face
+    { id: "gas", name: "The smelly guest", kind: "guest", when: "any", minT: 80, weight: 1, cooldown: 260, rarity: "rare" },
     { id: "railing", name: "The railing jumper", kind: "guest", when: "any", minT: 100, weight: 0.9, cooldown: 420, rarity: "rare" }
 ];
 
@@ -228,7 +230,7 @@ const musicGuest = inspectorGuest;
 // the music makes the wait pass: half as much patience again
 export const MUSIC_PATIENCE = 1.5;
 
-export const canApplyCuriosity = (sim: Sim, id: string): boolean => (id === "inspector" || id === "headphones" ? !!inspectorGuest(sim) : id === "dogwalker" ? !!dogGuest(sim) : id === "nightshift" ? !!nightGuest(sim) : id === "courier" ? !!courierGuest(sim) : id === "phone" ? !!phoneGuest(sim) : id === "charger" ? !!chargerGuest(sim) : id === "railing" ? !!railingGuest(sim) : id === "shopper" ? !!shopperGuest(sim) : id === "quarrel" ? !!quarrelPair(sim) : true);
+export const canApplyCuriosity = (sim: Sim, id: string): boolean => (id === "inspector" || id === "headphones" ? !!inspectorGuest(sim) : id === "dogwalker" ? !!dogGuest(sim) : id === "nightshift" ? !!nightGuest(sim) : id === "courier" ? !!courierGuest(sim) : id === "phone" ? !!phoneGuest(sim) : id === "charger" ? !!chargerGuest(sim) : id === "railing" ? !!railingGuest(sim) : id === "shopper" ? !!shopperGuest(sim) : id === "quarrel" ? !!quarrelPair(sim) : id === "gas" ? !!inspectorGuest(sim) : true);
 
 /** carries out a surprise that lives in the simulation; the sky ones return true and are left to the interface */
 export const applyCuriosity = (sim: Sim, id: string): boolean => {
@@ -274,6 +276,14 @@ export const applyCuriosity = (sim: Sim, id: string): boolean => {
         const p = id === "dogwalker" ? dogGuest(sim) : id === "nightshift" ? nightGuest(sim) : inspectorGuest(sim);
         if (p) {
             p.role = id === "dogwalker" ? "dog" : id === "nightshift" ? "night" : "inspector";
+            return true;
+        }
+        return false;
+    }
+    if (id === "gas") {
+        const p = inspectorGuest(sim);
+        if (p) {
+            p.role = "gas";
             return true;
         }
         return false;

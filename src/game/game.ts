@@ -1,4 +1,5 @@
 import { SimEvent, Perks, HOLD_MS, HOLD_COOLDOWN_MS, PRIORITY_CD_MS } from "../simulation/engine";
+import { ENDLESS_S_PER_H as CLOCK_S_PER_H } from "./clock";
 import { Level } from "./levels";
 import { modsOf } from "./runplan";
 import { flowAt } from "./clock";
@@ -32,6 +33,7 @@ export interface GameState {
     score: number;
     delivered: number;
     gaveUp: number;
+    gaveTimes?: number[]; // when the latest ones gave up (ms of the run): a crowd giving up at once is forgiven a little
     vipDelivered: number;
     vipLost: number;
     waitTotalMs: number;
@@ -81,7 +83,7 @@ export const setEndlessPay = (n: number) => {
  * How fast the bar of satisfaction recovers: a good delivery warms the tenants by this much of what it used to (the harm of a
  * failure is never scaled). A bar that recovers too fast sits at the top for the whole run and there is no drama.
  */
-export const satTune = { gain: 1 };
+export const satTune = { gain: 1, burst: 0 };
 const warm = (x: number): number => (x > 0 ? x * satTune.gain : x);
 
 export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
@@ -140,7 +142,11 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
     g.gaveUp++;
     // walking one or two floors is no disaster; a long climb is
     const far = e.floors <= 1 ? 0.4 : e.floors === 2 ? 0.6 : e.floors <= 4 ? 0.85 : 1;
-    g.satisfaction = clamp(g.satisfaction - (e.angry ? 9 : 6) * loss * far);
+    // the tenants forgive a crowd: when many give up within a few seconds, each next one hurts less (a wave must not end the game in one blow)
+    const recent = (g.gaveTimes || []).filter(t => e.time - t <= 12000);
+    g.gaveTimes = recent.concat(e.time);
+    const crowd = Math.max(0.4, 1 - satTune.burst * recent.length);
+    g.satisfaction = clamp(g.satisfaction - (e.angry ? 9 : 6) * loss * far * crowd);
     g.score = Math.max(0, g.score - 20);
     if (e.vip) {
         g.vipLost++;
@@ -184,6 +190,11 @@ export const CALLOUT_FEE = 10;
 
 export const FEE_WORD = { salary: "Salary", subscription: "Subscription" };
 
+/** a day of the clock on the wall (the game's own time: ten real seconds are an hour) lasts this many real minutes; money is told per day, never per real minute */
+export const DAY_MIN = (CLOCK_S_PER_H * 24) / 60;
+/** coins a day for a cost given per real minute (rounded: 4.2 a minute is 17 a day) */
+export const perDay = (perMin: number): number => Math.round(perMin * DAY_MIN);
+
 /** coins a minute that everything bought costs: the salaries of the people and the subscriptions of the services */
 export const feeOf = (bought: { [id: string]: number }): number =>
     UPGRADES.reduce((sum, up) => {
@@ -195,7 +206,7 @@ export const feeOf = (bought: { [id: string]: number }): number =>
 export const nextText = (up: Upgrade, have: number): string => up.levels[Math.min(have, up.levels.length - 1)];
 
 export const UPGRADES: Upgrade[] = [
-    { id: "car", name: "Extra car", levels: ["Another lift joins the building. Every car costs 4 coins a minute in electricity.","Another lift joins the building. Every car costs 4 coins a minute in electricity.","Another lift joins the building. Every car costs 4 coins a minute in electricity."], prices: [110, 200, 320] },
+    { id: "car", name: "Extra car", levels: ["Another lift joins the building. Every car costs 17 coins a day in electricity.","Another lift joins the building. Every car costs 17 coins a day in electricity.","Another lift joins the building. Every car costs 17 coins a day in electricity."], prices: [110, 200, 320] },
     { id: "doors", name: "Faster door operators", levels: ["Doors and boarding get 20% faster.","Doors and boarding get 20% faster.","Doors and boarding get 20% faster."], prices: [60, 100, 150] },
     { id: "coffee", name: "Lobby seating & coffee", levels: ["A comfy lobby with seating and a coffee corner: people losing patience grab a coffee and calm down, and everybody waits 15% longer.","Coffee corners on more floors, and everybody waits another 15% longer.","Coffee corners on even more floors, and everybody waits another 15% longer."], prices: [50, 90, 150] },
     { id: "music", name: "Elevator music", levels: ["Missed cars and teasing bother people 25% less.","Missed cars and teasing bother people 25% less."], prices: [30, 55] },

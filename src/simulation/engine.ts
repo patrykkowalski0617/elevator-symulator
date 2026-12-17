@@ -82,6 +82,8 @@ export const coffeePhase = (p: { coffeeMs: number; charging?: boolean }): "walk"
 
 export const PRIORITY_MS = 60000; // the longest a priority call waits to be carried out
 export const PRIORITY_CD_MS = 12000; // before you may send another car
+export const STINK_MS = 9000; // how long the smell of the smelly guest stays in the car
+export const STINK_FACE_MS = 3500; // how long somebody who has just got in makes a face
 export const REPAIR_WALK_MS = 3000; // the engineer walks from the stairs to the lift before he works
 export const REGROUP_MS = 7000; // after an alarm the cars serve the lobby crowd first
 export const ARRIVE_MS = 1800; // walking in from outside: cannot call a car yet
@@ -163,7 +165,7 @@ export interface Passenger {
     quarrelled: boolean; // has had an argument: wears a flat cap for the rest of the visit (so the player knows who it was)
     cleaner: boolean; // the cleaner, on his way down in the lift after the last floor (only for the eyes)
     calmMs: number; // the dog walker's dog is calmed by a click: no barking for this long
-    role: string; // a guest with a look of its own: "dog" (the dog walker), "night" (the night shift), "inspector" (the man in the bowler hat), "tour"/"tourlead" (a flat viewing), "music" (big headphones, more patience)
+    role: string; // a guest with a look of its own: "gas" (lets one go as he leaves the lift), "dog" (the dog walker), "night" (the night shift), "inspector" (the man in the bowler hat), "tour"/"tourlead" (a flat viewing), "music" (big headphones, more patience)
     party: boolean; // a guest of the house-warming: a party hat and a bow tie (only for the eyes)
     parcel: boolean; // a courier with a parcel in both hands (only for the eyes)
     bags: boolean; // comes back from the shop with a bag in each hand (only for the eyes)
@@ -227,6 +229,7 @@ export interface Car {
     svcMs: number; // ms until the engineer is sent, counted once the car is empty
     tech: boolean; // the engineer has been sent
     failMs: number; // how long it has been out of service
+    stinkMs: number; // the smell a guest has left in the car: whoever gets in now makes a face (0 = fresh air)
     homeRun: number; // the engineer (id) who has just repaired it and rides it down: 0 = none
 }
 
@@ -330,6 +333,7 @@ export const createSim = (floors: number, numberOfCars: number): Sim => ({
         svcMs: 0,
         tech: false,
         failMs: 0,
+        stinkMs: 0,
         homeRun: 0
     })),
     passengers: [],
@@ -843,9 +847,9 @@ const pickBoarder = (sim: Sim, car: Car): Passenger | null => {
     if (!waiting.length || sim.alarmMs > 0 || car.oos) {
         return null;
     }
-    // a parent with a pram pushes to the front of the queue
+    // a parent with a pram pushes to the front of the queue (and the engineer on his way to a broken car goes before everybody)
     const cutter = waiting.find(
-        p => p.kind === "stroller" && (onboard(sim, car.id).length === 0 || dirOf(p) === car.dir)
+        p => (p.kind === "stroller" || (p.kind === "tech" && p.fixCar >= 0 && !p.evac)) && (onboard(sim, car.id).length === 0 || dirOf(p) === car.dir)
     );
     if (cutter) {
         if (onboard(sim, car.id).length === 0) {
@@ -1027,6 +1031,14 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
             }
             leaving.state = "exiting";
             leaving.timer = EXIT_MS;
+            if (leaving.role === "gas" && car.stinkMs <= 0) {
+                // he lets one go on the way out: the smell stays in the car for a while, and so do the people still in it
+                car.stinkMs = STINK_MS;
+                riding(sim, car.id).forEach(q => {
+                    q.pokeMood = "stink";
+                    q.pokeMs = STINK_FACE_MS;
+                });
+            }
             if (sim.collect && sim.alarmMs <= 0 && leaving.kind !== "tech") {
                 sim.log.push({
                     kind: "delivered",
@@ -1045,6 +1057,11 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
         if (boarder) {
             boarder.state = "boarding";
             boarder.carId = car.id;
+            if (car.stinkMs > 0) {
+                // into a car that smells
+                boarder.pokeMood = "stink";
+                boarder.pokeMs = STINK_FACE_MS;
+            }
             // the ones who were here first are not amused
             if (boarder.kind === "stroller") {
                 boarder.pushyMs = 2800;
@@ -1212,6 +1229,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
             c.homeRun = 0; // the engineer is home (or evacuated)
         }
         c.holdCd = Math.max(0, c.holdCd - dtMs);
+        c.stinkMs = Math.max(0, c.stinkMs - dtMs);
         // a broken car waits until it is empty, then the engineer is sent
         if (c.oos) {
             c.failMs += dtMs;
@@ -1732,6 +1750,7 @@ export const resize = (sim: Sim, floors: number, numberOfCars: number) => {
             svcMs: 0,
             tech: false,
             failMs: 0,
+            stinkMs: 0,
             homeRun: 0
         });
     }
@@ -2158,6 +2177,7 @@ export type Mood =
     | "makeup" // a quarrel in the queue: making up
     | "jumper" // fed up on the first floor, on the way to the railing
     | "jumping" // in the air
+    | "stink" // gets into a car that smells
     | "fleeing" // ran out of a dead car and takes the stairs (not the same as being stuck inside)
     | "phone" // looking at the phone while waiting or riding
     | "panic" // stuck in a dead car, or running from it
@@ -2354,7 +2374,7 @@ export const ALL_MOODS: Mood[] = [
     "sleepy", "tired", "cheered", "scolding", "cursing", "quitting", "stormoff", "lifted", "surprised", "curious",
     "playful", "flattered", "amused", "confused", "unamused", "eyeroll",
     "irritated", "dizzy", "rushing", "coffee", "pushy", "working", "naughty", "cutting", "panic", "fleeing", "phone",
-    "arguing", "glaring", "makeup", "jumper", "jumping", "balloon", "complaining"
+    "arguing", "glaring", "makeup", "jumper", "jumping", "balloon", "complaining", "stink"
 ];
 
 export type PokeAction = "click" | "lift" | "drop";

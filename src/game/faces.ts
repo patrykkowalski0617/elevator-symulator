@@ -34,6 +34,7 @@ export const FACE_HINTS: { [mood: string]: { name: string; hint: string } } = {
     coffee: { name: "Coffee break", hint: "Buy the lobby coffee, then let somebody lose patience near a coffee corner." },
     naughty: { name: "Naughty kid", hint: "A kid rides along and has pressed a handful of buttons." },
     cutting: { name: "Pram first", hint: "A parent with a pram pushes to the front of the queue." },
+    stink: { name: "Stinks!", hint: "Get into a car just after the smelly guest has left it." },
     working: { name: "Engineer", hint: "Watch the engineer repair a broken lift." },
     pushy: { name: "Pushy", hint: "A full car, and somebody tries to squeeze in as one more." },
     rushing: { name: "Running late", hint: "A latecomer sprints for a car that is about to leave. Polite riders would hold the door." },

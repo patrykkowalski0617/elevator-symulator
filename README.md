@@ -102,3 +102,9 @@ Every lobby measures itself (ResizeObserver in `Floor.tsx`) and draws what fits:
 ## Salaries, subscriptions and the engineer's visit
 
 People who are hired are on the payroll (Concierge 2/4 coins a minute, Dispatcher 3) and services are subscriptions (Maintenance contract 2/3, Remote monitoring 2). The shop shows them as a dashed strip under the text of the item (amber = salary, blue = subscription) and a red "Salaries and subscriptions" line over the list. They are paid in full out of the rent every minute (only the electricity is capped at 70% of the rent). The engineer who just comes (no maintenance contract) charges 10 coins once per visit. The study tools measure the crowding of the lobbies (waiting people per floor per era and per hour of the clock) and how long the bar of satisfaction stays green, yellow and red.
+
+## Money is told in game time, the smelly guest
+
+Recurring costs are told per DAY of the clock on the wall (ten real seconds are an hour, a day is four real minutes), never per real minute: the electricity of a car is 17 coins a day, a concierge 8 (16 on level 2), a dispatcher 12, the maintenance contract 8 (12), remote monitoring 8; the number next to the coins is "+N/day". Durations of a few seconds (the engineer arrives in 4 s, patience) stay in real seconds.
+
+"The smelly guest" (a rare little surprise, an olive coat) lets one go as he steps out of the lift: a green cloud stays in the car for 9 s and whoever gets in (or is still riding) makes a sick face (the face "Stinks!" in the catalog). The engineer with a free car rides it up (he is first in the queue) and repairs standing at the doors of the broken one.

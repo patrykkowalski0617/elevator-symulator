@@ -715,3 +715,28 @@ test("with a free car the engineer rides up in it (no stairs) and repairs at the
     expect(seen.has("stairs")).toBe(false);
     expect(seen.has("repairing")).toBe(true);
 });
+
+test("the smelly guest leaves the smell in the car: whoever gets in next makes a face", () => {
+    const sim = createSim(4, 1);
+    spawn(sim, 0, 3, 1);
+    const gas = sim.passengers[sim.passengers.length - 1];
+    gas.role = "gas";
+    let next = gas;
+    let smelled = false;
+    let face = false;
+    run(sim, 90000, s => {
+        if (s.cars[0].stinkMs > 0 && !smelled) {
+            smelled = true;
+            // somebody on the top floor wants to go down just after he has left the car
+            spawn(s, 3, 0, 1);
+            next = s.passengers[s.passengers.length - 1];
+            next.arriveMs = 0;
+        }
+        if (smelled && next !== gas && next.pokeMood === "stink" && next.pokeMs > 0) {
+            face = true;
+        }
+    });
+    expect(smelled).toBe(true);
+    expect(face).toBe(true);
+    expect(sim.cars[0].stinkMs).toBe(0); // it goes away
+});

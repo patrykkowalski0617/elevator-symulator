@@ -56,6 +56,7 @@ const FIGURES: { [id: string]: Figure[] } = {
             )
         }
     ],
+    gas: [{ color: "#7d7b5a", face: FACES.pushy, mood: "pushy", head: <span style={{ position: "absolute", left: 14, top: 2, fontSize: 13, filter: "hue-rotate(60deg) saturate(2)" }}>💨</span> }],
     headphones: [{ color: "#6b3fa0", face: FACES.calm, head: (
         <>
             <Headphones />

@@ -92,7 +92,8 @@ export const FACES: { [mood: string]: string } = {
     shush: "🤫",
     complaining: "😤",
     cutting: "😇",
-    working: "🙂"
+    working: "🙂",
+    stink: "🤢"
 };
 
 // extra symbol floating next to the head
@@ -314,7 +315,8 @@ const StickMan = ({ data, index }: StickManProps) => {
         night: "#2c4f86",
         inspector: "#2b2b30",
         music: "#6b3fa0",
-        cleaner: "#2f8f9d"
+        cleaner: "#2f8f9d",
+        gas: "#7d7b5a"
     };
     const color =
         data.kind === "tech"
