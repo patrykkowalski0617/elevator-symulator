@@ -374,9 +374,9 @@ const walkToLift = keyframes`
     from { left: var(--from); }
     to { left: var(--to); }
 `;
-const repairCss = ({ side, flip }: { side: string; flip: boolean }) => css`
+const repairCss = ({ side, flip, carId }: { side: string; flip: boolean; carId: number | null }) => css`
     --from: ${flip ? STAIR_X + stairW() : STAIR_X}px;
-    --to: calc(100% - 24px);
+    --to: calc(100% + ${4 + CAR_PAD}px + ${carW()}px * ${carId || 0} + ${Math.max(0, (carW() - slot()) / 2)}px);
     left: var(--to);
     transition: none;
     animation: ${walkToLift} 2.6s ease-in-out;
@@ -580,7 +580,7 @@ export const Container = styled.div<{
                   ${moodCss({ mood, seed })}
               `
             : lifeState === "repair"
-            ? repairCss({ side, flip: !!flip })
+            ? repairCss({ side, flip: !!flip, carId })
             : lifeState === "give-up"
             ? toStairsCss({ side, carsToRight, atFloor: atFloor || 0 })
             : lifeState === "flee"

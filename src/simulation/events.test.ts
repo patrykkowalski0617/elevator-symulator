@@ -529,7 +529,7 @@ test("the repaired car is the engineer's: nobody going up gets in, somebody goin
     let downId = -1;
     run(sim, 120000, s => {
         const tech = s.passengers.find(p => p.kind === "tech");
-        if (!spawned && tech && tech.state === "waiting") {
+        if (!spawned && tech && tech.state === "waiting" && tech.from === 5) {
             spawned = true;
             spawn(s, 5, 7, 1);
             upId = s.passengers[s.passengers.length - 1].id;
@@ -687,4 +687,31 @@ test("after an alarm the cars wait in the lobby until the whole crowd has walked
     });
     expect(leftEmpty).toBe(false);
     expect(tookLobby).toBeGreaterThan(0);
+});
+
+test("with a free car the engineer rides up in it (no stairs) and repairs at the doors of the broken one", () => {
+    const sim = createSim(8, 2);
+    breakDown(sim);
+    const broken = sim.cars.findIndex(c => c.oos);
+    sim.cars[broken].pos = 5;
+    run(sim, 3000);
+    callEngineer(sim, broken);
+    const seen = new Set<string>();
+    let fixed = false;
+    run(sim, 120000, s => {
+        const tech = s.passengers.find(p => p.kind === "tech");
+        if (tech && !fixed) {
+            seen.add(tech.state);
+            if (tech.state === "repairing") {
+                expect(tech.fixCar).toBe(broken);
+            }
+        }
+        if (!s.cars[broken].oos) {
+            fixed = true;
+        }
+    });
+    expect(fixed).toBe(true);
+    expect(seen.has("riding")).toBe(true);
+    expect(seen.has("stairs")).toBe(false);
+    expect(seen.has("repairing")).toBe(true);
 });

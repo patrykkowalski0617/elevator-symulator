@@ -105,7 +105,7 @@ export const CATALOG: Entry[] = [
         id: "tech",
         cat: "people",
         name: "Engineer",
-        text: "Comes when you call him to a broken car, climbs the stairs to it and repairs it on the spot. Then the car is his: he rides it non-stop to the ground floor and takes only people going that way. Never loses patience, never counts for the score.",
+        text: "Comes when you call him to a broken car: in a free car if there is one (the stairs only when every car is down), then he walks to the doors of the broken one, stands in front of them and repairs it. A visit costs 10 coins, unless you have the maintenance contract. Then the car is his: he rides it non-stop to the ground floor and takes only people going that way. Never loses patience, never counts for the score.",
         where: "Every breakdown",
         chance: "Always, after every breakdown.",
         hint: "Hard hat, toolbox, no hurry."

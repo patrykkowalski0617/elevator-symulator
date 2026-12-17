@@ -1015,6 +1015,16 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
                 leaving.evac = true; // evacuated: the trip goes on after the alarm
                 leaving.dest = leaving.to;
             }
+            if (leaving.kind === "tech" && leaving.fixCar >= 0 && !leaving.evac && leaving.to === floor && sim.cars[leaving.fixCar] && sim.cars[leaving.fixCar].oos) {
+                // the engineer came up in a free car: he walks to the doors of the broken one and works there
+                leaving.state = "repairing";
+                leaving.from = floor;
+                leaving.stairPos = floor; // (the way home starts from this floor)
+                leaving.timer = REPAIR_WALK_MS + repairMs(sim);
+                car.actionCd = ACTION_GAP_MS * sim.perks.boardScale;
+                car.dwell = 0;
+                return;
+            }
             leaving.state = "exiting";
             leaving.timer = EXIT_MS;
             if (sim.collect && sim.alarmMs <= 0 && leaving.kind !== "tech") {
@@ -1954,13 +1964,16 @@ const sendTech = (sim: Sim, car: Car) => {
     p.side = "left";
     p.arriveMs = 0;
     p.fixCar = car.id;
-    if (floor > 0) {
+    if (floor > 0 && sim.cars.some(c => !c.oos && c.id !== car.id)) {
+        // there is a free lift: he waits for it in the lobby like anybody else and rides up (no stairs)
+        p.patienceMs = 1e9; // an engineer does not give up on the lift
+    } else if (floor > 0) {
         p.state = "leaving";
         p.timer = LEAVE_MS;
     } else {
         p.to = 0;
         p.state = "repairing";
-        p.timer = repairMs(sim);
+        p.timer = REPAIR_WALK_MS + repairMs(sim); // he walks to the doors of the car first
     }
 };
 

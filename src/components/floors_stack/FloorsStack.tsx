@@ -148,6 +148,8 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
                 floor: p.from,
                 destination: p.to,
                 ...(p.state === "leaving" && p.fled && p.fleeCar !== undefined ? { carId: p.fleeCar, placeInCar: p.fleePlace === undefined ? 0 : p.fleePlace } : null),
+                // the engineer stands in front of the doors of the car he repairs
+                ...(p.state === "repairing" && p.fixCar >= 0 ? { carId: p.fixCar, placeInCar: 0 } : null),
                 lifeState:
                     coffeePhase(p) === "walk"
                         ? p.charging ? "to-charge" : "to-coffee"

@@ -26,6 +26,8 @@ export interface LongResult {
     ops: number[]; // new things to decide per minute, for every era
     maxGap: number; // the longest stretch (s) without a new thing to do, after the first minute
     gapAt: number; // when that stretch began
+    perEra: { sat: number; satMin: number; gaveUp: number; delivered: number; waitP50: number; waitP90: number; coins: number }[]; // what the era looked like: the bar, the losses, the waiting times, the coins at its end
+    burst: { gaveUp10: number; drop20: number; before: number[] }; // the worst 10 s (people giving up), the worst fall of the bar in 20 s, and the bar over the last 40 s before the end
     zones: number[]; // % of the run with the bar green (>60), yellow (30-60) and red (<30)
     overload: number; // % of the time with more than three new things to decide within the last ten seconds
     flow: number; // % of the time with one to three new things to decide within the last ten seconds (busy, but manageable)
@@ -50,6 +52,10 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     let eventIdx = 0;
     let helped = 0;
     const trail: number[] = [];
+    const eraStat = ERAS.map(() => ({ satSum: 0, satN: 0, satMin: 100, gaveUp: 0, waits: [] as number[], coins: 0 }));
+    const eraNow = (x: number) => Math.min(ERAS.length - 1, Math.floor(x / ERA_S));
+    const gaveAt: number[] = [];
+    const satSec: number[] = [];
     const waitLog: { t: number; n: number; floors: number }[] = [];
     const forced = process.env.LONG_PICK;
     sim.perks = perksFor(g.bought, g.picks);
@@ -135,7 +141,12 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         sim.clockH = hourAt(t);
         sim.log.splice(0).forEach(e => {
             applyEvent(g, e);
+            if (e.kind === "delivered") {
+                eraStat[eraNow(t)].waits.push(e.waitedMs / 1000);
+            }
             if (e.kind === "gaveup") {
+                eraStat[eraNow(t)].gaveUp++;
+                gaveAt.push(t);
                 ev(e.vip ? "vip_result" : "stairs");
             } else if (e.kind === "complaint") {
                 ev("complaint");
@@ -409,6 +420,16 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             flowTicks++;
         }
         minSat = Math.min(minSat, g.satisfaction);
+        if (satSec.length < Math.floor(t)) {
+            satSec.push(g.satisfaction);
+        }
+        {
+            const es = eraStat[eraNow(t)];
+            es.satSum += g.satisfaction;
+            es.satN++;
+            es.satMin = Math.min(es.satMin, g.satisfaction);
+            es.coins = g.coins;
+        }
         zoneTicks[g.satisfaction > 60 ? 0 : g.satisfaction > 30 ? 1 : 2]++;
 
         if (fullAt < 0 && profile.buy && shopDone()) {
@@ -483,6 +504,25 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         ops: perEra,
         maxGap: Math.round(maxGap),
         gapAt: Math.round(gapAt),
+        perEra: eraStat.map(es => {
+            const w = es.waits.slice().sort((a, b) => a - b);
+            const q = (p: number) => (w.length ? Math.round(w[Math.min(w.length - 1, Math.floor(p * w.length))]) : 0);
+            return { sat: es.satN ? Math.round(es.satSum / es.satN) : 0, satMin: Math.round(es.satMin), gaveUp: es.gaveUp, delivered: w.length, waitP50: q(0.5), waitP90: q(0.9), coins: Math.round(es.coins) };
+        }),
+        burst: (() => {
+            let g10 = 0;
+            for (let i = 0, j = 0; i < gaveAt.length; i++) {
+                while (gaveAt[i] - gaveAt[j] > 10) {
+                    j++;
+                }
+                g10 = Math.max(g10, i - j + 1);
+            }
+            let drop = 0;
+            for (let i = 20; i < satSec.length; i++) {
+                drop = Math.max(drop, satSec[i - 20] - satSec[i]);
+            }
+            return { gaveUp10: g10, drop20: Math.round(drop), before: satSec.slice(-40).filter((_, i) => i % 5 === 0).map(Math.round) };
+        })(),
         zones: zoneTicks.map(n => Math.round((100 * n) / Math.max(1, ticks))),
         overload: Math.round((100 * overTicks) / Math.max(1, ticks)),
         flow: Math.round((100 * flowTicks) / Math.max(1, ticks)),
