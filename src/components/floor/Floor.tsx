@@ -17,13 +17,13 @@ import {
     PriorityMark, ConciergeWalk, Dude } from "./FloorStyled";
 import { LobbyScene, Plant, WetSign, StairScene, useFloorScene } from "./scenes";
 import { BuildingContext, CarCountContext, GameApiContext } from "../../context";
-import { carW } from "../../layout";
+import { carW, socketSide } from "../../layout";
 import { floorNumberColor } from "../../style_mixin";
 import { coffeeAt } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
 import { usePhone } from "../../screen";
 import { Burst, useRise } from "./Burst";
-import { StickManStyled, StickManHead, Hat, Socket, STAIR_X, STAIR_W } from "../stickman/StickManStyled";
+import { StickManStyled, StickManHead, Hat, Socket, STAIR_X, stairW } from "../stickman/StickManStyled";
 
 export type PersonItem = {
     id: number;
@@ -38,6 +38,7 @@ export type PersonItem = {
     bags?: boolean;
     paint?: boolean;
     parcel?: boolean;
+    barking?: boolean;
     look?: string;
     mood: string;
     lifeState: string;
@@ -142,13 +143,19 @@ const Floor = ({
         return () => ro.disconnect();
     }, []);
     // the little scenes of the building: a lamp, a window, the railing, an argument, shopping
-    // windows by the room there is: two in a wide lobby, one in a middle one, none in a narrow one; and never taller than the floor allows
+    // windows by the room there is: two in a wide lobby, one in a narrow one (it only gets smaller, it never goes away); and never bigger than the floor and the lobby allow
     const roomy = dim.w >= 200;
     const narrow = dim.w < 150;
-    const winAt = side === "left" ? (roomy ? [32, 72] : []) : roomy ? [12, 54] : dim.w >= 105 ? [40] : [];
-    const winScale = Math.min(1, Math.max(0.5, (dim.h - 4) / 78));
-    const charging = onFloor.some(p => p.lifeState.indexOf("-charge") > 0);
-    const scene = useFloorScene(floorNumber, side, winAt, side === "left" ? 52 : 33, numberOfFloors, numberOfCars * carW() + 8, isDemo);
+    // the socket goes to the lobby that has no windows (see socketSide in layout.ts)
+    socketSide.left = !roomy;
+    const winAt = side === "left" ? (roomy ? [32, 72] : []) : roomy ? [12, 54] : [38];
+    // a window is as big as the floor lets it (it fits whole from 52 px up) and sits high on the wall, above the heads
+    const winScale = Math.min(1, Math.max(0.45, (dim.h - 4) / 52), Math.max(0.45, (dim.w * 0.24) / 26));
+    const winBottom = Math.round(Math.min(24, Math.max(10, dim.h - 4 - 30 * winScale - 6)));
+    const socketScale = Math.min(1, Math.max(0.6, (dim.h - 4) / 70));
+    // the lamp hangs exactly in the middle of the lobby, on both sides
+    const lampAt = 50;
+    const scene = useFloorScene(floorNumber, side, winAt, lampAt, numberOfFloors, numberOfCars * carW() + 8, isDemo);
     // the lobby gets comfier with every coffee upgrade: seating and a coffee
     // corner on the ground floor first, then on more and more floors
     const coffee = bought.coffee || 0;
@@ -188,10 +195,10 @@ const Floor = ({
             <DayLight windows={winAt} />
             {scene.active && scene.active.id === "bulb" ? <DayLight windows={winAt} dead key={"m" + scene.active.key} /> : null}
             {flare ? <Burst /> : null}
-            <HallLamp at={side === "left" ? 52 : 33} data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? scene.active.key : "lamp"} />
+            <HallLamp at={lampAt} data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? scene.active.key : "lamp"} />
             {/* a phone has narrow lobbies: one window each, and the clock takes the place of the one on the top floor */}
             {winAt.map((at, n) => (
-                <SkyWindow key={n} at={at} data-open={scene.winOpen === n ? "" : undefined} style={{ transform: `scale(${winScale})`, transformOrigin: "50% 100%", bottom: Math.round(17 * winScale) }} />
+                <SkyWindow key={n} at={at} data-open={scene.winOpen === n ? "" : undefined} style={{ transform: `scale(${winScale})`, transformOrigin: "50% 100%", bottom: winBottom }} />
             ))}
             <LobbyScene scene={scene.active} />
             {scene.signAt !== null ? <WetSign s={0} style={{ left: scene.signAt + "%" }} title="Wet floor" /> : null}
@@ -203,6 +210,9 @@ const Floor = ({
                     <AlarmLamp side={side} title="Fire alarm" />
                 </>
             ) : null}
+            {side === (roomy ? "right" : "left") ? (
+                <Socket title="Wall socket" style={{ transform: `scale(${socketScale})`, transformOrigin: roomy ? "100% 100%" : "0% 100%" }} />
+            ) : null}
             {side === "right" ? (
                 <>
                     <FloorNumber
@@ -212,7 +222,6 @@ const Floor = ({
                     >
                         {floorNumber}
                     </FloorNumber>
-                    {roomy || charging ? <Socket title="Wall socket" /> : null}
                     {comfy ? (
                         <Decor title="Lobby seating and coffee">
                             <span>
@@ -289,7 +298,7 @@ const Floor = ({
                     <StairScene scene={scene.active} painted={scene.painted} wet={scene.wet} flip={floorNumber % 2 === 1} Flight={Flight} last={floorNumber >= numberOfFloors - 1} />
                     {concierge ? (
                         <ConciergeWalk title="Concierge">
-                            <i style={{ left: STAIR_X + STAIR_W * (floorNumber % 2 === 1 ? 1 - concierge.frac : concierge.frac) - 2, bottom: `${concierge.frac * 100}%` }}>
+                            <i style={{ left: STAIR_X + stairW() * (floorNumber % 2 === 1 ? 1 - concierge.frac : concierge.frac) - 2, bottom: `${concierge.frac * 100}%` }}>
                                 {concierge.waving ? <b>👋</b> : null}
                                 <Dude kind="suit" style={{ position: "absolute", left: -3, bottom: 0 }}>
                                     <StickManStyled color="#2a2d36">

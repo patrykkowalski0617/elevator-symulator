@@ -12,7 +12,7 @@ import {
     GameApiContext,
     ShaftActionsContext
 } from "../../context";
-import { CATALOG } from "../../game/catalog";
+import { CATALOG, isSeen } from "../../game/catalog";
 import { CatalogOverlay } from "./CatalogOverlay";
 import { BriefingScreen, MenuScreen, PausedScreen, PickScreen, ResultScreen } from "./Screens";
 import { Chips, ShopPanel, TestLab } from "./Panels";
@@ -373,6 +373,13 @@ const Game: React.FC = () => {
     }, []);
 
     const buy = (upId: string) => {
+        // nothing is bought while the game is paused (or a choice is open): time must pass for the price of it
+        if (screen !== "playing") {
+            if (screen === "paused") {
+                toast("Paused: resume to buy.", "surge");
+            }
+            return;
+        }
         const g = game.current;
         const up = UPGRADES.find(u => u.id === upId)!;
         const sim = api.getSim();
@@ -478,7 +485,7 @@ const Game: React.FC = () => {
     const sim = api.getSim();
     const t = sim.time / 1000;
     const entriesSeen = CATALOG.filter(
-        e => e.cat !== "faces" && (progress.current.seen || {})[e.id]
+        e => e.cat !== "faces" && isSeen(e, progress.current.seen)
     ).length;
     const entriesAll = CATALOG.length;
     const seen = ALL_MOODS.filter(m => progress.current.faces[m] && FACE_HINTS[m]);

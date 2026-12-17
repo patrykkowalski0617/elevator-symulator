@@ -39,6 +39,10 @@ export const coffeeAt = (level: number, floor: number): boolean =>
 export const COFFEE_WALK_MS = 2600;
 export const COFFEE_DRINK_MS = 4000;
 export const COFFEE_BACK_MS = 2600;
+// the dog of the dog walker barks while he waits: only the people standing right next to him in the queue lose patience faster
+// (this much extra waiting per second); a click on the dog walker calms the dog for a while
+export const DOG_ANNOY = 0.4;
+export const DOG_CALM_MS = 30000;
 export const COFFEE_MS = COFFEE_WALK_MS + COFFEE_DRINK_MS + COFFEE_BACK_MS;
 // charging the phone at the wall socket: the same walk there and back, but a longer stay (the waiting time stands still meanwhile)
 export const CHARGE_STAY_MS = 9000;
@@ -156,6 +160,7 @@ export interface Passenger {
     quarrelRole: number; // 0 or 1: who speaks first
     quarrelled: boolean; // has had an argument: wears a flat cap for the rest of the visit (so the player knows who it was)
     cleaner: boolean; // the cleaner, on his way down in the lift after the last floor (only for the eyes)
+    calmMs: number; // the dog walker's dog is calmed by a click: no barking for this long
     role: string; // a guest of a surprise with a look of its own: "dog" (the dog walker), "night" (the night shift); only for the eyes
     party: boolean; // a guest of the office party: a party hat and a bow tie (only for the eyes)
     parcel: boolean; // a courier with a parcel in both hands (only for the eyes)
@@ -1206,6 +1211,24 @@ export const step = (sim: Sim, dtMs: number): Sim => {
         }
     });
 
+    // the barking dog: calm for a while after a click, then it barks again and annoys the two people next to the dog walker
+    sim.passengers.forEach(d => {
+        if (d.role !== "dog" || !isCalling(d)) {
+            return;
+        }
+        if (d.calmMs > 0) {
+            d.calmMs -= dtMs;
+            return;
+        }
+        const line = waitingAt(sim, d.from).filter(q => q.side === d.side);
+        const k = line.indexOf(d);
+        [line[k - 1], line[k + 1]].forEach(q => {
+            if (q && q.role !== "dog") {
+                q.waitedMs += dtMs * DOG_ANNOY;
+            }
+        });
+    });
+
     sim.passengers.forEach(p => {
         if (p.arriveMs > 0) {
             p.arriveMs -= dtMs;
@@ -1746,6 +1769,7 @@ export const spawn = (
             cleaner: false,
             paint: false,
             quarrelMs: 0,
+            calmMs: 0,
             quarrelRole: 0,
             quarrelled: false,
             fixCar: -1,
@@ -2361,6 +2385,15 @@ export const poke = (sim: Sim, id: number, action: PokeAction): Mood | null => {
         p.pokeMood = null;
         p.pokeMs = 0;
         return "lifted";
+    }
+    // a click on the dog walker calms the dog (it is not a kind word: nobody's cheers are used up)
+    if (action === "click" && p.role === "dog" && p.state === "waiting" && p.calmMs <= 0) {
+        p.held = false;
+        p.calmMs = DOG_CALM_MS;
+        p.pokes++;
+        p.pokeMood = CHEERED[(p.id + p.pokes) % CHEERED.length];
+        p.pokeMs = REACTION_MS;
+        return p.pokeMood;
     }
     p.held = false;
     const waiting = action === "click" && p.state === "waiting";

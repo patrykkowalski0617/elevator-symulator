@@ -2,13 +2,13 @@ import React from "react";
 import { FACES, EXTRAS } from "../stickman/StickMan";
 import { INK } from "../../layout";
 import { Attrs } from "../stickman/Attrs";
-import { StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers } from "../stickman/StickManStyled";
+import { StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers, PartyHat, HeadGear, DogPet, Headlamp, Thermos, ShoppingBags, ParcelBox, FlatCap } from "../stickman/StickManStyled";
 
 // A still portrait of a kind of guest for the catalog card. The body, the face and the gear are the building's own pieces, and what makes the
 // character recognisable (hat, glasses, flag, lollipop, ...) comes from the same table as in the building (stickman/Attrs.tsx): the portrait,
 // the animation next to it and the game cannot differ.
 
-type Figure = { color: string; face: string; gear?: string; attr?: string; phone?: boolean; crown?: boolean; small?: boolean; bar?: boolean; mood?: string };
+type Figure = { color: string; face: string; gear?: string; attr?: string; phone?: boolean; crown?: boolean; small?: boolean; bar?: boolean; mood?: string; head?: React.ReactNode };
 
 const GUEST = "#3f7fb7";
 const FIGURES: { [id: string]: Figure[] } = {
@@ -28,7 +28,48 @@ const FIGURES: { [id: string]: Figure[] } = {
         { color: "#2f8f9d", face: FACES.chatting, attr: "tour" }
     ],
     phone: [{ color: GUEST, face: FACES.phone, phone: true }],
-    railing: [{ color: "#3a3a44", face: FACES.jumper, attr: "hop" }]
+    // the face after the jump, with the stars over the head (the best-known moment of the jumper)
+    railing: [{ color: "#3a3a44", face: FACES.dizzy, mood: "dizzy", attr: "hop" }],
+    // the guests of the little surprises: dressed as in the building (stickman/StickMan.tsx)
+    // the two who argue (a top hat and a woolly hat), and the guests of the office party
+    quarrel: [
+        { color: "#b3262b", face: FACES.arguing, mood: "arguing", head: <HeadGear gear="top" /> },
+        { color: "#243b73", face: FACES.arguing, mood: "arguing", head: <HeadGear gear="beanie" /> }
+    ],
+    party: [0, 1, 2].map(() => ({ color: "#d81b8a", face: FACES.chatting, head: <PartyHat /> })),
+    dogwalker: [
+        {
+            color: "#7a8f3b",
+            face: FACES.calm,
+            head: (
+                <>
+                    <HeadGear gear="bucket" />
+                    <DogPet>
+                        <b />
+                        <s />
+                    </DogPet>
+                </>
+            )
+        }
+    ],
+    nightshift: [{ color: "#2c4f86", face: FACES.calm, head: (
+        <>
+            <Headlamp />
+            <Thermos />
+        </>
+    ) }],
+    shopper: [{ color: "#c98a2b", face: FACES.calm, head: (
+        <>
+            <ShoppingBags />
+            <HeadGear gear="sun" />
+        </>
+    ) }],
+    courier: [{ color: "#7a4b24", face: FACES.calm, head: (
+        <>
+            <ParcelBox />
+            <FlatCap tone={2} />
+        </>
+    ) }]
 };
 
 export const hasPortrait = (id: string): boolean => !!FIGURES[id];
@@ -58,6 +99,7 @@ const Person = ({ f }: { f: Figure }) => (
         <StickManStyled color={f.color}>
             <StickManHead>
                 <Attrs k={f.attr} />
+                {f.head}
                 {f.phone ? (
                     <>
                         <span style={{ display: "inline-block", transform: "rotate(24deg)", transformOrigin: "50% 100%" }}>{f.face}</span>

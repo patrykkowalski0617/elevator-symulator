@@ -38,7 +38,7 @@ const signature = (items: PersonItem[]) =>
     items
         .map(
             i =>
-                `${i.id}|${i.kind}|${i.mood}|${i.lifeState}|${i.carId}|${i.placeInCar}|${i.frac}|${i.patience}|${i.cheers}|${i.cheerReady}|${i.bags}|${i.paint}|${i.parcel}|${i.look}`
+                `${i.id}|${i.kind}|${i.mood}|${i.lifeState}|${i.carId}|${i.placeInCar}|${i.frac}|${i.patience}|${i.cheers}|${i.cheerReady}|${i.bags}|${i.paint}|${i.parcel}|${i.look}|${i.barking}`
         )
         .join(";");
 
@@ -122,6 +122,7 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
             paint: p.paint,
             parcel: p.parcel,
             late: p.late,
+            barking: p.role === "dog" && isCalling(p) && p.calmMs <= 0,
             // the actors of the surprises are dressed a little differently from everybody else
             look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : p.role || undefined
         };

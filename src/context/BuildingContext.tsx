@@ -1,5 +1,5 @@
 import React, { createContext, useState } from "react";
-import { carW } from "../layout";
+import { carW, fleet } from "../layout";
 
 interface IContextProps {
     numberOfFloors: number;
@@ -28,6 +28,9 @@ const BuildingContextProvider = (props: { children: React.ReactNode; floors?: nu
     const [paused, setPaused] = useState<boolean>(false);
     const [bought, setBought] = useState<{ [upgradeId: string]: number }>({});
 
+    if (!props.demo) {
+        fleet.cars = numberOfCars; // before the first carW(): every shaft and rider of this render reads it
+    }
     const carWidth: string = `${carW()}px`;
     const floorWidth: string = `calc((100% - ${carWidth} * ${numberOfCars}) / 2)`;
 

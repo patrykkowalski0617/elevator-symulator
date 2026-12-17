@@ -1,5 +1,6 @@
 import styled, { keyframes, css } from "styled-components";
 import { MAX_FLOOR_PX } from "../building/BuildingStyled";
+import { stairW } from "../stickman/StickManStyled";
 
 export const FloorStyled = styled.div<{
     numberOfFloors: number;
@@ -114,8 +115,8 @@ export const FloorNumber = styled.div<{
     font-size: var(--floor-font, clamp(${FLOOR_NUMBER.min}px, calc(min(${props => 90 / props.numberOfFloors}vh, ${MAX_FLOOR_PX}px) * ${FLOOR_NUMBER.share}), ${FLOOR_NUMBER.max}px));
     /* phone: the building fills the screen between the two bars */
     @media (max-width: 820px) {
-        font-size: var(--floor-font, clamp(${FLOOR_NUMBER.min}px, calc((100vh - 190px) / ${props => props.numberOfFloors} * ${FLOOR_NUMBER.share}), ${FLOOR_NUMBER.max}px));
-        font-size: var(--floor-font, clamp(${FLOOR_NUMBER.min}px, calc((100dvh - 190px) / ${props => props.numberOfFloors} * ${FLOOR_NUMBER.share}), ${FLOOR_NUMBER.max}px));
+        font-size: var(--floor-font, clamp(${FLOOR_NUMBER.min}px, calc((100vh - 168px) / ${props => props.numberOfFloors} * ${FLOOR_NUMBER.share}), ${FLOOR_NUMBER.max}px));
+        font-size: var(--floor-font, clamp(${FLOOR_NUMBER.min}px, calc((100dvh - 168px) / ${props => props.numberOfFloors} * ${FLOOR_NUMBER.share}), ${FLOOR_NUMBER.max}px));
     }
     /* the digits of this face sit a little low in their line: lift them to the middle of the wall */
     padding-bottom: 0.1em;
@@ -133,7 +134,7 @@ export const FloorNumber = styled.div<{
 export const Flight = styled.svg<{ flip: boolean }>`
     position: absolute;
     left: 2px;
-    width: 48px;
+    width: ${() => stairW() + 8}px;
     top: 0;
     bottom: 0;
     height: 100%;

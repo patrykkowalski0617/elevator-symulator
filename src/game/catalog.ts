@@ -1,4 +1,4 @@
-// The catalog: everything the game can do, in categories. One simple rule: it lists only what the player has seen (an entry is written down the
+// The catalog: everything the game can do, in categories. One simple rule: only what the player has seen is filled in; the rest are empty cards with question marks (an entry is written down the
 // moment it is met in a run: see markSeen in useHeartbeat.ts). The total in "12/98" tells how much there is still to find.
 export type CatId = "people" | "actions" | "upgrades" | "events" | "faces";
 
@@ -18,6 +18,9 @@ export interface Entry {
     where: string; // when you meet it, or how to find it
     chance?: string; // how likely it is, with the real numbers
 }
+
+/** has the player seen it? What he does with his own hands (the actions) is known from the start: the rest is written down when he meets it */
+export const isSeen = (e: { id: string; cat: string }, seen: { [id: string]: boolean } | undefined): boolean => e.cat === "actions" || !!(seen || {})[e.id];
 
 export const CATALOG: Entry[] = [
     // ---- people ----------------------------------------------------------
@@ -333,7 +336,7 @@ export const CATALOG: Entry[] = [
     },
     {
         id: "party",
-        cat: "events",
+        cat: "people",
         name: "Office party",
         text: "Six people in party hats and bow ties wait in the lobby, all going up to the same floor. They come as one crowd, from the same side, and when they go home they all leave towards the same side. Send a car, or two.",
         where: "A planned event of the run",
@@ -356,31 +359,13 @@ export const CATALOG: Entry[] = [
         chance: "One event about every 130 to 180 seconds, from 3:20 on; each kind comes once in a drawn order before any comes again."
     },
     {
-        id: "ambient",
-        cat: "events",
-        name: "Life in the sky",
-        text:
-            "Now and then something crosses the sky behind the tower: a bird, a flock, a plane, a balloon drifting up. At night bats fly, and very rarely something stranger. It changes nothing in the game: it is there so that the quiet minutes are never empty.",
-        where: "Around the tower, any time while you play",
-        chance: "Part of the little surprises: see that entry. At night the strange one is rare."
-    },
-    {
-        id: "curiosities",
-        cat: "events",
-        name: "Surprises",
-        text:
-            "Small harmless things that make the building feel alive: a bird, a plane, a balloon, a bat at night, a lamp that burns out, an open window, the red railing, a quarrel, shopping, somebody on the phone, somebody jumping over the railing. The first one happens the moment the game starts. Each of them is shown for the first time in the first minutes of a run, when there is nothing to fix yet: about one every minute. After that they only come back when you have already seen them, and only when things are quiet. Later they thin out to one every two minutes, then every few minutes, so that they stay a surprise. None starts while you are deciding what to buy: for a few seconds after something new appears in the shop, after you can first afford an upgrade, and after a purchase. They come in three tiers: the everyday ones (a bird, the phone, the window, shopping, the courier, a quarrel, the lamp, the night shift), the rare ones (a flock, a plane, a balloon, the cleaner, the plant, the dog walker, the railing jumper, the fire alarm) and the very rare ones (somebody painting the stairs, a flying saucer, the power cut). In the test lab the rare ones are marked ★ and the very rare ones ★★. They never come while you are busy, and the same one never comes twice in a row.",
-        where: "Anywhere, mostly at the beginning of a run",
-        chance: "From the first second on. Every 30 to 70 seconds in the first four minutes, about every 1.5 to 3 minutes at ten minutes."
-    },
-    {
         id: "bulb",
         cat: "events",
         name: "The lamp that burns out",
         text:
             "At night a lamp in one of the lobbies starts to sputter: it stutters, flares up brighter than ever, stutters again, one last white flash and it is dead. The warm light of the floor goes out with it and only the cold light of the windows stays. Somebody in a yellow hard hat comes with a ladder, climbs it until his head touches the ceiling, changes the bulb and goes away. It changes nothing in the game.",
         where: "One lobby, at night",
-        chance: "One of the little surprises: see that entry."
+        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
     },
     {
         id: "window",
@@ -389,7 +374,7 @@ export const CATALOG: Entry[] = [
         text:
             "The windows are English sash windows: the upper sash with six panes stays, the lower one is a single pane that slides up behind it. Somebody walks up to a window and opens it, and through the gap you see the sky without any glass. It stays open for a minute or two, then somebody else in a black bowler hat comes and closes it. Only for the eyes.",
         where: "A queue of two or more people, any floor",
-        chance: "One of the little surprises: see that entry."
+        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
     },
     {
         id: "painter",
@@ -398,38 +383,38 @@ export const CATALOG: Entry[] = [
         text:
             "Somebody in a white overall and a paper hat, with a bucket and a brush, climbs the stairs and paints the railing of every flight red, from the ground floor to the top, with a \"Wet paint\" sign next to the stairs. When he is done he takes the lift down like everybody else. The railings stay red for the rest of the run. Very rare: nobody paints the stairs as often as the floors are cleaned.",
         where: "The stairs of one floor",
-        chance: "One of the little surprises: see that entry."
+        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
     },
     {
         id: "quarrel",
-        cat: "events",
+        cat: "people",
         name: "The quarrel",
         text:
             "Two people who stand next to each other in a queue, one in crimson with a top hat and one in navy with a woolly hat, start an argument: first one speaks, then the other, at the end both at once. Then they make up, and go on waiting for the lift like everybody else. Only for the eyes.",
         where: "One lobby, any time",
-        chance: "One of the little surprises: see that entry."
+        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
     },
     {
         id: "shopper",
-        cat: "events",
+        cat: "people",
         name: "Shopping",
         text:
-            "Somebody who has just come in from the street waits for a car with a shopping bag in each hand, in a mustard coat and a straw hat: the shopping goes home. A guest like any other, only for the eyes.",
+            "Somebody who has just come in from the street waits for a car with a shopping bag in each hand, in a mustard coat and a straw hat: the shopping goes home. The dog barks (\"Woof!\") and annoys the people standing right next to its owner: they lose patience about 40% faster. A click on the dog walker calms the dog for half a minute, and it uses up nobody's kind words.",
         where: "The ground floor, by day",
-        chance: "One of the little surprises: see that entry."
+        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
     },
     {
         id: "courier",
-        cat: "events",
+        cat: "people",
         name: "The courier",
         text:
             "A courier in a brown uniform and a yellow cap waits for a car with a parcel held in front of his chest. A guest like any other, only for the eyes.",
         where: "The ground floor, by day",
-        chance: "One of the little surprises: see that entry."
+        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
     },
     {
         id: "dogwalker",
-        cat: "events",
+        cat: "people",
         name: "The dog walker",
         text:
             "Somebody in a khaki fisherman's hat and an olive coat waits for a car with a small dog on a red leash at their feet. The dog wags its tail and trots on the spot. A guest like any other, only for the eyes.",
@@ -438,12 +423,12 @@ export const CATALOG: Entry[] = [
     },
     {
         id: "nightshift",
-        cat: "events",
+        cat: "people",
         name: "The night shift",
         text:
             "At night somebody in a blue overall, a lit lamp on the forehead and a thermos in the hand waits for a car: tired, with sleepy eyes, going home after the shift. A guest like any other, only for the eyes.",
         where: "Any floor, at night",
-        chance: "One of the little surprises: see that entry."
+        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
     },
     {
         id: "mop",
@@ -452,7 +437,7 @@ export const CATALOG: Entry[] = [
         text:
             "A cleaner in a teal overall and a white cap comes in from the street with a mop and a bucket and mops the floor of every floor, the left lobby and the right one, walking across the shafts in full view: he puts the bucket down next to him, leaves a yellow \"wet floor\" sign behind, and climbs the stairs to the next floor. At the top he takes the lift down like everybody else. It takes a few minutes. A rare one: a few times in a long run.",
         where: "One lobby, any time",
-        chance: "One of the little surprises: see that entry."
+        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
     },
     {
         id: "plant",
@@ -461,7 +446,7 @@ export const CATALOG: Entry[] = [
         text:
             "Somebody in a straw hat and a green coat brings a potted plant, puts it down in a lobby and waters it. The plant stays there for the rest of the run: the building slowly gets greener.",
         where: "One lobby, by day",
-        chance: "One of the little surprises: see that entry."
+        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds, so a given one is rarer still."
     },
     {
         id: "phone",
@@ -470,7 +455,7 @@ export const CATALOG: Entry[] = [
         text:
             "Somebody who waits alone for a while takes out the phone: it is held in front of the chest, tilted, and the head is bowed over it with a smile. The waiting feels shorter while they look at it.",
         where: "Any floor, a guest who waits alone",
-        chance: "One of the little surprises; early in a run about every 1 to 2 minutes."
+        chance: "One of the little surprises: about one every 50 seconds at the start of a run and one every 2 to 4 minutes later, drawn from all the kinds."
     },
     {
         id: "charger",

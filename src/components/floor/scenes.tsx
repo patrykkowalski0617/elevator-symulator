@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
 import { Dude } from "./FloorStyled";
-import { StickManStyled, StickManHead, Hat, PaintKit, FlatCap, HeadGear, Gear, STAIR_X, STAIR_W } from "../stickman/StickManStyled";
+import { StickManStyled, StickManHead, Hat, PaintKit, FlatCap, HeadGear, Gear, STAIR_X, stairW } from "../stickman/StickManStyled";
 
 // SMALL SCENES IN THE BUILDING. A few of the little surprises (game/curiosities.ts) happen in the building itself: a lamp burns out
 // and somebody changes it, somebody opens a window (and somebody else closes it a minute later), somebody paints the stair railing
@@ -129,7 +129,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                     go("mopT", 100, 0);
                     later(() => playScene({ demo: inDemo, id: "mop", step: "L", floor: floorNumber + 1, side: "left", chain: true }), DUR.mopT);
                 } else {
-                    go(step === "L" ? "mopL" : "mopR", step === "L" ? 3 : 0, spot, step === "L" && floorNumber > 0 ? STAIR_X + STAIR_W : undefined);
+                    go(step === "L" ? "mopL" : "mopR", step === "L" ? 3 : 0, spot, step === "L" && floorNumber > 0 ? STAIR_X + stairW() : undefined);
                     const dur = step === "L" ? DUR.mopL : DUR.mopR;
                     // the sign of the wet floor stays where he mopped, a while after he is gone
                     later(() => setSignAt(spot + 9), dur * 0.24);
@@ -344,8 +344,8 @@ export const Climber = styled.div<{ s: number; up: boolean; d?: number }>`
         position: absolute;
         width: 0;
         height: 0;
-        --x0: ${props => (props.up ? STAIR_X + STAIR_W : STAIR_X) - 2}px;
-        --x1: ${props => (props.up ? STAIR_X : STAIR_X + STAIR_W) - 2}px;
+        --x0: ${props => (props.up ? STAIR_X + stairW() : STAIR_X) - 2}px;
+        --x1: ${props => (props.up ? STAIR_X : STAIR_X + stairW()) - 2}px;
         ${props =>
             props.d
                 ? css`animation: ${climb} ${props.s}s linear ${props.d}s both, ${unhide} 0.01s linear ${props.d}s both;`
@@ -605,7 +605,7 @@ export const LobbyScene: React.FC<{ scene: FloorScene["active"] }> = ({ scene })
             );
         case "mopT":
             return (
-                <Walker key={scene.key} s={2.5} mode="across" style={{ "--a": "100%", "--b": STAIR_X + STAIR_W + 3 + "px", "--os": 1 } as React.CSSProperties}>
+                <Walker key={scene.key} s={2.5} mode="across" style={{ "--a": "100%", "--b": STAIR_X + stairW() + 3 + "px", "--os": 1 } as React.CSSProperties}>
                     <Figure color="#2f8f9d" cap={3} mop bucket={0} />
                 </Walker>
             );

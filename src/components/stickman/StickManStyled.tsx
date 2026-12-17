@@ -1,6 +1,6 @@
 import React from "react";
 import styled, { css, keyframes } from "styled-components";
-import { carW, slot, CAR_PAD, INK } from "../../layout";
+import { carW, slot, CAR_PAD, INK, socketSide, SOCKET_LEFT, fleet } from "../../layout";
 
 // How far from the doors the person number `index` of a crowd stands: `step`
 // pixels apart, but never further than half the lobby, so a big crowd packs
@@ -365,7 +365,9 @@ const moodCss = ({ mood, seed }: { mood?: string; seed: number }) => {
 // The stairs run along the left wall of the left lobby, one flight per floor,
 // zig-zagging: even floors lean "/", odd floors "\\".
 export const STAIR_X = 4;
-export const STAIR_W = 40;
+/** the width of a flight of stairs, px: on a phone it shrinks with every car (the lobbies get smaller), in step with the shafts */
+export const stairW = (): number =>
+    typeof window !== "undefined" && window.innerWidth <= 820 ? 40 - 4 * (Math.min(4, Math.max(1, fleet.cars)) - 1) : 40; // 40 with one car, 28 with four
 
 // the engineer steps off the stairs and walks to the lift before he works
 const walkToLift = keyframes`
@@ -373,7 +375,7 @@ const walkToLift = keyframes`
     to { left: var(--to); }
 `;
 const repairCss = ({ side, flip }: { side: string; flip: boolean }) => css`
-    --from: ${flip ? STAIR_X + STAIR_W : STAIR_X}px;
+    --from: ${flip ? STAIR_X + stairW() : STAIR_X}px;
     --to: calc(100% - 24px);
     left: var(--to);
     transition: none;
@@ -382,7 +384,7 @@ const repairCss = ({ side, flip }: { side: string; flip: boolean }) => css`
 
 // where a flight starts at its bottom (frac 0): left end on even floors
 const flightStartX = (floor: number) =>
-    floor % 2 === 0 ? STAIR_X : STAIR_X + STAIR_W;
+    floor % 2 === 0 ? STAIR_X : STAIR_X + stairW();
 
 // walking from the queue to the foot of the stairs
 const toStairsCss = ({
@@ -415,9 +417,9 @@ const onStairsCss = () => {
 
 // arrived on foot: step off the stairs and wander into the lobby
 const exitStairsCss = ({ index, flip }: { index: number; flip: boolean }) => css`
-    --exit-from: ${flip ? STAIR_X + STAIR_W : STAIR_X}px;
-    --exit-to: calc(${STAIR_X + STAIR_W + 16}px + ${spot(index, 14)});
-    --exit-drift: calc(-${STAIR_X + STAIR_W + 26}px - ${spot(index, 14)});
+    --exit-from: ${flip ? STAIR_X + stairW() : STAIR_X}px;
+    --exit-to: calc(${STAIR_X + stairW() + 16}px + ${spot(index, 14)});
+    --exit-drift: calc(-${STAIR_X + stairW() + 26}px - ${spot(index, 14)});
     left: var(--exit-from);
     transition: none;
     animation: ${walkAway} 5s linear forwards;
@@ -463,9 +465,9 @@ const jumpCss = ({ side, carsToRight, atFloor }: { side: string; carsToRight: nu
     animation: ${jumpOff} 0.9s ease-in forwards;
 `;
 const landingCss = ({ index }: { index: number }) => css`
-    --exit-from: ${STAIR_X + STAIR_W + 16}px;
-    --exit-to: calc(${STAIR_X + STAIR_W + 22}px + ${spot(index, 14)});
-    --exit-drift: calc(-${STAIR_X + STAIR_W + 30}px - ${spot(index, 14)});
+    --exit-from: ${STAIR_X + stairW() + 16}px;
+    --exit-to: calc(${STAIR_X + stairW() + 22}px + ${spot(index, 14)});
+    --exit-drift: calc(-${STAIR_X + stairW() + 30}px - ${spot(index, 14)});
     left: var(--exit-from);
     transform-origin: 50% 100%;
     transition: none;
@@ -494,6 +496,14 @@ const toCoffeeCss = ({
     charge?: boolean;
 }) => {
     // at the socket the guest stands just left of it, so that the cable hangs between the two
+    if (charge && socketSide.left) {
+        // the socket is in the left lobby: the left lobby's people stand by it, the right lobby's cross the shafts to it
+        const xl = SOCKET_LEFT - 24;
+        return css`
+            left: ${side === "left" ? `${xl}px` : `calc(-100% - ${carsToRight * carW()}px + ${xl}px)`};
+            transition: left ${walk ? 2.6 : 0.2}s ease-in-out;
+        `;
+    }
     const x = charge ? `calc(100% - ${socketX() + 24}px)` : `calc(100% - ${COFFEE_X}px - ${spot(index, 12)})`;
     const target =
         side === "right" ? x : `calc(100% + ${carsToRight * carW()}px + ${x})`;
@@ -898,7 +908,7 @@ const bolt = keyframes`
 // the wall socket in the lobby: a small plate with two holes and, when somebody charges there, a pilot light
 export const Socket = styled.div`
     position: absolute;
-    right: ${() => socketX()}px;
+    ${() => (socketSide.left ? `left: ${SOCKET_LEFT}px;` : `right: ${socketX()}px;`)}
     bottom: 4px;
     width: 6px;
     height: 8px;
@@ -1371,15 +1381,38 @@ const trot = keyframes`
     from { transform: translateY(0); }
     to { transform: translateY(-1px); }
 `;
+const yap = keyframes`
+    from { transform: translateY(0); }
+    to { transform: translateY(-3px); }
+`;
+const woof = keyframes`
+    0%, 100% { opacity: 0; transform: translate(0, 2px) scale(0.8); }
+    25%, 70% { opacity: 1; transform: translate(0, 0) scale(1); }
+`;
+/** the bark: a small speech label over the dog */
+export const Woof = styled.span`
+    position: absolute;
+    /* high above the heads (over the patience bars): the guests standing next to the owner must not cover it */
+    left: -4px;
+    top: -56px;
+    z-index: 30;
+    padding: 0 2px;
+    border-radius: 3px;
+    background: #fff;
+    color: #c0392b;
+    font: 700 6px/8px Arial, sans-serif;
+    white-space: nowrap;
+    animation: ${woof} 0.9s ease-in-out infinite;
+`;
 // the dog of the dog walker: a small brown dog on a leash at his feet, the tail wagging
-export const DogPet = styled.i`
+export const DogPet = styled.i<{ barking?: boolean }>`
     position: absolute;
     left: 15px;
     top: 30px;
     width: 14px;
     height: 8px;
     pointer-events: none;
-    animation: ${trot} 0.35s ease-in-out infinite alternate;
+    animation: ${props => (props.barking ? yap : trot)} ${props => (props.barking ? "0.28s" : "0.35s")} ease-in-out infinite alternate;
     /* the body, the head and the ear */
     &::before {
         content: "";
@@ -1415,14 +1448,15 @@ export const DogPet = styled.i`
         transform-origin: 50% 100%;
         animation: ${wag} 0.22s ease-in-out infinite alternate;
     }
+    /* the leash: from the dog's neck up and to the left, to the hand of its owner (who stands to the left of the dog) */
     s {
         position: absolute;
-        left: 9px;
-        top: -12px;
+        left: 8px;
+        top: -16px;
         width: 1px;
-        height: 14px;
+        height: 16px;
         background: #c0392b;
-        transform: rotate(18deg);
+        transform: rotate(-57deg);
         transform-origin: 50% 100%;
     }
 `;

@@ -27,11 +27,12 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number
     @media (max-width: 820px) {
         width: auto;
         height: 400px;
-        height: calc(100vh - 190px);
-        height: calc(100dvh - 190px);
+        /* the biggest building touches the bottom bar: the top bar (80) + the roof (36) + the bottom bar (52) and nothing more */
+        height: calc(100vh - 168px - env(safe-area-inset-bottom, 0px));
+        height: calc(100dvh - 168px - env(safe-area-inset-bottom, 0px));
         min-height: 300px;
         min-width: 0;
-        margin: 36px 6px 6px;
+        margin: 36px 6px 0;
         max-width: none;
     }
     /* a small copy of the same building, for the catalog: a fixed height */

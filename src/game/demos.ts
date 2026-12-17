@@ -25,7 +25,7 @@ export interface Demo {
     addCarAtS?: number;
     /** somebody in the scene is the railing jumper (everywhere else the random jumpers of the game are taken out) */
     jumper?: boolean;
-    /** the catalog scene has a sky of its own: birds, planes and balloons cross it (see sky() below) */
+    /** the catalog scene has a sky of its own: birds, planes and balloons cross it */
     sky?: boolean;
     /** how long the scene runs before it starts over */
     lengthS?: number;
@@ -85,7 +85,7 @@ const hurryEngineer = (sim: Sim) => {
 };
 
 const breakdownScene = (bought?: { [k: string]: number }): Demo => ({
-    floors: 3,
+    floors: 4,
     cars: 2,
     bought,
     lengthS: 40,
@@ -126,7 +126,7 @@ const upgradeScene = (
 // a little play in the building (components/floor/scenes.tsx listens for it)
 const scene = (id: string, floor: number, side: "left" | "right") => window.dispatchEvent(new CustomEvent("lift-scene", { detail: { id, floor, side, demo: true } }));
 const sceneDemo = (id: string, floor: number, side: "left" | "right", look: string, lengthS: number): Demo => ({
-    floors: 3,
+    floors: 4,
     cars: 1,
     lengthS,
     look,
@@ -141,7 +141,6 @@ const sceneDemo = (id: string, floor: number, side: "left" | "right", look: stri
     }
 });
 
-const sky = (kind: string) => window.dispatchEvent(new CustomEvent("lift-ambient-demo", { detail: kind }));
 // a lone guest who is already waiting (for the surprises that need one)
 const waiting = (sim: Sim, from: number, to: number) => {
     spawn(sim, from, to, 1);
@@ -156,7 +155,7 @@ export const DEMOS: { [id: string]: Demo } = {
     window: sceneDemo("window", 1, "right", "Somebody slides up the lower sash of the window. It stays open for a long time, until somebody else comes and closes it.", 24),
     painter: sceneDemo("painter", 0, "left", "Somebody with a bucket and a brush climbs the stairs and paints the railing red, flight after flight.", 18),
     quarrel: {
-        floors: 3,
+        floors: 4,
         cars: 1,
         lengthS: 24,
         look: "Two people next to each other in the queue argue by turns, then make up and go on waiting.",
@@ -177,7 +176,7 @@ export const DEMOS: { [id: string]: Demo } = {
     mop: sceneDemo("mop", 0, "left", "A cleaner mops every lobby, left and right, with the bucket on the floor beside him, then climbs the stairs to the next floor. At the top he rides down in the lift.", 75),
     plant: sceneDemo("plant", 1, "right", "Somebody brings a plant, puts it down and waters it. It stays.", 18),
     courier: {
-        floors: 3,
+        floors: 4,
         cars: 1,
         lengthS: 20,
         look: "A courier in a yellow cap waits for a car with a parcel in his hands.",
@@ -191,10 +190,10 @@ export const DEMOS: { [id: string]: Demo } = {
         }
     },
     dogwalker: {
-        floors: 3,
+        floors: 4,
         cars: 1,
-        lengthS: 20,
-        look: "Somebody in a fisherman's hat waits for a car with a small dog on a leash.",
+        lengthS: 30,
+        look: "The dog barks and annoys whoever stands right next to its owner. A click on the dog walker calms the dog for half a minute.",
         setup: sim => {
             sim.cars[0].oos = true;
             guest(sim, 0, 2);
@@ -202,10 +201,15 @@ export const DEMOS: { [id: string]: Demo } = {
             p.arriveMs = 0;
             p.patienceMs = 60000;
             p.role = "dog";
-        }
+        },
+        tick: (sim, ms, st) => once(st, "next", ms, 2000, () => {
+            guest(sim, 0, 3);
+            const q = sim.passengers[sim.passengers.length - 1];
+            q.patienceMs = 60000;
+        })
     },
     nightshift: {
-        floors: 3,
+        floors: 4,
         cars: 1,
         lengthS: 20,
         look: "A tired worker with a lamp on the forehead and a thermos waits for a car after the night shift.",
@@ -219,7 +223,7 @@ export const DEMOS: { [id: string]: Demo } = {
         }
     },
     shopper: {
-        floors: 3,
+        floors: 4,
         cars: 1,
         lengthS: 20,
         look: "Somebody who has just come in from the street waits for a car with a bag in each hand: the shopping goes home.",
@@ -233,42 +237,6 @@ export const DEMOS: { [id: string]: Demo } = {
         }
     },
     // ---- events (the ones that are a whole day, a whole run or the sky) ----
-    ambient: {
-        floors: 4,
-        cars: 1,
-        sky: true,
-        lengthS: 24,
-        look: "Something crosses the sky behind the tower now and then: a bird, a flock, a plane, a balloon. It changes nothing in the game.",
-        setup: sim => {
-            sim.clockH = 12;
-        },
-        tick: (sim, ms, st) => {
-            once(st, "a", ms, 500, () => sky("bird"));
-            once(st, "b", ms, 5000, () => sky("flock"));
-            once(st, "c", ms, 9500, () => sky("plane"));
-            once(st, "d", ms, 14000, () => sky("balloon"));
-        }
-    },
-    curiosities: {
-        floors: 4,
-        cars: 1,
-        sky: true,
-        lengthS: 26,
-        look: "The little surprises one after another: a bird, somebody on the phone, the window, a plane. None of them needs anything from you.",
-        setup: sim => {
-            sim.cars[0].oos = true;
-            sim.clockH = 12;
-        },
-        tick: (sim, ms, st) => {
-            once(st, "a", ms, 500, () => sky("bird"));
-            once(st, "b", ms, 2500, () => {
-                waiting(sim, 1, 0);
-                applyCuriosity(sim, "phone");
-            });
-            once(st, "c", ms, 9000, () => scene("window", 2, "right"));
-            once(st, "d", ms, 15000, () => sky("plane"));
-        }
-    },
     flow: {
         floors: 4,
         cars: 2,
@@ -292,13 +260,13 @@ export const DEMOS: { [id: string]: Demo } = {
     growth: {
         floors: 3,
         cars: 1,
-        grow: { to: 5, atS: 5 },
+        grow: { to: 5, atS: 1.5 },
         lengthS: 24,
         look: "Two more floors appear on top, and people live in them: the first guest of the new floor is already waiting.",
         setup: sim => {
             guest(sim, 0, 2);
         },
-        tick: (sim, ms, st) => once(st, "new", ms, 7500, () => guest(sim, 4, 0))
+        tick: (sim, ms, st) => once(st, "new", ms, 4000, () => guest(sim, 4, 0))
     },
 
     // ---- people ----
@@ -365,7 +333,7 @@ export const DEMOS: { [id: string]: Demo } = {
             once(st, "pram", ms, 1500, () => spawn(sim, 0, 3, 1, false, "stroller"))
     },
     cart: {
-        floors: 3,
+        floors: 4,
         cars: 1,
         lengthS: 21,
         look: "Takes three of the four places and boards slowly.",
@@ -399,20 +367,19 @@ export const DEMOS: { [id: string]: Demo } = {
 
     // ---- actions ----
     priority: {
-        floors: 3,
-        cars: 2,
+        floors: 4,
+        cars: 1,
         lengthS: 40,
         look: "A gold star over the floor, and the car that can be there first runs there without stopping. Only when it arrives does the skill recharge. The group that arrives later finds it waiting.",
         task:
             "Your turn: a group is about to arrive on the top floor. Right-click that floor now, so that a car is already waiting there.",
         done: sim => !!sim.priority || sim.priorityCd > 0,
         ready: (sim, st, ms) => ms >= 3000,
-        hint: { floor: 2, text: "🖱 right-click this floor" },
+        hint: { floor: 3, text: "🖱 right-click this floor" },
         setup: sim => {
             sim.cars[0].pos = 0;
-            sim.cars[1].pos = 0;
         },
-        tick: (sim, ms, st) => once(st, "group", ms, 14000, () => guest(sim, 2, 0, 3))
+        tick: (sim, ms, st) => once(st, "group", ms, 14000, () => guest(sim, 3, 0, 3))
     },
     cheer: {
         floors: 4,
@@ -463,7 +430,7 @@ export const DEMOS: { [id: string]: Demo } = {
     car: {
         floors: 4,
         cars: 1,
-        addCarAtS: 5,
+        addCarAtS: 1,
         lengthS: 26,
         look: "One car, one crowd. Then a second shaft with its own car appears, and the two take turns.",
         setup: sim => {
@@ -471,11 +438,11 @@ export const DEMOS: { [id: string]: Demo } = {
             guest(sim, 3, 0);
         },
         tick: (sim, ms, st) => {
-            once(st, "more", ms, 7000, () => {
+            once(st, "more", ms, 3000, () => {
                 guest(sim, 1, 3);
                 guest(sim, 0, 2, 2);
             });
-            once(st, "more2", ms, 14000, () => {
+            once(st, "more2", ms, 9000, () => {
                 guest(sim, 3, 0);
                 guest(sim, 2, 0);
             });
@@ -549,9 +516,9 @@ export const DEMOS: { [id: string]: Demo } = {
             guest(sim, 0, 2, 1);
         },
         tick: (sim, ms, st) => {
-            once(st, "a", ms, 3000, () => guest(sim, 0, 6, 2));
-            once(st, "b", ms, 4500, () => guest(sim, 0, 1, 1));
-            once(st, "c", ms, 6500, () => guest(sim, 6, 0, 1));
+            once(st, "a", ms, 1500, () => guest(sim, 0, 6, 2));
+            once(st, "b", ms, 2500, () => guest(sim, 0, 1, 1));
+            once(st, "c", ms, 4000, () => guest(sim, 6, 0, 1));
         }
     },
     vipkey: {
@@ -566,7 +533,7 @@ export const DEMOS: { [id: string]: Demo } = {
     },
 
     engineer: {
-        floors: 3,
+        floors: 4,
         cars: 2,
         bought: { engineer: 1 },
         lengthS: 27,
@@ -660,7 +627,7 @@ export const DEMOS: { [id: string]: Demo } = {
 
     // ---- events ----
     overload: {
-        floors: 3,
+        floors: 4,
         cars: 1,
         lengthS: 24,
         look: "Four are inside. A fifth squeezes in: the red lamp flashes in the cabin and the doors wait.",
@@ -679,7 +646,7 @@ export const DEMOS: { [id: string]: Demo } = {
             guest(sim, 2, 0);
             guest(sim, 0, 3, 2);
         },
-        tick: (sim, ms, st) => once(st, "alarm", ms, 2000, () => startAlarm(sim, 6000))
+        tick: (sim, ms, st) => once(st, "alarm", ms, 1000, () => startAlarm(sim, 6000))
     },
     moving: {
         floors: 5,
@@ -729,7 +696,7 @@ export const DEMOS: { [id: string]: Demo } = {
         setup: sim => {
             guest(sim, 0, 3, 2);
         },
-        tick: (sim, ms, st) => once(st, "power", ms, 4500, () => runEvent(sim, "power", () => 0.5))
+        tick: (sim, ms, st) => once(st, "power", ms, 2500, () => runEvent(sim, "power", () => 0.5))
     },
     double: {
         floors: 5,
@@ -742,7 +709,7 @@ export const DEMOS: { [id: string]: Demo } = {
         }
     },
     phone: {
-        floors: 3,
+        floors: 4,
         cars: 1,
         lengthS: 20,
         look: "A guest who waits alone takes out the phone and looks at it.",
@@ -757,7 +724,7 @@ export const DEMOS: { [id: string]: Demo } = {
         }
     },
     charger: {
-        floors: 3,
+        floors: 4,
         cars: 1,
         lengthS: 22,
         look: "A guest with a flat phone walks to the wall socket, plugs in the cable and waits there. The patience bar stands still until the guest is back.",
@@ -772,7 +739,7 @@ export const DEMOS: { [id: string]: Demo } = {
         tick: (sim, ms, st) => once(st, "plug", ms, 1500, () => applyCuriosity(sim, "charger"))
     },
     railing: {
-        floors: 3,
+        floors: 4,
         cars: 1,
         jumper: true,
         lengthS: 20,

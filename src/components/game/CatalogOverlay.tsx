@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { CATALOG, CATEGORIES, CatId } from "../../game/catalog";
+import { CATALOG, CATEGORIES, CatId, isSeen } from "../../game/catalog";
 import { DEMOS } from "../../game/demos";
 import { FACE_HINTS } from "../../game/faces";
 import { Progress } from "../../game/storage";
@@ -11,24 +11,35 @@ import DemoStage from "./DemoStage";
 import { Portrait } from "./CatalogPortrait";
 import { Btn, Card, IconBtn, FaceCard, Faces, Overlay, Row, Small } from "./GameStyled";
 import { T, SP } from "./theme";
+import { IS_DEV } from "./shared";
+
+const REVEAL_KEY = "lift-catalog-reveal-all";
 
 const HEAD_H = 52; // the title with the close button
 const TABS_H = 44; // the height of the row of categories
 const TOP_H = HEAD_H + TABS_H; // all of it sticks to the top; the scene sticks below it
+// what an empty card says it is, by category
+const UNSEEN: { [cat: string]: string } = { people: "A person", events: "An event", upgrades: "An upgrade", actions: "An action" };
 const allFaces = ALL_MOODS.filter(m => FACE_HINTS[m]);
 
 /** "12/80": what the player has found out so far (faces and catalog entries) */
 export const catalogLabel = (progress: Progress): string => {
     const seenFaces = allFaces.filter(m => progress.faces[m]).length;
-    const entriesSeen = CATALOG.filter(e => e.cat !== "faces" && (progress.seen || {})[e.id]).length;
+    const entriesSeen = CATALOG.filter(e => e.cat !== "faces" && isSeen(e, progress.seen)).length;
     return `${seenFaces + entriesSeen}/${allFaces.length + CATALOG.length}`;
 };
 
 export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void }> = ({ progress, onClose }) => {
     const [catTab, setCatTab] = useState<CatId>("people");
+    // development only: show every card as if it had been met (remembered between visits)
+    const [revealAll, setRevealAllState] = useState<boolean>(() => IS_DEV && window.localStorage.getItem(REVEAL_KEY) === "1");
+    const setRevealAll = (on: boolean) => {
+        setRevealAllState(on);
+        window.localStorage.setItem(REVEAL_KEY, on ? "1" : "0");
+    };
     const [demoId, setDemoId] = useState<string | null>(null);
     // the card that plays above: the one the player picked, or else the first one he knows (it must be marked too)
-    const knownEntry = (e: { id: string }) => !!(progress.seen || {})[e.id];
+    const knownEntry = (e: { id: string; cat: string }) => revealAll || isSeen(e, progress.seen);
     const tabEntries = CATALOG.filter(e => e.cat === catTab);
     const playing = (tabEntries.find(e => e.id === demoId && knownEntry(e)) || tabEntries.find(knownEntry) || { id: "" }).id;
     const seen = ALL_MOODS.filter(m => progress.faces[m] && FACE_HINTS[m]);
@@ -60,6 +71,12 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                 <div style={{ position: "sticky", top: 0, zIndex: 6, background: "rgb(23, 26, 31)", margin: `0 -${SP[1]}px`, padding: `0 ${SP[1]}px` }}>
                 <div style={{ height: HEAD_H, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                     <h2 style={{ margin: 0 }}>Catalog</h2>
+                    {IS_DEV ? (
+                        <label style={{ marginLeft: "auto", marginRight: SP[3], display: "flex", alignItems: "center", gap: SP[1], fontSize: 12, color: T.dim, cursor: "pointer" }} title="Development only">
+                            <input type="checkbox" checked={revealAll} onChange={e => setRevealAll(e.target.checked)} />
+                            Reveal all
+                        </label>
+                    ) : null}
                     <IconBtn aria-label="Close the catalog" onClick={() => onClose()}>
                         ✕
                     </IconBtn>
@@ -96,7 +113,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                         </Small>
                         <Faces>
                             {allFaces.map(m => {
-                                const known = !!progress.faces[m];
+                                const known = revealAll || !!progress.faces[m];
                                 return (
                                     <FaceCard key={m} seen={known}>
                                         <div className="face">{known ? FACES[m] : "?"}</div>
@@ -111,15 +128,14 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                     <>
                         <Small style={{ marginTop: SP[2] }}>
                             {catTab === "people" || catTab === "events" || catTab === "upgrades" || catTab === "actions"
-                                ? "Everything you have met so far in a run is written down here, the moment you meet it."
+                                ? "What you have met in a run is written down here the moment you meet it. The cards with question marks are things you have not seen yet: they stay empty until you do."
                                 : catTab === "upgrades"
                                 ? "Everything you can buy, and what it changes in the building."
                                 : "Everything you can do with your hands."}
                         </Small>
-                        {!CATALOG.some(e => e.cat === catTab && knownEntry(e)) ? <Small style={{ marginTop: SP[3] }}>Nothing here yet. It appears the moment you meet it.</Small> : null}
                         {(() => {
                             const inTab = CATALOG.filter(e => e.cat === catTab);
-                            const isKnown = (e: { id: string }) => !!(progress.seen || {})[e.id];
+                            const isKnown = knownEntry;
                             const chosen =
                                 inTab.find(e => e.id === demoId && isKnown(e)) ||
                                 inTab.find(isKnown);
@@ -143,9 +159,11 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                             ) : null;
                         })()}
                         <Faces style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))" }}>
-                            {/* only what the player has seen */}
-                            {CATALOG.filter(e => e.cat === catTab && knownEntry(e)).map(e => {
-                                const known = true;
+                            {/* what the player has seen first; the rest are empty cards with question marks, nothing is told about them */}
+                            {CATALOG.filter(e => e.cat === catTab)
+                                .sort((a, b) => Number(knownEntry(b)) - Number(knownEntry(a)))
+                                .map(e => {
+                                const known = knownEntry(e);
                                 const picked = known && playing === e.id;
                                 return (
                                     <FaceCard
@@ -162,13 +180,15 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                         {e.cat === "people" ? <Portrait id={e.id} known={known} /> : null}
                                         <b>{known ? e.name : "???"}</b>
                                         <div style={{ margin: `${SP[1]}px 0` }}>
-                                            {known ? forTouch(e.text) : "A surprise you have not seen yet."}
+                                            {known ? forTouch(e.text) : `${UNSEEN[e.cat] || "Something"} you have not seen yet.`}
                                         </div>
+                                        {known ? (
                                         <div style={{ color: T.lamp }}>
                                             {e.cat === "upgrades"
                                                 ? `Price: ${(UPGRADES.find(u => u.id === e.id || (e.id === "vipkey" && u.id === "vipkey")) || { prices: [] }).prices.join(" / ")} coins`
                                                 : forTouch(e.where)}
                                         </div>
+                                        ) : null}
                                         {e.chance && known ? (
                                             <div style={{ color: T.info, marginTop: SP[1] }}>
                                                 Chance: {forTouch(e.chance)}

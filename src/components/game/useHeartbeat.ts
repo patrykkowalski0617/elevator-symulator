@@ -88,8 +88,8 @@ const beat = (d: HeartbeatDeps) => {
         }
     }
 
-    // the first things a player meets: the guests, the day, the three things he can do with his hands, and everything the shop shows
-    ["guest", "flow", "priority", "cheer", "lift"].forEach(markSeen);
+    // the first things a player meets: the guests, the day, and everything the shop shows
+    ["guest", "flow"].forEach(markSeen);
     UPGRADES.forEach(up => {
         if (isUnlocked(run.current.plan, up.id, t)) {
             markSeen(up.id);
@@ -165,8 +165,9 @@ const beat = (d: HeartbeatDeps) => {
     const curId = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isNight(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id), seenBefore);
     if (curId) {
         launchSurprise(sim, curId, Math.random);
-        markSeen(isSky(curId) ? "ambient" : curId);
-        markSeen("curiosities");
+        if (!isSky(curId)) {
+            markSeen(curId); // the things that fly by (a bird, the saucer) are not in the catalog
+        }
         markSeen("cur:" + curId); // the catalog of surprises: what the player has seen may come back later in the run
         noted(pace, "curiosity", t);
     }

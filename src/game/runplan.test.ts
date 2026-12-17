@@ -1,7 +1,7 @@
 import { FROM_START, OPENING, PICKS, isUnlocked, makeRunPlan, modsOf, newSeed, parseSeed } from "./runplan";
 import { UPGRADES, nextText } from "./game";
 import { ERA_S } from "./director";
-import { createSim, step, spawn, breakDown, isDown, patienceLeft, expressCarId, expressLineOf, expressStops, toggleExpressStop, prioritize, moodOf, Sim } from "../simulation/engine";
+import { createSim, step, spawn, poke, breakDown, isDown, patienceLeft, expressCarId, expressLineOf, expressStops, toggleExpressStop, prioritize, moodOf, Sim } from "../simulation/engine";
 import { perksFor, priceOf, newGame } from "./game";
 import { LEVELS } from "./levels";
 import { applyCuriosity } from "./curiosities";
@@ -341,6 +341,32 @@ test("the wall socket: the guest walks off to charge, the waiting stands still, 
     expect(p.soothedMs).toBe(0);
     run(sim, 1000);
     expect(p.waitedMs).toBeGreaterThan(waited);
+});
+
+test("the dog barks: only the guest next to the dog walker loses patience faster, and a click calms the dog", () => {
+    const sim = world(5, 1);
+    sim.cars[0].oos = true;
+    spawn(sim, 0, 3, 1);
+    spawn(sim, 0, 2, 1);
+    spawn(sim, 0, 4, 1);
+    const [dog, next, far] = sim.passengers;
+    [dog, next, far].forEach(p => {
+        p.arriveMs = 0;
+        p.patienceMs = 1e6;
+        p.hopper = false;
+        p.phoneAt = -1;
+        p.side = dog.side;
+    });
+    dog.role = "dog";
+    run(sim, 10000);
+    expect(next.waitedMs).toBeGreaterThan(far.waitedMs);
+    expect(far.waitedMs).toBeGreaterThan(0);
+    poke(sim, dog.id, "click");
+    expect(dog.calmMs).toBeGreaterThan(0);
+    expect(dog.cheers).toBe(0);
+    const before = next.waitedMs - far.waitedMs;
+    run(sim, 10000);
+    expect(next.waitedMs - far.waitedMs).toBeCloseTo(before, 0);
 });
 
 test("a power cut: a rider who cannot run out is never left behind open doors: the doors finish closing", () => {

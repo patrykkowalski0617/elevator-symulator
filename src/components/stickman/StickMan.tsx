@@ -32,10 +32,11 @@ import {
     Walk,
     Cup,
     ChargePhone,
+    Woof,
     Gear,
     Hat,
     STAIR_X,
-    STAIR_W,
+    stairW,
     spotVars
 } from "./StickManStyled";
 
@@ -185,6 +186,7 @@ type StickManProps = {
         parcel?: boolean;
         look?: string;
         late?: boolean;
+        barking?: boolean;
         lifeState: string;
         destination: number;
         carId: number | null;
@@ -198,7 +200,7 @@ type StickManProps = {
 const stairsPlace = (frac: number, flip: boolean): React.CSSProperties => {
     const t = flip ? 1 - frac : frac;
     return {
-        left: STAIR_X + STAIR_W * t,
+        left: STAIR_X + stairW() * t,
         bottom: `${frac * 100}%`,
         transition: "none"
     };
@@ -445,7 +447,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                             {data.look === "quarrel1" ? <HeadGear gear="beanie" /> : null}
                             {data.bags ? <HeadGear gear="sun" /> : null}
                             {data.look === "dog" ? <HeadGear gear="bucket" /> : null}
-                            {data.look === "dog" ? <DogPet><b /><s /></DogPet> : null}
+                            {data.look === "dog" ? <DogPet barking={data.barking}><b /><s />{data.barking ? <Woof>Woof!</Woof> : null}</DogPet> : null}
                             {data.look === "night" ? <Headlamp /> : null}
                             {data.look === "night" ? <Thermos /> : null}
                             {data.look === "party" ? <PartyHat /> : null}

@@ -802,6 +802,13 @@ export const Bar = styled.div`
     /* everything in the bar sits on one line and keeps the one gap: no margins of its own */
     > * {
         margin: 0;
+        flex: none;
+    }
+    /* the first one (the car chip) is the one that gives way on a narrow phone */
+    > :first-child {
+        flex: 1 1 0;
+        min-width: 0;
+        text-overflow: ellipsis;
     }
 `;
 
