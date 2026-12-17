@@ -96,6 +96,8 @@ const Game: React.FC = () => {
     const [showFaces, setShowFaces] = useState(false);
     const [showLab, setShowLab] = useState(false);
     const learned = useRef(newLearned());
+    // the lessons of the opening are for the very first run only
+    const firstPlay = useRef(false);
     // the test lab is a development tool only
     const labUnlocked = IS_DEV;
     // opening the catalog stops the game; closing it goes on where it was
@@ -216,6 +218,11 @@ const Game: React.FC = () => {
             collect: true
         });
         setClock(() => api.getSim().time);
+        firstPlay.current = !progress.current.coached;
+        if (firstPlay.current) {
+            progress.current.coached = true;
+            saveProgress(progress.current);
+        }
         startRun({
             level: "long",
             diff: difficulty,
@@ -499,7 +506,7 @@ const Game: React.FC = () => {
             </MiniRow>
         </MiniBar>
     );
-    const chips = <Chips sim={sim} phone={phone} toast={toast} />;
+    const chips = <Chips sim={sim} phone={phone} toast={toast} teach={firstPlay.current} />;
     const shopList = <ShopPanel g={g} cars={sim.cars.length} plan={run.current.plan} t={t} onBuy={buy} />;
     const affordableCount = UPGRADES.filter(up => {
         if (!isUnlocked(run.current.plan, up.id, t)) {
@@ -514,7 +521,7 @@ const Game: React.FC = () => {
     if (t < 1) {
         learned.current = newLearned();
     }
-    const lesson = screen === "playing" ? coachText(sim, g, t, learned.current, isTouch()) : null;
+    const lesson = screen === "playing" && firstPlay.current ? coachText(sim, g, t, learned.current, isTouch()) : null;
     const hud = phone ? (
         <>
             {miniBar}
@@ -624,7 +631,7 @@ const Game: React.FC = () => {
                     </Row>
                 ) : null}
                 {labUnlocked && showLab ? <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} floors={sim.floors} onFloors={labSetFloors} onSurprise={labSurprise} /> : null}
-                {lesson ? <Tip>{forTouch(lesson)}</Tip> : t < 14 ? <Tip>{forTouch(level.tip)}</Tip> : null}
+                {lesson ? <Tip>{forTouch(lesson)}</Tip> : firstPlay.current && t < 10 ? <Tip>{forTouch(level.tip)}</Tip> : null}
             </Hud>
             <SidePanel>
                 {chips}

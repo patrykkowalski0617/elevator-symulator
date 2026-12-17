@@ -36,3 +36,13 @@ test("no lessons after the first five minutes", () => {
     expect(coachText(sim, g, 301, newLearned(), false)).toBeNull();
     step(sim, 50);
 });
+
+test("a lesson stays for ten seconds, then it is gone even if not done", () => {
+    const { sim, g } = fresh();
+    const learned = newLearned();
+    g.delivered = 2;
+    expect(coachText(sim, g, 41, learned, true)).toMatch(/Press and hold a floor/);
+    expect(coachText(sim, g, 50, learned, true)).toMatch(/Press and hold a floor/);
+    expect(coachText(sim, g, 52, learned, true)).toBeNull();
+    expect(learned.send).toBe(false);
+});

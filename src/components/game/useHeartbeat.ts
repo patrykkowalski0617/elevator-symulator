@@ -157,8 +157,11 @@ const beat = (d: HeartbeatDeps) => {
         const price = priceOf(g, up, sim.cars.length, carLimit());
         return price !== null && g.coins >= price;
     }).length;
-    if (canBuy > 0 && !couldBuy.current) {
+    // said once in the player's life: after that they know where the shop is
+    if (canBuy > 0 && !couldBuy.current && !progress.current.toldShop) {
         run.current.quietUntil = t + 15;
+        progress.current.toldShop = true;
+        saveProgress(progress.current);
         toast("You can afford an upgrade! Open the Shop.", "surge");
     }
     couldBuy.current = canBuy > 0;
@@ -213,8 +216,11 @@ const beat = (d: HeartbeatDeps) => {
     }
     if (plan.vip && api.spawnVip(plan.vip.from, plan.vip.to)) {
         rec("vip", [plan.vip.from, plan.vip.to]);
+        // explained the first time only: after that the crown speaks for itself
+        if (!(progress.current.seen || {}).vip) {
+            toast("A VIP has arrived! Look for the crown.", "vip");
+        }
         markSeen("vip");
-        toast("A VIP has arrived! Look for the crown.", "vip");
     }
 
     // things we have seen with our own eyes
@@ -247,8 +253,11 @@ const beat = (d: HeartbeatDeps) => {
     // the people who need more than a quick ride
     if (plan.special && api.spawnSpecial(plan.special)) {
         rec("sp", plan.special);
+        // explained the first time only: later the figure itself is enough
+        if (!(progress.current.seen || {})[plan.special]) {
+            toast(SPECIAL_TOAST[plan.special], "surge");
+        }
         markSeen(plan.special);
-        toast(SPECIAL_TOAST[plan.special], "surge");
     }
     const regular = regularOf(run.current.plan.seed);
     const regularHome = Math.min(regular.home, sim.floors - 1);

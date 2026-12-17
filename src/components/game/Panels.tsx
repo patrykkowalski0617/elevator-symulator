@@ -15,7 +15,8 @@ type Api = React.ContextType<typeof GameApiContext>;
 export type ToastFn = (text: string, tone: string) => void;
 
 /** the chips under the side panel: send a car, the express car */
-export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn }> = ({ sim, phone, toast }) => {
+// teach: the first run spells out how to send a car; later the chip just says it is ready (a click on it still explains)
+export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn; teach: boolean }> = ({ sim, phone, toast, teach }) => {
     // asked for too early: the chip flashes for a moment
     const [flash, setFlash] = useState(false);
     const timer = useRef(0);
@@ -50,7 +51,7 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn }> = ({ 
                 >
                     <span>
                         <SendIcon size={13} />
-                        {sim.priority ? `Car ${sim.priority.car + 1} is on its way` : charging ? `Recharging ${Math.ceil(sim.priorityCd / 1000)} s` : isTouch() ? "Hold a floor to send" : "Right-click a floor to send a car"}
+                        {sim.priority ? `Car ${sim.priority.car + 1} is on its way` : charging ? `Recharging ${Math.ceil(sim.priorityCd / 1000)} s` : !teach ? "Send a car" : isTouch() ? "Hold a floor to send" : "Right-click a floor to send a car"}
                     </span>
                 </CarChip>
             ) : null}

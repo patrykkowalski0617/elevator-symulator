@@ -7,8 +7,16 @@ export interface Learned {
     cheer: boolean;
     send: boolean;
     shop: boolean;
+    shownAt: { [lesson: string]: number }; // when each lesson was first shown: it goes away after LESSON_S
 }
-export const newLearned = (): Learned => ({ cheer: false, send: false, shop: false });
+export const newLearned = (): Learned => ({ cheer: false, send: false, shop: false, shownAt: {} });
+
+const LESSON_S = 10; // a lesson stays on screen this long, then it is gone for good, done or not
+// shows a lesson for LESSON_S from the first moment it is due, never again after that
+const showFor = (learned: Learned, key: string, t: number, text: string): string | null => {
+    const at = learned.shownAt[key] === undefined ? (learned.shownAt[key] = t) : learned.shownAt[key];
+    return t - at < LESSON_S ? text : null;
+};
 
 const TEACH_UNTIL_S = 300; // after five minutes the player is left alone
 
@@ -27,15 +35,15 @@ export const coachText = (sim: Sim, g: GameState, t: number, learned: Learned, t
         return null;
     }
     if (g.delivered === 0 && t < 25) {
-        return "Residents call a car by themselves. Watch the first one arrive.";
+        return showFor(learned, "watch", t, "Residents call a car by themselves. Watch the first one arrive.");
     }
     // somebody who has waited more than half of their patience, and has not been cheered yet
     const losing = sim.passengers.some(p => p.state === "waiting" && p.arriveMs <= 0 && p.cheers === 0 && p.waitedMs - p.soothedMs > p.patienceMs * 0.5);
     if (!learned.cheer && losing) {
-        return touch ? "Somebody is losing patience (the bar over the head). Tap them: a kind word makes them wait longer." : "Somebody is losing patience (the bar over the head). Click them: a kind word makes them wait longer.";
+        return showFor(learned, "cheer", t, touch ? "Somebody is losing patience (the bar over the head). Tap them: a kind word makes them wait longer." : "Somebody is losing patience (the bar over the head). Click them: a kind word makes them wait longer.");
     }
     if (!learned.send && g.delivered >= 2 && t > 40) {
-        return touch ? "Press and hold a floor to send the nearest free car there at once." : "Right-click a floor to send the nearest free car there at once.";
+        return showFor(learned, "send", t, touch ? "Press and hold a floor to send the nearest free car there at once." : "Right-click a floor to send the nearest free car there at once.");
     }
     return null;
 };

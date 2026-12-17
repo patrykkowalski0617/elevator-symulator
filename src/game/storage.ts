@@ -8,6 +8,8 @@ export interface Progress {
     faces: { [mood: string]: boolean };
     difficulty?: string; // the last one chosen
     seen?: { [entry: string]: boolean }; // catalog entries met while playing
+    toldShop?: boolean; // "you can afford an upgrade" has been said (once in a lifetime)
+    coached?: boolean; // the first run (with the lessons of the opening) has been played
 }
 
 const KEY = "elevator-game-v1";
