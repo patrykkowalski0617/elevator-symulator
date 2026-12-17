@@ -538,22 +538,27 @@ const Game: React.FC = () => {
                 </Btn>
             </Bar>
             {shopOpen ? (
-                <SwipeSheet onClose={() => setShopOpen(false)}>
-                    <Row style={{ margin: `0 0 ${SP[1]}px` }}>
+                <SwipeSheet
+                    onClose={() => setShopOpen(false)}
+                    title="Shop"
+                    left={
                         <Display>
                             <CoinIcon size={14} /> {Math.floor(g.coins)}<CoinFloat coins={g.coins} perMin={perMin} />
                         </Display>
-                        <span style={{ display: "flex", gap: SP[2] }}>
+                    }
+                    right={
+                        <>
                             {labUnlocked ? (
-                                <Btn small onClick={() => setShowLab(v => !v)}>
-                                    <FlaskIcon /> Lab
+                                <Btn small style={{ height: 30 }} onClick={() => setShowLab(v => !v)}>
+                                    <FlaskIcon />
                                 </Btn>
                             ) : null}
-                            <IconBtn aria-label="Close the shop" onClick={() => setShopOpen(false)}>
+                            <IconBtn aria-label="Close the shop" style={{ width: 30, height: 30 }} onClick={() => setShopOpen(false)}>
                                 <CloseIcon />
                             </IconBtn>
-                        </span>
-                    </Row>
+                        </>
+                    }
+                >
                     {labUnlocked && showLab ? <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} floors={sim.floors} onFloors={labSetFloors} onSurprise={labSurprise} /> : null}
                     {shopList}
                 </SwipeSheet>
