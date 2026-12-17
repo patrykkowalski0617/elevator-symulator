@@ -1,4 +1,4 @@
-import { stampSay, sayZ } from "./sayOrder";
+import { stampSay, sayZ, setSayOwner, sayEdge } from "./sayOrder";
 import { Attrs, attrKey } from "./Attrs";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import {
@@ -31,6 +31,7 @@ import {
     PatienceBar,
     Cheers,
     Walk,
+    MoodBody,
     Cup,
     ChargePhone,
     Woof,
@@ -349,6 +350,9 @@ const StickMan = ({ data, index }: StickManProps) => {
             ? "#3d4352" // the VIP and the investors: a grey suit, a red tie (Attrs) and a briefcase
             : (data.look && roleColor[data.look]) || (data.bags ? "#c98a2b" : floorColor({ numberOfFloors, floorNumber: destination }));
 
+    setSayOwner(id !== undefined ? id : -1 - index, color);
+    const sayId = id !== undefined ? id : -1 - index;
+
     // somebody who shows up on a floor walks in from the edge of the building
     const cameFromOutside = useRef(lifeState === "wait-for-car").current;
     const [arrived, setArrived] = useState(!cameFromOutside);
@@ -435,6 +439,10 @@ const StickMan = ({ data, index }: StickManProps) => {
             speaking={talk ? sayZ(id !== undefined ? id : -1 - index) || 12 : 0}
             seed={(id !== undefined ? id : index) % 9}
         >
+            <MoodBody
+                mood={["wait-for-car", "get-into-car", "kill", "in-car"].includes(lifeState) ? mood : undefined}
+                seed={(id !== undefined ? id : index) % 9}
+            >
             {lifeState === "at-charge" ? (
                 <ChargePhone>
                     <i />
@@ -447,37 +455,6 @@ const StickMan = ({ data, index }: StickManProps) => {
                     <i />
                 </Cup>
             ) : null}
-            <Above>
-            {patience !== undefined ? (
-                <PatienceBox>
-                    <PatienceBar
-                        nearEnd={patience < 0.25}
-                        style={{
-                            width: `${Math.max(patience, 0.05) * 100}%`,
-                            background:
-                                patience > 0.5
-                                    ? "#5cc47a"
-                                    : patience > 0.25
-                                    ? "#e6b035"
-                                    : "#e5533d"
-                        }}
-                    />
-                    {cheers ? (
-                        <Cheers style={{ color: cheerReady ? "#ff6fa5" : "#a07a8a" }}>
-                            {cheers}
-                        </Cheers>
-                    ) : null}
-                </PatienceBox>
-            ) : null}
-            {/* in a cabin these are drawn by the cabin, in front of the doors */}
-            {lifeState === "in-car" ? null : (
-                <>
-                {mood && EXTRAS[mood] ? <MoodBubble>{EXTRAS[mood]}</MoodBubble> : null}
-                {talk ? <Say long={talk.length > 12}>{talk}</Say> : null}
-
-                </>
-            )}
-            </Above>
             {mood === "toot" ? <FartCloud><b /><b /><b /></FartCloud> : null}
             {data.kind === "wheelchair" ||
             data.kind === "stroller" ||
@@ -569,6 +546,38 @@ const StickMan = ({ data, index }: StickManProps) => {
                     </StickManStyled>
                 </div>
             </Walk>
+            </MoodBody>
+            <Above style={mood === "lifted" ? { marginBottom: 21 } : undefined}>
+            {patience !== undefined ? (
+                <PatienceBox>
+                    <PatienceBar
+                        nearEnd={patience < 0.25}
+                        style={{
+                            width: `${Math.max(patience, 0.05) * 100}%`,
+                            background:
+                                patience > 0.5
+                                    ? "#5cc47a"
+                                    : patience > 0.25
+                                    ? "#e6b035"
+                                    : "#e5533d"
+                        }}
+                    />
+                    {cheers ? (
+                        <Cheers style={{ color: cheerReady ? "#ff6fa5" : "#a07a8a" }}>
+                            {cheers}
+                        </Cheers>
+                    ) : null}
+                </PatienceBox>
+            ) : null}
+            {/* in a cabin these are drawn by the cabin, in front of the doors */}
+            {lifeState === "in-car" ? null : (
+                <>
+                {mood && EXTRAS[mood] ? <MoodBubble>{EXTRAS[mood]}</MoodBubble> : null}
+                {talk ? <Say long={talk.length > 12} data-say={sayId} style={sayEdge(sayId)}>{talk}</Say> : null}
+
+                </>
+            )}
+            </Above>
         </Container>
     );
 };

@@ -2,17 +2,17 @@ import React, { useContext } from "react";
 import {
     ShaftStyled,
     Slabs,
-    ShaftDoor,
     DoorLayer,
     DoorCell,
     Wall,
     Leaf,
     Lamp,
+    ShaftTint,
     ExpressMark,
     DemandBar,
     ExpressLabel
 } from "./ShaftStyled";
-import { FloorStyled } from "../floor/FloorStyled";
+import { FloorStyled, Room } from "../floor/FloorStyled";
 import { floorColor } from "../../style_mixin";
 import { ShaftContext, BuildingContext, GameApiContext } from "../../context";
 import Car from "../car/Car";
@@ -37,9 +37,8 @@ const SlabStack = React.memo(({ numberOfFloors }: { numberOfFloors: number }) =>
             <FloorStyled
                 key={i}
                 numberOfFloors={numberOfFloors}
-                floorColor={floorColor({ numberOfFloors, floorNumber })}
+                floorColor="#555"
             >
-                <ShaftDoor />
             </FloorStyled>
         );
     }
@@ -86,6 +85,8 @@ const DoorRow = React.memo(
                 <Wall part="right" color={color} />
                 <Leaf data-glow left color={color} open={open} fast={fast} />
                 <Leaf data-glow color={color} open={open} fast={fast} />
+                <Room />
+                <ShaftTint />
                 <Lamp lit={lit} />
                 {flash > 0 ? (
                     <div style={{ position: "absolute", left: "50%", top: "11%", width: 0, height: 0, pointerEvents: "none" }}>

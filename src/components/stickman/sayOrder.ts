@@ -35,3 +35,104 @@ export const sayZ = (id: number | undefined): number => {
     const s = id === undefined ? undefined : stamps.get(id);
     return s && Date.now() - s.seen < LIVE_MS ? s.z : 0;
 };
+
+// ---- the colour of the edge: the owner's colour, only more intense ------------
+const owners = new Map<number, string>();
+
+/** remember the colour of the clothes of whoever speaks (the cabin draws the bubble far from the person) */
+export const setSayOwner = (id: number, color: string) => {
+    owners.set(id, color);
+};
+
+const toHsl = (c: string): [number, number, number] | null => {
+    const h = /^hsla?\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%/i.exec(c);
+    if (h) {
+        return [+h[1], +h[2] / 100, +h[3] / 100];
+    }
+    const x = /^#([0-9a-f]{6})$/i.exec(c);
+    if (!x) {
+        return null;
+    }
+    const r = parseInt(x[1].slice(0, 2), 16) / 255;
+    const g = parseInt(x[1].slice(2, 4), 16) / 255;
+    const b = parseInt(x[1].slice(4, 6), 16) / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    const d = max - min;
+    if (d === 0) {
+        return [0, 0, l];
+    }
+    const s = d / (1 - Math.abs(2 * l - 1));
+    const hue = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [(hue * 60 + 360) % 360, s, l];
+};
+
+/** the same hue, but vivid and bright enough to stand out of the dark clothes */
+export const intense = (color: string): string => {
+    const hsl = toHsl(color);
+    if (!hsl) {
+        return color;
+    }
+    const [h, s, l] = hsl;
+    const grey = s < 0.12;
+    return `hsl(${Math.round(h)}, ${grey ? Math.round(s * 100) : Math.round(Math.min(1, s * 1.5 + 0.35) * 100)}%, ${grey ? 55 : Math.round(Math.min(0.6, Math.max(0.5, l + 0.2)) * 100)}%)`;
+};
+
+/** the CSS variable of a bubble: the edge in the colour of its owner */
+export const sayEdge = (id: number | undefined): { [k: string]: string } => {
+    const c = id === undefined ? undefined : owners.get(id);
+    return c ? { "--say-edge": intense(c) } : {};
+};
+
+// ---- room for the bubbles ---------------------------------------------------
+// A bubble that would be covered by another one moves up, until it is free.
+// The front-most bubble (the last to speak) never moves, the others make way.
+const GAP = 1;
+const MAX_LIFT = 90;
+
+export const layoutSays = () => {
+    const els = Array.from(document.querySelectorAll<HTMLElement>("[data-say]"));
+    if (!els.length) {
+        return;
+    }
+    const items = els.map(el => {
+        const r = el.getBoundingClientRect();
+        // where the bubble stands now: the lift is the `top` of the element, so take it away to get the place it wants
+        const shift = parseFloat(getComputedStyle(el).top) || 0;
+        const id = Number(el.dataset.say);
+        return { el, id, z: sayZ(id), left: r.left, right: r.right, top: r.top - shift, bottom: r.bottom - shift };
+    });
+    items.sort((a, b) => b.z - a.z || a.id - b.id);
+    const placed: { left: number; right: number; top: number; bottom: number }[] = [];
+    for (const it of items) {
+        let lift = 0;
+        for (let i = 0; i < 16 && lift < MAX_LIFT; i++) {
+            const hit = placed.find(
+                p =>
+                    p.left < it.right + GAP &&
+                    p.right > it.left - GAP &&
+                    p.top < it.bottom - lift + GAP &&
+                    p.bottom > it.top - lift - GAP
+            );
+            if (!hit) {
+                break;
+            }
+            lift = it.bottom - hit.top + GAP;
+        }
+        lift = Math.min(lift, MAX_LIFT);
+        placed.push({ left: it.left, right: it.right, top: it.top - lift, bottom: it.bottom - lift });
+        const v = `${Math.round(lift * 2) / 2}px`;
+        if (it.el.style.getPropertyValue("--say-lift") !== v) {
+            it.el.style.setProperty("--say-lift", v);
+        }
+    }
+};
+
+if (typeof window !== "undefined" && process.env.NODE_ENV !== "test") {
+    const tick = () => {
+        layoutSays();
+        window.requestAnimationFrame(tick);
+    };
+    window.requestAnimationFrame(tick);
+}

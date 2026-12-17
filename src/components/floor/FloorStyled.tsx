@@ -805,3 +805,57 @@ export const HallLamp = styled.div<{ at: number }>`
         background: rgba(255, 255, 255, 0.45);
     }
 `;
+
+// ---- the room: a dolls' house ---------------------------------------------
+// The wall of the floor is the back wall. Round it a ceiling (the lightest), side walls (lighter) and a floor (darker), all in the
+// colour of the floor, as thin wedges in the corners. Pure paint: nothing moves, people and cars stand on the floor wedge.
+export const Room = styled.div`
+    --c: min(13%, 9px);
+    --f: min(9%, 7px);
+    --d: min(14%, 10px);
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    z-index: 0;
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+    }
+    /* ceiling */
+    &::before {
+        top: 0;
+        height: var(--c);
+        background: linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.12));
+        clip-path: polygon(0 0, 100% 0, calc(100% - var(--r, 0px)) 100%, var(--l, 0px) 100%);
+    }
+    /* floor */
+    &::after {
+        bottom: 0;
+        height: var(--f);
+        background: linear-gradient(rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0.36));
+        clip-path: polygon(var(--l, 0px) 0, calc(100% - var(--r, 0px)) 0, 100% 100%, 0 100%);
+    }
+    i {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: var(--d);
+        background: rgba(255, 255, 255, 0.09);
+    }
+    i.l {
+        left: 0;
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
+        clip-path: polygon(0 0, 100% var(--c), 100% calc(100% - var(--f)), 0 100%);
+    }
+    i.r {
+        right: 0;
+        background: linear-gradient(270deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
+        clip-path: polygon(100% 0, 0 var(--c), 0 calc(100% - var(--f)), 100% 100%);
+    }
+`;

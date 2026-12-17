@@ -246,7 +246,7 @@ const Floors = ({ side, floorWidth }: FloorsProps) => {
         );
     }
 
-    return <FloorWrapper floorWidth={floorWidth}>{floors}</FloorWrapper>;
+    return <FloorWrapper floorWidth={floorWidth} side={side}>{floors}</FloorWrapper>;
 };
 
 export default Floors;

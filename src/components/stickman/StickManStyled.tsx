@@ -547,6 +547,7 @@ export const Container = styled.div<{
     &:hover {
         bottom: 1px;
     }
+    ${props => (props.mood === "lifted" ? "z-index: 5;" : "")}
     ${props => {
         const {
             index,
@@ -555,8 +556,6 @@ export const Container = styled.div<{
             carId,
             placeInCar,
             carsToRight,
-            mood,
-            seed,
             side,
             flip,
             atFloor
@@ -577,7 +576,6 @@ export const Container = styled.div<{
             : lifeState === "wait-for-car"
             ? css`
                   ${waitForCarCass({ index, side })}
-                  ${moodCss({ mood, seed })}
               `
             : lifeState === "repair"
             ? repairCss({ side, flip: !!flip, carId })
@@ -596,12 +594,10 @@ export const Container = styled.div<{
             : lifeState === "get-into-car" || lifeState === "kill"
             ? css`
                   ${getIntoCss({ lifeState, carWidth, carId, placeInCar, side, carsToRight })}
-                  ${moodCss({ mood, seed })}
               `
             : lifeState === "in-car"
             ? css`
                   ${inCarCss({ placeInCar })}
-                  ${moodCss({ mood, seed })}
               `
             : lifeState === "get-off-car"
             ? getOffCss({ index, lifeState })
@@ -627,6 +623,13 @@ export const Container = styled.div<{
             : ""}
 `;
 
+
+// The body language (swaying, tapping, shaking) is on this wrapper, not on the container:
+// whatever stands above the head (the speech bubble) must stay still, or it cannot be read.
+export const MoodBody = styled.div<{ mood?: string; seed: number }>`
+    position: relative;
+    ${props => moodCss({ mood: props.mood, seed: props.seed })}
+`;
 
 // the head is a face: it shows what the person feels
 export const StickManHead = styled.div`
@@ -808,8 +811,15 @@ export const Say = styled.span<{ long?: boolean }>`
     ${props => (props.long ? "width: max-content; max-width: 54px; text-align: center;" : "")}
     z-index: 6;
     pointer-events: none;
+    /* the edge is the colour of the owner, more intense (see sayOrder) */
+    border: 1.5px solid var(--say-edge, #8a8a8a);
+    padding: 0 3px;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
     animation: ${pop} 0.25s ease-out;
+    /* the layout (sayLayout) lifts a bubble that would be covered by another one */
+    position: relative;
+    top: calc(var(--say-lift, 0px) * -1);
+    transition: top 0.25s ease-out;
 `;
 
 // patience left, and how many kind words this person would still accept

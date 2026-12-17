@@ -11,6 +11,7 @@ import {
     AlarmLamp,
     AlarmGlow,
     NightShade,
+    Room,
     DayLight,
     HallLamp,
     SkyWindow,
@@ -208,6 +209,9 @@ const Floor = ({
             }}
         >
             <NightShade data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? "n" + scene.active.key : "night"} />
+            <Room style={{ ["--l" as any]: side === "left" ? "var(--d)" : "0px", ["--r" as any]: side === "right" ? "var(--d)" : "0px" }}>
+                {side === "left" ? <i className="l" /> : <i className="r" />}
+            </Room>
             <DayLight windows={winAt} />
             {scene.active && scene.active.id === "bulb" ? <DayLight windows={winAt} dead key={"m" + scene.active.key} /> : null}
             {flare ? <Burst glow={false} /> : null}

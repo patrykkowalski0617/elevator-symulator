@@ -3,7 +3,7 @@ import { FloorStyled } from "../floor/FloorStyled";
 import { DOOR_TOP } from "../cabin";
 
 export const ShaftStyled = styled.div<{ carWidth: string }>`
-    background-color: #444449;
+    background-color: #555;
     width: ${props => props.carWidth};
     position: relative;
     display: flex;
@@ -29,8 +29,9 @@ export const ShaftStyled = styled.div<{ carWidth: string }>`
 export const Slabs = styled.div`
     position: absolute;
     top: 0;
-    left: 0;
-    right: 0;
+    /* a pixel under the neighbours on both sides: no dark seam at the edge of the shaft (the lobbies paint over it) */
+    left: -1px;
+    right: -1px;
     bottom: 0;
     display: flex;
     flex-direction: column;
@@ -94,12 +95,31 @@ export const Leaf = styled.div<{ color: string; left?: boolean; open: boolean; f
     width: ${props => (props.open ? "3px" : "calc(50% - 4px)")};
     transition: ${props => (1 - 0.2 * (props.fast || 0)).toFixed(2)}s 0.2s ease-in-out width;
     ${props => solid(props.color)}
-    box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.12);
-    border: 0 solid rgba(0, 0, 0, 0.35);
+    /* the doors are the colour of the floor: only a faint seam in the middle, no black lines */
+    border: 0 solid rgba(0, 0, 0, 0.07);
     border-width: 0 ${props => (props.left ? "1px" : "0")} 0 ${props =>
     props.left ? "0" : "1px"};
     ${props =>
         props.fast ? `border-top: 2px solid ${TRIM[Math.min(3, props.fast)]};` : ""}
+`;
+
+// the night tint and the daylight over the whole door cell (walls and doors alike), flat: one cell is one car wide,
+// so a gradient would repeat in every shaft
+export const ShaftTint = styled.div`
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    background: linear-gradient(
+            rgba(8, 12, 44, calc(var(--night, 0) * 0.2)),
+            rgba(8, 12, 44, calc(var(--night, 0) * 0.2))
+        ),
+        linear-gradient(
+            rgba(150, 195, 255, calc(var(--day, 0) * 0.025)),
+            rgba(150, 195, 255, calc(var(--day, 0) * 0.025))
+        );
 `;
 
 // travelling light: shows where the cabin is right now
