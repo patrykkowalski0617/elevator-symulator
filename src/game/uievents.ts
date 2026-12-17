@@ -3,3 +3,5 @@
 export const SKILL_WAIT_EVENT = "lift-skill-wait";
 /** the player sent a car to a floor where one already stands (detail: { car }): that car lights up yellow, it is already there */
 export const CAR_HERE_EVENT = "lift-car-here";
+/** the player clicked a broken car (detail: { car }): a blue flash on it, the call has gone out */
+export const CAR_CALL_EVENT = "lift-car-call";

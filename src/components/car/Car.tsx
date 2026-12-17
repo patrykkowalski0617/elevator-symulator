@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useState } from "react";
 import styled, { keyframes } from "styled-components";
-import { CAR_HERE_EVENT } from "../../game/uievents";
+import { CAR_CALL_EVENT, CAR_HERE_EVENT } from "../../game/uievents";
 import { stampSay, sayZ } from "../stickman/sayOrder";
 import { CarSlot, CarStyled, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express, ExpressTag, SpeedMarks, DoorMarks } from "./CarStyled";
 import { Above, MoodBubble, Say, Crown } from "../stickman/StickManStyled";
@@ -34,7 +34,8 @@ const HereGlow = styled.div`
     z-index: 6;
     animation: ${hereGlow} 1.4s ease-out both;
 `;
-const useHereFlash = (carId: number) => {
+// counts the events of one kind that name this car (each new one restarts its flash)
+const useCarEvent = (name: string, carId: number) => {
     const [n, setN] = useState(0);
     useEffect(() => {
         const on = (e: Event) => {
@@ -42,9 +43,9 @@ const useHereFlash = (carId: number) => {
                 setN(k => k + 1);
             }
         };
-        window.addEventListener(CAR_HERE_EVENT, on);
-        return () => window.removeEventListener(CAR_HERE_EVENT, on);
-    }, [carId]);
+        window.addEventListener(name, on);
+        return () => window.removeEventListener(name, on);
+    }, [name, carId]);
     return n;
 };
 
@@ -96,7 +97,8 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
     const expressFlash = useRise(isExpressCar ? 1 + (expressLine === 2 ? sim.perks.express2 : sim.perks.express) : 0);
     const speedFlash = useRise(sim.perks.speed);
     const doorsFlash = useRise(doors);
-    const hereFlash = useHereFlash(carId);
+    const hereFlash = useCarEvent(CAR_HERE_EVENT, carId);
+    const callFlash = useCarEvent(CAR_CALL_EVENT, carId);
     if (!car) {
         return null;
     }
@@ -150,6 +152,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
         >
         <CarStyled numberOfFloors={numberOfFloors}>
             {hereFlash > 0 ? <HereGlow key={hereFlash} /> : null}
+            {callFlash > 0 ? <Burst key={"call" + callFlash} tone="blue" /> : null}
             <ButtonPanel title="Floor buttons" prank={pranked.length > 0}>
                 {Array.from({ length: Math.ceil(numberOfFloors / 3) * 3 }, (_, n) => {
                     // the highest floors on top, three to a row

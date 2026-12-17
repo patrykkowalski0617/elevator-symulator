@@ -18,6 +18,7 @@ const star = keyframes`
 
 // a one-time flash of light around something that has just appeared;
 // it sits in the middle of its parent, which has to be positioned
+// tone "blue": the same flash in the cold blue of the game's info colour (the engineer is called)
 const BurstStyled = styled.div`
     position: absolute;
     left: 50%;
@@ -34,7 +35,7 @@ const BurstStyled = styled.div`
         width: 52px;
         height: 52px;
         border-radius: 50%;
-        background: radial-gradient(circle, rgba(255, 244, 200, 0.95) 0%, rgba(255, 210, 110, 0.5) 38%, rgba(255, 190, 80, 0) 70%);
+        background: var(--burst-glow, radial-gradient(circle, rgba(255, 244, 200, 0.95) 0%, rgba(255, 210, 110, 0.5) 38%, rgba(255, 190, 80, 0) 70%));
         animation: ${glow} 0.95s ease-out both;
     }
     &::after {
@@ -45,7 +46,7 @@ const BurstStyled = styled.div`
         width: 28px;
         height: 28px;
         border-radius: 50%;
-        border: 2px solid rgba(255, 236, 170, 0.9);
+        border: 2px solid var(--burst-ring, rgba(255, 236, 170, 0.9));
         animation: ${ring} 0.85s ease-out both;
     }
     em {
@@ -55,8 +56,8 @@ const BurstStyled = styled.div`
         font-style: normal;
         font-size: 11px;
         line-height: 1;
-        color: #fff3c4;
-        text-shadow: 0 0 5px #ffb347;
+        color: var(--burst-star, #fff3c4);
+        text-shadow: 0 0 5px var(--burst-shadow, #ffb347);
         animation: ${star} 0.95s ease-out both;
     }
 `;
@@ -69,8 +70,15 @@ const SPARKS: Array<[string, string]> = [
     ["2px", "-28px"]
 ];
 
-export const Burst: React.FC = () => (
-    <BurstStyled>
+const BLUE = {
+    "--burst-glow": "radial-gradient(circle, rgba(222, 236, 255, 0.95) 0%, rgba(127, 176, 255, 0.55) 38%, rgba(106, 167, 255, 0) 70%)",
+    "--burst-ring": "rgba(170, 205, 255, 0.9)",
+    "--burst-star": "#e6f0ff",
+    "--burst-shadow": "#6aa7ff"
+} as React.CSSProperties;
+
+export const Burst: React.FC<{ tone?: "blue" }> = ({ tone }) => (
+    <BurstStyled style={tone === "blue" ? BLUE : undefined}>
         {SPARKS.map(([dx, dy], n) => (
             <em key={n} style={{ "--dx": dx, "--dy": dy, animationDelay: n * 40 + "ms" } as React.CSSProperties}>
                 ✦

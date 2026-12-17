@@ -17,6 +17,7 @@ import { floorColor } from "../../style_mixin";
 import { ShaftContext, BuildingContext, GameApiContext } from "../../context";
 import Car from "../car/Car";
 import { Burst, useRise } from "../floor/Burst";
+import { CAR_CALL_EVENT } from "../../game/uievents";
 import { expressLineOf, expressStops, expressDemand, toggleExpressStop } from "../../simulation/engine";
 
 type ShaftProps = {
@@ -151,6 +152,7 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                             // a broken car (also the express one, whose doors are
                             // in front of it): call the engineer
                             api.hold(i);
+                            window.dispatchEvent(new CustomEvent(CAR_CALL_EVENT, { detail: { car: i } }));
                         } else if (door && expressLineOf(live, i) > 0) {
                             // the doors of the express car: switch that stop on or off
                             toggleExpressStop(live, Number(door.getAttribute("data-stop")), expressLineOf(live, i));

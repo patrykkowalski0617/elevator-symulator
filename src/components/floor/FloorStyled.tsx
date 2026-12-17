@@ -148,24 +148,24 @@ export const Flight = styled.svg<{ flip: boolean }>`
 // door; level 2: plus the floor the nearest car is at; level 3: plus the
 // time until the coming car arrives.
 /** the width of the hall indicator for each level: it grows sideways, one cell per level (Floor moves the window and the plaque aside) */
-export const HALL_DISPLAY_W = [0, 24, 47, 70];
+export const HALL_DISPLAY_W = [0, 19, 36, 53];
 export const HallDisplay = styled.div`
     position: absolute;
     right: 4px;
     top: 14%;
-    /* one row; a fixed size per level: the digits change all the time but the box never does */
+    /* one row, as small as it can be read; a fixed size per level: the digits change all the time but the box never does */
     display: flex;
     align-items: center;
     justify-content: flex-end;
     box-sizing: border-box;
-    height: 12px;
-    padding: 0 3px;
-    border-radius: 3px;
-    background: #14100a;
-    border: 1px solid rgba(0, 0, 0, 0.6);
-    color: #ff9a2e;
-    text-shadow: 0 0 3px #ff7a00;
-    font: 700 9px/10px "Courier New", monospace;
+    height: 9px;
+    padding: 0 2px;
+    border-radius: 2px;
+    /* quiet colours: a dark grey plate, soft warm digits, no glow */
+    background: #23262c;
+    border: 1px solid rgba(0, 0, 0, 0.45);
+    color: #d9bf8f;
+    font: 700 7px/8px "Courier New", monospace;
     text-align: center;
     white-space: nowrap;
     z-index: 0;
@@ -174,10 +174,10 @@ export const HallDisplay = styled.div`
     b {
         display: block;
         flex: none;
-        width: 17px;
-        margin-right: 3px;
-        padding-right: 2px;
-        border-right: 1px solid rgba(255, 154, 46, 0.25);
+        width: 13px;
+        margin-right: 2px;
+        padding-right: 1px;
+        border-right: 1px solid rgba(217, 191, 143, 0.2);
         font-weight: 700;
         overflow: hidden;
     }
@@ -185,7 +185,7 @@ export const HallDisplay = styled.div`
         display: flex;
         flex: none;
         justify-content: center;
-        gap: 2px;
+        gap: 1px;
         text-decoration: none;
     }
     s {
@@ -193,19 +193,18 @@ export const HallDisplay = styled.div`
         width: 0;
         height: 0;
         text-decoration: none;
-        border-left: 4px solid transparent;
-        border-right: 4px solid transparent;
-        border-bottom: 6px solid #4a3a22;
+        border-left: 3px solid transparent;
+        border-right: 3px solid transparent;
+        border-bottom: 4px solid #3e424a;
         &.dn {
             border-bottom: 0;
-            border-top: 6px solid #4a3a22;
+            border-top: 4px solid #3e424a;
         }
         &.on {
-            border-bottom-color: #ffb347;
-            filter: drop-shadow(0 0 3px #ff7a00);
+            border-bottom-color: #e6c27a;
         }
         &.dn.on {
-            border-top-color: #ffb347;
+            border-top-color: #e6c27a;
         }
     }
 `;
@@ -428,6 +427,17 @@ const starRing = keyframes`
     0% { transform: scale(0.4); opacity: 0.9; }
     100% { transform: scale(2.4); opacity: 0; }
 `;
+// the moment it appears: it lands big and hot, with a flash of vivid yellow light (then it only pulses)
+const starPop = keyframes`
+    0% { transform: scale(2.8) rotate(-40deg); opacity: 0; color: #ffffff; text-shadow: 0 0 6px #fff200, 0 0 18px #ffd000, 0 0 30px #ff8a00; }
+    35% { transform: scale(0.85) rotate(8deg); opacity: 1; color: #fff200; text-shadow: 0 0 6px #fff200, 0 0 16px #ffd000, 0 0 26px #ff8a00; }
+    65% { transform: scale(1.25) rotate(0deg); }
+    100% { transform: scale(1); }
+`;
+const starFlash = keyframes`
+    0% { transform: scale(0.2); opacity: 1; }
+    100% { transform: scale(3.2); opacity: 0; }
+`;
 export const PriorityMark = styled.div`
     position: absolute;
     /* over the top right corner of the hall indicator */
@@ -440,9 +450,21 @@ export const PriorityMark = styled.div`
     line-height: 20px;
     color: #fff1b8;
     text-shadow: 0 0 3px #ff9a2e, 0 0 9px #ff9a2e, 0 1px 0 #7a3d00;
-    animation: ${starPulse} 0.6s ease-in-out infinite alternate;
+    animation: ${starPop} 0.55s ease-out both, ${starPulse} 0.6s ease-in-out 0.55s infinite alternate;
     pointer-events: none;
     z-index: 13;
+    &::before {
+        content: "";
+        position: absolute;
+        left: -6px;
+        top: -6px;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(255, 242, 0, 0.85) 30%, rgba(255, 170, 0, 0.35) 55%, rgba(255, 170, 0, 0) 72%);
+        animation: ${starFlash} 0.6s ease-out both;
+        pointer-events: none;
+    }
     &::after {
         content: "";
         position: absolute;
