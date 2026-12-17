@@ -147,14 +147,19 @@ export const Flight = styled.svg<{ flip: boolean }>`
 // hall indicator next to the call panel. Level 1: lantern arrows over the
 // door; level 2: plus the floor the nearest car is at; level 3: plus the
 // time until the coming car arrives.
+/** the width of the hall indicator for each level: it grows sideways, one cell per level (Floor moves the window and the plaque aside) */
+export const HALL_DISPLAY_W = [0, 24, 47, 70];
 export const HallDisplay = styled.div`
     position: absolute;
     right: 4px;
     top: 14%;
-    /* a fixed size: the digits change all the time but the box never does */
+    /* one row; a fixed size per level: the digits change all the time but the box never does */
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
     box-sizing: border-box;
-    width: 26px;
-    padding: 2px 0;
+    height: 12px;
+    padding: 0 3px;
     border-radius: 3px;
     background: #14100a;
     border: 1px solid rgba(0, 0, 0, 0.6);
@@ -168,13 +173,19 @@ export const HallDisplay = styled.div`
     user-select: none;
     b {
         display: block;
+        flex: none;
+        width: 17px;
+        margin-right: 3px;
+        padding-right: 2px;
+        border-right: 1px solid rgba(255, 154, 46, 0.25);
         font-weight: 700;
         overflow: hidden;
     }
     u {
         display: flex;
+        flex: none;
         justify-content: center;
-        gap: 3px;
+        gap: 2px;
         text-decoration: none;
     }
     s {

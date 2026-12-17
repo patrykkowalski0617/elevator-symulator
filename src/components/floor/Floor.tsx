@@ -4,6 +4,7 @@ import {
     FloorNumber,
     Flight,
     HallDisplay,
+    HALL_DISPLAY_W,
     HoldSign,
     Decor,
     Speaker,
@@ -148,13 +149,17 @@ const Floor = ({
     const narrow = dim.w < 150;
     // the socket goes to the lobby that has no windows (see socketSide in layout.ts)
     socketSide.left = !roomy;
-    const winAt = side === "left" ? (roomy ? [32, 72] : []) : roomy ? [12, 54] : [38];
+    // the hall indicator (left lobby, top right corner) grows sideways with every level: the window next to it steps aside
+    const indW = display ? HALL_DISPLAY_W[display.level] || 0 : 0;
+    const winAt = side === "left" ? (roomy ? [32, Math.min(72, ((dim.w - 4 - indW - 6 - 13) / dim.w) * 100)] : []) : roomy ? [12, 54] : [38];
     // a window is as big as the floor lets it (it fits whole from 52 px up) and sits high on the wall, above the heads
     const winScale = Math.min(1, Math.max(0.45, (dim.h - 4) / 52), Math.max(0.45, (dim.w * 0.24) / 26));
     const winBottom = Math.round(Math.min(24, Math.max(10, dim.h - 4 - 30 * winScale - 6)));
     const socketScale = Math.min(1, Math.max(0.6, (dim.h - 4) / 70));
     // the lamp hangs exactly in the middle of the lobby, on both sides
-    const lampAt = 50;
+    // (unless the hall indicator, grown wide on a narrow lobby, would reach it: then it hangs in the middle of what is left)
+    const indLeft = dim.w - 4 - indW;
+    const lampAt = side === "left" && indW > 0 && indLeft < dim.w / 2 + 9 ? ((indLeft / 2) / dim.w) * 100 : 50;
     const scene = useFloorScene(floorNumber, side, winAt, lampAt, numberOfFloors, numberOfCars * carW() + 8, isDemo);
     // the lobby gets comfier with every coffee upgrade: seating and a coffee
     // corner on the ground floor first, then on more and more floors
@@ -329,7 +334,9 @@ const Floor = ({
                         </div>
                     ) : null}
                     {display ? (
-                        <HallDisplay title="Hall indicator">
+                        <HallDisplay title="Hall indicator" style={{ width: indW }}>
+                            {/* one row, growing to the left: arrival time | where the car is | the two lanterns */}
+                            {display.level >= 3 ? <b>{display.eta !== null ? `${display.eta}s` : "--"}</b> : null}
                             {display.level >= 2 ? (
                                 <b>
                                     {display.dir === "up" ? "▲" : display.dir === "down" ? "▼" : " "}
@@ -340,14 +347,11 @@ const Floor = ({
                                 <s className={display.up ? "on" : ""} />
                                 <s className={display.down ? "on dn" : "dn"} />
                             </u>
-                            {display.level >= 3 ? (
-                                <b>{display.eta !== null ? `${display.eta}s` : " "}</b>
-                            ) : null}
                             {displayFlash > 0 ? <Burst key={displayFlash} /> : null}
                         </HallDisplay>
                     ) : null}
                     {bought.sensor ? (
-                        <HoldSign title="Please hold the door">
+                        <HoldSign title="Please hold the door" style={side === "left" && indW > 0 ? { right: 4 + indW + 4 } : undefined}>
                             ✋
                             {sensorFlash > 0 ? <Burst key={sensorFlash} /> : null}
                         </HoldSign>
