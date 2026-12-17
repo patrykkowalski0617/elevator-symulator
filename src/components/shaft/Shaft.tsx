@@ -17,6 +17,7 @@ import { floorColor } from "../../style_mixin";
 import { ShaftContext, BuildingContext, GameApiContext } from "../../context";
 import Car from "../car/Car";
 import { Burst, useRise } from "../floor/Burst";
+import { DOOR_TOP } from "../cabin";
 import { CAR_CALL_EVENT } from "../../game/uievents";
 import { expressLineOf, expressStops, expressDemand, toggleExpressStop } from "../../simulation/engine";
 
@@ -58,7 +59,8 @@ const DoorRow = React.memo(
         express,
         demand,
         turbo,
-        flash
+        flash,
+        expressFlash
     }: {
         numberOfFloors: number;
         floorNumber: number;
@@ -69,6 +71,7 @@ const DoorRow = React.memo(
         demand: number; // the express car: people who would ride it to or from here
         turbo: boolean; // express level 2: it also runs faster
         flash: number; // faster door operators were just bought: every door flashes
+        expressFlash: number; // the express car is new or better: every EXPRESS plate flashes and glows
     }) => {
         const color = floorColor({ numberOfFloors, floorNumber });
         return (
@@ -81,16 +84,25 @@ const DoorRow = React.memo(
                 <Wall part="top" color={color} />
                 <Wall part="left" color={color} />
                 <Wall part="right" color={color} />
-                <Leaf left color={color} open={open} fast={fast} />
-                <Leaf color={color} open={open} fast={fast} />
+                <Leaf data-glow left color={color} open={open} fast={fast} />
+                <Leaf data-glow color={color} open={open} fast={fast} />
                 <Lamp lit={lit} />
                 {flash > 0 ? (
                     <div style={{ position: "absolute", left: "50%", top: "11%", width: 0, height: 0, pointerEvents: "none" }}>
-                        <Burst key={flash} />
+                        <Burst key={flash} glow="[data-glow]" />
                     </div>
                 ) : null}
                 {express ? <ExpressMark skip={express === 2} /> : null}
-                {express ? <ExpressLabel turbo={turbo}>{turbo ? "»EXPRESS»" : "EXPRESS"}</ExpressLabel> : null}
+                {express ? (
+                    <ExpressLabel data-xglow turbo={turbo}>
+                        {turbo ? "»EXPRESS»" : "EXPRESS"}
+                    </ExpressLabel>
+                ) : null}
+                {express && expressFlash > 0 ? (
+                    <div style={{ position: "absolute", left: "50%", top: `calc(${DOOR_TOP} + 5px)`, width: 0, height: 0, pointerEvents: "none" }}>
+                        <Burst key={expressFlash} glow="[data-xglow]" />
+                    </div>
+                ) : null}
                 {express ? <DemandBar level={Math.min(8, demand)} hot={demand >= 4} title={`${demand} people would ride the express car to or from this floor`} /> : null}
             </DoorCell>
         );
@@ -106,6 +118,10 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
     const newCar = useRise(numberOfCars);
     // faster door operators: the new trim is on every door of every floor, so every door flashes
     const doorsFlash = useRise(fast);
+    // the express car (each line) is new or has a new level: all its plates flash
+    const hasLine = (line: number) => sim.cars.some((_, i) => expressLineOf(sim, i) === line);
+    const expressFlash1 = useRise(hasLine(1) ? 1 + sim.perks.express : 0);
+    const expressFlash2 = useRise(hasLine(2) ? 1 + sim.perks.express2 : 0);
 
     const renderDoors = (carId: number) => {
         const car = sim.cars[carId];
@@ -131,6 +147,7 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                     express={isExpress ? (expressStops(sim, floorNumber, line) ? 1 : 2) : 0}
                     demand={isExpress ? demand[floorNumber] : 0}
                     flash={doorsFlash}
+                    expressFlash={line === 1 ? expressFlash1 : line === 2 ? expressFlash2 : 0}
                     turbo={line === 1 ? sim.perks.express >= 2 : line === 2 && sim.perks.express2 >= 2}
                 />
             );
@@ -171,7 +188,7 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                     <DoorLayer>{renderDoors(i)}</DoorLayer>
                     {newCar > 0 && i === numberOfCars - 1 ? (
                         <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 70, pointerEvents: "none" }}>
-                            <Burst key={newCar} />
+                            <Burst key={newCar} glow="[data-glow]" />
                         </div>
                     ) : null}
                 </ShaftStyled>

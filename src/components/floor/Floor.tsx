@@ -23,7 +23,7 @@ import { floorNumberColor } from "../../style_mixin";
 import { coffeeAt } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
 import { usePhone } from "../../screen";
-import { Burst, useRise } from "./Burst";
+import { Burst, useRise, glowStamps, GLOW, GLOW_MS } from "./Burst";
 import { StickManStyled, StickManHead, Hat, Socket, STAIR_X, stairW } from "../stickman/StickManStyled";
 
 export type PersonItem = {
@@ -167,6 +167,17 @@ const Floor = ({
     const music = bought.music || 0;
     const comfy = coffeeAt(coffee, floorNumber);
     // a flash of light where something new has just appeared
+    // the new concierge glows while he walks, on whichever floor he is: each floor takes the glow over from the time he appeared
+    const conciergeRef = useRef<HTMLElement>(null);
+    const conciergeHere = !!concierge;
+    useEffect(() => {
+        const age = Date.now() - (glowStamps.concierge || 0);
+        if (!conciergeHere || !conciergeRef.current || !conciergeRef.current.animate || age >= GLOW_MS) {
+            return;
+        }
+        const a = conciergeRef.current.animate(GLOW, { duration: GLOW_MS, delay: -age, easing: "linear" });
+        return () => a.cancel();
+    }, [conciergeHere]);
     const comfyFlash = useRise(comfy ? coffee + 1 : 0);
     // the lobby corner: every thing flashes where it stands
     const maintenanceFlash = useRise(floorNumber === 0 ? bought.maintenance || 0 : 0);
@@ -199,7 +210,7 @@ const Floor = ({
             <NightShade data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? "n" + scene.active.key : "night"} />
             <DayLight windows={winAt} />
             {scene.active && scene.active.id === "bulb" ? <DayLight windows={winAt} dead key={"m" + scene.active.key} /> : null}
-            {flare ? <Burst /> : null}
+            {flare ? <Burst glow={false} /> : null}
             <HallLamp at={lampAt} data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? scene.active.key : "lamp"} />
             {/* a phone has narrow lobbies: one window each */}
             {winAt.map((at, n) => (
@@ -303,7 +314,7 @@ const Floor = ({
                     <StairScene scene={scene.active} paintColor={scene.paintColor} wet={scene.wet} flip={floorNumber % 2 === 1} Flight={Flight} last={floorNumber >= numberOfFloors - 1} />
                     {concierge ? (
                         <ConciergeWalk title="Concierge">
-                            <i style={{ left: STAIR_X + stairW() * (floorNumber % 2 === 1 ? 1 - concierge.frac : concierge.frac) - 2, bottom: `${concierge.frac * 100}%` }}>
+                            <i ref={conciergeRef} style={{ left: STAIR_X + stairW() * (floorNumber % 2 === 1 ? 1 - concierge.frac : concierge.frac) - 2, bottom: `${concierge.frac * 100}%` }}>
                                 {concierge.waving ? <b>👋</b> : null}
                                 <Dude kind="suit" style={{ position: "absolute", left: -3, bottom: 0 }}>
                                     <StickManStyled color="#2a2d36">
@@ -329,8 +340,8 @@ const Floor = ({
                         </div>
                     ) : null}
                     {bought.concierge && floorNumber === 0 && conciergeFlash > 0 ? (
-                        <div style={{ position: "absolute", left: 10, bottom: 14, width: 0, height: 0, pointerEvents: "none" }}>
-                            <Burst key={conciergeFlash} />
+                        <div style={{ position: "absolute", left: STAIR_X, bottom: 10, width: 0, height: 0, pointerEvents: "none" }}>
+                            <Burst key={conciergeFlash} glow={false} mark="concierge" />
                         </div>
                     ) : null}
                     {display ? (

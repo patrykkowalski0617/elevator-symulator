@@ -77,15 +77,62 @@ const BLUE = {
     "--burst-shadow": "#6aa7ff"
 } as React.CSSProperties;
 
-export const Burst: React.FC<{ tone?: "blue" }> = ({ tone }) => (
-    <BurstStyled style={tone === "blue" ? BLUE : undefined}>
-        {SPARKS.map(([dx, dy], n) => (
-            <em key={n} style={{ "--dx": dx, "--dy": dy, animationDelay: n * 40 + "ms" } as React.CSSProperties}>
-                ✦
-            </em>
-        ))}
-    </BurstStyled>
-);
+// a new thing also has its colours turned up for a while, then they fade back to normal
+export const GLOW_MS = 9000;
+export const GLOW: Keyframe[] = [
+    { filter: "saturate(3) contrast(1.2) brightness(1.35)", offset: 0 },
+    { filter: "saturate(2.8) contrast(1.18) brightness(1.3)", offset: 0.65 },
+    { filter: "saturate(1) contrast(1) brightness(1)", offset: 1 }
+];
+
+/**
+ * tone "blue" and glow={false} flash only; otherwise the thing that has appeared gets the glow:
+ * the element the Burst sits in (or, if that one is a zero-size wrapper, the one around it);
+ * a selector starting with "<" means the closest ancestor that matches it;
+ * mark = remember when this thing appeared (glowStamps), for things that move house and have to glow on arrival;
+ * glow = a selector looks for the things (all matches) inside that element instead
+ */
+/** when the marked things last appeared: lets a figure that walks to another floor go on glowing there */
+export const glowStamps: Record<string, number> = {};
+
+export const Burst: React.FC<{ tone?: "blue"; glow?: string | false; mark?: string }> = ({ tone, glow, mark }) => {
+    const ref = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const me = ref.current;
+        if (mark) {
+            glowStamps[mark] = Date.now();
+        }
+        if (!me || tone === "blue" || glow === false || !me.parentElement || !me.animate) {
+            return;
+        }
+        let base: HTMLElement | null = me.parentElement;
+        if (!base.offsetWidth || !base.offsetHeight) {
+            base = base.parentElement;
+        }
+        const targets =
+            base && typeof glow === "string"
+                ? glow[0] === "<"
+                    ? [base.closest<HTMLElement>(glow.slice(1))].filter((t): t is HTMLElement => !!t)
+                    : Array.from(base.querySelectorAll<HTMLElement>(glow))
+                : base
+                ? [base]
+                : [];
+        if (!targets.length) {
+            return;
+        }
+        const anims = targets.map(t => t.animate(GLOW, { duration: GLOW_MS, easing: "linear" }));
+        return () => anims.forEach(a => a.cancel());
+    }, []);
+    return (
+        <BurstStyled ref={ref} style={tone === "blue" ? BLUE : undefined}>
+            {SPARKS.map(([dx, dy], n) => (
+                <em key={n} style={{ "--dx": dx, "--dy": dy, animationDelay: n * 40 + "ms" } as React.CSSProperties}>
+                    ✦
+                </em>
+            ))}
+        </BurstStyled>
+    );
+};
 
 // while the shop drawer of a phone is open the building is hidden behind it: the flashes wait until it is closed
 let held = false;

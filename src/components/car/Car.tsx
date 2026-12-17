@@ -124,6 +124,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
     const expressFlash = useRise(isExpressCar ? 1 + (expressLine === 2 ? sim.perks.express2 : sim.perks.express) : 0);
     const speedFlash = useRise(sim.perks.speed);
     const doorsFlash = useRise(doors);
+    const serviceFlash = useRise(carId === serviceCarId(sim) ? sim.perks.service : 0);
     const hereFlash = useCarEvent(CAR_HERE_EVENT, carId);
     const callFlash = useCarEvent(CAR_CALL_EVENT, carId);
     if (!car) {
@@ -172,6 +173,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
     return (
         <>
         <CarSlot
+            data-glow
             numberOfFloors={numberOfFloors}
             style={{
                 transform: `translateY(-${car.pos * 100}%)`
@@ -215,17 +217,26 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
             {sim.perks.speed > 0 ? (
                 <SpeedMarks title="High-speed drives">
                     {"›".repeat(sim.perks.speed)}
-                    {speedFlash > 0 ? <Burst key={speedFlash} /> : null}
+                    {speedFlash > 0 ? <Burst key={speedFlash} glow="<[data-glow]" /> : null}
                 </SpeedMarks>
             ) : null}
             {expressFlash > 0 ? (
                 <div style={{ position: "absolute", left: "50%", top: 4, width: 0, height: 0, pointerEvents: "none" }}>
-                    <Burst key={expressFlash} />
+                    <Burst key={expressFlash} glow="[data-glow]" />
                 </div>
             ) : null}
             {car.oos && !car.asleep && !down ? <ExpressTag style={{ background: "#e0a020", color: "#222", top: "auto", bottom: 0 }}>LAST TRIP</ExpressTag> : null}
-            {carId === serviceCarId(sim) && !car.oos ? <ExpressTag style={{ background: "#f2b705", color: "#222" }}>SERVICE</ExpressTag> : null}
-            {express ? <Express>VIP EXPRESS</Express> : null}
+            {carId === serviceCarId(sim) && !car.oos ? (
+                <ExpressTag data-sglow style={{ background: "#f2b705", color: "#222" }}>
+                    SERVICE
+                </ExpressTag>
+            ) : null}
+            {serviceFlash > 0 ? (
+                <div style={{ position: "absolute", left: "50%", top: 3, width: 0, height: 0, pointerEvents: "none" }}>
+                    <Burst key={serviceFlash} glow="[data-sglow]" />
+                </div>
+            ) : null}
+            {express ? <Express data-glow>VIP EXPRESS</Express> : null}
             {car.buzz > 0 ? <Buzzer title="Overload" /> : null}
             {passengers.length ? (
                 <StickManSet
