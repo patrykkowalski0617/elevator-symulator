@@ -396,3 +396,13 @@ test("a power cut: a rider who cannot run out is never left behind open doors: t
     run(sim, 3000);
     expect(sim.cars[0].phase).toBe("idle");
 });
+
+test("a house-warming that cannot start (fire alarm, full lobby) dresses nobody up", () => {
+    const sim = createSim(7, 2);
+    spawn(sim, 3, 0, 2);
+    spawn(sim, 5, 1, 1);
+    sim.alarmMs = 5000; // nobody new can come during an alarm
+    expect(runEvent(sim, "party", () => 0.3)).toBeNull();
+    expect(sim.passengers.length).toBe(3);
+    expect(sim.passengers.some(p => p.party)).toBe(false);
+});

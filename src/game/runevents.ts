@@ -102,10 +102,12 @@ export const runEvent = (sim: Sim, id: EventId, rnd: () => number, story: Story 
             // the new tenants celebrate in their new home; without new tenants, somebody else does
             const chain = story.home > 0 && story.home <= top;
             const to = chain ? story.home : 1 + pick(rnd, top);
+            const first = sim.passengers.length;
             const n = spawn(sim, 0, to, 6);
             // dressed for the occasion: a party hat and a bow tie
             // they come as one crowd: from the same side (one group) and, as they came together, they leave towards the same side too
-            const crowd = sim.passengers.slice(-n);
+            // (only the ones just spawned: slice(-0) would take everybody in the building when nobody could come)
+            const crowd = sim.passengers.slice(first, first + n);
             const way = crowd.length ? crowd[0].side : "left";
             crowd.forEach(p => {
                 p.party = true;
