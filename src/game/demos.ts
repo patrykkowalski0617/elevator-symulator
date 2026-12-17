@@ -27,6 +27,8 @@ export interface Demo {
     jumper?: boolean;
     /** the catalog scene has a sky of its own: birds, planes and balloons cross it */
     sky?: boolean;
+    /** the scene shows the clock of the top bar (the hour matters in it) */
+    clock?: boolean;
     /** how long the scene runs before it starts over */
     lengthS?: number;
     /** one line under the scene: what to look at */
@@ -272,6 +274,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 4,
         cars: 2,
         lengthS: 34,
+        clock: true,
         look: "In the morning everybody leaves for work and the crowd heads for the lobby; in the evening they come back.",
         setup: sim => {
             sim.clockH = 7;

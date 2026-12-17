@@ -21,8 +21,8 @@ export const BuildingView: React.FC<{ demo?: number }> = ({ demo }) => {
     const carWidth: string = `${carW()}px`;
     const floorWidth: string = ` calc((100% - ${carWidth} * ${numberOfCars}) / 2)`;
 
-    // the catalog's small buildings stay in daylight
-    const Sky = demo ? React.Fragment : BuildingSky;
+    // the catalog's small buildings get the light of their own hour too (windows and hall lamps need it)
+    const Sky = BuildingSky;
     return (
         <BuildingStyled numberOfFloors={numberOfFloors} demo={demo}>
             {demo ? null : <Roof />}

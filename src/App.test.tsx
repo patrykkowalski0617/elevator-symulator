@@ -31,7 +31,7 @@ test("the game opens at the menu with a Start button and the difficulties", () =
 test("the menu leads to the briefing and the briefing to the game with its shop", () => {
     render(<App />);
     fireEvent.click(screen.getByText("Start"));
-    expect(screen.getByText(/Every six minutes the building grows/)).toBeTruthy();
+    expect(screen.getByText(/Every six minutes the tower grows/)).toBeTruthy();
     fireEvent.click(screen.getByText("Start"));
     expect(screen.getByText("Satisfaction")).toBeTruthy();
     expect(screen.getByText("Shop")).toBeTruthy();

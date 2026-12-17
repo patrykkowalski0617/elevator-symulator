@@ -1,4 +1,5 @@
 import React from "react";
+import styled from "styled-components";
 import { DIFFICULTIES, Difficulty, GameState } from "../../game/game";
 import { Level } from "../../game/levels";
 import { Progress } from "../../game/storage";
@@ -34,7 +35,7 @@ export const MenuScreen: React.FC<{
         <Card>
             <h1>Lift Manager</h1>
             <Small style={{ marginBottom: SP[4], fontSize: FS.md }}>
-                You run the lifts of a tower that keeps growing. Keep the residents happy, cheer them up, buy upgrades and watch their faces: there is a lot to discover.
+                You run the lifts of a residential tower that keeps growing. Get the residents where they are going before their patience runs out, and watch their faces: there is a lot to discover.
             </Small>
             <Segmented role="radiogroup" aria-label="Difficulty">
                 {(Object.keys(DIFFICULTIES) as Difficulty[]).map(d => (
@@ -63,6 +64,24 @@ export const MenuScreen: React.FC<{
     </Overlay>
 );
 
+// how to play, one action per line, said once (the catalog has the details)
+const HOW_TO = [
+    "The cars run by themselves: residents call one and ride where they want.",
+    "Right-click a floor to send the nearest free car straight there. It recharges for 12 s.",
+    "The bar over a head is patience. Click a waiting person for a kind word: twice per person at most.",
+    "Every ride brings coins: spend them in the shop on more cars and upgrades.",
+    "A car with a yellow sign is broken: click it to call the engineer."
+];
+const HowTo = styled.ul`
+    margin: 0 0 ${SP[3]}px;
+    padding-left: ${SP[4]}px;
+    font-size: ${FS.sm}px;
+    line-height: 1.45;
+    li + li {
+        margin-top: ${SP[1]}px;
+    }
+`;
+
 export const BriefingScreen: React.FC<{
     level: Level;
     difficulty: Difficulty;
@@ -78,13 +97,12 @@ export const BriefingScreen: React.FC<{
                 <Small>Seed {seed}</Small>
             </Row>
             <p>{level.blurb}</p>
-            <Small style={{ marginBottom: SP[3] }}>
-                Every six minutes the building grows by two floors, up to thirteen. After thirty minutes the tower is complete, but the day goes on. If satisfaction hits zero, it is over.
-            </Small>
-            <Small style={{ marginBottom: SP[1] }}>{forTouch(level.tip)}</Small>
-            <Small>
-                Click a waiting person: a kind word makes them wait longer, but do not overdo it. Press and drag to lift them. Click a broken car to call the engineer. Crowned people are VIPs.
-            </Small>
+            <HowTo>
+                {HOW_TO.map(line => (
+                    <li key={line}>{forTouch(line)}</li>
+                ))}
+            </HowTo>
+            <Small>Every six minutes the tower grows by two floors, up to thirteen. If satisfaction hits zero, the run is over.</Small>
             <Row style={{ marginTop: SP[4] }}>
                 <Btn onClick={() => onBack()}>Back</Btn>
                 <Btn primary onClick={() => onStart()}>

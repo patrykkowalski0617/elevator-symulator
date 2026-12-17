@@ -32,8 +32,7 @@ import {
     perksFor,
     priceOf,
     UPGRADES,
-    netPerSecond,
-    rushAt
+    netPerSecond
 } from "../../game/game";
 import AmbientLife from "./AmbientLife";
 import { holdFlashes } from "../floor/Burst";
@@ -42,7 +41,8 @@ import { PAINTER_DONE_EVENT } from "../floor/scenes";
 import { spawn } from "../../simulation/engine";
 import { CoinFloat } from "./CoinFloat";
 import { MAX_FLOOR_PX } from "../building/BuildingStyled";
-import { BookIcon, CartIcon, CloseIcon, CoinIcon, FlaskIcon, MoonIcon, PauseIcon, PlayIcon, SunIcon } from "./icons";
+import { GameClock } from "./Clock";
+import { BookIcon, CartIcon, CloseIcon, CoinIcon, FlaskIcon, PauseIcon, PlayIcon } from "./icons";
 import { FACE_HINTS } from "../../game/faces";
 import { loadProgress, saveProgress, Progress } from "../../game/storage";
 import { usePhone, forTouch, isTouch } from "../../screen";
@@ -51,7 +51,6 @@ import {
     Actions,
     CoachStrip,
     Hud,
-    ClockChip,
     LabeledMeter,
     Display,
     Gauge,
@@ -463,16 +462,7 @@ const Game: React.FC = () => {
     // the running income (rent minus the electricity of the cars), per minute
     const perMin = Math.round(netPerSecond(g, sim.cars.length) * 60);
     const clockH = sim.clockH;
-    const clockMin = Math.floor(clockH * 12) * 5;
-    const clockText = clockH < 0 ? "" : `${String(Math.floor(clockMin / 60) % 24).padStart(2, "0")}:${String(clockMin % 60).padStart(2, "0")}`;
-    const clockChip = clockH < 0 ? null : (
-        <ClockChip rush={!!rushAt(clockH)} title="The time in the building. Rush hours: 6-9 and 15-18">
-            <span aria-hidden="true" style={{ marginRight: SP[1], display: "inline-flex" }}>
-                {clockH < 6.3 || clockH >= 17.7 ? <MoonIcon size={15} /> : <SunIcon size={15} />}
-            </span>
-            {clockText}
-        </ClockChip>
-    );
+    const clockChip = clockH < 0 ? null : <GameClock hour={clockH} />;
     const diffTag = <Pill tone={difficulty} title="The difficulty of this run">{DIFFICULTIES[difficulty].name}</Pill>;
     const miniBar = (
         <MiniBar>

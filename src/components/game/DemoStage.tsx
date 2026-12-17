@@ -7,6 +7,7 @@ import { perksFor } from "../../game/game";
 import { Demo } from "../../game/demos";
 import { Sim } from "../../simulation/engine";
 import AmbientLife from "./AmbientLife";
+import { SimClock } from "./Clock";
 import { Btn, Small } from "./GameStyled";
 
 // The real building, small: the same components, the same engine. The scenario
@@ -110,7 +111,16 @@ const Scene = ({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [run]);
 
-    return <BuildingView demo={numberOfFloors * floorPx(demo.grow ? demo.grow.to : demo.floors) + 12} />;
+    return (
+        <>
+            {demo.clock ? (
+                <div style={{ position: "absolute", top: 6, left: 6, zIndex: 5, pointerEvents: "none" }}>
+                    <SimClock />
+                </div>
+            ) : null}
+            <BuildingView demo={numberOfFloors * floorPx(demo.grow ? demo.grow.to : demo.floors) + 12} />
+        </>
+    );
 };
 
 /** plays the scenario in a small building, and starts it over every now and then */
