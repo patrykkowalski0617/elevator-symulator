@@ -1494,6 +1494,41 @@ export const Headphones = styled.i`
     }
 `;
 
+// notes drift out of the headphones, the same as out of the elevator music speaker (FloorStyled), one on each side of the head
+const noteDrift = keyframes`
+    0% { transform: translate(0, 4px); opacity: 0; }
+    25% { opacity: 0.95; }
+    100% { transform: translate(var(--nx, 0), -8px); opacity: 0; }
+`;
+export const MusicNotes = styled.i`
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 14px;
+    height: 12px;
+    pointer-events: none;
+    z-index: 2;
+    span {
+        position: absolute;
+        top: 2px;
+        font-size: 8px;
+        line-height: 1;
+        font-style: normal;
+        color: #ffd27a;
+        text-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+        animation: ${noteDrift} 2.4s ease-out infinite;
+    }
+    span:first-child {
+        left: -10px;
+        --nx: -3px;
+    }
+    span + span {
+        right: -10px;
+        --nx: 3px;
+        animation-delay: 1.2s;
+    }
+`;
+
 // the night shift: a lamp on the forehead (lit), and a thermos in the hand
 export const Headlamp = styled.i`
     position: absolute;

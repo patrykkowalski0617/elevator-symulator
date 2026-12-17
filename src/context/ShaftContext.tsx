@@ -226,8 +226,8 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
             },
             prioritize: floor => {
                 const ok = prioritize(simRef.current, floor);
-                if (!ok && simRef.current.priorityCd > 0 && !simRef.current.priority) {
-                    window.dispatchEvent(new CustomEvent(SKILL_WAIT_EVENT)); // still recharging: tell the player
+                if (!ok && (simRef.current.priorityCd > 0 || simRef.current.priority)) {
+                    window.dispatchEvent(new CustomEvent(SKILL_WAIT_EVENT)); // already used or still recharging: tell the player
                 }
                 rec("send", [floor, ok ? 1 : 0]);
                 return ok;

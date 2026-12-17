@@ -47,11 +47,15 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn; teach: 
                     flash={flash}
                     fill={sim.priority ? 1 : 1 - sim.priorityCd / PRIORITY_CD_MS}
                     title="Right-click (on a phone: press and hold) a floor to send a car there as soon as possible"
-                    onClick={() => toast(forTouch("Right-click a floor to send a car there as soon as possible."), "surge")}
+                    onClick={() =>
+                        sim.priority || charging
+                            ? window.dispatchEvent(new CustomEvent(SKILL_WAIT_EVENT))
+                            : toast(forTouch("Right-click a floor to send a car there as soon as possible."), "surge")
+                    }
                 >
                     <span>
-                        <SendIcon size={13} />
-                        {sim.priority ? `Car ${sim.priority.car + 1} is on its way` : charging ? `Recharging ${Math.ceil(sim.priorityCd / 1000)} s` : !teach ? "Send a car" : isTouch() ? "Hold a floor to send" : "Right-click a floor to send a car"}
+                        {sim.priority || charging ? <LockIcon size={13} /> : <SendIcon size={13} />}
+                        {sim.priority ? `In use: car ${sim.priority.car + 1} on its way` : charging ? `Wait ${Math.ceil(sim.priorityCd / 1000)} s` : !teach ? "Send a car" : isTouch() ? "Hold a floor to send" : "Right-click a floor to send a car"}
                     </span>
                 </CarChip>
             ) : null}

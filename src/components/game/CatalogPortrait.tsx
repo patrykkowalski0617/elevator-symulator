@@ -2,7 +2,7 @@ import React from "react";
 import { FACES, EXTRAS } from "../stickman/StickMan";
 import { INK } from "../../layout";
 import { Attrs } from "../stickman/Attrs";
-import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers, PartyHat, HeadGear, DogPet, Headlamp, Headphones, Thermos, ShoppingBags, ParcelBox, FlatCap } from "../stickman/StickManStyled";
+import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers, PartyHat, HeadGear, DogPet, Headlamp, Headphones, MusicNotes, Thermos, ShoppingBags, ParcelBox, FlatCap } from "../stickman/StickManStyled";
 
 // A still portrait of a kind of guest for the catalog card. The body, the face and the gear are the building's own pieces, and what makes the
 // character recognisable (hat, glasses, flag, lollipop, ...) comes from the same table as in the building (stickman/Attrs.tsx): the portrait,
@@ -56,7 +56,15 @@ const FIGURES: { [id: string]: Figure[] } = {
             )
         }
     ],
-    headphones: [{ color: "#6b3fa0", face: FACES.calm, head: <Headphones /> }],
+    headphones: [{ color: "#6b3fa0", face: FACES.calm, head: (
+        <>
+            <Headphones />
+            <MusicNotes>
+                <span>♪</span>
+                <span>♫</span>
+            </MusicNotes>
+        </>
+    ) }],
     nightshift: [{ color: "#2c4f86", face: FACES.calm, head: (
         <>
             <Headlamp />

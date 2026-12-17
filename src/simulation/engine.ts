@@ -1079,7 +1079,10 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
                 ? waitingAt(sim, floor).find(p => !p.pushed && coin(p.id, 17) && canRide(sim, car, p))
                 : undefined;
         if (pusher) {
-            pusher.pushed = true;
+            // one try per stop: everybody standing here has seen that the car is full, and nobody here tries again
+            waitingAt(sim, floor).forEach(q => {
+                q.pushed = true;
+            });
             pusher.pushyMs = 2800;
             car.buzz = 2200;
             car.dwell = 0;

@@ -343,7 +343,7 @@ export const CATALOG: Entry[] = [
         name: "Overload",
         text: "A full car, and a fifth person tries to squeeze in anyway. A red lamp flashes in the cabin and the doors stay open a couple of seconds longer.",
         where: "Full cars",
-        chance: "Each person waiting at a full car has a 50% chance to try, once.",
+        chance: "At most once per stop: after one try everybody in that lobby has seen the car is full, and none of them tries again.",
         hint: "Room for one more?"
     },
     {
@@ -476,7 +476,7 @@ export const CATALOG: Entry[] = [
         id: "headphones",
         cat: "people",
         name: "Headphones",
-        text: "Big headphones and a purple hoodie: a resident who brought a soundtrack for the wait. The music makes the time pass, so they have half as much patience again as anybody else.",
+        text: "Big headphones, a purple hoodie and notes drifting round the head: a resident who brought a soundtrack for the wait. The music makes the time pass, so they have half as much patience again as anybody else.",
         where: "Any floor, any time",
         chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
         hint: "Can't hear you."

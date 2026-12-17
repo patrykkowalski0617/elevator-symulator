@@ -481,9 +481,14 @@ const chargeStripes = keyframes`
     from { background-position: 0 0; }
     to { background-position: 16px 0; }
 `;
+// asked for while it cannot be used: a red ring and a shake of the head ("no")
 const chargeFlash = keyframes`
-    0%, 100% { box-shadow: 0 0 0 0 rgba(127, 176, 255, 0); }
-    30% { box-shadow: 0 0 0 3px rgba(127, 176, 255, 0.85), 0 0 14px rgba(127, 176, 255, 0.7); }
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 90, 80, 0); transform: translateX(0); }
+    15% { box-shadow: 0 0 0 3px rgba(255, 90, 80, 0.9), 0 0 14px rgba(255, 90, 80, 0.7); transform: translateX(-4px); }
+    30% { transform: translateX(4px); }
+    45% { transform: translateX(-3px); }
+    60% { box-shadow: 0 0 0 3px rgba(255, 90, 80, 0.6); transform: translateX(2px); }
+    75% { transform: translateX(0); }
 `;
 export const CarChip = styled.button<{ fill: number; holding: boolean; charging?: boolean; flash?: boolean }>`
     ${uiFont}
@@ -494,10 +499,11 @@ export const CarChip = styled.button<{ fill: number; holding: boolean; charging?
     height: ${H.control}px;
     font-size: ${FS.md}px;
     font-weight: 600;
-    color: ${T.text};
-    cursor: pointer;
-    background: ${T.plate};
-    border: 1px solid ${props => (props.holding ? T.lamp : props.charging ? T.info : T.line)};
+    /* in use or recharging it cannot be used: dim, dashed and with no hand cursor */
+    color: ${props => (props.holding || props.charging ? T.muted : T.text)};
+    cursor: ${props => (props.holding || props.charging ? "not-allowed" : "pointer")};
+    background: ${props => (props.holding || props.charging ? "rgba(0, 0, 0, 0.25)" : T.plate)};
+    border: 1px ${props => (props.holding || props.charging ? "dashed" : "solid")} ${props => (props.holding ? T.lamp : props.charging ? T.info : T.line)};
     border-radius: ${RAD.md}px;
     padding: 0 ${SP[3]}px;
     margin: 0 ${SP[2]}px ${SP[2]}px 0;

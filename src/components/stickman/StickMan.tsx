@@ -19,6 +19,7 @@ import {
     DogPet,
     Headlamp,
     Headphones,
+    MusicNotes,
     Thermos,
     ParcelBox,
     PartyHat,
@@ -516,6 +517,12 @@ const StickMan = ({ data, index }: StickManProps) => {
                             {data.look === "dog" ? <DogPet barking={data.barking}><b /><s />{data.barking ? <Woof>Woof!</Woof> : null}</DogPet> : null}
                             {data.look === "inspector" ? <HeadGear gear="bowler" /> : null}
                             {data.look === "music" ? <Headphones /> : null}
+                            {data.look === "music" ? (
+                                <MusicNotes>
+                                    <span>♪</span>
+                                    <span>♫</span>
+                                </MusicNotes>
+                            ) : null}
                             {data.look === "night" ? <Headlamp /> : null}
                             {data.look === "night" ? <Thermos /> : null}
                             {data.look === "party" ? <PartyHat /> : null}
