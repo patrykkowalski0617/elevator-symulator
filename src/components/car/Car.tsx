@@ -20,21 +20,34 @@ const hereGlow = keyframes`
     35%, 75% { opacity: 0.45; }
     100% { opacity: 0; }
 `;
-// the smell of the smelly guest: green clouds drift in the car and thin out as it goes
+// the smell of the smelly guest: soft green clouds grow in from the floor of the car, drift, and thin out (the faces stay above them)
+const smellIn = keyframes`
+    0% { opacity: 0; transform: translateY(8px) scale(0.2); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+`;
 const drift = keyframes`
     from { transform: translate(0, 0) scale(1); }
-    to { transform: translate(3px, -4px) scale(1.25); }
+    to { transform: translate(2px, -3px) scale(1.12); }
 `;
 const Stink = styled.div`
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
+    left: 2px;
+    right: 2px;
+    top: 6px;
+    bottom: 4px;
     pointer-events: none;
-    z-index: 5;
-    background: radial-gradient(circle at 30% 65%, rgba(140, 200, 60, 0.75) 0 18%, transparent 46%), radial-gradient(circle at 68% 40%, rgba(120, 185, 50, 0.7) 0 20%, transparent 50%), radial-gradient(circle at 45% 25%, rgba(160, 210, 70, 0.55) 0 14%, transparent 42%);
-    animation: ${drift} 1.6s ease-in-out infinite alternate;
+    z-index: 0;
+    i {
+        position: absolute;
+        display: block;
+        border-radius: 50%;
+        background: radial-gradient(circle at 40% 35%, rgba(185, 232, 105, 0.8), rgba(115, 180, 50, 0.7) 70%, rgba(100, 165, 45, 0.45));
+        filter: blur(1px);
+        animation: ${smellIn} 0.9s ease-out both, ${drift} 1.8s ease-in-out 0.9s infinite alternate;
+    }
+    i:nth-child(1) { width: 55%; height: 42%; left: 4%; bottom: 0; }
+    i:nth-child(2) { width: 50%; height: 40%; right: 2%; bottom: 14%; animation-delay: 0.25s, 1.15s; }
+    i:nth-child(3) { width: 42%; height: 34%; left: 22%; top: 18%; animation-delay: 0.5s, 1.4s; }
 `;
 const HereGlow = styled.div`
     position: absolute;
@@ -168,7 +181,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
         >
         <CarStyled numberOfFloors={numberOfFloors}>
             {hereFlash > 0 ? <HereGlow key={hereFlash} /> : null}
-            {car.stinkMs > 0 ? <Stink style={{ opacity: Math.min(1, car.stinkMs / 3500) }} /> : null}
+            {car.stinkMs > 0 ? <Stink style={{ opacity: Math.min(1, car.stinkMs / 3500) }}><i /><i /><i /></Stink> : null}
             <ButtonPanel title="Floor buttons" prank={pranked.length > 0}>
                 {Array.from({ length: Math.ceil(numberOfFloors / 3) * 3 }, (_, n) => {
                     // the highest floors on top, three to a row

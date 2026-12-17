@@ -1233,6 +1233,15 @@ export const step = (sim: Sim, dtMs: number): Sim => {
         }
         c.holdCd = Math.max(0, c.holdCd - dtMs);
         c.stinkMs = Math.max(0, c.stinkMs - dtMs);
+        if (c.stinkMs > 0) {
+            // everybody in the car makes a face for as long as the smell is there
+            riding(sim, c.id).forEach(q => {
+                if (q.role !== "gas" && q.kind !== "tech") {
+                    q.pokeMood = "stink";
+                    q.pokeMs = Math.max(q.pokeMs, 400);
+                }
+            });
+        }
         // a broken car waits until it is empty, then the engineer is sent
         if (c.oos) {
             c.failMs += dtMs;

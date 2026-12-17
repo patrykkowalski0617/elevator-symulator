@@ -1550,22 +1550,37 @@ export const Headlamp = styled.i`
         box-shadow: 0 0 5px 2px rgba(255, 244, 180, 0.75);
     }
 `;
-// the green cloud the smelly guest leaves behind him (still = the catalog portrait: it just stays)
-const fartPuff = keyframes`
-    0% { opacity: 0; transform: scale(0.4); }
-    20% { opacity: 1; transform: scale(1); }
-    100% { opacity: 0; transform: scale(1.6) translate(-3px, -4px); }
+// the green cloud the smelly guest leaves behind him: round soft blobs that puff out of him one after another (still = the catalog portrait)
+const puffOut = keyframes`
+    0% { opacity: 0; transform: translate(6px, 0) scale(0.15); }
+    22% { opacity: 1; transform: translate(0, 0) scale(1); }
+    70% { opacity: 0.85; }
+    100% { opacity: 0; transform: translate(-6px, -5px) scale(1.7); }
 `;
 export const FartCloud = styled.i<{ still?: boolean }>`
     position: absolute;
-    left: -17px;
-    bottom: 4px;
-    width: 18px;
-    height: 14px;
+    left: -24px;
+    bottom: 3px;
+    width: 26px;
+    height: 20px;
     pointer-events: none;
     z-index: 4;
-    background: radial-gradient(circle at 70% 55%, rgba(120, 190, 50, 0.95) 0 28%, transparent 62%), radial-gradient(circle at 35% 40%, rgba(150, 210, 70, 0.9) 0 26%, transparent 60%), radial-gradient(circle at 30% 75%, rgba(105, 170, 45, 0.85) 0 22%, transparent 58%);
-    ${props => (props.still ? "" : css`animation: ${fartPuff} 2.6s ease-out both;`)}
+    b {
+        position: absolute;
+        display: block;
+        border-radius: 50%;
+        background: radial-gradient(circle at 38% 32%, rgba(190, 235, 110, 0.97), rgba(110, 175, 48, 0.92) 68%, rgba(90, 150, 40, 0.8));
+        filter: blur(0.5px);
+        transform-origin: 100% 60%;
+    }
+    b:nth-child(1) { width: 11px; height: 11px; right: 0; bottom: 0; }
+    b:nth-child(2) { width: 10px; height: 10px; right: 8px; bottom: 6px; }
+    b:nth-child(3) { width: 9px; height: 9px; right: 14px; bottom: 0; }
+    ${props => props.still ? "" : css`
+        b { animation: ${puffOut} 2.6s ease-out both; }
+        b:nth-child(2) { animation-delay: 0.18s; }
+        b:nth-child(3) { animation-delay: 0.36s; }
+    `}
 `;
 
 export const Thermos = styled.i`

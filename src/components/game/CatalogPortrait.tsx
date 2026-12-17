@@ -102,7 +102,7 @@ const Person = ({ f }: { f: Figure }) => (
         }}
     >
         {f.gear ? <Gear kind={f.gear} /> : null}
-        {f.cloud ? <FartCloud still /> : null}
+        {f.cloud ? <FartCloud still><b /><b /><b /></FartCloud> : null}
         {f.charging ? (
             <>
                 <ChargePhone>

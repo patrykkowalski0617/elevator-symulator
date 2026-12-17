@@ -455,7 +455,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                 </>
             )}
             </Above>
-            {mood === "toot" ? <FartCloud /> : null}
+            {mood === "toot" ? <FartCloud><b /><b /><b /></FartCloud> : null}
             {data.kind === "wheelchair" ||
             data.kind === "stroller" ||
             data.kind === "cart" ||
