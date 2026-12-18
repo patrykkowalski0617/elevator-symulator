@@ -5,6 +5,7 @@ const vivid = lively;
 
 // people are a little bigger than their layout box (the boxes and slots stay as they are)
 const PERSON_SCALE = 1.12;
+const IN_CAR_SCALE = 1; // inside the cabin: the old size
 import { Attrs, attrKey } from "./Attrs";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import {
@@ -508,7 +509,12 @@ const StickMan = ({ data, index }: StickManProps) => {
             >
                 {/* a kid is smaller: scaled inside, so mood animations do not undo it */}
                 <div
-                    style={{ transform: `scale(${data.kind === "kid" ? 0.75 * PERSON_SCALE : PERSON_SCALE})`, transformOrigin: "bottom center" }}
+                    style={{
+                        // a little smaller in the cabin, and back to the full size on getting off
+                        transform: `scale(${(data.kind === "kid" ? 0.75 : 1) * (lifeState === "in-car" || lifeState === "get-into-car" ? IN_CAR_SCALE : PERSON_SCALE)})`,
+                        transformOrigin: "bottom center",
+                        transition: "transform 0.6s ease-in-out"
+                    }}
                 >
                     <StickManStyled color={color}>
                         <StickManHead>
