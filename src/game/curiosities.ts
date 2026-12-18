@@ -89,10 +89,15 @@ export const FIRST_AT = 0; // the first one happens the moment the game starts
 // A thing is shown for the first time in the beginning of a run (the night ones when the night comes). What the player has already
 // seen may come back later, and then only when nothing much is going on (the load is below BOOST_BELOW).
 export const EARLY_END = 300;
+/** Easy is for the story and the secrets: a base gap (seconds) between surprises for the whole run (the scheduler still draws 0.6-1.5 of it, so never a fixed beat), new and known alike, whatever the load. 0 = the usual curve. */
+export const curiosityTune = { gap: 0 };
 export const newCuriosities = (): CuriosityState => ({ next: FIRST_AT, lastAt: {}, history: [], count: 0 });
 
 /** seconds between two surprises at this moment of the run (before the random 0.6 to 1.5): short at the beginning, long later */
 export const curiosityGap = (t: number): number => {
+    if (curiosityTune.gap > 0) {
+        return curiosityTune.gap;
+    }
     // the player told us (Easy, five minutes in): too many to follow, and no attention left for the shop. Twice as rare as before.
     if (t < 240) {
         return 48;
@@ -123,7 +128,7 @@ export const planCuriosity = (st: CuriosityState, t: number, night: boolean, rnd
             (c.when === "any" || (c.when === "night") === night) &&
             (st.lastAt[c.id] === undefined || t - st.lastAt[c.id] >= c.cooldown) &&
             // new: only at the beginning (or at night, for the night ones); known: later only in a dull moment
-            (known(c) ? t < EARLY_END || load < BOOST_BELOW : t < EARLY_END || c.when === "night") &&
+            (curiosityTune.gap > 0 || (known(c) ? t < EARLY_END || load < BOOST_BELOW : t < EARLY_END || c.when === "night")) &&
             can(c.id)
     );
     // never the same one twice in a row: better to wait a moment than to repeat
@@ -163,7 +168,7 @@ export const planCuriosity = (st: CuriosityState, t: number, night: boolean, rnd
     // the more of the catalog is known, the shorter the gap (down to 45%). The first run keeps the full gap.
     const pool = CURIOSITIES.filter(c => !c.manual);
     const familiarity = pool.filter(c => known(c) || c.id === pick.id).length / pool.length;
-    const later = t < EARLY_END ? 1 : Math.max(0.45, 1 - 0.55 * familiarity);
+    const later = t < EARLY_END || curiosityTune.gap > 0 ? 1 : Math.max(0.45, 1 - 0.55 * familiarity);
     st.next = t + curiosityGap(t) * later * (0.6 + 0.9 * rnd());
     return pick.id;
 };

@@ -17,7 +17,7 @@ import { RUN_S, eraIndexAt, latecomerChance, levelAt, planTick } from "../../gam
 import { Progress, saveProgress } from "../../game/storage";
 import { RunPlan, isUnlocked } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
-import { CuriosityState, canApplyCuriosity, isSky, newCuriosities, planCuriosity } from "../../game/curiosities";
+import { CuriosityState, canApplyCuriosity, curiosityTune, isSky, newCuriosities, planCuriosity } from "../../game/curiosities";
 import { launchSurprise } from "./surprises";
 import { AutoMemory, Story, newStory, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
 import { AMBIENT_EVENT, pickAmbient } from "./AmbientLife";
@@ -49,6 +49,8 @@ export interface RunRef {
 
 /** the sky has fillers only while the tower is this low (5 and 6 floors: the first two levels) */
 export const FILLER_MAX_FLOORS = 6;
+/** Easy is for the story and the secrets: something interesting about every 30 s on average (never a fixed beat) */
+export const EASY_SURPRISE_GAP = 29; // the scheduler draws 0.6-1.5 of it each time: 17-44 s, about 30 on average
 /** the night has more room in the sky (the tower is dark) and fewer things on the ground, so the fillers fly up to 7 floors, and more often */
 export const FILLER_MAX_FLOORS_NIGHT = 7;
 
@@ -207,6 +209,7 @@ const beat = (d: HeartbeatDeps) => {
     // the little surprises: a bird, the phone, the jumper; mostly in the first minutes
     const pace = run.current.pace || (run.current.pace = newPace());
     const cur = run.current.cur || (run.current.cur = newCuriosities());
+    curiosityTune.gap = g.diff === "easy" ? EASY_SURPRISE_GAP : 0;
     const seenBefore = (id: string) => !!(progress.current.seen || {})["cur:" + id];
     const curId = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isNight(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id), seenBefore);
     if (curId) {

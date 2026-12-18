@@ -10,7 +10,7 @@ import { AttentionEvent, AttentionSummary, loadAt, makeNovelty, summarize } from
 import { runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
 import { seeded, Profile } from "./study";
 import { newPace, noted, paceLoad } from "./pacing";
-import { applyCuriosity, canApplyCuriosity, newCuriosities, planCuriosity } from "./curiosities";
+import { applyCuriosity, canApplyCuriosity, curiosityTune, newCuriosities, planCuriosity } from "./curiosities";
 
 // The one long game, played by a bot (see DESIGN_LONG_GAME.md and BALANCE_STUDY.md).
 
@@ -163,6 +163,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 ev("vip_result");
             }
         });
+        curiosityTune.gap = diff === "easy" ? 29 : 0;
         const cid = planCuriosity(cur, t, isNight(hourAt(t)), rnd, paceLoad(pace, t), id => canApplyCuriosity(sim, id));
         if (cid) {
             const done = applyCuriosity(sim, cid);
