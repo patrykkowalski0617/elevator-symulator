@@ -84,15 +84,17 @@ const useCarEvent = (name: string, carId: number) => {
 const RiderSpeech = ({
     id,
     carId,
+    kind,
     mood,
     place
 }: {
     id: number;
     carId: number;
+    kind?: string;
     mood: string;
     place: number;
 }) => {
-    const talk = stampSay(id, useHeldSay(mood, id), false, { mood }, `car${carId}`);
+    const talk = stampSay(id, useHeldSay(mood, id), false, { mood, kind }, `car${carId}`);
     if (!talk && !EXTRAS[mood]) {
         return null;
     }
@@ -275,6 +277,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                         key={p.id}
                         id={p.id}
                         carId={carId}
+                        kind={p.kind}
                         mood={moodOf(sim, p)}
                         place={p.place || 0}
                     />

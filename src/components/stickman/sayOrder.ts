@@ -52,6 +52,7 @@ const BUILDING_CAP: { [tier: number]: number } = { 1: 5, 2: 3, 3: 2 };
 const ZONE_CAP: { [tier: number]: number } = { 1: 3, 2: 2, 3: 1 };
 
 // the people of the surprises: whatever they say is a scene
+const SCENE_KINDS = ["kid"]; // the child is a surprise of its own (the buttons, the balloon, the giggles)
 const SCENE_LOOKS = ["quarrel0", "quarrel1", "hop", "party", "dog", "inspector", "music", "cleaner", "gas", "sniffle", "courier", "tourlead"];
 const SCENE_MOODS = [
     "arguing", "glaring", "makeup", "joking", "laughing", "sneezing", "embarrassed", "offended", "stink", "toot",
@@ -63,7 +64,7 @@ export const tierOf = (voice?: Voice): SayTier => {
     if (!voice) {
         return 3;
     }
-    if (voice.look && SCENE_LOOKS.indexOf(voice.look) >= 0) {
+    if ((voice.look && SCENE_LOOKS.indexOf(voice.look) >= 0) || (voice.kind && SCENE_KINDS.indexOf(voice.kind) >= 0)) {
         return 1;
     }
     const mood = voice.mood || "";

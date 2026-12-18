@@ -20,6 +20,11 @@ describe("the dialogue manager", () => {
         expect(tierOf({ mood: "panic" })).toBe(2);
         expect(tierOf({ mood: "rushing" })).toBe(3);
         expect(tierOf({ mood: "greeting", kind: "elder" })).toBe(3);
+        expect(tierOf({ mood: "greeting", kind: "kid" })).toBe(1);
+        expect(tierOf({ mood: "greeting", look: "music" })).toBe(1); // the headphones
+        expect(tierOf({ mood: "calm", look: "sniffle" })).toBe(1);
+        expect(tierOf({ mood: "toot", look: "gas" })).toBe(1);
+        expect(tierOf({ mood: "rushing", kind: "kid" })).toBe(1);
     });
     test("one floor has room for one remark, a building for two", () => {
         expect(stampSay(1, "Wait!", false, { mood: "rushing" }, "floor1")).toBe("Wait!");
