@@ -245,7 +245,7 @@ const Floor = ({
             {winAt.map((at, n) => (
                 <SkyWindow key={n} at={at} data-open={scene.winOpen === n ? "" : undefined} style={{ transform: `scale(${winScale})`, transformOrigin: "50% 100%", bottom: winBottom }} />
             ))}
-            <LobbyScene scene={scene.active} />
+            <LobbyScene scene={scene.active} pursed={scene.pursed} />
             {scene.signAt !== null ? <WetSign s={0} style={{ left: scene.signAt + "%" }} title="Wet floor" /> : null}
             {scene.plant ? (
                 <Plant key={scene.watered} model={scene.plant.model} watered={scene.watered} style={{ left: scene.plant.at + "%" }} title="A plant">

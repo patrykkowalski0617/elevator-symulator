@@ -169,13 +169,18 @@ const [C5, D5, E5, G5, A5] = [72, 74, 76, 79, 81];
 // The doors, opening and closing: a hiss for as long as the leaves move, ending in the crack as they stop. How long they move is told
 // by the director (doorsFor: the faster door operators open and close them quicker).
 let doorSeconds = 1.2;
-export const doorsFor = (seconds: number) => {
-    doorSeconds = Math.max(0.3, Math.min(3, seconds));
+let doorStart = 0;
+/** the next door sound: it begins `startIn` seconds from now (the leaves start to slide a little later) and lasts `seconds` (they stop then: the crack) */
+export const doorsFor = (seconds: number, startIn = 0) => {
+    doorSeconds = Math.max(0.15, Math.min(3, seconds));
+    doorStart = Math.max(0, Math.min(2, startIn));
 };
 const doorsSound = (k: Kit, opening: boolean) => {
     const d = doorSeconds;
-    noise(k, { f: opening ? 500 : 900, to: opening ? 900 : 500, q: 0.9, a: 0.12, d: d - 0.12, v: 0.03 });
-    noise(k, { f: 1300, to: 450, q: 1.1, at: d, d: 0.15, v: 0.07 }); // the crack: a short tail
+    const a = Math.min(0.12, d * 0.4);
+    noise(k, { f: opening ? 500 : 900, to: opening ? 900 : 500, q: 0.9, at: doorStart, a, d: d - a, v: 0.03 });
+    noise(k, { f: 1300, to: 450, q: 1.1, at: doorStart + d, d: 0.15, v: 0.07 }); // the crack: a short tail
+    doorStart = 0; // the delay is for this one sound only (the catalog plays the doors without one)
 };
 
 export const SOUNDS: Def[] = [
@@ -1085,11 +1090,11 @@ export const preview = (id: string) => {
 };
 
 // what is sounding now, so that the catalog can stop it (the game itself never does)
-type Voice = { g: GainNode; src?: AudioBufferSourceNode; at: number };
+type Voice = { g: GainNode; src?: AudioBufferSourceNode; at: number; id?: string };
 let voices: Voice[] = [];
-const track = (c: AudioContext, g: GainNode, src?: AudioBufferSourceNode) => {
+const track = (c: AudioContext, g: GainNode, src?: AudioBufferSourceNode, id?: string) => {
     voices = voices.filter(v => c.currentTime - v.at < 12);
-    voices.push({ g, src, at: c.currentTime });
+    voices.push({ g, src, at: c.currentTime, id });
 };
 
 /** fade out (and stop) everything that was started by play(): the catalog does it before a new sound, and for a long one after 3 s */
@@ -1119,8 +1124,28 @@ export const stopSounds = (fade = 0.06, olderThan = 0) => {
     voices = keep;
 };
 
+/** cut one kind of sound short (the doors that were stopped half way: their crack must not come) */
+export const stopSound = (id: string, fade = 0.04) => {
+    const c = running();
+    if (!c) {
+        return;
+    }
+    const t = c.currentTime;
+    voices.filter(v => v.id === id).forEach(v => {
+        try {
+            v.g.gain.cancelScheduledValues(t);
+            v.g.gain.setValueAtTime(Math.max(0.0001, v.g.gain.value), t);
+            v.g.gain.linearRampToValueAtTime(0.0001, t + fade);
+        } catch (e) {
+            // already over
+        }
+    });
+    voices = voices.filter(v => v.id !== id);
+};
+
 /** the pause: what is sounding fades out gently (the click of the pause button itself is left alone), and nothing long starts until play goes on */
 let soundFrozen = false;
+export const isSoundFrozen = () => soundFrozen;
 export const setSoundFrozen = (frozen: boolean) => {
     if (frozen && !soundFrozen) {
         stopSounds(0.5, 0.25);
@@ -1163,7 +1188,7 @@ export const play = (id: SoundId | string, force = false) => {
         const out = c.createGain();
         out.gain.value = (def.gain || 1) * Math.pow(10, (SYNTH_FIX[id] || 0) / 20);
         out.connect(master);
-        track(c, out);
+        track(c, out, undefined, id);
         def.play({ c, out, t: now + 0.005 });
     }
 };

@@ -1,5 +1,5 @@
 import { stampSay, sayZ, setSayOwner, sayEdge, lively } from "./sayOrder";
-import { play, whistle } from "../../game/sound";
+import { isSoundFrozen, play, whistle } from "../../game/sound";
 
 import { Attrs, attrKey } from "./Attrs";
 import React, { useContext, useEffect, useRef, useState } from "react";
@@ -359,7 +359,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             const until = Date.now() + sec * 1000;
             const pucker = (on: boolean) => {
                 setPursed(on);
-                if (Date.now() > until) {
+                if (Date.now() > until || isSoundFrozen()) {
                     setPursed(false);
                     rest();
                 } else {

@@ -1,9 +1,9 @@
 import { MutableRefObject, useContext, useEffect, useRef } from "react";
 import { GameApiContext } from "../../context";
 import { GameState } from "../../game/game";
-import { doorsFor, headBeat, hush, play, sampleLead, setCrowd, setMotion, setMusic, soundLength } from "../../game/sound";
+import { doorsFor, headBeat, hush, play, sampleLead, setCrowd, setMotion, setMusic, soundLength, stopSound } from "../../game/sound";
 import { sayZ } from "../stickman/sayOrder";
-import { coffeePhase, isCalling, moodOf } from "../../simulation/engine";
+import { coffeePhase, DOOR_CLOSE_MS, DOOR_OPEN_MS, isCalling, moodOf } from "../../simulation/engine";
 
 // how long after the game has moved on the screen shows it (the loop of the director, the drawing of the frame)
 const SNEEZE_DRAW_MS = 90;
@@ -45,6 +45,22 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
         let wasAlarm = false;
         let wasPower = false;
         let delivered = game.current.delivered;
+        // The doors as the screen draws them: the leaves of a floor slide for (1 - 0.2 x door upgrades) s after a pause of 0.2 s (ShaftStyled, Leaf),
+        // counted from the moment the screen shows the phase (SNEEZE_DRAW_MS after the game). The hiss is the slide and the crack is the moment the leaves
+        // stop; both are placed on that clock, less the time that has passed since the game changed the phase (the director looks ten times a second).
+        const doorEnd: { [car: number]: number } = {};
+        const doorSound = (c: { timer: number }, i: number, opening: boolean) => {
+            const sim = api.getSim();
+            const total = opening ? DOOR_OPEN_MS : DOOR_CLOSE_MS;
+            const elapsed = Math.max(0, total - c.timer) / 1000;
+            const lag = SNEEZE_DRAW_MS / 1000;
+            const slide = 1 - 0.2 * (game.current.bought.doors || 0);
+            const startIn = Math.max(0, 0.2 + lag - elapsed);
+            const endIn = Math.max(startIn + 0.15, 0.2 + lag + slide - elapsed);
+            doorEnd[i] = sim.time + endIn * 1000;
+            doorsFor(endIn - startIn, startIn);
+            play(opening ? "doorOpen" : "doorClose");
+        };
         const beat = () => {
             const sim = api.getSim();
             let moving = 0;
@@ -55,15 +71,17 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                     moving++;
                 }
                 if (was !== undefined && was !== c.phase) {
+                    // doors that were stopped half way (they turned round): the crack of the move that never finished must not come
+                    if ((was === "opening" || was === "closing") && sim.time < (doorEnd[i] || 0) - 150) {
+                        stopSound(was === "opening" ? "doorOpen" : "doorClose");
+                    }
                     if (c.phase === "opening") {
                         if (was === "moving") {
                             play("ding");
                         }
-                        doorsFor(c.timer / 1000);
-                        play("doorOpen");
+                        doorSound(c, i, true);
                     } else if (c.phase === "closing") {
-                        doorsFor(c.timer / 1000); // the hiss lasts as long as the doors move, and the crack comes as they meet
-                        play("doorClose");
+                        doorSound(c, i, false); // the hiss lasts as long as the doors move, and the crack comes as they meet
                     }
                 }
             });

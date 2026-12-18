@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
 import { Dude } from "./FloorStyled";
 import { PlantSpot, plantIn } from "../../game/plants";
-import { play, soundLength, whistle } from "../../game/sound";
+import { isSoundFrozen, play, soundLength, whistle } from "../../game/sound";
 import { StickManStyled, StickManHead, Hat, PaintKit, FlatCap, HeadGear, Gear, STAIR_X, stairW } from "../stickman/StickManStyled";
 
 // SMALL SCENES IN THE BUILDING. A few of the little surprises (game/curiosities.ts) happen in the building itself: a lamp burns out
@@ -51,6 +51,7 @@ export interface FloorScene {
     wet: boolean; // the sign "Wet paint" is up (while the painter works and for a while after)
     plant: PlantSpot | null; // the plant of this lobby (it stands there all run)
     watered: number; // counts up every time the gardener has just watered it
+    pursed: boolean; // the cleaner whistles: his lips are pursed now (it alternates with the plain face while the tune lasts)
 }
 
 /** a floor listens for the scenes meant for it; `windows` are the middles of its windows (percent of the lobby) */
@@ -62,6 +63,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
     const [watered, setWatered] = useState(0);
     const [wet, setWet] = useState(false);
     const [signAt, setSignAt] = useState<number | null>(null);
+    const [pursed, setPursed] = useState(false);
     const busy = useRef(false);
     const open = useRef<number | null>(null);
     const timers = useRef<number[]>([]);
@@ -156,7 +158,23 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                     const dur = step === "L" ? DUR.mopL : DUR.mopR;
                     // he whistles while he mops the first lobby of a floor
                     if (step === "L") {
-                        later(() => whistle(Math.min(6, dur - 2)), 1.2);
+                        later(() => {
+                            const sec = Math.min(6, dur - 2);
+                            if (!whistle(sec)) {
+                                return;
+                            }
+                            // while the tune lasts the pursed lips and the plain face take turns
+                            const until = Date.now() + sec * 1000;
+                            const flip = (on: boolean) => {
+                                if (Date.now() > until || isSoundFrozen()) {
+                                    setPursed(false);
+                                    return;
+                                }
+                                setPursed(on);
+                                later(() => flip(!on), on ? 0.2 + Math.random() * 0.35 : 0.15 + Math.random() * 0.25);
+                            };
+                            flip(true);
+                        }, 1.2);
                     }
                     // the sign of the wet floor stays where he mopped, a while after he is gone
                     later(() => setSignAt(spot + 9), dur * 0.24);
@@ -208,7 +226,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [floorNumber, side]);
 
-    return { active, winOpen, paintColor, plant, watered, wet, signAt };
+    return { active, winOpen, paintColor, plant, watered, wet, signAt, pursed };
 };
 
 // ---- the pieces --------------------------------------------------------------------------------------------------------------
@@ -669,12 +687,12 @@ export const Plant = styled.div<{ model: number; watered: number }>`
     }
 `;
 
-export const Figure: React.FC<{ color: string; kind?: "suit" | "engineer"; hat?: boolean; paint?: boolean; mop?: boolean; bucket?: number; pot?: number; can?: number; cap?: number; gear?: Gear }> = ({ color, kind = "suit", hat, paint, mop, bucket, pot, can, cap, gear }) => (
+export const Figure: React.FC<{ color: string; kind?: "suit" | "engineer"; hat?: boolean; paint?: boolean; mop?: boolean; bucket?: number; pot?: number; can?: number; cap?: number; gear?: Gear; pursed?: boolean }> = ({ color, kind = "suit", hat, paint, mop, bucket, pot, can, cap, gear, pursed }) => (
     <Dude kind={kind} style={{ display: "block" }}>
         <StickManStyled color={color}>
             <StickManHead>
                 {hat ? <Hat /> : null}
-                🙂
+                {pursed ? "😗" : "🙂"}
                 {cap !== undefined ? <FlatCap tone={cap} /> : null}
                 {gear ? <HeadGear gear={gear} /> : null}
                 {paint ? <PaintKit /> : null}
@@ -689,7 +707,7 @@ export const Figure: React.FC<{ color: string; kind?: "suit" | "engineer"; hat?:
 );
 
 /** the people of the scene that is going on in a lobby (the lamp, the window and the railing are drawn by the floor itself) */
-export const LobbyScene: React.FC<{ scene: FloorScene["active"] }> = ({ scene }) => {
+export const LobbyScene: React.FC<{ scene: FloorScene["active"]; pursed?: boolean }> = ({ scene, pursed }) => {
     if (!scene) {
         return null;
     }
@@ -724,7 +742,7 @@ export const LobbyScene: React.FC<{ scene: FloorScene["active"] }> = ({ scene })
                         } as React.CSSProperties}
                     >
                         <Sweep s={s}>
-                            <Figure color="#2f8f9d" cap={3} mop bucket={s} />
+                            <Figure color="#2f8f9d" cap={3} mop bucket={s} pursed={pursed} />
                         </Sweep>
                     </Walker>
                     <FloorBucket s={s} key={"b" + scene.key} style={{ left: "calc(" + scene.to + "% + 10px)" }} />
