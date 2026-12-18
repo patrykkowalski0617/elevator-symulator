@@ -1898,7 +1898,7 @@ export const spawn = (
             patienceMs:
                 (PATIENCE_BASE_MS +
                     PATIENCE_PER_FLOOR_MS * Math.abs(to - from) +
-                    ((sim.nextId * 7919) % 15) * 1000) *
+                    (7000 + (((sim.nextId * 7919) % 15) - 7) * 3000)) *
                 sim.patienceScale *
                 sim.perks.patience *
                 (vip ? 0.7 : 1) *
