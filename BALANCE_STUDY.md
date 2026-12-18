@@ -269,3 +269,12 @@ Done (Normal, 16 seeds x 4 profiles, tension director ON, which is the default f
 (the lobbies empty by 5:00), top shop prices up (cars 360, drives 750, express 190/300), burst forgiveness 0.3, patience spread +-21 s with the same mean.
 Result: Normal 67% bot wins, bar green 61 / yellow 33 / red 5, coins left 350, bar fall in 20 s 25. Hard (crowd 1.5, patience 0.9, loss 1.2, coins 0.95): 52% wins, novice 25%.
 Open by design: waiting per floor in the last era stays near 5 (cutting the crowd by a quarter lifts the wins to 94%), so the crowd is the challenge and the night is the relief.
+
+## Iteration 21 – fewer guests, less patience (the user's direction)
+
+The user: far fewer little people, but more impatient; Easy is for the story and the secrets (a surprise about every 30 s, even for the ones already
+known), Normal and Hard stay manageable. Fewer guests alone makes everything too easy (crowd 0.85 with patience 0.72-0.8: 81-86% wins, and the
+income does not drop with the crowd, so a 1.5 coin factor left 3400 coins). Patience is what gives the guests weight back:
+Normal 0.95 / 0.66 / 1.25 / 1.05 (crowd / patience / loss / coins): 61% wins, green 65 / yellow 27 / red 6, shop complete at 1548 s.
+Hard 1.05 / 0.66 / 1.3 / 0.95: 39% wins (novice 38, casual 50, mixed 44, human 25). Easy 0.65 / 0.8 / 0.9 / 1.0: 98% wins, 97% green, coins left 280,
+shop complete at 1721 s. Crowd -27% on Normal at the same difficulty. Surprises on Easy: base gap 29 s, drawn x0.6-1.5 (`curiosityTune`), known and unseen at any time.
