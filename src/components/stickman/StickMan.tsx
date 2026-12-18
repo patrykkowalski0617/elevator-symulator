@@ -339,8 +339,8 @@ const StickMan = ({ data, index }: StickManProps) => {
                 ? "yawning"
                 : "tired"
             : simMood;
-    // the cleaner and the railing painter whistle a tune now and then: the lips are pursed (😗) in time with it, and a soft whistle is heard
-    const whistler = data.look === "cleaner" || !!data.paint;
+    // the railing painter whistles a tune now and then (the cleaner whistles in his lobby scene): the lips are pursed (😗) in time with it, and a soft whistle is heard
+    const whistler = !!data.paint;
     const [pursed, setPursed] = useState(false);
     useEffect(() => {
         if (!whistler) {

@@ -1304,12 +1304,12 @@ export const CleanerKit = styled.i`
     &::before {
         content: "";
         position: absolute;
-        left: 15px;
+        left: 12px;
         top: 0;
-        width: 2px;
+        width: 8px;
         height: 24px;
-        background: #b08a4a;
-        box-shadow: -3px 22px 0 1px #cfd6dc;
+        /* the pole, and the mop head at its foot (kept inside the box: nothing hangs below the floor) */
+        background: linear-gradient(#b08a4a, #b08a4a) 50% 0 / 2px 21px no-repeat, linear-gradient(#cfd6dc, #cfd6dc) 0 100% / 8px 3px no-repeat;
     }
     &::after {
         content: "";

@@ -237,12 +237,26 @@ export const SOUNDS: Def[] = [
         name: "Not now",
         use: "The player asks for the car while the skill is still recharging or in use.",
         group: "act",
-        gap: 0.4,
+        gap: 1.3,
         play: k => {
-            // "no": two falling notes, the second lower and longer, with a low buzz under it
-            tone(k, { f: hz(G4 - 12), to: hz(E4 - 12), type: "triangle", d: 0.12, v: 0.1 });
-            tone(k, { f: hz(E4 - 12), to: hz(C4 - 24), type: "triangle", at: 0.14, d: 0.22, v: 0.1 });
-            tone(k, { f: hz(C4 - 24), type: "square", at: 0.14, d: 0.2, v: 0.03 });
+            // "no", three times over and driven hard into a clipper: two falling notes, the second lower and longer, with a low buzz under it
+            const drive = k.c.createWaveShaper();
+            const curve = new Float32Array(1024);
+            for (let i = 0; i < curve.length; i++) {
+                const x = (i / (curve.length - 1)) * 2 - 1;
+                curve[i] = Math.max(-1, Math.min(1, x * 9)) * 0.8; // overdriven: nearly a square wave
+            }
+            drive.curve = curve;
+            const after = k.c.createGain();
+            after.gain.value = 0.45; // the clipped sound is much louder than the clean one: back to the same level
+            drive.connect(after);
+            after.connect(k.out);
+            const d = { ...k, out: drive };
+            [0, 0.4, 0.8].forEach(at => {
+                tone(d, { f: hz(G4 - 12), to: hz(E4 - 12), type: "triangle", at, d: 0.12, v: 0.1 });
+                tone(d, { f: hz(E4 - 12), to: hz(C4 - 24), type: "triangle", at: at + 0.14, d: 0.22, v: 0.1 });
+                tone(d, { f: hz(C4 - 24), type: "square", at: at + 0.14, d: 0.2, v: 0.03 });
+            });
         }
     },
     {
@@ -349,8 +363,12 @@ export const SOUNDS: Def[] = [
         group: "ui",
         gap: 2,
         play: k => {
-            tone(k, { f: hz(E4 - 12), type: "triangle", d: 0.12, v: 0.06 });
-            tone(k, { f: hz(A4 - 12), type: "triangle", at: 0.12, d: 0.3, v: 0.06 });
+            // a little glint: four bright bell notes run up (C6 E6 G6 C7), the last one rings on with its overtone
+            [84, 88, 91, 96].forEach((m, i) => {
+                const last = i === 3;
+                tone(k, { f: hz(m), type: "sine", at: i * 0.07, d: last ? 0.55 : 0.14, v: 0.07 });
+                tone(k, { f: hz(m + 12), type: "sine", at: i * 0.07, d: last ? 0.3 : 0.08, v: 0.025 });
+            });
         }
     },
     {
@@ -1000,7 +1018,7 @@ let whistlingUntil = 0;
 export const whistle = (sec: number): boolean => {
     const c = running();
     const buf = samples.whistle;
-    if (!c || !master || !buf || c.currentTime < whistlingUntil) {
+    if (!c || !master || !buf || soundFrozen || c.currentTime < whistlingUntil) {
         return false;
     }
     markHeard("whistle");
@@ -1017,6 +1035,7 @@ export const whistle = (sec: number): boolean => {
     g.gain.linearRampToValueAtTime(0.0001, t + len);
     src.connect(g);
     g.connect(master);
+    track(c, g, src);
     src.start(t, from, len);
     whistlingUntil = t + len + 1;
     return true;
@@ -1064,13 +1083,18 @@ const track = (c: AudioContext, g: GainNode, src?: AudioBufferSourceNode) => {
 };
 
 /** fade out (and stop) everything that was started by play(): the catalog does it before a new sound, and for a long one after 3 s */
-export const stopSounds = (fade = 0.06) => {
+export const stopSounds = (fade = 0.06, olderThan = Infinity) => {
     const c = running();
     if (!c) {
         return;
     }
     const t = c.currentTime;
+    const keep: Voice[] = [];
     voices.forEach(v => {
+        if (t - v.at < olderThan) {
+            keep.push(v); // newer than the limit: left alone
+            return;
+        }
         try {
             v.g.gain.cancelScheduledValues(t);
             v.g.gain.setValueAtTime(Math.max(0.0001, v.g.gain.value), t);
@@ -1082,7 +1106,17 @@ export const stopSounds = (fade = 0.06) => {
             // already over
         }
     });
-    voices = [];
+    voices = keep;
+};
+
+/** the pause: what is sounding fades out gently (the click of the pause button itself is left alone), and nothing long starts until play goes on */
+let soundFrozen = false;
+export const setSoundFrozen = (frozen: boolean) => {
+    if (frozen && !soundFrozen) {
+        stopSounds(0.5, 0.25);
+        whistlingUntil = 0;
+    }
+    soundFrozen = frozen;
 };
 
 export const play = (id: SoundId | string, force = false) => {
@@ -1343,10 +1377,12 @@ export const setPiece = (p: PieceId) => {
     }
 };
 
-/** the game stops (pause, menu): every bed goes quiet */
-export const hush = () => {
-    ["hum", "crowd", "music"].forEach(n => beds[n] && setBed(n, 0, () => null));
-    setMusic(0);
+/** the game stops (pause, menu): every bed goes quiet (the elevator music may go on: it is the one thing the shop drawer does not pause) */
+export const hush = (keepMusic = false) => {
+    ["hum", "crowd", "music"].forEach(n => (keepMusic && n === "music") || (beds[n] && setBed(n, 0, () => null)));
+    if (!keepMusic) {
+        setMusic(0);
+    }
 };
 
 // ---- for the voices (voice.ts): the running audio context, and a gate that keeps sounds from piling up -------------------------

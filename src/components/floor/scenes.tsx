@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
 import { Dude } from "./FloorStyled";
 import { PlantSpot, plantIn } from "../../game/plants";
-import { play, soundLength } from "../../game/sound";
+import { play, soundLength, whistle } from "../../game/sound";
 import { StickManStyled, StickManHead, Hat, PaintKit, FlatCap, HeadGear, Gear, STAIR_X, stairW } from "../stickman/StickManStyled";
 
 // SMALL SCENES IN THE BUILDING. A few of the little surprises (game/curiosities.ts) happen in the building itself: a lamp burns out
@@ -154,6 +154,10 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                 } else {
                     go(step === "L" ? "mopL" : "mopR", step === "L" ? 3 : 0, spot, step === "L" && floorNumber > 0 ? STAIR_X + stairW() : undefined);
                     const dur = step === "L" ? DUR.mopL : DUR.mopR;
+                    // he whistles while he mops the first lobby of a floor
+                    if (step === "L") {
+                        later(() => whistle(Math.min(6, dur - 2)), 1.2);
+                    }
                     // the sign of the wet floor stays where he mopped, a while after he is gone
                     later(() => setSignAt(spot + 9), dur * 0.24);
                     later(() => setSignAt(null), dur + 40);

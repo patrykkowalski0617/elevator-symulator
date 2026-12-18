@@ -1,4 +1,4 @@
-import { MutableRefObject, useContext, useEffect } from "react";
+import { MutableRefObject, useContext, useEffect, useRef } from "react";
 import { GameApiContext } from "../../context";
 import { GameState } from "../../game/game";
 import { doorsFor, headBeat, hush, play, sampleLead, setCrowd, setMotion, setMusic, soundLength } from "../../game/sound";
@@ -11,11 +11,16 @@ const SNEEZE_DRAW_MS = 90;
 // the alarm rings, somebody sneezes) and keeps the beds running (motors, the murmur of the lobby, the elevator music).
 // It never changes the game, it only listens.
 // scene: a scene of the catalog (not the game): the people and the lifts are heard, with the hum of the motors, but not the murmur of the lobby and the music
-export const useSoundDirector = (active: boolean, game: MutableRefObject<GameState>, scene = false) => {
+export const useSoundDirector = (active: boolean, game: MutableRefObject<GameState>, scene = false, keepMusic = false) => {
     const api = useContext(GameApiContext);
+    const keepRef = useRef(keepMusic); // read when the effect ends: the music is not restarted on the way into the shop drawer
+    keepRef.current = keepMusic;
     useEffect(() => {
         if (!active) {
-            hush();
+            hush(keepMusic);
+            if (keepMusic) {
+                setMusic(game.current.bought.music || 0); // the shop drawer freezes the building, not the music
+            }
             return;
         }
         const phase: string[] = [];
@@ -196,8 +201,8 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
             if (scene) {
                 setMotion(0); // (the hum of the scene stops with it; the music of the Sounds tab goes on)
             } else {
-                hush();
+                hush(keepRef.current);
             }
         };
-    }, [active, api, game, scene]);
+    }, [active, api, game, scene, keepMusic]);
 };

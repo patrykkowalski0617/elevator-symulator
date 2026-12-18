@@ -13,8 +13,7 @@ import {
     GameApiContext,
     ShaftActionsContext
 } from "../../context";
-import { CATALOG, isSeen } from "../../game/catalog";
-import { CatalogOverlay } from "./CatalogOverlay";
+import { CatalogOverlay, catalogLabel } from "./CatalogOverlay";
 import { BriefingScreen, MenuScreen, PausedScreen, PickScreen, ResultScreen } from "./Screens";
 import { Chips, ShopPanel, TestLab } from "./Panels";
 import { IS_DEV, carLimit, fmt } from "./shared";
@@ -22,7 +21,7 @@ import { RunRef, useHeartbeat } from "./useHeartbeat";
 import { isUnlocked, makeRunPlan, newSeed, parseSeed } from "../../game/runplan";
 import { newAutoMemory } from "../../game/runevents";
 import { rec, startRun, endRun, abandonRun, setClock } from "../../game/telemetry";
-import { patienceLeft, ALL_MOODS } from "../../simulation/engine";
+import { patienceLeft } from "../../simulation/engine";
 import { LEVELS, Level } from "../../game/levels";
 import { RUN_S, labFloors, levelAt, setLongRules } from "../../game/director";
 import {
@@ -51,9 +50,7 @@ import SwipeSheet from "./SwipeSheet";
 import { setSayFrozen } from "../stickman/sayOrder";
 import { BookIcon, CartIcon, CoinMark, CloseIcon, CoinIcon, FlaskIcon, PauseIcon, PlayIcon, SpeakerIcon } from "./icons";
 import { useSoundDirector } from "./useSoundDirector";
-import { isHeard, isMuted, onSoundChange, play, setMuted } from "../../game/sound";
-import { HEARABLE } from "./SoundsPanel";
-import { FACE_HINTS } from "../../game/faces";
+import { isMuted, onSoundChange, play, setMuted, setSoundFrozen } from "../../game/sound";
 import { loadProgress, saveProgress, Progress } from "../../game/storage";
 import { usePhone, forTouch, isTouch } from "../../screen";
 import { coachText, newLearned } from "../../game/coach";
@@ -266,6 +263,7 @@ const Game: React.FC = () => {
         // on a phone the open shop drawer covers the building, so it freezes it too (buying stays allowed: the screen is still "playing")
         const frozen = (screen !== "playing" && screen !== "off") || (phone && shopOpen);
         setPaused(frozen);
+        setSoundFrozen(frozen); // what is sounding fades out, nothing long starts
         setSayFrozen(frozen); // nobody babbles again because the screen was drawn again during the pause
     }, [screen, setPaused, phone, shopOpen]);
 
@@ -380,7 +378,7 @@ const Game: React.FC = () => {
         redraw
     });
 
-    useSoundDirector(live, game);
+    useSoundDirector(live, game, false, screen === "playing" && phone && shopOpen);
 
     // development: how the game feels right now, written into the play log together with
     // a few numbers about the building, so that it can be compared with the bots
@@ -559,12 +557,6 @@ const Game: React.FC = () => {
         return null;
     }
 
-    const entriesSeen = CATALOG.filter(
-        e => e.cat !== "faces" && isSeen(e, progress.current.seen)
-    ).length;
-    const entriesAll = CATALOG.length;
-    const seen = ALL_MOODS.filter(m => progress.current.faces[m] && FACE_HINTS[m]);
-    const allFaces = ALL_MOODS.filter(m => FACE_HINTS[m]);
     const satColor =
         g.satisfaction > 60 ? "#5cc47a" : g.satisfaction > 30 ? "#e6b035" : "#d9534f";
     const avgWait = g.delivered ? g.waitTotalMs / g.delivered / 1000 : 0;
@@ -580,7 +572,7 @@ const Game: React.FC = () => {
     const shopList = <ShopPanel g={g} cars={sim.cars.length} plan={run.current.plan} t={t} onBuy={buy} />;
 
 
-    const catalogCount = `${seen.length + entriesSeen + HEARABLE.filter(isHeard).length}/${allFaces.length + entriesAll + HEARABLE.length}`;
+    const catalogCount = catalogLabel(progress.current); // one place counts the discoveries
     // what the opening teaches right now (the first five minutes only)
     if (t < 1) {
         learned.current = newLearned();
