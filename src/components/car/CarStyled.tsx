@@ -224,18 +224,6 @@ export const ExpressTag = styled.div`
 `;
 
 // chevrons on the cabin, one for every level of the high-speed drives
-// door operators: one gold bar over the doors of the cabin for every level
-export const DoorMarks = styled.div`
-    position: absolute;
-    right: 2px;
-    top: 2px;
-    font: 900 7px/6px Arial, sans-serif;
-    letter-spacing: -1px;
-    color: #ffd27a;
-    text-shadow: 0 0 3px rgba(255, 210, 122, 0.8);
-    z-index: 4;
-    pointer-events: none;
-`;
 
 export const SpeedMarks = styled.div`
     position: absolute;

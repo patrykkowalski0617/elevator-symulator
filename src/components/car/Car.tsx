@@ -3,11 +3,11 @@ import styled, { keyframes } from "styled-components";
 import { CAR_CALL_EVENT, CAR_HERE_EVENT } from "../../game/uievents";
 import { stampSay, sayZ, sayEdge } from "../stickman/sayOrder";
 import { rowOf, depthOf } from "./cabinRows";
-import { CarSlot, CarStyled, CabLight, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express, ExpressTag, SpeedMarks, DoorMarks } from "./CarStyled";
+import { CarSlot, CarStyled, CabLight, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express, ExpressTag, SpeedMarks } from "./CarStyled";
 import { Above, MoodBubble, Say } from "../stickman/StickManStyled";
 import { EXTRAS, useHeldSay } from "../stickman/StickMan";
 import { CAR_PAD, slot } from "../../layout";
-import { BuildingContext, ShaftContext } from "../../context";
+import { ShaftContext } from "../../context";
 import { isDown, expressLineOf, serviceCarId, moodOf, cabinButtons, kidButtons, repairMs, REPAIR_WALK_MS } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
 import { Burst, useRise } from "../floor/Burst";
@@ -119,12 +119,9 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
     const expressLine = expressLineOf(sim, carId);
     const isExpressCar = expressLine > 0;
     // a flash of light when this car gets a new look: the express band or a faster drive
-    const { bought } = useContext(BuildingContext);
-    const doors = bought.doors || 0;
-    // every new look flashes where the new thing is: the band on top, the chevrons below, the bars at the doors
+    // every new look flashes where the new thing is: the band on top, the chevrons below
     const expressFlash = useRise(isExpressCar ? 1 + (expressLine === 2 ? sim.perks.express2 : sim.perks.express) : 0);
     const speedFlash = useRise(sim.perks.speed);
-    const doorsFlash = useRise(doors);
     const serviceFlash = useRise(carId === serviceCarId(sim) ? sim.perks.service : 0);
     const hereFlash = useCarEvent(CAR_HERE_EVENT, carId);
     const callFlash = useCarEvent(CAR_CALL_EVENT, carId);
@@ -210,12 +207,6 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                     );
                 })}
             </ButtonPanel>
-            {doors > 0 ? (
-                <DoorMarks title="Faster door operators">
-                    {"▮".repeat(doors)}
-                    {doorsFlash > 0 ? <Burst key={doorsFlash} /> : null}
-                </DoorMarks>
-            ) : null}
             {sim.perks.speed > 0 ? (
                 <SpeedMarks title="High-speed drives">
                     {"›".repeat(sim.perks.speed)}
