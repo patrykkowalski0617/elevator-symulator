@@ -77,7 +77,7 @@ const NIGHT = 0.08; // 1:00-5:00 of the clock on the wall
  * can be survived and the bar never sits at the top for the whole run. A multiplier on the arrivals, from 0.7 to 1.3.
  * (the studies switch it off with `tension.on = false` to see the building without it)
  */
-export const tension = { on: false }; // off until the bars are tuned (see BALANCE_STUDY.md)
+export const tension = { on: true }; // the studies are tuned with it on (BALANCE_STUDY.md); LONG_NOTENSION=1 switches it off there
 export const tensionAt = (sat: number): number =>
     !tension.on
         ? 1

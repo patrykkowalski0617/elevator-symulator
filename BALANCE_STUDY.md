@@ -261,3 +261,11 @@ The user played Easy for 5 minutes: too many surprises, no attention left for th
 48 s up to 4 min, 48-138 s up to 10 min, then 138-238 s: twice as rare as before. A new "quiet" window (12-15 s) holds the surprises when the shop
 shelf grows, when the player can first afford an upgrade, and after a purchase (`quietUntil` in useHeartbeat). Eras 4 and 5 ease to 3.8 per floor
 (n9, Normal: casual 75%, mixed 81%, human 75%, novice 50%). The bot "bored" metric is NOT a goal any more.
+
+## Iteration 20 – the scorecard (`study/score.js`) and the long run tuned against it
+
+Every change is now checked against target ranges (win rate, bar zones, bar per era, waiting, coins, bursts, shop pace), one change at a time.
+Done (Normal, 16 seeds x 4 profiles, tension director ON, which is the default from now on): last eras 3.8 and 3.35 per floor, night rhythm 0.08
+(the lobbies empty by 5:00), top shop prices up (cars 360, drives 750, express 190/300), burst forgiveness 0.3, patience spread +-21 s with the same mean.
+Result: Normal 67% bot wins, bar green 61 / yellow 33 / red 5, coins left 350, bar fall in 20 s 25. Hard (crowd 1.5, patience 0.9, loss 1.2, coins 0.95): 52% wins, novice 25%.
+Open by design: waiting per floor in the last era stays near 5 (cutting the crowd by a quarter lifts the wins to 94%), so the crowd is the challenge and the night is the relief.
