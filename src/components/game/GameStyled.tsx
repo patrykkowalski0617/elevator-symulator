@@ -954,6 +954,25 @@ export const Sheet = styled.div`
     }
 `;
 
+// something new can be bought: the cart and its number pop and glow once
+const cartPing = keyframes`
+    0% { transform: scale(1); filter: none; }
+    25% { transform: scale(1.5) rotate(-8deg); filter: drop-shadow(0 0 6px #fff3c4) brightness(1.5); }
+    55% { transform: scale(1.2) rotate(5deg); filter: drop-shadow(0 0 4px #fff3c4) brightness(1.25); }
+    100% { transform: scale(1); filter: none; }
+`;
+export const CartPing = styled.span<{ ping?: boolean }>`
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex: none;
+    transform-origin: 50% 60%;
+    animation: ${props => (props.ping ? css`${cartPing} 0.9s ease-out` : "none")};
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+`;
+
 // the shop button turns gold when something can be bought (steadily: no blinking)
 export const ShopBtn = styled(Btn)<{ ready: boolean }>`
     position: relative;

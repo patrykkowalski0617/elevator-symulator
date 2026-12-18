@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { SKILL_WAIT_EVENT } from "../../game/uievents";
+import { play } from "../../game/sound";
 import { SP, FS } from "./theme";
 import { forTouch, isTouch } from "../../screen";
 import { CURIOSITIES } from "../../game/curiosities";
@@ -22,6 +23,7 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn; teach: 
     const timer = useRef(0);
     useEffect(() => {
         const on = () => {
+            play("deny"); // every time the send chip shakes red it says "no"
             setFlash(false);
             window.clearTimeout(timer.current);
             // one frame later, so that a second ask restarts the flash

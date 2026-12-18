@@ -64,6 +64,7 @@ import {
     Tip,
     MiniBar,
     ShopBtn,
+    CartPing,
     MiniRow,
     SidePanel,
     Small,
@@ -527,13 +528,31 @@ const Game: React.FC = () => {
         redraw();
     };
 
+    const g = game.current;
+    const sim = api.getSim();
+    const t = sim.time / 1000;
+    const affordableCount = UPGRADES.filter(up => {
+        if (!isUnlocked(run.current.plan, up.id, t)) {
+            return false;
+        }
+        const price = priceOf(g, up, sim.cars.length, carLimit());
+        return price !== null && g.coins >= price;
+    }).length;
+    // something new can be bought: the cart pings (sound and a flash of the icon and the number). Not at the start, not when the count falls.
+    const lastAffordable = useRef(affordableCount);
+    const [cartPings, setCartPings] = useState(0);
+    useEffect(() => {
+        if (affordableCount > lastAffordable.current) {
+            setCartPings(n => n + 1);
+            play("afford");
+        }
+        lastAffordable.current = affordableCount;
+    }, [affordableCount]);
+
     if (screen === "off") {
         return null;
     }
 
-    const g = game.current;
-    const sim = api.getSim();
-    const t = sim.time / 1000;
     const entriesSeen = CATALOG.filter(
         e => e.cat !== "faces" && isSeen(e, progress.current.seen)
     ).length;
@@ -553,13 +572,7 @@ const Game: React.FC = () => {
     // the bar on top has the slim gauge on a computer too (the car is sent from a floor: right click there)
     const barChips = <Chips sim={sim} phone={true} toast={toast} teach={firstPlay.current} />;
     const shopList = <ShopPanel g={g} cars={sim.cars.length} plan={run.current.plan} t={t} onBuy={buy} />;
-    const affordableCount = UPGRADES.filter(up => {
-        if (!isUnlocked(run.current.plan, up.id, t)) {
-            return false;
-        }
-        const price = priceOf(g, up, sim.cars.length, carLimit());
-        return price !== null && g.coins >= price;
-    }).length;
+
 
     const catalogCount = `${seen.length + entriesSeen}/${allFaces.length + entriesAll}`;
     // what the opening teaches right now (the first five minutes only)
@@ -631,10 +644,10 @@ const Game: React.FC = () => {
                             </small>
                         </span>
                     </span>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 3, flex: "none" }}>
+                    <CartPing key={cartPings} ping={cartPings > 0}>
                         {affordableCount ? <b style={{ fontSize: FS.md, fontWeight: 700 }}>{affordableCount}</b> : null}
                         <CartIcon size={17} />
-                    </span>
+                    </CartPing>
                 </ShopBtn>
                 <IconBtn
                     aria-label={paused ? "Resume" : "Pause"}

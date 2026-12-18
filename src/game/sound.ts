@@ -229,10 +229,12 @@ export const SOUNDS: Def[] = [
         group: "act",
         gap: 0.2,
         play: k => {
-            // a soft dispatch: a rising breath and two low square beeps, a step up
-            noise(k, { f: 500, to: 1400, q: 1.2, d: 0.22, v: 0.05 });
-            tone(k, { f: hz(C4 - 24), type: "square", d: 0.09, v: 0.05 });
-            tone(k, { f: hz(G4 - 24), type: "square", at: 0.1, d: 0.16, v: 0.05 });
+            // a dispatch that goes up: a rising breath and three steps (C, G, C an octave higher), clear on a phone speaker too
+            noise(k, { f: 500, to: 1400, q: 1.2, d: 0.2, v: 0.05 });
+            tone(k, { f: hz(C4), type: "triangle", d: 0.09, v: 0.1 });
+            tone(k, { f: hz(G4), type: "triangle", at: 0.09, d: 0.1, v: 0.12 });
+            tone(k, { f: hz(C5), type: "triangle", at: 0.18, d: 0.2, v: 0.14 });
+            tone(k, { f: hz(C4 - 12), type: "square", at: 0.18, d: 0.12, v: 0.03 });
         }
     },
     {
@@ -243,7 +245,10 @@ export const SOUNDS: Def[] = [
         group: "act",
         gap: 0.4,
         play: k => {
-            tone(k, { f: hz(D4 - 24), to: hz(D4 - 36), type: "triangle", d: 0.2, v: 0.07 });
+            // "no": two falling notes, the second lower and longer, with a low buzz under it
+            tone(k, { f: hz(G4 - 12), to: hz(E4 - 12), type: "triangle", d: 0.12, v: 0.1 });
+            tone(k, { f: hz(E4 - 12), to: hz(C4 - 24), type: "triangle", at: 0.14, d: 0.22, v: 0.1 });
+            tone(k, { f: hz(C4 - 24), type: "square", at: 0.14, d: 0.2, v: 0.03 });
         }
     },
     {
