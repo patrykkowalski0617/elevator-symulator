@@ -112,6 +112,24 @@ export const tone = (k: Kit, o: ToneOpt) => {
     }
 };
 
+/** a glint: bright bell notes that run up one after another (MIDI numbers), the last one rings on with its overtone */
+const glint = (k: Kit, notes: number[]) => {
+    notes.forEach((m, i) => {
+        const last = i === notes.length - 1;
+        tone(k, { f: hz(m), type: "sine", at: i * 0.07, d: last ? 0.55 : 0.14, v: 0.07 });
+        tone(k, { f: hz(m + 12), type: "sine", at: i * 0.07, d: last ? 0.3 : 0.08, v: 0.025 });
+    });
+};
+
+/** the chime of every message (neutral, good, bad are variations of it): soft bell notes one after another (MIDI numbers) */
+const message = (k: Kit, notes: number[]) => {
+    notes.forEach((m, i) => {
+        const last = i === notes.length - 1;
+        tone(k, { f: hz(m), type: "sine", at: i * 0.11, d: last ? 0.4 : 0.2, v: 0.08 });
+        tone(k, { f: hz(m + 12), type: "sine", at: i * 0.11, d: last ? 0.2 : 0.1, v: 0.02 });
+    });
+};
+
 type NoiseOpt = { f: number; to?: number; q?: number; type?: BiquadFilterType; at?: number; a?: number; d: number; v: number };
 export const noise = (k: Kit, o: NoiseOpt) => {
     const t0 = k.t + (o.at || 0);
@@ -223,12 +241,12 @@ export const SOUNDS: Def[] = [
         group: "act",
         gap: 0.2,
         play: k => {
-            // a dispatch that goes up: a rising breath and three steps (C, G, C an octave higher), clear on a phone speaker too
-            noise(k, { f: 500, to: 1400, q: 1.2, d: 0.2, v: 0.05 });
-            tone(k, { f: hz(C4), type: "triangle", d: 0.09, v: 0.1 });
-            tone(k, { f: hz(G4), type: "triangle", at: 0.09, d: 0.1, v: 0.12 });
-            tone(k, { f: hz(C5), type: "triangle", at: 0.18, d: 0.2, v: 0.14 });
-            tone(k, { f: hz(C4 - 12), type: "square", at: 0.18, d: 0.12, v: 0.03 });
+            // a dispatch that goes up, an octave higher than before: a rising breath and three steps (C, G, C an octave higher)
+            noise(k, { f: 1000, to: 2800, q: 1.2, d: 0.2, v: 0.05 });
+            tone(k, { f: hz(C5), type: "triangle", d: 0.09, v: 0.1 });
+            tone(k, { f: hz(G5), type: "triangle", at: 0.09, d: 0.1, v: 0.12 });
+            tone(k, { f: hz(C5 + 12), type: "triangle", at: 0.18, d: 0.2, v: 0.14 });
+            tone(k, { f: hz(C5), type: "square", at: 0.18, d: 0.1, v: 0.02 });
         }
     },
     {
@@ -237,9 +255,9 @@ export const SOUNDS: Def[] = [
         name: "Not now",
         use: "The player asks for the car while the skill is still recharging or in use.",
         group: "act",
-        gap: 1.3,
+        gap: 0.8,
         play: k => {
-            // "no", three times over and driven hard into a clipper: two falling notes, the second lower and longer, with a low buzz under it
+            // "no": one blip, three times over, driven hard into a clipper
             const drive = k.c.createWaveShaper();
             const curve = new Float32Array(1024);
             for (let i = 0; i < curve.length; i++) {
@@ -252,10 +270,10 @@ export const SOUNDS: Def[] = [
             drive.connect(after);
             after.connect(k.out);
             const d = { ...k, out: drive };
-            [0, 0.4, 0.8].forEach(at => {
-                tone(d, { f: hz(G4 - 12), to: hz(E4 - 12), type: "triangle", at, d: 0.12, v: 0.1 });
-                tone(d, { f: hz(E4 - 12), to: hz(C4 - 24), type: "triangle", at: at + 0.14, d: 0.22, v: 0.1 });
-                tone(d, { f: hz(C4 - 24), type: "square", at: at + 0.14, d: 0.2, v: 0.03 });
+            // ONE short blip (a falling note with a buzz under it), played three times at the same spacing
+            [0, 0.17, 0.34].forEach(at => {
+                tone(d, { f: hz(E4 - 12), to: hz(C4 - 24), type: "triangle", at, d: 0.13, v: 0.1 });
+                tone(d, { f: hz(C4 - 12), to: hz(C4 - 24), type: "square", at, d: 0.12, v: 0.03 });
             });
         }
     },
@@ -281,9 +299,8 @@ export const SOUNDS: Def[] = [
         group: "act",
         gap: 0.15,
         play: k => {
-            // a swoop up
-            tone(k, { f: hz(C4 - 24), to: hz(G4 - 12), type: "sawtooth", d: 0.18, v: 0.03 });
-            noise(k, { f: 700, to: 1800, q: 1, d: 0.18, v: 0.03 });
+            // like the jump, turned over: one sine with a pitch bend up (C4 to C5), short
+            tone(k, { f: hz(C4), to: hz(C5), type: "sine", a: 0.02, d: 0.22, v: 0.16 });
         }
     },
     {
@@ -294,9 +311,8 @@ export const SOUNDS: Def[] = [
         group: "act",
         gap: 0.15,
         play: k => {
-            // a swoop down and a soft thud
-            tone(k, { f: hz(G4 - 12), to: hz(C4 - 24), type: "sawtooth", d: 0.14, v: 0.03 });
-            tone(k, { f: 90, to: 55, at: 0.14, d: 0.12, v: 0.1 });
+            // the exact reverse of "Pick up": one sine with a pitch bend down (C5 to C4), same length and level
+            tone(k, { f: hz(C5), to: hz(C4), type: "sine", a: 0.02, d: 0.22, v: 0.16 });
         }
     },
     {
@@ -351,8 +367,8 @@ export const SOUNDS: Def[] = [
         group: "ui",
         gap: 0.8,
         play: k => {
-            tone(k, { f: hz(G4 - 12), d: 0.3, v: 0.06 });
-            tone(k, { f: hz(C5 - 12), at: 0.1, d: 0.5, v: 0.06 });
+            // the glint of "You can afford it" and two higher notes after it: something NEW, not only something to buy
+            glint(k, [84, 88, 91, 96, 100, 103]);
         }
     },
     {
@@ -363,12 +379,7 @@ export const SOUNDS: Def[] = [
         group: "ui",
         gap: 2,
         play: k => {
-            // a little glint: four bright bell notes run up (C6 E6 G6 C7), the last one rings on with its overtone
-            [84, 88, 91, 96].forEach((m, i) => {
-                const last = i === 3;
-                tone(k, { f: hz(m), type: "sine", at: i * 0.07, d: last ? 0.55 : 0.14, v: 0.07 });
-                tone(k, { f: hz(m + 12), type: "sine", at: i * 0.07, d: last ? 0.3 : 0.08, v: 0.025 });
-            });
+            glint(k, [84, 88, 91, 96]);
         }
     },
     {
@@ -516,35 +527,34 @@ export const SOUNDS: Def[] = [
     {
         id: "good",
         gain: 0.7,
-        name: "Good news",
+        name: "Good message",
         use: "A good message: all clear, a purchase made, a calm queue.",
         group: "ui",
         gap: 0.4,
         play: k => {
-            [G4, C5, E5].forEach((m, n) => tone(k, { f: hz(m - 12), type: "triangle", at: n * 0.09, d: 0.25, v: 0.07 }));
+            message(k, [74, 81, 86]); // the message chime, with a third note up: it goes up and brightens
         }
     },
     {
         id: "bad",
         gain: 0.7,
-        name: "Bad news",
+        name: "Bad message",
         use: "A bad message: two cars down, a complaint.",
         group: "ui",
         gap: 0.4,
         play: k => {
-            tone(k, { f: hz(D4 - 12), to: hz(A4 - 12), type: "triangle", d: 0.3, v: 0.1 });
-            tone(k, { f: hz(A4 - 12), to: hz(E4 - 12), type: "triangle", at: 0.2, d: 0.4, v: 0.1 });
+            message(k, [81, 74, 67]); // the same chime turned over: it falls and darkens
         }
     },
     {
         id: "surge",
         gain: 0.7,
-        name: "Something is up",
+        name: "Message",
         use: "A little surprise or news that is neither good nor bad.",
         group: "ui",
         gap: 0.4,
         play: k => {
-            tone(k, { f: hz(A4 - 12), to: hz(E5 - 12), d: 0.14, v: 0.06 });
+            message(k, [74, 81]); // the message chime: two soft bell notes, a fifth apart
         }
     },
     {
@@ -756,8 +766,8 @@ const decode = (c: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> =>
 // octave of its spectral centre above 500 Hz, down to -9 dB). Samples are levelled to the same targets when they load (levelOf); the
 // synthesised sounds carry a fixed correction in dB (SYNTH_FIX, from the same measurement). Unknown ids get LEVEL_DEFAULT.
 const LEVEL_DEFAULT = -38;
-const LEVEL_TARGET: { [id: string]: number } = {repair: -38, windowOpen: -38, windowClose: -38, powerCut: -30, powerOn: -31, alarm: -32, grow: -32, newItem: -33, ufo: -34, balloon: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -31, plant: -36, dizzy: -33, face: -34, engineer: -34, surge: -36, sneeze: -35, gas: -35, bark: -36, jump: -36, pickOk: -38, start: -36, pause: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, tap: -46, toggle: -44, greet: -40, laugh: -40, yawn: -40, whistle: -43, bird: -44};
-const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: 6, doorClose: 6, coin: -3, buy: -3, deny: -2, cheer: -5, lift: 7, drop: -6, engineer: 9, grow: 4, newItem: 4, afford: -2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, alarm: 9, powerCut: -6, powerOn: -2, sneeze: 8};
+const LEVEL_TARGET: { [id: string]: number } = {repair: -30, windowOpen: -38, windowClose: -38, powerCut: -30, powerOn: -31, alarm: -32, grow: -32, newItem: -33, ufo: -34, balloon: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -31, plant: -36, dizzy: -33, face: -34, engineer: -34, surge: -36, sneeze: -35, gas: -35, bark: -36, jump: -36, pickOk: -38, start: -36, pause: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, tap: -46, toggle: -44, greet: -40, laugh: -40, yawn: -40, whistle: -43, bird: -44};
+const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: 6, doorClose: 6, coin: -3, buy: -3, deny: -2, cheer: 1, lift: 0, drop: 0, toggle: 6, engineer: 9, grow: 4, newItem: 4, afford: -2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, alarm: 9, powerCut: -6, powerOn: -2, sneeze: 8};
 
 const levels: { [id: string]: number } = {};
 const levelOf = (b: AudioBuffer, id: string): number => {
@@ -1083,7 +1093,7 @@ const track = (c: AudioContext, g: GainNode, src?: AudioBufferSourceNode) => {
 };
 
 /** fade out (and stop) everything that was started by play(): the catalog does it before a new sound, and for a long one after 3 s */
-export const stopSounds = (fade = 0.06, olderThan = Infinity) => {
+export const stopSounds = (fade = 0.06, olderThan = 0) => {
     const c = running();
     if (!c) {
         return;

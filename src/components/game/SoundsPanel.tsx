@@ -31,12 +31,13 @@ const SOUND_NAMES: { [id: string]: string } = {
     bat: "Bat",
     jump: "Jump and dizzy landing",
     doorOpen: "Door open/close",
-    windowOpen: "Window creak"
+    windowOpen: "Window creak",
+    repair: "Repair"
 };
 const ICON: { [id: string]: string } = {
     ding: "🔔", doorOpen: "🚪", alarm: "🚨", powerCut: "🔌", powerOn: "💡",
     send: "⬆️", deny: "⛔", cheer: "😊", lift: "☝️", drop: "👇", engineer: "🧰", toggle: "🔀",
-    coin: "🪙", buy: "🛒", good: "✅", bad: "❌", surge: "✨", face: "🙂",
+    coin: "🪙", buy: "🛒", good: "✅", bad: "❌", surge: "💬", face: "🙂",
     sneeze: "🤧", gas: "💨", laugh: "😄", bark: "🐕", yawn: "🥱", whistle: "😗", greet: "👋",
     repair: "🔨", newItem: "🆕", afford: "💰", grow: "🏗️", start: "▶️", pause: "⏸️", shopOpen: "🏪", shopClose: "🏪", pickOk: "👍", tap: "👆",
     jump: "🤸", dizzy: "😵", plug: "🔌", charge: "🔋",
@@ -91,7 +92,7 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
     buy: <span style={gold}><CartIcon size={32} /></span>,
     good: <span style={{ fontSize: 28 }}>✅</span>,
     bad: <span style={{ fontSize: 28 }}>❌</span>,
-    surge: <span style={{ fontSize: 28 }}>✨</span>,
+    surge: <span style={{ fontSize: 28 }}>💬</span>,
     face: <span style={{ color: T.info }}><BookIcon size={30} /></span>,
     newItem: <span style={{ color: T.good }}><CartIcon size={32} /></span>,
     afford: <CoinIcon size={32} />,
@@ -126,7 +127,7 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
 const GROUPS: Array<{ title: string; ids: string[] }> = [
     { title: "The lifts", ids: ["ding", "doorOpen", "alarm", "powerCut", "powerOn", "repair"] },
     { title: "Your actions", ids: ["send", "deny", "cheer", "lift", "drop", "engineer", "toggle"] },
-    { title: "Shop and news", ids: ["coin", "buy", "good", "bad", "surge", "newItem", "afford", "grow", "start", "pause", "shopOpen", "shopClose", "pickOk"] },
+    { title: "Shop and news", ids: ["surge", "good", "bad", "coin", "afford", "newItem", "grow"] },
     { title: "The people", ids: ["sneeze", "gas", "laugh", "bark", "yawn", "whistle", "greet", "jump", "plug", "charge"] },
     { title: "The world", ids: ["windowOpen", "bulb", "plant", "balloon", "ufo", "bird", "bat"] }
 ];
