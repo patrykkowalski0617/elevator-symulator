@@ -180,6 +180,11 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                         })()}
                         <div style={wide ? { flex: 1, minWidth: 0 } : undefined}>
                         <Small style={{ marginTop: SP[2] }}>
+                            {(() => {
+                                const inTab = CATALOG.filter(e => e.cat === catTab);
+                                const word = ({ people: "People", events: "Events", upgrades: "Upgrades", actions: "Actions" } as { [cat: string]: string })[catTab] || "Entries";
+                                return `${word} you have seen: ${inTab.filter(knownEntry).length}/${inTab.length}. `;
+                            })()}
                             {catTab === "people" || catTab === "events" || catTab === "upgrades" || catTab === "actions"
                                 ? "What you have met in a run is written down here the moment you meet it. The cards with question marks are things you have not seen yet: they stay empty until you do."
                                 : catTab === "upgrades"
