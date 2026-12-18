@@ -220,12 +220,12 @@ const beat = (d: HeartbeatDeps) => {
         }
         noted(pace, "curiosity", t);
     }
-    // the fillers of the sky above a low building (not surprises: the first of them the moment the game starts, then one every 8-16 s
+    // the fillers of the sky above a low building (not surprises: the first of them the moment the game starts, then one every 22-42 s by day, 14-26 s by night
     // while the tower is low; a tall tower fills the window itself)
     const dark = isNight(hourAt(t));
     if (sim.floors <= (dark ? FILLER_MAX_FLOORS_NIGHT : FILLER_MAX_FLOORS) && t >= (run.current.fillerAt ?? 0.5)) {
         window.dispatchEvent(new CustomEvent(AMBIENT_EVENT, { detail: pickAmbient(dark, Math.random()) }));
-        run.current.fillerAt = t + (dark ? 5 : 8) + Math.random() * (dark ? 6 : 8);
+        run.current.fillerAt = t + (dark ? 14 : 22) + Math.random() * (dark ? 12 : 20);
     }
     if (plan.arrival) {
         const a = plan.arrival;

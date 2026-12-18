@@ -85,7 +85,7 @@ export const pickAmbient = (night: boolean, r: number): Thing["kind"] => {
     if (night) {
         return r < 0.08 ? "ufo" : r < 0.5 ? "bat" : r < 0.75 ? "plane" : "balloon";
     }
-    return r < 0.3 ? "bird" : r < 0.5 ? "flock" : r < 0.75 ? "plane" : r < 0.97 ? "balloon" : "ufo";
+    return r < 0.14 ? "bird" : r < 0.24 ? "flock" : r < 0.6 ? "plane" : r < 0.96 ? "balloon" : "ufo";
 };
 
 // flying left (reverse) or right; the birds' emoji look left, the plane looks up-right (turned along its slightly rising path)
