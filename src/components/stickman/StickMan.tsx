@@ -1,13 +1,6 @@
 import { stampSay, sayZ, setSayOwner, sayEdge, lively } from "./sayOrder";
 import { play, whistle } from "../../game/sound";
 
-// people wear lively colours: the hue of their floor, but saturated (the colour of the wall itself is a dull one)
-const vivid = lively;
-
-// people are a little bigger than their layout box (the boxes and slots stay as they are)
-const PERSON_SCALE = 1.12;
-const IN_CAR_SCALE = 0.95; // inside the cabin, in front (at the walls, or alone or two): a little smaller than outside
-const IN_CAR_SCALE_BACK = 0.86; // at the back of a crowded cabin: smaller still
 import { Attrs, attrKey } from "./Attrs";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import {
@@ -51,6 +44,14 @@ import {
     stairW,
     spotVars
 } from "./StickManStyled";
+
+// people wear lively colours: the hue of their floor, but saturated (the colour of the wall itself is a dull one)
+const vivid = lively;
+
+// people are a little bigger than their layout box (the boxes and slots stay as they are)
+const PERSON_SCALE = 1.12;
+const IN_CAR_SCALE = 0.95; // inside the cabin, in front (at the walls, or alone or two): a little smaller than outside
+const IN_CAR_SCALE_BACK = 0.86; // at the back of a crowded cabin: smaller still
 
 // what the head looks like for each mood
 export const FACES: { [mood: string]: string } = {

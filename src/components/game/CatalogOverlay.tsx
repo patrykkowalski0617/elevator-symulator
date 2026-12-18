@@ -5,11 +5,6 @@ import { FACE_HINTS } from "../../game/faces";
 import { Progress } from "../../game/storage";
 import { FEE_WORD, perDay, UPGRADES } from "../../game/game";
 
-/** ". Salary: 8 / 16 coins a day" for what is paid every day of the clock */
-const feeText = (id: string): string => {
-    const u = UPGRADES.find(x => x.id === id);
-    return u && u.fee ? ". " + FEE_WORD[u.feeKind || "subscription"] + ": " + u.fee.map(perDay).join(" / ") + " coins a day" : "";
-};
 import { ALL_MOODS } from "../../simulation/engine";
 import { FACES } from "../stickman/StickMan";
 import { forTouch, isWideCatalog } from "../../screen";
@@ -20,6 +15,12 @@ import { T, SP } from "./theme";
 import { IS_DEV } from "./shared";
 import { MusicPanel } from "./MusicPanel";
 import { SoundPanel } from "./SoundCatalog";
+
+/** ". Salary: 8 / 16 coins a day" for what is paid every day of the clock */
+const feeText = (id: string): string => {
+    const u = UPGRADES.find(x => x.id === id);
+    return u && u.fee ? ". " + FEE_WORD[u.feeKind || "subscription"] + ": " + u.fee.map(perDay).join(" / ") + " coins a day" : "";
+};
 
 const REVEAL_KEY = "lift-catalog-reveal-all";
 
