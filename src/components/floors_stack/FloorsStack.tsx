@@ -3,6 +3,7 @@ import React, { useContext, useRef } from "react";
 import { BuildingContext, ShaftContext } from "../../context";
 import Floor, { FloorView, PersonItem } from "../floor/Floor";
 import { floorColor } from "../../style_mixin";
+import { rowOf, depthOf } from "../car/cabinRows";
 import { FloorWrapper } from "./FloorsStackStyled";
 import {
     Sim,
@@ -39,7 +40,7 @@ const signature = (items: PersonItem[]) =>
     items
         .map(
             i =>
-                `${i.id}|${i.kind}|${i.mood}|${i.lifeState}|${i.carId}|${i.placeInCar}|${i.frac}|${i.patience}|${i.cheers}|${i.cheerReady}|${i.bags}|${i.paint}|${i.parcel}|${i.look}|${i.barking}`
+                `${i.id}|${i.kind}|${i.mood}|${i.lifeState}|${i.carId}|${i.placeInCar}|${i.row}|${i.frac}|${i.patience}|${i.cheers}|${i.cheerReady}|${i.bags}|${i.paint}|${i.parcel}|${i.look}|${i.barking}`
         )
         .join(";");
 
@@ -112,6 +113,8 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
             kind: p.kind,
             carId: p.carId,
             placeInCar: p.place,
+            // somebody who is taking his place in the cabin already floats (when he is in front of the shaft)
+            ...(p.state === "boarding" ? { row: rowOf(sim, p), depth: depthOf(p) } : null),
             // the patience bar and the kind words left, only while queueing
             patience:
                 p.state === "waiting" && p.arriveMs <= 0

@@ -47,6 +47,8 @@ export type PersonItem = {
     destination: number;
     carId: number | null;
     placeInCar: number | null;
+    row?: number;
+    depth?: number;
 };
 
 // everything one floor has to draw, built once per frame by FloorsStack

@@ -5,7 +5,8 @@ const vivid = lively;
 
 // people are a little bigger than their layout box (the boxes and slots stay as they are)
 const PERSON_SCALE = 1.12;
-const IN_CAR_SCALE = 1; // inside the cabin: the old size
+const IN_CAR_SCALE = 0.95; // inside the cabin, in front (at the walls, or alone or two): a little smaller than outside
+const IN_CAR_SCALE_BACK = 0.86; // at the back of a crowded cabin: smaller still
 import { Attrs, attrKey } from "./Attrs";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import {
@@ -280,6 +281,8 @@ type StickManProps = {
         destination: number;
         carId: number | null;
         placeInCar: number | null;
+        row?: number; // in the cabin: 0 in front (at the walls, or alone), 1 at the back, 2 right at the back (four people)
+        depth?: number; // in the cabin: how late they boarded (the later, the more in front)
     };
     index: number;
 };
@@ -311,6 +314,8 @@ const StickMan = ({ data, index }: StickManProps) => {
         destination,
         carId,
         placeInCar,
+        row = 0,
+        depth = 0,
         mood: simMood,
         id,
         side,
@@ -427,6 +432,8 @@ const StickMan = ({ data, index }: StickManProps) => {
             carWidth={carWidth}
             carId={carId}
             placeInCar={placeInCar}
+            row={row}
+            depth={depth}
             carsToRight={numberOfCars - (carId === null ? 0 : carId)}
             mood={mood}
             arriving={!arrived}
@@ -511,13 +518,13 @@ const StickMan = ({ data, index }: StickManProps) => {
                 <div
                     style={{
                         // a little smaller in the cabin, and back to the full size on getting off
-                        transform: `scale(${(data.kind === "kid" ? 0.75 : 1) * (lifeState === "in-car" || lifeState === "get-into-car" ? IN_CAR_SCALE : PERSON_SCALE)})`,
+                        transform: `scale(${(data.kind === "kid" ? 0.75 : 1) * (lifeState === "in-car" || lifeState === "get-into-car" ? (row === 0 ? IN_CAR_SCALE : IN_CAR_SCALE_BACK) : PERSON_SCALE)})`,
                         transformOrigin: "bottom center",
                         transition: "transform 0.6s ease-in-out"
                     }}
                 >
                     <StickManStyled color={color}>
-                        <StickManHead>
+                        <StickManHead nod={data.look === "music"} laugh={mood === "laughing"}>
                             <Attrs k={attrKey({ kind: data.kind, vip: data.vip, look: data.look, late: data.late })} />
                             {data.bags ? <ShoppingBags /> : null}
                             {data.paint ? <PaintKit /> : null}

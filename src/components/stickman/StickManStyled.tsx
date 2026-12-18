@@ -40,7 +40,9 @@ const getIntoCss = ({
     carId,
     placeInCar,
     side,
-    carsToRight
+    carsToRight,
+    row,
+    depth
 }: {
     lifeState: string;
     carWidth: string;
@@ -48,6 +50,8 @@ const getIntoCss = ({
     placeInCar: number | null;
     side: string;
     carsToRight: number;
+    row?: number;
+    depth?: number;
 }) => {
     const floorW = "100%";
     const carStartPos = `${4 + CAR_PAD}px`;
@@ -60,6 +64,10 @@ const getIntoCss = ({
 
     return css`
         left: ${left};
+        /* in front of the shaft the one who takes a place at the back of the cabin already floats (a little late: first he walks in) */
+        ${row === 1 ? "bottom: 5px;" : row === 2 ? "bottom: 10px;" : ""}
+        ${row ? "transition: 0.5s, bottom 0.4s ease-out 0.3s;" : ""}
+        z-index: ${2 + (depth || 0)};
         ${lifeState === "kill" ? "display: none" : ""};
     `;
 };
@@ -73,9 +81,13 @@ const getIntoFrame = keyframes`
     }
 `;
 
-const inCarCss = ({ placeInCar }: { placeInCar: number | null }) => css`
+// the ones at the walls of the cabin stand in front, the ones in the middle behind them (a speaker is still above all)
+const inCarCss = ({ placeInCar, speaking, row, depth }: { placeInCar: number | null; speaking?: number; row?: number; depth?: number }) => css`
     left: calc(${CAR_PAD}px + ${slot()}px * ${placeInCar});
-    /* animation: 0.2s ${getIntoFrame} forwards; */
+    /* the ones at the back of a crowded cabin stand higher: 5 px, the very last (four people) 10 px */
+    ${row === 1 ? "bottom: 5px;" : row === 2 ? "bottom: 10px;" : ""}
+    /* the later somebody boarded, the more in front (the walls of the cabin are the latest places) */
+    ${speaking ? "" : `z-index: ${2 + (depth || 0)};`}
 `;
 
 const getOffCss = ({
@@ -519,6 +531,8 @@ export const Container = styled.div<{
     carWidth: string;
     carId: number | null;
     placeInCar: number | null;
+    row?: number;
+    depth?: number;
     carsToRight: number;
     mood?: string;
     seed: number;
@@ -558,7 +572,10 @@ export const Container = styled.div<{
             carsToRight,
             side,
             flip,
-            atFloor
+            atFloor,
+            speaking,
+            row,
+            depth
         } = props;
         return lifeState === "to-coffee" || lifeState === "at-coffee" || lifeState === "to-charge" || lifeState === "at-charge"
             ? toCoffeeCss({
@@ -593,11 +610,11 @@ export const Container = styled.div<{
             ? exitStairsCss({ index, flip: !!flip })
             : lifeState === "get-into-car" || lifeState === "kill"
             ? css`
-                  ${getIntoCss({ lifeState, carWidth, carId, placeInCar, side, carsToRight })}
+                  ${getIntoCss({ lifeState, carWidth, carId, placeInCar, side, carsToRight, row, depth })}
               `
             : lifeState === "in-car"
             ? css`
-                  ${inCarCss({ placeInCar })}
+                  ${inCarCss({ placeInCar, speaking, row, depth })}
               `
             : lifeState === "get-off-car"
             ? getOffCss({ index, lifeState })
@@ -632,7 +649,26 @@ export const MoodBody = styled.div<{ mood?: string; seed: number }>`
 `;
 
 // the head is a face: it shows what the person feels
-export const StickManHead = styled.div`
+// the music lover nods to the beat: two nods tilting to the right, then two to the left (the headphones and notes go with the head)
+const headNod = keyframes`
+    0% { transform: rotate(2deg) translateY(0); }
+    12% { transform: rotate(12deg) translateY(1.5px); }
+    25% { transform: rotate(3deg) translateY(0); }
+    37% { transform: rotate(12deg) translateY(1.5px); }
+    50% { transform: rotate(0deg) translateY(0); }
+    62% { transform: rotate(-12deg) translateY(1.5px); }
+    75% { transform: rotate(-3deg) translateY(0); }
+    87% { transform: rotate(-12deg) translateY(1.5px); }
+    100% { transform: rotate(2deg) translateY(0); }
+`;
+// laughing: the head jumps up and down
+const headLaugh = keyframes`
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-2.5px); }
+`;
+export const StickManHead = styled.div<{ nod?: boolean; laugh?: boolean }>`
+    ${props => (props.laugh ? css`animation: ${headLaugh} 0.28s ease-in-out infinite;` : "")}
+    ${props => (props.nod ? css`animation: ${headNod} 2.2s ease-in-out infinite; transform-origin: 50% 100%;` : "")}
     position: relative;
     width: 14px;
     height: 12px;
@@ -903,11 +939,6 @@ export const Cup = styled.div`
     i:nth-child(3) { left: 4px; animation-delay: 1.2s; }
 `;
 
-const bolt = keyframes`
-    0%, 100% { opacity: 0.25; }
-    50% { opacity: 1; }
-`;
-
 // the wall socket in the lobby: a small plate with two holes and, when somebody charges there, a pilot light
 export const Socket = styled.div`
     position: absolute;
@@ -934,35 +965,56 @@ export const Socket = styled.div`
     &::after { top: 4px; }
 `;
 
-// a phone in the hand of somebody who charges it, and the cable to the wall socket (the socket itself is drawn by the floor)
+// the current flows from the socket along the sagging cable into the phone
+const cableFlash = keyframes`
+    0% { left: 16px; top: 5px; opacity: 0; }
+    8% { left: 15px; top: 6.1px; opacity: 1; }
+    25% { left: 13px; top: 6.7px; }
+    50% { left: 10px; top: 7px; }
+    75% { left: 7px; top: 6.7px; }
+    92% { left: 5px; top: 6.1px; opacity: 1; }
+    100% { left: 4px; top: 5px; opacity: 0; }
+`;
+// a phone in the hand of somebody who charges it (the same phone as PhoneHeld), and the cable to the wall socket (the socket itself is drawn by the floor)
 export const ChargePhone = styled.div`
     position: absolute;
     left: 10px;
     bottom: 8px;
-    width: 4px;
-    height: 7px;
-    box-sizing: border-box;
-    background: #1b1f2a;
-    border: 1px solid #c9d2e3;
-    border-radius: 1px;
+    width: 5px;
+    height: 9px;
     pointer-events: none;
     z-index: 3;
-    /* the charging bolt on the screen blinks */
-    &::after {
+    &::before {
         content: "";
         position: absolute;
         left: 0;
-        top: 1px;
+        top: 0;
+        width: 5px;
+        height: 9px;
+        box-sizing: border-box;
+        border: 1px solid #1c1f26;
+        border-radius: 1px;
+        background: linear-gradient(#bfe6ff, #7fb8e0);
+        transform: rotate(45deg);
+        animation: ${phoneGlow} 0.9s ease-in-out infinite alternate;
+    }
+    /* the flash on the cable */
+    &::after {
+        content: "";
+        position: absolute;
         width: 2px;
-        height: 3px;
-        background: #ffd24a;
-        animation: ${bolt} 1s ease-in-out infinite;
+        height: 2px;
+        margin: -1px 0 0 -1px;
+        border-radius: 50%;
+        background: #fff6b0;
+        box-shadow: 0 0 2px #ffd24a;
+        animation: ${cableFlash} 1.1s linear infinite;
     }
     /* the cable: sags between the phone and the socket (10 px to the right) */
     i {
         position: absolute;
-        left: 3px;
-        top: 3px;
+        left: 4px;
+        top: 2px;
         width: 12px;
         height: 6px;
         box-sizing: border-box;
@@ -971,6 +1023,11 @@ export const ChargePhone = styled.div`
     }
 `;
 
+// the parent rocks the pram back and forth (moves its left edge, so the mirrored pram going left rocks the same)
+const pramRock = keyframes`
+    0%, 100% { left: 11px; }
+    50% { left: 8px; }
+`;
 // what some people bring along: a wheelchair, a pram, a trolley
 export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
     position: absolute;
@@ -1098,6 +1155,7 @@ export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
             : props.kind === "stroller"
             ? css`
                   left: 11px;
+                  animation: ${pramRock} 1.3s ease-in-out infinite;
                   bottom: 0;
                   width: 12px;
                   height: 8px;
@@ -1560,7 +1618,7 @@ const puffOut = keyframes`
     70% { opacity: 0.85; }
     100% { opacity: 0; transform: translate(-6px, -5px) scale(1.7); }
 `;
-export const FartCloud = styled.i<{ still?: boolean }>`
+export const FartCloud = styled.i<{ still?: boolean; loop?: boolean }>`
     position: absolute;
     left: -24px;
     bottom: 3px;
@@ -1581,7 +1639,7 @@ export const FartCloud = styled.i<{ still?: boolean }>`
     b:nth-child(2) { width: 15px; height: 14px; right: 6px; bottom: 5px; }
     b:nth-child(3) { width: 14px; height: 12px; right: 13px; bottom: -1px; }
     ${props => props.still ? "" : css`
-        b { animation: ${puffOut} 2.6s ease-out both; }
+        b { animation: ${puffOut} 2.6s ease-out ${props.loop ? "infinite" : "both"}; }
         b:nth-child(2) { animation-delay: 0.18s; }
         b:nth-child(3) { animation-delay: 0.36s; }
     `}

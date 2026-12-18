@@ -671,8 +671,8 @@ export const NightShade = styled.div<{ side?: "left" | "right" }>`
     /* soft and wide: a gentle warm light from the lamp above (the flat dimming of the night is in the backdrop) */
     background: radial-gradient(
         ellipse 47.5% 120% at ${props => (props.side === "right" ? "75%" : props.side === "left" ? "25%" : "50%")} 0%,
-        rgba(255, 214, 150, calc(var(--night, 0) * 0.14)),
-        rgba(255, 214, 150, 0) 100%
+        rgba(255, 190, 105, calc(var(--night, 0) * 0.17)),
+        rgba(255, 190, 105, 0) 100%
     );
 `;
 
@@ -691,7 +691,7 @@ export const DayLight = styled.div<{ windows: number[]; dead?: boolean; side?: "
         props.windows
             .map(
                 at =>
-                    `radial-gradient(ellipse ${props.side ? 35 : 70}% 170% at ${props.side === "left" ? at / 2 : props.side === "right" ? 50 + at / 2 : at}% 55%, rgba(150, 195, 255, calc(var(${props.dead ? "--night" : "--day"}, 0) * ${props.dead ? 0.07 : 0.1})), rgba(150, 195, 255, calc(var(${props.dead ? "--night" : "--day"}, 0) * 0.03)) 60%, rgba(150, 195, 255, 0) 100%)`
+                    `radial-gradient(ellipse ${props.side ? 35 : 70}% 170% at ${props.side === "left" ? at / 2 : props.side === "right" ? 50 + at / 2 : at}% 55%, rgba(${props.dead ? "150, 195, 255" : "255, 232, 180"}, calc(var(${props.dead ? "--night" : "--day"}, 0) * ${props.dead ? 0.07 : 0.1})), rgba(${props.dead ? "150, 195, 255" : "255, 232, 180"}, calc(var(${props.dead ? "--night" : "--day"}, 0) * 0.03)) 60%, rgba(${props.dead ? "150, 195, 255" : "255, 232, 180"}, 0) 100%)`
             )
             .join(", ")};
 `;
@@ -823,7 +823,7 @@ export const FlatTint = styled.div`
     right: 0;
     bottom: 0;
     background: linear-gradient(rgba(8, 12, 44, calc(var(--night, 0) * 0.2)), rgba(8, 12, 44, calc(var(--night, 0) * 0.2))),
-        linear-gradient(rgba(150, 195, 255, calc(var(--day, 0) * 0.025)), rgba(150, 195, 255, calc(var(--day, 0) * 0.025)));
+        linear-gradient(rgba(255, 232, 180, calc(var(--day, 0) * 0.03)), rgba(255, 232, 180, calc(var(--day, 0) * 0.03)));
 `;
 
 // the depth of the floor: darker and more intense colour of the floor towards both side walls (one gradient across the whole floor)

@@ -191,6 +191,7 @@ export interface Passenger {
     carId: number | null;
     place: number | null; // where in the cabin they stand (in places, may be fractional)
     slot: number | null; // the first of the places they hold, for the room left
+    ord: number; // the order in the cabin from left to right: a newcomer stands at an end (in front), the others make room towards the middle
     timer: number;
     waitedMs: number;
     soothedMs: number; // waiting time forgiven by kind words
@@ -902,7 +903,7 @@ const releaseCalls = (sim: Sim, car: Car) => {
 const layoutCar = (sim: Sim, car: Car) => {
     const riders = onboard(sim, car.id)
         .slice()
-        .sort((a, b) => (a.slot || 0) - (b.slot || 0));
+        .sort((a, b) => a.ord - b.ord);
     if (!riders.length) {
         return;
     }
@@ -1087,6 +1088,13 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
                 });
             }
             boarder.slot = freeSlot(sim, car.id, boarder.size);
+            // the newcomer takes an end of the cabin, alternately the right and the left one: in front, never behind the others
+            const inside = onboard(sim, car.id).filter(q => q !== boarder);
+            boarder.ord = !inside.length
+                ? 0
+                : inside.length % 2 === 1
+                ? Math.max(...inside.map(q => q.ord)) + 1
+                : Math.min(...inside.map(q => q.ord)) - 1;
             boarder.place = boarder.slot;
             // a wheelchair or a trolley takes its time
             boarder.timer = BOARD_MS * sim.perks.boardScale * (boarder.size > 1 || boarder.kind === "elder" ? 1.8 : 1);
@@ -1876,6 +1884,7 @@ export const spawn = (
             carId: null,
             place: null,
             slot: null,
+            ord: 0,
             timer: 0,
             waitedMs: 0,
             soothedMs: 0,

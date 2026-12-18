@@ -36,8 +36,8 @@ export const BuildingView: React.FC<{ demo?: number }> = ({ demo }) => {
                             <FloorStyled key={i} numberOfFloors={numberOfFloors} floorColor={floorColor({ numberOfFloors, floorNumber })}>
                                 <EdgeShade
                                     style={{
-                                        background: (edge => `linear-gradient(0deg, rgba(0, 0, 0, 0.32), transparent min(14%, 9px)), linear-gradient(90deg, ${edge} 0, transparent min(16%, 100px), transparent max(84%, calc(100% - 100px)), ${edge} 100%)`)(
-                                            floorColor({ numberOfFloors, floorNumber }).replace("30%, 30%, 0.7", "60%, 14%, 0.85")
+                                        background: (edge => `linear-gradient(0deg, rgba(0, 0, 0, 0.16), transparent min(14%, 9px)), radial-gradient(ellipse 75% 120% at 50% 50%, transparent 45%, ${edge} 100%)`)(
+                                            floorColor({ numberOfFloors, floorNumber }).replace("30%, 30%, 0.7", "65%, 11%, 0.9")
                                         )
                                     }}
                                 />
