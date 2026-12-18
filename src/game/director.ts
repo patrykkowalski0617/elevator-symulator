@@ -39,7 +39,7 @@ export const LONG_PAY = 0.85;
 // the difficulties of the long game (tuned with the bots, see BALANCE_STUDY.md): Hard is what Normal used to be,
 // Normal is a little kinder (a first-time player has to be able to get through the first floors)
 export const LONG_NORMAL = { crowd: 1.3, patience: 0.94, loss: 1.12, coins: 1 };
-export const LONG_HARD = { crowd: 1.38, patience: 0.92, loss: 1.15, coins: 0.97 };
+export const LONG_HARD = { crowd: 1.5, patience: 0.9, loss: 1.2, coins: 0.95 };
 
 const PAY_ORIGINAL = ENDLESS_PAY;
 const HARD_ORIGINAL = { ...DIFFICULTIES.hard };
