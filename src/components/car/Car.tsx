@@ -104,7 +104,7 @@ const RiderSpeech = ({
                 height: 35
             }}
         >
-            <Above>
+            <Above style={{ marginBottom: 4 }}>
                 {EXTRAS[mood] ? <MoodBubble>{EXTRAS[mood]}</MoodBubble> : null}
                 {talk ? <Say data-say={id} style={sayEdge(id)}>{talk}</Say> : null}
             </Above>

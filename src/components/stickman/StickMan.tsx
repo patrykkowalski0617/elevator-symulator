@@ -1,4 +1,10 @@
-import { stampSay, sayZ, setSayOwner, sayEdge } from "./sayOrder";
+import { stampSay, sayZ, setSayOwner, sayEdge, lively } from "./sayOrder";
+
+// people wear lively colours: the hue of their floor, but saturated (the colour of the wall itself is a dull one)
+const vivid = lively;
+
+// people are a little bigger than their layout box (the boxes and slots stay as they are)
+const PERSON_SCALE = 1.12;
 import { Attrs, attrKey } from "./Attrs";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import {
@@ -348,7 +354,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             ? "#e8791c"
             : data.vip
             ? "#3d4352" // the VIP and the investors: a grey suit, a red tie (Attrs) and a briefcase
-            : (data.look && roleColor[data.look]) || (data.bags ? "#c98a2b" : floorColor({ numberOfFloors, floorNumber: destination }));
+            : (data.look && roleColor[data.look]) || (data.bags ? "#c98a2b" : vivid(floorColor({ numberOfFloors, floorNumber: destination })));
 
     setSayOwner(id !== undefined ? id : -1 - index, color);
     const sayId = id !== undefined ? id : -1 - index;
@@ -502,11 +508,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             >
                 {/* a kid is smaller: scaled inside, so mood animations do not undo it */}
                 <div
-                    style={
-                        data.kind === "kid"
-                            ? { transform: "scale(0.75)", transformOrigin: "bottom center" }
-                            : undefined
-                    }
+                    style={{ transform: `scale(${data.kind === "kid" ? 0.75 * PERSON_SCALE : PERSON_SCALE})`, transformOrigin: "bottom center" }}
                 >
                     <StickManStyled color={color}>
                         <StickManHead>
@@ -547,7 +549,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                 </div>
             </Walk>
             </MoodBody>
-            <Above style={mood === "lifted" ? { marginBottom: 21 } : undefined}>
+            <Above style={{ marginBottom: mood === "lifted" ? 25 : 4 }}>
             {patience !== undefined ? (
                 <PatienceBox>
                     <PatienceBar

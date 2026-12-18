@@ -812,8 +812,8 @@ export const Say = styled.span<{ long?: boolean }>`
     z-index: 6;
     pointer-events: none;
     /* the edge is the colour of the owner, more intense (see sayOrder) */
-    border: 1.5px solid var(--say-edge, #8a8a8a);
-    padding: 0 3px;
+    border: 2px solid var(--say-edge, #8a8a8a);
+    padding: 0 2px;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
     animation: ${pop} 0.25s ease-out;
     /* the layout (sayLayout) lifts a bubble that would be covered by another one */

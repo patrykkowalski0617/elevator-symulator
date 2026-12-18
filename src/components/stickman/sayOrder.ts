@@ -68,7 +68,7 @@ const toHsl = (c: string): [number, number, number] | null => {
     return [(hue * 60 + 360) % 360, s, l];
 };
 
-/** the same hue, but vivid and bright enough to stand out of the dark clothes */
+/** the same hue, but livelier and bright enough to stand out of the dark clothes */
 export const intense = (color: string): string => {
     const hsl = toHsl(color);
     if (!hsl) {
@@ -76,7 +76,13 @@ export const intense = (color: string): string => {
     }
     const [h, s, l] = hsl;
     const grey = s < 0.12;
-    return `hsl(${Math.round(h)}, ${grey ? Math.round(s * 100) : Math.round(Math.min(1, s * 1.5 + 0.35) * 100)}%, ${grey ? 55 : Math.round(Math.min(0.6, Math.max(0.5, l + 0.2)) * 100)}%)`;
+    return `hsl(${Math.round(h)}, ${grey ? Math.round(s * 100) : Math.round(Math.min(0.9, s * 1.25 + 0.2) * 100)}%, ${grey ? 55 : Math.round(Math.min(0.58, Math.max(0.46, l + 0.12)) * 100)}%)`;
+};
+
+/** the colour of a person: the hue of the wall, moderately lively (not pastel, not neon) */
+export const lively = (color: string): string => {
+    const hsl = toHsl(color);
+    return hsl ? `hsl(${Math.round(hsl[0])}, 52%, 40%)` : color;
 };
 
 /** the CSS variable of a bubble: the edge in the colour of its owner */
