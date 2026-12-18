@@ -23,7 +23,6 @@ import { AutoMemory, Story, newStory, runAutomatics, runBreakdown, runEvent, spa
 import { AMBIENT_EVENT, pickAmbient } from "./AmbientLife";
 import { rec, sample } from "../../game/telemetry";
 import { moodOf, spawn } from "../../simulation/engine";
-import { FACES } from "../stickman/StickMan";
 import { carLimit, starText, TICK_MS } from "./shared";
 import { play } from "../../game/sound";
 
@@ -180,14 +179,13 @@ const beat = (d: HeartbeatDeps) => {
     }
     couldBuy.current = canBuy > 0;
 
-    // new faces in the collection
+    // new faces in the collection (silent)
     sim.passengers.forEach(p => {
         const m = moodOf(sim, p);
         if (FACE_HINTS[m] && !progress.current.faces[m]) {
             progress.current.faces[m] = true;
-            // a collection only: no coins, so that the first run and the twentieth are the same game
+            // a collection only, and a silent one (no toast: it is nothing extraordinary and it takes attention); no coins, so that the first run and the twentieth are the same game
             saveProgress(progress.current);
-            toast(`New face: ${FACES[m] || ""} ${FACE_HINTS[m].name}`, "face");
         }
     });
 
