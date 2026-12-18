@@ -36,6 +36,7 @@ export interface LongResult {
     crowd: { mean: number[]; max: number[]; perFloor: number[]; stuck: number; byHour: number[] }; // people waiting in the lobbies: per era mean and peak, per floor mean, and % of the last era above 2 per floor
     trail: number[]; // satisfaction, those who gave up and deliveries at 2, 5 and 8 minutes
     helped: number; // what the automatic helpers did
+    service: { vipOk: number; vipLost: number; complaints: number; downS: number; breakdowns: number }; // VIPs delivered and lost, complaints of people on wheels, seconds with a broken car, how many times a car broke
 }
 
 export const LONG_CAP_S = 2400;
@@ -108,6 +109,8 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     let affordable = false;
     let ticks = 0;
     let overTicks = 0;
+    const service = { vipOk: 0, vipLost: 0, complaints: 0, downS: 0, breakdowns: 0 };
+    const wasDown = new Set<number>();
     const zoneTicks = [0, 0, 0];
     let flowTicks = 0;
     let status = "cap";
@@ -150,10 +153,13 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             if (e.kind === "gaveup") {
                 eraStat[eraNow(t)].gaveUp++;
                 gaveAt.push(t);
+                service.vipLost += e.vip ? 1 : 0;
                 ev(e.vip ? "vip_result" : "stairs");
             } else if (e.kind === "complaint") {
+                service.complaints++;
                 ev("complaint");
             } else if (e.kind === "delivered" && e.vip) {
+                service.vipOk++;
                 ev("vip_result");
             }
         });
@@ -396,6 +402,17 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 }
             }
         });
+        sim.cars.forEach(c => {
+            if (isDown(sim, c)) {
+                service.downS += TICK / 1000;
+                if (!wasDown.has(c.id)) {
+                    wasDown.add(c.id);
+                    service.breakdowns++;
+                }
+            } else {
+                wasDown.delete(c.id);
+            }
+        });
         const broken = !g.bought.engineer && sim.cars.some(c => isDown(sim, c) && !c.called);
         if (broken) {
             if (!brokenSeen) {
@@ -538,6 +555,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         picks: g.picks,
         att: summarize(loads, TICK / 1000, ERA_S, ERAS.length, loadsW, loadsS),
         crowd,
+        service: { ...service, downS: Math.round(service.downS) },
         trail,
         helped
     };
