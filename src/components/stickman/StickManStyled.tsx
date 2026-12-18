@@ -386,8 +386,11 @@ const walkToLift = keyframes`
     from { left: var(--from); }
     to { left: var(--to); }
 `;
-const repairCss = ({ side, flip, carId }: { side: string; flip: boolean; carId: number | null }) => css`
-    --from: ${flip ? STAIR_X + stairW() : STAIR_X}px;
+const repairCss = ({ side, flip, carId, fromCar }: { side: string; flip: boolean; carId: number | null; fromCar?: number }) => css`
+    /* he came by the stairs: he walks from them; he came up in a free car: he steps out of that car's doors and walks from there */
+    --from: ${fromCar === undefined
+        ? `${flip ? STAIR_X + stairW() : STAIR_X}px`
+        : `calc(100% + ${4 + CAR_PAD}px + ${carW()}px * ${fromCar} + ${Math.max(0, (carW() - slot()) / 2)}px)`};
     --to: calc(100% + ${4 + CAR_PAD}px + ${carW()}px * ${carId || 0} + ${Math.max(0, (carW() - slot()) / 2)}px);
     left: var(--to);
     transition: none;
@@ -535,6 +538,7 @@ export const Container = styled.div<{
     placeInCar: number | null;
     row?: number;
     depth?: number;
+    fromCar?: number;
     carsToRight: number;
     mood?: string;
     seed: number;
@@ -597,7 +601,7 @@ export const Container = styled.div<{
                   ${waitForCarCass({ index, side })}
               `
             : lifeState === "repair"
-            ? repairCss({ side, flip: !!flip, carId })
+            ? repairCss({ side, flip: !!flip, carId, fromCar: props.fromCar })
             : lifeState === "give-up"
             ? toStairsCss({ side, carsToRight, atFloor: atFloor || 0 })
             : lifeState === "flee"

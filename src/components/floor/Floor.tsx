@@ -51,6 +51,7 @@ export type PersonItem = {
     placeInCar: number | null;
     row?: number;
     depth?: number;
+    fromCar?: number; // the engineer who rode up in a free car: where he steps out (he walks from there to the broken one)
 };
 
 // everything one floor has to draw, built once per frame by FloorsStack

@@ -285,6 +285,7 @@ type StickManProps = {
         placeInCar: number | null;
         row?: number; // in the cabin: 0 in front (at the walls, or alone), 1 at the back, 2 right at the back (four people)
         depth?: number; // in the cabin: how late they boarded (the later, the more in front)
+        fromCar?: number; // the engineer who rode up: the car he stepped out of
     };
     index: number;
 };
@@ -489,6 +490,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             placeInCar={placeInCar}
             row={row}
             depth={depth}
+            fromCar={data.fromCar}
             carsToRight={numberOfCars - (carId === null ? 0 : carId)}
             mood={mood}
             arriving={!arrived}
