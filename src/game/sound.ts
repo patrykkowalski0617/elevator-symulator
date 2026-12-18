@@ -18,6 +18,7 @@ export type SoundId =
     | "alarm"
     | "powerCut"
     | "powerOn"
+    | "scream"
     | "sneeze"
     | "send"
     | "deny"
@@ -587,22 +588,96 @@ export const SOUNDS: Def[] = [
     {
         id: "powerCut",
         name: "Power cut",
-        use: "The power goes out: the cars stop.",
+        use: "The power goes out: the breaker slams, the machinery winds down for three seconds, the cars stop.",
         gap: 1,
         play: k => {
-            tone(k, { f: hz(D4 - 12), to: hz(C4 - 36), d: 1.4, v: 0.16 });
-            noise(k, { f: 220, type: "lowpass", d: 1, v: 0.05 });
+            // the breaker slams: a heavy clunk with a crack on top and two relays that clatter after it
+            noise(k, { f: 380, type: "lowpass", a: 0.004, d: 0.18, v: 0.45 });
+            noise(k, { f: 2600, type: "highpass", a: 0.003, d: 0.05, v: 0.2 });
+            tone(k, { f: 95, to: 38, a: 0.004, d: 0.45, v: 0.45 });
+            [0.09, 0.2, 0.34].forEach(at => noise(k, { f: 2200, q: 1.5, at, a: 0.003, d: 0.025, v: 0.14 }));
+            // everything winds down: the whine of the drives falls through the whole range, the motors and fans spin down under it
+            tone(k, { f: 620, to: 36, type: "sawtooth", at: 0.1, a: 0.05, d: 2.9, v: 0.1 });
+            tone(k, { f: 310, to: 30, type: "square", at: 0.15, a: 0.05, d: 2.7, v: 0.04 });
+            tone(k, { f: 130, to: 40, at: 0.2, a: 0.05, d: 3.1, v: 0.25 });
+            noise(k, { f: 1400, to: 140, q: 0.9, at: 0.1, a: 0.05, d: 2.6, v: 0.1 });
+            noise(k, { f: 260, type: "lowpass", at: 0.2, a: 0.1, d: 2.8, v: 0.15 });
+            // the last thump of the dead car settling in its shaft
+            tone(k, { f: 62, to: 28, at: 3.0, a: 0.01, d: 0.7, v: 0.3 });
         }
     },
     {
         id: "powerOn",
         name: "Power is back",
-        use: "The power comes back: the power cut played backwards.",
+        use: "The power comes back: a rising whine, flickers, the breaker slams in and a bell rings.",
         gap: 1,
         play: k => {
-            // the power cut played backwards: the same fall of pitch and the same low rumble, but rising and swelling
-            tone(k, { f: hz(C4 - 36), to: hz(D4 - 12), a: 1.2, d: 0.2, v: 0.16 });
-            noise(k, { f: 220, type: "lowpass", a: 0.9, d: 0.3, v: 0.05 });
+            // the drives spin up (the cut backwards, but not an exact mirror), the lamps flicker as they strike, the breaker slams in
+            tone(k, { f: 40, to: 560, type: "sawtooth", a: 1.9, d: 0.35, v: 0.09 });
+            tone(k, { f: 38, to: 130, a: 1.9, d: 0.4, v: 0.25 });
+            noise(k, { f: 140, to: 1300, q: 0.9, a: 1.9, d: 0.3, v: 0.09 });
+            noise(k, { f: 260, type: "lowpass", a: 1.6, d: 0.6, v: 0.15 });
+            // flickering fluorescent tubes: short bursts of buzz and tick
+            [1.0, 1.22, 1.34, 1.62, 1.72].forEach(at => {
+                noise(k, { f: 3200, type: "highpass", at, a: 0.003, d: 0.04, v: 0.16 });
+                tone(k, { f: 100, type: "square", at, a: 0.004, d: 0.06, v: 0.08 });
+            });
+            noise(k, { f: 380, type: "lowpass", at: 2.1, a: 0.004, d: 0.18, v: 0.45 });
+            noise(k, { f: 2600, type: "highpass", at: 2.1, a: 0.003, d: 0.05, v: 0.2 });
+            tone(k, { f: 95, to: 50, at: 2.1, a: 0.004, d: 0.4, v: 0.4 });
+            // all is well again: the hum of the building settles and a bell rings twice
+            tone(k, { f: 120, at: 2.15, a: 0.05, d: 1.5, v: 0.18 });
+            tone(k, { f: hz(E5 - 12), at: 2.3, d: 1.5, v: 0.22 });
+            tone(k, { f: hz(A5 - 12), at: 2.62, d: 1.4, v: 0.2 });
+        }
+    },
+    {
+        id: "scream",
+        name: "Scream",
+        use: "A rider shut in a dead car screams (several of them, one after another, and again now and then while the power is out). A different voice every time.",
+        gap: 0.25,
+        play: k => {
+            // a scream: a rough, buzzing voice that throws itself up, holds a shaking "aaah" and tears away; formants of an open mouth
+            const { c, out } = k;
+            const hi = Math.random() < 0.55; // a woman or a child, or a man
+            const f0 = hi ? 540 + Math.random() * 200 : 280 + Math.random() * 90;
+            const len = 1.1 + Math.random() * 0.6;
+            const osc = c.createOscillator();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(f0 * 0.75, k.t);
+            osc.frequency.exponentialRampToValueAtTime(f0 * 1.55, k.t + 0.14);
+            osc.frequency.linearRampToValueAtTime(f0 * 1.4, k.t + len * 0.6);
+            osc.frequency.exponentialRampToValueAtTime(f0 * 0.85, k.t + len);
+            // the voice shakes: a quick vibrato
+            const lfo = c.createOscillator();
+            const depth = c.createGain();
+            lfo.frequency.value = 6 + Math.random() * 2;
+            depth.gain.value = f0 * 0.05;
+            lfo.connect(depth);
+            depth.connect(osc.frequency);
+            const env = c.createGain();
+            env.gain.setValueAtTime(0.0001, k.t);
+            env.gain.exponentialRampToValueAtTime(0.5, k.t + 0.05);
+            env.gain.setValueAtTime(0.5, k.t + len * 0.65);
+            env.gain.exponentialRampToValueAtTime(0.0001, k.t + len);
+            env.connect(out);
+            [[800, 4, 1], [1250, 5, 0.6], [2800, 6, 0.25]].forEach(([f, q, v]) => {
+                const bp = c.createBiquadFilter();
+                bp.type = "bandpass";
+                bp.frequency.value = f * (hi ? 1.1 : 0.95);
+                bp.Q.value = q;
+                const gv = c.createGain();
+                gv.gain.value = v;
+                osc.connect(bp);
+                bp.connect(gv);
+                gv.connect(env);
+            });
+            osc.start(k.t);
+            lfo.start(k.t);
+            osc.stop(k.t + len + 0.05);
+            lfo.stop(k.t + len + 0.05);
+            // the rasp of the throat
+            noise(k, { f: 2400, q: 0.8, a: 0.05, d: len - 0.1, v: 0.05 });
         }
     },
     {
@@ -664,6 +739,7 @@ export const WANTED: Wanted[] = [
     { id: "plug", name: "Plug in", what: "A plug pushed into a wall socket, a little electric click.", length: "0.5-1 s", loop: false, where: "A guest plugs the phone charger into the wall socket.", wired: true },
     { id: "charge", name: "Charging", what: "A soft electric hum, the phone charging.", length: "2-3 s", loop: false, where: "While the guest charges the phone.", wired: true },
     { id: "bird", name: "Birds", what: "Birdsong and chirps (this one recording is used for a bird and for a flock).", length: "2-8 s", loop: false, where: "A bird or a flock crosses the sky.", wired: true },
+    { id: "scream", name: "Scream", what: "A frightened scream of a person shut in a lift: short, a few different voices if possible.", length: "1-2 s", loop: false, where: "Power cut: the riders stuck in the dead cars scream, one after another.", wired: true },
     { id: "yawn", name: "Yawn", what: "A long sleepy yawn.", length: "1-2 s", loop: false, where: "The night shift yawns (rarely heard: at most every 3 s).", wired: true }
 ];
 
@@ -771,8 +847,8 @@ const decode = (c: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> =>
 // octave of its spectral centre above 500 Hz, down to -9 dB). Samples are levelled to the same targets when they load (levelOf); the
 // synthesised sounds carry a fixed correction in dB (SYNTH_FIX, from the same measurement). Unknown ids get LEVEL_DEFAULT.
 const LEVEL_DEFAULT = -38;
-const LEVEL_TARGET: { [id: string]: number } = {repair: -30, windowOpen: -38, windowClose: -38, powerCut: -30, powerOn: -31, alarm: -32, grow: -32, newItem: -33, ufo: -34, balloon: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -31, plant: -36, dizzy: -33, face: -34, engineer: -34, surge: -36, sneeze: -35, gas: -35, bark: -36, jump: -36, pickOk: -38, start: -36, pause: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, tap: -46, toggle: -44, greet: -40, laugh: -40, yawn: -40, whistle: -43, bird: -44};
-const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: 6, doorClose: 6, coin: -3, buy: -3, deny: -2, cheer: 1, lift: 0, drop: 0, toggle: 6, engineer: 9, grow: 4, newItem: 4, afford: -2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, alarm: 9, powerCut: -6, powerOn: -2, sneeze: 8};
+const LEVEL_TARGET: { [id: string]: number } = {repair: -30, windowOpen: -38, windowClose: -38, powerCut: -26, powerOn: -27, scream: -30, alarm: -32, grow: -32, newItem: -33, ufo: -34, balloon: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -31, plant: -36, dizzy: -33, face: -34, engineer: -34, surge: -36, sneeze: -35, gas: -35, bark: -36, jump: -36, pickOk: -38, start: -36, pause: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, tap: -46, toggle: -44, greet: -40, laugh: -40, yawn: -40, whistle: -43, bird: -44};
+const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: 6, doorClose: 6, coin: -3, buy: -3, deny: -2, cheer: 1, lift: 0, drop: 0, toggle: 6, engineer: 9, grow: 4, newItem: 4, afford: -2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, alarm: 9, powerCut: 4, powerOn: 4, scream: 0, sneeze: 8};
 
 const levels: { [id: string]: number } = {};
 const levelOf = (b: AudioBuffer, id: string): number => {

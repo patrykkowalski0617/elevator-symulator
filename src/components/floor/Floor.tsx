@@ -28,8 +28,11 @@ import { WallWear, bulbOf } from "./WallWear";
 import { Burst, useRise, glowStamps, GLOW, GLOW_MS } from "./Burst";
 import { StickManStyled, StickManHead, Hat, ConciergeHat, Socket, STAIR_X, stairW } from "../stickman/StickManStyled";
 
-// the concierge says hello the first time he waves, and then every third time (his wave is seen often, the word is not)
-let conciergeWaveCount = 0;
+// the concierge says hello the first time he waves, and then ever more rarely as time goes on: first every third wave, then every fourth...
+// and at last (after 20 minutes of play) only every seventh (his wave is seen often, the word is not)
+let conciergeWavesSince = 0; // waves since his last hello
+let conciergeFirstWave = 0; // when (the clock of the page) he first waved
+const helloEvery = (): number => Math.min(7, 3 + Math.floor((Date.now() - conciergeFirstWave) / 300000));
 
 export type PersonItem = {
     id: number;
@@ -183,10 +186,15 @@ const Floor = ({
     const conciergeWaves = !!(concierge && concierge.waving);
     useEffect(() => {
         if (conciergeWaves) {
-            if (conciergeWaveCount % 3 === 0) {
-                play("greet");
+            if (!conciergeFirstWave) {
+                conciergeFirstWave = Date.now();
+                conciergeWavesSince = helloEvery(); // the first wave always says it
             }
-            conciergeWaveCount++;
+            if (conciergeWavesSince >= helloEvery()) {
+                play("greet");
+                conciergeWavesSince = 0;
+            }
+            conciergeWavesSince++;
         }
     }, [conciergeWaves]);
     useEffect(() => {

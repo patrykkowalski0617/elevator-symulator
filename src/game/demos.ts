@@ -777,14 +777,19 @@ export const DEMOS: { [id: string]: Demo } = {
         }
     },
     power: {
-        floors: 4,
-        cars: 1,
-        lengthS: 29,
-        look: "The car stops with the riders inside and they panic. If its doors are still open, they run out and take the stairs. The building goes dim. After a while it all goes on.",
+        floors: 5,
+        cars: 2,
+        lengthS: 32,
+        sky: true,
+        look: "Late in the evening, with the lamps on: the breaker slams and every lamp goes out. Both cars stop where they are, the riders shut inside scream and cry, the ones in a car with open doors run for the stairs, and the guests in the lobbies keep waiting in the dark. After eighteen seconds the tubes flicker, the breaker slams back in, a bell rings and the lamps are lit again.",
         setup: sim => {
-            guest(sim, 0, 3, 2);
+            sim.clockH = 22; // the lamps are on, so that it is seen when they go out
+            guest(sim, 0, 4, 3); // a full car on its way up: it stops between the floors
+            guest(sim, 0, 2, 1);
+            guest(sim, 3, 0, 2); // the queue upstairs, losing patience in the dark
+            guest(sim, 1, 4, 1);
         },
-        tick: (sim, ms, st) => once(st, "power", ms, 2500, () => runEvent(sim, "power", () => 0.5))
+        tick: (sim, ms, st) => once(st, "power", ms, 4000, () => runEvent(sim, "power", () => 0.5))
     },
     double: {
         floors: 5,

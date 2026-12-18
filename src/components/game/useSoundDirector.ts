@@ -44,6 +44,8 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
         let alarmAt = -1e9;
         let wasAlarm = false;
         let wasPower = false;
+        let screamAt = 0;
+        const screams: number[] = [];
         let delivered = game.current.delivered;
         // The doors as the screen draws them: the leaves of a floor slide for (1 - 0.2 x door upgrades) s after a pause of 0.2 s (ShaftStyled, Leaf),
         // counted from the moment the screen shows the phase (SNEEZE_DRAW_MS after the game). The hiss is the slide and the crack is the moment the leaves
@@ -95,7 +97,23 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
             wasAlarm = alarm;
             const power = sim.powerMs > 0;
             if (power !== wasPower) {
-                play(power ? "powerCut" : "powerOn");
+                play(power ? "powerCut" : "powerOn", true);
+                if (power) {
+                    // the people shut in the dead cars scream, one after another (the first as the lights go out)
+                    const riders = sim.passengers.filter(p => p.state === "riding" && p.kind !== "tech").slice(0, 5);
+                    riders.forEach((_, n) => screams.push(window.setTimeout(() => play("scream", true), 350 + n * 420 + Math.random() * 300)));
+                    screamAt = sim.time + 2500;
+                }
+            }
+            // and again now and then for as long as it lasts
+            if (power && sim.time > screamAt) {
+                const riders = sim.passengers.filter(p => p.state === "riding" && p.kind !== "tech");
+                if (riders.length) {
+                    play("scream", true);
+                    screamAt = sim.time + 1800 + Math.random() * 1800;
+                } else {
+                    screamAt = sim.time + 1000;
+                }
             }
             wasPower = power;
             let waiting = 0;
@@ -214,6 +232,7 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
         const timer = window.setInterval(beat, 100);
         return () => {
             window.clearInterval(timer);
+            screams.forEach(id => window.clearTimeout(id));
             if (scene) {
                 setMotion(0); // (the hum of the scene stops with it; the music of the Sounds tab goes on)
             } else {

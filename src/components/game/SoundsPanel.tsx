@@ -16,6 +16,7 @@ import { R, SP, T, FS } from "./theme";
 
 const SOUND_NAMES: { [id: string]: string } = {
     sneeze: "Sneeze",
+    scream: "Scream (power cut)",
     gas: "Cheeky one",
     laugh: "Child laughing",
     bark: "Dog bark",
@@ -38,7 +39,7 @@ const ICON: { [id: string]: string } = {
     ding: "🔔", doorOpen: "🚪", alarm: "🚨", powerCut: "🔌", powerOn: "💡",
     send: "⬆️", deny: "⛔", cheer: "😊", lift: "☝️", drop: "👇", engineer: "🧰", toggle: "🔀",
     coin: "🪙", buy: "🛒", good: "✅", bad: "❌", surge: "💬", face: "🙂",
-    sneeze: "🤧", gas: "💨", laugh: "😄", bark: "🐕", yawn: "🥱", whistle: "😗", greet: "👋",
+    sneeze: "🤧", scream: "😱", gas: "💨", laugh: "😄", bark: "🐕", yawn: "🥱", whistle: "😗", greet: "👋",
     repair: "🔨", newItem: "🆕", afford: "💰", grow: "🏗️", start: "▶️", pause: "⏸️", shopOpen: "🏪", shopClose: "🏪", pickOk: "👍", tap: "👆",
     jump: "🤸", dizzy: "😵", plug: "🔌", charge: "🔋",
     windowOpen: "🪟", bulb: "💡", plant: "🪴", balloon: "🎈", ufo: "🛸", bird: "🐦", flock: "🕊️", bat: "🦇", dawn: "🌅", dusk: "🌇"
@@ -105,6 +106,7 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
     tap: <span style={{ fontSize: 28 }}>👆</span>,
     // the people
     sneeze: <span style={{ fontSize: 34 }}>{FACES.sneezing}</span>,
+    scream: <span style={{ fontSize: 30 }}>😱</span>,
     gas: <Portrait id="gas" known compact />,
     laugh: <Portrait id="kid" known compact />,
     bark: <Portrait id="dogwalker" known compact />,
@@ -128,7 +130,7 @@ const GROUPS: Array<{ title: string; ids: string[] }> = [
     { title: "The lifts", ids: ["ding", "doorOpen", "alarm", "powerCut", "powerOn", "repair"] },
     { title: "Your actions", ids: ["send", "deny", "cheer", "lift", "drop", "engineer", "toggle"] },
     { title: "Shop and news", ids: ["surge", "good", "bad", "coin", "afford", "newItem", "grow"] },
-    { title: "The people", ids: ["sneeze", "gas", "laugh", "bark", "yawn", "whistle", "greet", "jump", "plug", "charge"] },
+    { title: "The people", ids: ["sneeze", "scream", "gas", "laugh", "bark", "yawn", "whistle", "greet", "jump", "plug", "charge"] },
     { title: "The world", ids: ["windowOpen", "bulb", "plant", "balloon", "ufo", "bird", "bat"] }
 ];
 

@@ -1033,15 +1033,15 @@ export const AlarmBanner = styled.div`
     }
 `;
 
-// a power cut: the whole building goes dim, with a grey strip at the top
+// a power cut: a grey strip at the top (the darkness itself is in the building: see Blackout; the rest of the screen stays as it is)
 export const PowerDim = styled.div`
     ${uiFont}
     position: fixed;
-    inset: 0;
+    top: 0;
+    left: 0;
+    right: 0;
     z-index: 29;
-    background: rgba(5, 8, 20, 0.5);
     pointer-events: none;
-    transition: opacity 0.3s;
     div {
         padding: ${SP[2]}px ${SP[3]}px;
         text-align: center;

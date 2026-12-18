@@ -1,5 +1,54 @@
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
 import { DESK_BW, DESK_TOP, DESK_X, INK } from "../../layout";
+
+// A power cut: the building (and only the building) goes dark. The lights go out with the slam of the breaker, with a stutter, and stay out;
+// when the power returns the tubes flicker and strike, and the breaker slams in (the beats follow the sound "powerOn": 1.0 s to 1.75 s the
+// flicker, 2.1 s the slam).
+const lightsOut = keyframes`
+    0% { opacity: 0; }
+    3% { opacity: 1; }
+    9% { opacity: 0.25; }
+    14% { opacity: 1; }
+    22% { opacity: 0.55; }
+    30%, 100% { opacity: 1; }
+`;
+const lightsBack = keyframes`
+    0%, 40% { opacity: 1; }
+    42% { opacity: 0.35; }
+    46% { opacity: 1; }
+    50% { opacity: 0.2; }
+    53% { opacity: 0.85; }
+    56% { opacity: 1; }
+    67% { opacity: 1; }
+    69% { opacity: 0.3; }
+    72% { opacity: 1; }
+    87% { opacity: 1; }
+    88%, 100% { opacity: 0; }
+`;
+export const Blackout = styled.div`
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    background: rgba(3, 5, 14, 0.66);
+    opacity: 0;
+    &[data-state="out"] {
+        animation: ${lightsOut} 1s linear both;
+    }
+    &[data-state="back"] {
+        animation: ${lightsBack} 2.4s linear both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        &[data-state="out"] {
+            animation: none;
+            opacity: 1;
+        }
+        &[data-state="back"] {
+            animation: none;
+            opacity: 0;
+        }
+    }
+`;
 
 // a floor is never taller than this (in a small building the floors would be stretched over the whole screen)
 export const MAX_FLOOR_PX = 93;

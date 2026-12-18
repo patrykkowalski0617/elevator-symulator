@@ -558,7 +558,7 @@ export const CATALOG: Entry[] = [
         id: "power",
         cat: "events",
         name: "Power cut",
-        text: "18 seconds of darkness. Every car stops where it is, the riders panic, and the people waiting keep losing patience. Whoever is in a car with its doors still open runs for the stairs; people on wheels stay inside. The building goes dim, then everything picks up where it left off.",
+        text: "18 seconds of darkness. The breaker slams, every lamp in the building goes out and every car stops where it is. The riders shut inside scream and panic, and the people waiting keep losing patience. Whoever is in a car with its doors still open runs for the stairs; people on wheels stay inside. Then the tubes flicker, the breaker slams back in, a bell rings, and everything picks up where it left off.",
         where: "Any time, from 12 minutes of play",
         chance: "Very rare: a planned event, never twice within 12 minutes.",
         hint: "Eighteen seconds of darkness."

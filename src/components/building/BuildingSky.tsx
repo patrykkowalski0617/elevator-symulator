@@ -1,5 +1,6 @@
-import React, { useContext } from "react";
+import React, { useContext, useRef } from "react";
 import { ShaftContext } from "../../context";
+import { Blackout } from "./BuildingStyled";
 
 /**
  * The light of the hour as CSS variables. Day or night, nothing in between,
@@ -21,10 +22,31 @@ export const skyVars = (hour: number): React.CSSProperties => {
     } as React.CSSProperties;
 };
 
-/** wraps the building: the whole house lights up and darkens with the hour */
+/** the same, in a power cut: every lamp is dead (the lamp glow and the glow of the windows are gone with it) */
+const deadVars: React.CSSProperties = {
+    "--night": 0,
+    "--day": 0,
+    "--lamp-bg": "#2a2a31",
+    "--lamp-glow": "none"
+} as React.CSSProperties;
+
+/** wraps the building: the whole house lights up and darkens with the hour, and goes dark in a power cut */
 const BuildingSky: React.FC = ({ children }) => {
     const { sim } = useContext(ShaftContext);
-    return <div style={{ display: "contents", ...skyVars(sim.clockH) }}>{children}</div>;
+    const out = sim.powerMs > 0;
+    // "": never was dark, "out": dark, "back": the power has come back (the lights flicker on)
+    const state = useRef("");
+    if (out) {
+        state.current = "out";
+    } else if (state.current === "out") {
+        state.current = "back";
+    }
+    return (
+        <div style={{ display: "contents", ...skyVars(sim.clockH), ...(out ? deadVars : null) }}>
+            {children}
+            <Blackout data-state={state.current} />
+        </div>
+    );
 };
 
 export default BuildingSky;
