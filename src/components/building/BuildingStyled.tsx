@@ -14,7 +14,10 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number
     /* a little left of the middle: the shop panel stands beside it (see layout.ts); not too wide: people walk across the lobby to the coffee corner */
     width: ${DESK_BW};
     margin: calc(95vh - var(--building-h)) 0 5vh ${DESK_X};
-    transition: margin-left 0.6s ease-in-out;
+    /* it slides only once the page has settled (ShopFlag sets data-ready): never on load */
+    :root[data-ready] & {
+        transition: margin-left 0.6s ease-in-out;
+    }
     background: #222;
     color: ${INK};
     position: relative;

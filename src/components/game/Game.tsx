@@ -66,7 +66,6 @@ import {
     ShopBtn,
     MiniRow,
     SidePanel,
-    DeskVars,
     Small,
     Row,
     Meter,
@@ -87,6 +86,10 @@ const ShopFlag: React.FC<{ on: boolean }> = ({ on }) => {
             document.documentElement.removeAttribute("data-shop");
         }
     }, [on]);
+    useEffect(() => {
+        const id = window.setTimeout(() => document.documentElement.setAttribute("data-ready", "1"), 400);
+        return () => window.clearTimeout(id);
+    }, []);
     return null;
 };
 
@@ -732,7 +735,6 @@ const Game: React.FC = () => {
     const hudShown = screen === "playing" || screen === "paused" || (screen === "result" && !phone);
     return (
         <>
-            <DeskVars />
             <ShopFlag on={hudShown} />
             {hudShown ? hud : null}
             {screen === "playing" && api.getSim().alarmMs > 0 ? (

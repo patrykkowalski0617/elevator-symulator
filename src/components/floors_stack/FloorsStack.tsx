@@ -120,7 +120,8 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
                 p.state === "waiting" && p.arriveMs <= 0
                     ? Math.round(patienceLeft(p, sim) * 20) / 20
                     : undefined,
-            cheers: p.state === "waiting" && p.role !== "dog" ? cheersLeft(p) : undefined,
+            // the number is shown only while a kind word would be accepted: somebody too annoyed to be cheered up has no chances to show
+            cheers: p.state === "waiting" && p.role !== "dog" && p.tease < CHEER_TEASE_LIMIT ? cheersLeft(p) : undefined,
             cheerReady: p.tease < CHEER_TEASE_LIMIT,
             bags: p.bags,
             paint: p.paint,
