@@ -15,7 +15,8 @@ import { Btn, Card, IconBtn, FaceCard, Faces, Overlay, Row, Small } from "./Game
 import { T, SP } from "./theme";
 import { IS_DEV } from "./shared";
 import { GlossaryPanel } from "./GlossaryPanel";
-import { SoundsPanel } from "./SoundsPanel";
+import { HEARABLE, SoundsPanel } from "./SoundsPanel";
+import { isHeard } from "../../game/sound";
 
 /** ". Salary: 8 / 16 coins a day" for what is paid every day of the clock */
 const feeText = (id: string): string => {
@@ -36,7 +37,7 @@ const allFaces = ALL_MOODS.filter(m => FACE_HINTS[m]);
 export const catalogLabel = (progress: Progress): string => {
     const seenFaces = allFaces.filter(m => progress.faces[m]).length;
     const entriesSeen = CATALOG.filter(e => e.cat !== "faces" && isSeen(e, progress.seen)).length;
-    return `${seenFaces + entriesSeen}/${allFaces.length + CATALOG.length}`;
+    return `${seenFaces + entriesSeen + HEARABLE.filter(isHeard).length}/${allFaces.length + CATALOG.length + HEARABLE.length}`;
 };
 
 export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void }> = ({ progress, onClose }) => {
@@ -134,7 +135,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                 {catTab === "glossary" ? (
                     <GlossaryPanel />
                 ) : catTab === "sounds" ? (
-                    <SoundsPanel />
+                    <SoundsPanel revealAll={revealAll} />
                 ) : catTab === "faces" ? (
                     <>
                         <Small style={{ marginTop: SP[2] }}>

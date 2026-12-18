@@ -51,7 +51,8 @@ import SwipeSheet from "./SwipeSheet";
 import { setSayFrozen } from "../stickman/sayOrder";
 import { BookIcon, CartIcon, CoinMark, CloseIcon, CoinIcon, FlaskIcon, PauseIcon, PlayIcon, SpeakerIcon } from "./icons";
 import { useSoundDirector } from "./useSoundDirector";
-import { isMuted, onSoundChange, play, setMuted } from "../../game/sound";
+import { isHeard, isMuted, onSoundChange, play, setMuted } from "../../game/sound";
+import { HEARABLE } from "./SoundsPanel";
 import { FACE_HINTS } from "../../game/faces";
 import { loadProgress, saveProgress, Progress } from "../../game/storage";
 import { usePhone, forTouch, isTouch } from "../../screen";
@@ -579,7 +580,7 @@ const Game: React.FC = () => {
     const shopList = <ShopPanel g={g} cars={sim.cars.length} plan={run.current.plan} t={t} onBuy={buy} />;
 
 
-    const catalogCount = `${seen.length + entriesSeen}/${allFaces.length + entriesAll}`;
+    const catalogCount = `${seen.length + entriesSeen + HEARABLE.filter(isHeard).length}/${allFaces.length + entriesAll + HEARABLE.length}`;
     // what the opening teaches right now (the first five minutes only)
     if (t < 1) {
         learned.current = newLearned();

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { PIECES } from "../../game/muzak";
-import { SOUNDS, getPiece, getVolume, hasSample, isMuted, loadSamples, onSoundChange, play, soundLength, stopSounds, setMusic, setMuted, setPiece, setVolume } from "../../game/sound";
+import { SOUNDS, getPiece, getVolume, hasSample, isHeard, isMuted, loadSamples, onSoundChange, play, preview, soundLength, stopSounds, setMusic, setMuted, setPiece, setVolume } from "../../game/sound";
 import { Btn, Small } from "./GameStyled";
 import { BoltIcon, BookIcon, CartIcon, CoinIcon, LockIcon, MoonIcon, PauseIcon, PlayIcon, SpeakerIcon, StarIcon, SunIcon } from "./icons";
 import { DoorIcon } from "./DoorIcon";
@@ -30,10 +30,11 @@ const SOUND_NAMES: { [id: string]: string } = {
     flock: "Flock of birds",
     bat: "Bat",
     jump: "Jump and dizzy landing",
+    doorOpen: "Door open/close",
     windowOpen: "Window creak"
 };
 const ICON: { [id: string]: string } = {
-    ding: "🔔", doorOpen: "🚪", doorClose: "🚪", alarm: "🚨", powerCut: "🔌", powerOn: "💡",
+    ding: "🔔", doorOpen: "🚪", alarm: "🚨", powerCut: "🔌", powerOn: "💡",
     send: "⬆️", deny: "⛔", cheer: "😊", lift: "☝️", drop: "👇", engineer: "🧰", toggle: "🔀",
     coin: "🪙", buy: "🛒", good: "✅", bad: "❌", surge: "✨", face: "🙂",
     sneeze: "🤧", gas: "💨", laugh: "😄", bark: "🐕", yawn: "🥱", whistle: "😗", greet: "👋",
@@ -73,7 +74,6 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
     // the lifts
     ding: <span style={{ fontSize: 28 }}>🔔</span>,
     doorOpen: <DoorIcon size={44} trim={1} />,
-    doorClose: <DoorIcon size={44} />,
     alarm: <span style={{ fontSize: 28 }}>🚨</span>,
     powerCut: <span style={{ color: T.dim, fontSize: 30 }}><BoltIcon size={30} /></span>,
     powerOn: <span style={{ ...gold, fontSize: 30 }}><BoltIcon size={30} /></span>,
@@ -124,12 +124,15 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
 };
 
 const GROUPS: Array<{ title: string; ids: string[] }> = [
-    { title: "The lifts", ids: ["ding", "doorOpen", "doorClose", "alarm", "powerCut", "powerOn", "repair"] },
+    { title: "The lifts", ids: ["ding", "doorOpen", "alarm", "powerCut", "powerOn", "repair"] },
     { title: "Your actions", ids: ["send", "deny", "cheer", "lift", "drop", "engineer", "toggle"] },
     { title: "Shop and news", ids: ["coin", "buy", "good", "bad", "surge", "newItem", "afford", "grow", "start", "pause", "shopOpen", "shopClose", "pickOk"] },
     { title: "The people", ids: ["sneeze", "gas", "laugh", "bark", "yawn", "whistle", "greet", "jump", "plug", "charge"] },
     { title: "The world", ids: ["windowOpen", "bulb", "plant", "balloon", "ufo", "bird", "bat"] }
 ];
+
+/** Every sound that can be discovered (samples still missing are left out). */
+export const HEARABLE: string[] = GROUPS.flatMap(g => g.ids).filter(id => id !== "plug" && id !== "charge");
 
 const heading: React.CSSProperties = { margin: `${SP[5]}px 0 ${SP[2]}px`, fontSize: FS.lg, fontWeight: 600, color: T.text };
 const grid = (min: number): React.CSSProperties => ({ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))`, gap: SP[2] });
@@ -202,7 +205,7 @@ const tile = (on: boolean, lit: boolean): React.CSSProperties => ({
     transform: lit ? "scale(0.97)" : "none"
 });
 
-export const SoundsPanel: React.FC = () => {
+export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) => {
     const [, redraw] = useState(0);
     useEffect(() => {
         loadSamples();
@@ -231,14 +234,18 @@ export const SoundsPanel: React.FC = () => {
         later.current.forEach(t => window.clearTimeout(t));
         later.current = [];
         stopSounds();
-        play(id, true);
+        preview(id);
         let length = soundLength(id);
         if (id === "windowOpen") {
-            later.current.push(window.setTimeout(() => play("windowClose", true), (soundLength("windowOpen") + 0.5) * 1000)); // open, then close
+            later.current.push(window.setTimeout(() => preview("windowClose"), (soundLength("windowOpen") + 0.5) * 1000)); // open, then close
             length += 0.5 + soundLength("windowClose");
         }
+        if (id === "doorOpen") {
+            later.current.push(window.setTimeout(() => preview("doorClose"), 1700)); // open, then close
+            length = 0; // (it is short: no fade)
+        }
         if (id === "jump") {
-            later.current.push(window.setTimeout(() => play("dizzy", true), 900)); // the jump lasts 0.9 s, then the landing
+            later.current.push(window.setTimeout(() => preview("dizzy"), 900)); // the jump lasts 0.9 s, then the landing
             length = 0.9 + soundLength("dizzy");
         }
         if (length > 3) {
@@ -320,12 +327,24 @@ export const SoundsPanel: React.FC = () => {
                     <div key={g.title}>
                         <h3 style={heading}>{g.title}</h3>
                         <div style={grid(104)}>
-                            {ids.map(id => (
-                                <button key={id} title={synth(id) ? synth(id)!.use : nameOf(id)} style={tile(false, lit === id)} onClick={() => press(id)}>
-                                    <span style={{ height: 58, display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1 }}>{SYMBOL[id] || <span style={{ fontSize: 28 }}>{ICON[id] || "🔊"}</span>}</span>
-                                    <span style={{ fontSize: FS.sm, color: T.muted, lineHeight: 1.25 }}>{nameOf(id)}</span>
-                                </button>
-                            ))}
+                            {ids.map(id => {
+                                // a sound the player has not heard yet is a dark shape with a question mark (as the people of the catalog are)
+                                const known = !!revealAll || isHeard(id);
+                                return (
+                                    <button
+                                        key={id}
+                                        title={known ? (synth(id) ? synth(id)!.use : nameOf(id)) : "You have not heard this one yet"}
+                                        style={{ ...tile(false, lit === id), cursor: known ? "pointer" : "default" }}
+                                        disabled={!known}
+                                        onClick={() => press(id)}
+                                    >
+                                        <span style={{ height: 58, display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1, filter: known ? "none" : "brightness(0) opacity(0.45)" }}>
+                                            {SYMBOL[id] || <span style={{ fontSize: 28 }}>{ICON[id] || "🔊"}</span>}
+                                        </span>
+                                        <span style={{ fontSize: FS.sm, color: T.muted, lineHeight: 1.25 }}>{known ? nameOf(id) : "?"}</span>
+                                    </button>
+                                );
+                            })}
                         </div>
                     </div>
                 );

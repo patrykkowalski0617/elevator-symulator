@@ -1,7 +1,7 @@
 import { MutableRefObject, useContext, useEffect } from "react";
 import { GameApiContext } from "../../context";
 import { GameState } from "../../game/game";
-import { headBeat, hush, play, sampleLead, setCrowd, setMotion, setMusic, soundLength } from "../../game/sound";
+import { doorsFor, headBeat, hush, play, sampleLead, setCrowd, setMotion, setMusic, soundLength } from "../../game/sound";
 import { coffeePhase, isCalling, moodOf } from "../../simulation/engine";
 
 // how long after the game has moved on the screen shows it (the loop of the director, the drawing of the frame)
@@ -54,10 +54,11 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                         if (was === "moving") {
                             play("ding");
                         }
+                        doorsFor(c.timer / 1000);
                         play("doorOpen");
                     } else if (c.phase === "closing") {
-                        // the clack is at 0.4 s of the sound: it is started that long before the doors are shut
-                        window.setTimeout(() => play("doorClose"), Math.max(0, c.timer - 420));
+                        doorsFor(c.timer / 1000); // the hiss lasts as long as the doors move, and the crack comes as they meet
+                        play("doorClose");
                     }
                 }
             });

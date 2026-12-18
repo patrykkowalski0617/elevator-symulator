@@ -148,6 +148,18 @@ const [C5, D5, E5, G5, A5] = [72, 74, 76, 79, 81];
 
 // ---- the synthesised sounds --------------------------------------------------------------------------------------------------
 
+// The doors, opening and closing: a hiss for as long as the leaves move, ending in the crack as they stop. How long they move is told
+// by the director (doorsFor: the faster door operators open and close them quicker).
+let doorSeconds = 1.2;
+export const doorsFor = (seconds: number) => {
+    doorSeconds = Math.max(0.3, Math.min(3, seconds));
+};
+const doorsSound = (k: Kit, opening: boolean) => {
+    const d = doorSeconds;
+    noise(k, { f: opening ? 500 : 900, to: opening ? 900 : 500, q: 0.9, a: 0.12, d: d - 0.12, v: 0.03 });
+    noise(k, { f: 1300, to: 450, q: 1.1, at: d, d: 0.15, v: 0.07 }); // the crack: a short tail
+};
+
 export const SOUNDS: Def[] = [
     {
         id: "ding",
@@ -165,24 +177,16 @@ export const SOUNDS: Def[] = [
     {
         id: "doorOpen",
         name: "Doors open",
-        use: "The doors of a car start to open.",
+        use: "The doors of a car open: a hiss of the leaves for as long as they move, and it ends in a crack.",
         gap: 0.15,
-        play: k => {
-            noise(k, { f: 500, to: 1500, q: 1.1, d: 0.5, v: 0.08 });
-            tone(k, { f: hz(C4 - 24), to: hz(G4 - 36), d: 0.14, v: 0.1 });
-        }
+        play: k => doorsSound(k, true)
     },
     {
         id: "doorClose",
         name: "Doors close",
-        use: "The doors of a car close: the clack is heard as they shut.",
+        use: "The doors of a car close: a hiss of the leaves for as long as they move, and it ends in a crack.",
         gap: 0.15,
-        play: k => {
-            // the slide of the leaves, ending in the clack of the closed doors at 0.4 s (the director starts it that long before the end of the closing)
-            noise(k, { f: 1300, to: 450, q: 1.1, d: 0.38, v: 0.04 });
-            noise(k, { f: 900, q: 2, at: 0.4, d: 0.06, v: 0.09 });
-            tone(k, { f: hz(C4 - 24), to: hz(C4 - 36), at: 0.4, d: 0.1, v: 0.1 });
-        }
+        play: k => doorsSound(k, false)
     },
     {
         id: "coin",
@@ -603,6 +607,8 @@ export const WANTED: Wanted[] = [
     { id: "crowd", name: "Lobby murmur", what: "Quiet crowd in a hall: low talk, a cough, shoes. No readable words.", length: "15-30 s", loop: true, where: "Gets louder as more people wait for cars.", wired: true },
     { id: "ding", name: "Real arrival bell", what: "A single soft lift bell, a little reverb. Replaces the synthesised one.", length: "0.8-1.5 s", loop: false, where: "A car arrives at a floor.", wired: true },
     { id: "doorOpen", name: "Real doors opening", what: "Metal sliding doors with a gentle clunk at the start.", length: "0.6-1 s", loop: false, where: "Doors of a car open.", wired: true },
+    { id: "repair", name: "Repair", what: "The engineer repairing a lift: metal tools at work.", length: "5 s", loop: false, where: "The engineer works at a broken car.", wired: true },
+    { id: "windowClose", name: "Window closes", what: "A sash window sliding shut.", length: "1-2 s", loop: false, where: "Somebody closes the lobby window (its end falls on the end of the animation).", wired: true },
     { id: "doorClose", name: "Real doors closing", what: "Metal sliding doors ending with a soft bump.", length: "0.6-1 s", loop: false, where: "Doors of a car close.", wired: true },
     { id: "alarm", name: "Real fire bell", what: "A building fire bell ringing, dry (no big reverb).", length: "2-3 s", loop: false, where: "Fire alarm (repeats while it lasts).", wired: true },
     { id: "sneeze", name: "Sneeze", what: "A man's sneeze, short and a bit embarrassed.", length: "0.5-1 s", loop: false, where: "The sniffler sneezes.", wired: true },
@@ -733,7 +739,7 @@ const decode = (c: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> =>
 // synthesised sounds carry a fixed correction in dB (SYNTH_FIX, from the same measurement). Unknown ids get LEVEL_DEFAULT.
 const LEVEL_DEFAULT = -38;
 const LEVEL_TARGET: { [id: string]: number } = {repair: -38, windowOpen: -38, windowClose: -38, powerCut: -30, powerOn: -31, alarm: -32, grow: -32, newItem: -33, ufo: -34, balloon: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -31, plant: -36, dizzy: -33, face: -34, engineer: -34, surge: -36, sneeze: -35, gas: -35, bark: -36, jump: -36, pickOk: -38, start: -36, pause: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, tap: -46, toggle: -44, greet: -40, laugh: -40, yawn: -40, whistle: -43, bird: -44};
-const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: -10, doorClose: 6, coin: -3, buy: -3, deny: -2, cheer: -5, lift: 7, drop: -6, engineer: 9, grow: 4, newItem: 4, afford: -2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, alarm: 9, powerCut: -6, powerOn: -2, sneeze: 8};
+const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: 6, doorClose: 6, coin: -3, buy: -3, deny: -2, cheer: -5, lift: 7, drop: -6, engineer: 9, grow: 4, newItem: 4, afford: -2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, alarm: 9, powerCut: -6, powerOn: -2, sneeze: 8};
 
 const levels: { [id: string]: number } = {};
 const levelOf = (b: AudioBuffer, id: string): number => {
@@ -961,6 +967,7 @@ export const flyBy = (id: string, seconds: number): boolean => {
     if (!c || !master || !buf) {
         return false;
     }
+    markHeard(id);
     const lead = leadOf(buf);
     const src = c.createBufferSource();
     src.buffer = buf;
@@ -996,6 +1003,7 @@ export const whistle = (sec: number): boolean => {
     if (!c || !master || !buf || c.currentTime < whistlingUntil) {
         return false;
     }
+    markHeard("whistle");
     const len = Math.min(sec, buf.duration - 0.1);
     const from = leadOf(buf) + Math.random() * Math.max(0, buf.duration - leadOf(buf) - len - 0.05);
     const src = c.createBufferSource();
@@ -1015,6 +1023,38 @@ export const whistle = (sec: number): boolean => {
 };
 
 const SAMPLE_GAP: { [id: string]: number } = { greet: 1.6, yawn: 3, laugh: 1.4, bird: 4, flock: 8, bat: 4, dawn: 20, dusk: 20, bulb: 2, plug: 2, charge: 4, plant: 4 };
+// ---- what the player has heard (the sounds tab of the catalog hides the rest) ----
+const HEARD_KEY = "lift-heard-sounds";
+let heard: { [id: string]: boolean } = {};
+try {
+    heard = JSON.parse(window.localStorage.getItem(HEARD_KEY) || "{}") || {};
+} catch (e) {
+    heard = {};
+}
+let previewing = false;
+export const isHeard = (id: string): boolean => !!heard[id];
+const markHeard = (id: string) => {
+    if (previewing || heard[id]) {
+        return;
+    }
+    heard[id] = true;
+    try {
+        window.localStorage.setItem(HEARD_KEY, JSON.stringify(heard));
+    } catch (e) {
+        // not saved: it is known until the page is closed
+    }
+    notify();
+};
+/** play a sound from the catalog: it is not counted as heard (only the sounds of the game itself are) */
+export const preview = (id: string) => {
+    previewing = true;
+    try {
+        play(id, true);
+    } finally {
+        previewing = false;
+    }
+};
+
 // what is sounding now, so that the catalog can stop it (the game itself never does)
 type Voice = { g: GainNode; src?: AudioBufferSourceNode; at: number };
 let voices: Voice[] = [];
@@ -1059,6 +1099,7 @@ export const play = (id: SoundId | string, force = false) => {
         return;
     }
     lastAt[key] = now;
+    markHeard(id);
     if (CHAINS[id] && hasSample(id)) {
         let at = 0;
         CHAINS[id].forEach(part => {
