@@ -2327,7 +2327,7 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
                     return "annoyed";
                 }
                 if (p.rideMs > 25000) {
-                    return r % 2 ? "yawning" : "tired";
+                    return r === 1 ? "yawning" : "tired";
                 }
                 if (p.waitedMs > 30000) {
                     return r === 1 ? "relieved" : "annoyed";
@@ -2351,8 +2351,8 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
             if (p.phoneAt > 0 && p.rideMs > 10000 && p.rideMs <= 40000) {
                 return "phone"; // nobody to talk to: the phone, instead of sleeping
             }
-            // a yawn is the common thing, a real sleep is rare
-            return p.rideMs > 18000 ? (p.id % 4 === 0 ? "sleepy" : "yawning") : "calm";
+            // a long ride: mostly plain boredom, a yawn only now and then, a real sleep is rare
+            return p.rideMs > 18000 ? (p.id % 4 === 0 ? "sleepy" : p.id % 4 === 1 ? "yawning" : "bored") : "calm";
         }
         default:
             break;

@@ -333,7 +333,9 @@ const StickMan = ({ data, index }: StickManProps) => {
         data.look === "night" && (simMood === "calm" || simMood === "bored" || !simMood)
             ? (id !== undefined ? id : index) % 4 === 0
                 ? "sleepy"
-                : "yawning"
+                : (id !== undefined ? id : index) % 4 === 1
+                ? "yawning"
+                : "tired"
             : simMood;
     // the cleaner and the railing painter whistle a tune now and then: the lips are pursed (😗) in time with it, and a soft whistle is heard
     const whistler = data.look === "cleaner" || !!data.paint;
@@ -577,7 +579,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                     }}
                 >
                     <StickManStyled color={color}>
-                        <StickManHead nod={data.look === "music"} laugh={mood === "laughing"}>
+                        <StickManHead nod={data.look === "music"} laugh={mood === "laughing"} yawn={mood === "yawning"}>
                             <Attrs k={attrKey({ kind: data.kind, vip: data.vip, look: data.look, late: data.late })} />
                             {data.bags ? <ShoppingBags /> : null}
                             {data.paint ? <PaintKit /> : null}

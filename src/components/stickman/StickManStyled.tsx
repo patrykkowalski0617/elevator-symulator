@@ -392,6 +392,8 @@ const repairCss = ({ side, flip, carId }: { side: string; flip: boolean; carId: 
     left: var(--to);
     transition: none;
     animation: ${walkToLift} 2.6s ease-in-out;
+    /* the engineer stands in front of the car (and its yellow-black "closed" strip) */
+    z-index: 40;
 `;
 
 // where a flight starts at its bottom (frac 0): left end on even floors
@@ -666,8 +668,14 @@ const headLaugh = keyframes`
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-2.5px); }
 `;
-export const StickManHead = styled.div<{ nod?: boolean; laugh?: boolean }>`
+// yawning: the head swells as the mouth opens wide, holds, then shrinks back
+const headYawn = keyframes`
+    0%, 100% { transform: scale(1); }
+    30%, 65% { transform: scale(1.5) translateY(-1px); }
+`;
+export const StickManHead = styled.div<{ nod?: boolean; laugh?: boolean; yawn?: boolean }>`
     ${props => (props.laugh ? css`animation: ${headLaugh} 0.28s ease-in-out infinite;` : "")}
+    ${props => (props.yawn ? css`animation: ${headYawn} 2.6s ease-in-out infinite; transform-origin: 50% 100%;` : "")}
     ${props => (props.nod ? css`animation: ${headNod} 2.2s ease-in-out infinite; transform-origin: 50% 100%;` : "")}
     position: relative;
     width: 14px;

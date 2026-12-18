@@ -2,7 +2,7 @@
 // player everything the people can do.
 export const FACE_HINTS: { [mood: string]: { name: string; hint: string } } = {
     calm: { name: "Calm", hint: "Somebody who has just arrived, or who walks out of a car with nothing special on their mind." },
-    bored: { name: "Bored", hint: "Make somebody wait for a bit." },
+    bored: { name: "Bored", hint: "Make somebody wait for a bit, or ride a long way in a cabin." },
     impatient: { name: "Impatient", hint: "Keep somebody waiting for a good while." },
     annoyed: { name: "Annoyed", hint: "Make somebody wait even longer, or watch somebody get out who was kept waiting or poked on the way." },
     angry: { name: "Angry", hint: "Let somebody wait far too long." },
@@ -47,7 +47,7 @@ export const FACE_HINTS: { [mood: string]: { name: string; hint: string } } = {
     glaring: { name: "Glaring", hint: "In a quarrel, the one who is not speaking." },
     makeup: { name: "Making up", hint: "Wait for the end of a quarrel (they hug)." },
     worried: { name: "Worried", hint: "Keep somebody waiting a little: half of them only worry at first (the rest look impatient)." },
-    yawning: { name: "Yawning", hint: "A long ride, also on getting out (only now and then does somebody really fall asleep)." },
+    yawning: { name: "Yawning", hint: "A long ride (only now and then: most people just look bored). The head swells as the mouth opens wide." },
     crying: { name: "Crying", hint: "Be there when the power goes out with people in a car: some of them burst into tears." },
     cool: { name: "Just made it", hint: "A latecomer jumps into a car just before it leaves, and gets out of it with the same face." },
     yum: { name: "Yum", hint: "Buy the lobby coffee, then let somebody lose patience near a coffee corner: some of them enjoy it." },
