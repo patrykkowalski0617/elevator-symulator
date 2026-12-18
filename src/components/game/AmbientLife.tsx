@@ -80,10 +80,11 @@ export const AMBIENT_KINDS: Array<[string, string]> = [
 type Thing = { id: number; kind: "bird" | "flock" | "plane" | "balloon" | "bat" | "ufo"; y: number; x: number; s: number };
 
 export const pickAmbient = (night: boolean, r: number): Thing["kind"] => {
+    // everything flies by day and by night except the birds (day only) and the bat (night only)
     if (night) {
-        return r < 0.06 ? "ufo" : "bat";
+        return r < 0.08 ? "ufo" : r < 0.5 ? "bat" : r < 0.75 ? "plane" : "balloon";
     }
-    return r < 0.35 ? "bird" : r < 0.6 ? "flock" : r < 0.8 ? "plane" : "balloon";
+    return r < 0.3 ? "bird" : r < 0.5 ? "flock" : r < 0.75 ? "plane" : r < 0.97 ? "balloon" : "ufo";
 };
 
 // flying left (reverse) or right; the birds' emoji look left, the plane looks up-right (turned along its slightly rising path)

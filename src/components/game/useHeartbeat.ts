@@ -48,6 +48,8 @@ export interface RunRef {
 
 /** the sky has fillers only while the tower is this low (5 and 6 floors: the first two levels) */
 export const FILLER_MAX_FLOORS = 6;
+/** the night has more room in the sky (the tower is dark) and fewer things on the ground, so the fillers fly up to 7 floors, and more often */
+export const FILLER_MAX_FLOORS_NIGHT = 7;
 
 // The owner of the tower speaks when it grows: one line for every new pair of floors.
 const OWNER_LINES = [
@@ -216,9 +218,10 @@ const beat = (d: HeartbeatDeps) => {
     }
     // the fillers of the sky above a low building (not surprises: the first of them the moment the game starts, then one every 8-16 s
     // while the tower is low; a tall tower fills the window itself)
-    if (sim.floors <= FILLER_MAX_FLOORS && t >= (run.current.fillerAt ?? 0.5)) {
-        window.dispatchEvent(new CustomEvent(AMBIENT_EVENT, { detail: pickAmbient(isNight(hourAt(t)), Math.random()) }));
-        run.current.fillerAt = t + 8 + Math.random() * 8;
+    const dark = isNight(hourAt(t));
+    if (sim.floors <= (dark ? FILLER_MAX_FLOORS_NIGHT : FILLER_MAX_FLOORS) && t >= (run.current.fillerAt ?? 0.5)) {
+        window.dispatchEvent(new CustomEvent(AMBIENT_EVENT, { detail: pickAmbient(dark, Math.random()) }));
+        run.current.fillerAt = t + (dark ? 5 : 8) + Math.random() * (dark ? 6 : 8);
     }
     if (plan.arrival) {
         const a = plan.arrival;

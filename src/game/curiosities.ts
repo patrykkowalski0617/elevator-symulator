@@ -35,11 +35,11 @@ export const RARITY_WEIGHT = { common: 1, rare: 0.45, veryrare: 0.15 };
 export const CURIOSITIES: Curiosity[] = [
     { id: "bird", name: "A bird", kind: "filler", when: "day", minT: 0, weight: 3, manual: true, cooldown: 60 },
     { id: "flock", name: "A flock of birds", kind: "filler", when: "day", minT: 40, weight: 2, manual: true, cooldown: 300, rarity: "rare" },
-    { id: "plane", name: "A plane", kind: "filler", when: "day", minT: 50, weight: 1.6, manual: true, cooldown: 300, rarity: "rare" },
+    { id: "plane", name: "A plane", kind: "filler", when: "any", minT: 50, weight: 1.6, manual: true, cooldown: 300, rarity: "rare" },
     // the balloon is the kid's: it flies away when a kid gets out of the lift (useHeartbeat), never on its own
-    { id: "balloon", name: "A balloon", kind: "filler", when: "day", minT: 0, weight: 0, cooldown: 0, manual: true, rarity: "rare" },
+    { id: "balloon", name: "A balloon", kind: "filler", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true, rarity: "rare" },
     { id: "bat", name: "A bat", kind: "filler", when: "night", minT: 0, weight: 3, manual: true, cooldown: 60 },
-    { id: "ufo", name: "A flying saucer", kind: "filler", when: "night", minT: 240, weight: 0.25, manual: true, cooldown: 2400, rarity: "veryrare" },
+    { id: "ufo", name: "A flying saucer", kind: "filler", when: "any", minT: 240, weight: 0.25, manual: true, cooldown: 2400, rarity: "veryrare" },
     { id: "phone", name: "Phone guest", kind: "guest", when: "any", minT: 12, weight: 2.4, cooldown: 70 },
     { id: "charger", name: "The wall socket", kind: "guest", when: "any", minT: 30, weight: 1.3, cooldown: 240, rarity: "rare" },
     { id: "bulb", name: "The lamp that burns out", kind: "scene", when: "night", minT: 60, weight: 1.6, cooldown: 200 },
