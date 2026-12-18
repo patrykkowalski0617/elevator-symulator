@@ -493,6 +493,20 @@ export const Dude = styled.div<{ kind: "suit" | "engineer" }>`
     }
 `;
 
+const conciergeWave = keyframes`
+    from { transform: rotate(-28deg); }
+    to { transform: rotate(32deg); }
+`;
+const conciergePop = keyframes`
+    0% { transform: scale(0.3); opacity: 0; }
+    25% { transform: scale(1.15); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+`;
+const conciergeHop = keyframes`
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+`;
+
 // the concierge on the stairs: a small figure that follows the flight, waving at the guests of the floor
 export const ConciergeWalk = styled.div`
     position: absolute;
@@ -516,11 +530,33 @@ export const ConciergeWalk = styled.div`
             line-height: 1;
             filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.7));
         }
+        /* the wave: a bigger hand that swings from the wrist, and a hop of the whole man */
         b {
             position: absolute;
-            left: 5px;
-            bottom: 30px;
-            font-size: 12px;
+            left: 4px;
+            bottom: 29px;
+            font-size: 17px;
+            line-height: 1;
+            transform-origin: 70% 90%;
+            animation: ${conciergeWave} 0.3s ease-in-out infinite alternate;
+        }
+        /* "Hello!" in a little bubble above his head */
+        u {
+            position: absolute;
+            left: -14px;
+            bottom: 44px;
+            padding: 1px 4px;
+            border-radius: 6px;
+            background: #fff;
+            color: #222;
+            font: 700 9px/1.2 Arial, sans-serif;
+            text-decoration: none;
+            white-space: nowrap;
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+            animation: ${conciergePop} 0.9s ease-out;
+        }
+        &[data-waving="true"] > div {
+            animation: ${conciergeHop} 0.3s ease-in-out 3;
         }
     }
 `;

@@ -339,8 +339,9 @@ const Floor = ({
                     <StairScene scene={scene.active} paintColor={scene.paintColor} wet={scene.wet} flip={floorNumber % 2 === 1} Flight={Flight} last={floorNumber >= numberOfFloors - 1} />
                     {concierge ? (
                         <ConciergeWalk title="Concierge">
-                            <i ref={conciergeRef} style={{ left: STAIR_X + stairW() * (floorNumber % 2 === 1 ? 1 - concierge.frac : concierge.frac) - 2, bottom: `${concierge.frac * 100}%` }}>
+                            <i ref={conciergeRef} data-waving={concierge.waving} style={{ left: STAIR_X + stairW() * (floorNumber % 2 === 1 ? 1 - concierge.frac : concierge.frac) - 2, bottom: `${concierge.frac * 100}%` }}>
                                 {concierge.waving ? <b>👋</b> : null}
+                                {concierge.waving ? <u>Hello!</u> : null}
                                 <Dude kind="suit" style={{ position: "absolute", left: -3, bottom: 0 }}>
                                     <StickManStyled color="#2a2d36">
                                         <StickManHead>

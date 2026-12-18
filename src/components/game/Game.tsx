@@ -160,6 +160,13 @@ const Game: React.FC = () => {
         holdFlashes(true);
         return undefined;
     }, [phone, shopOpen]);
+    // the shop drawer belongs to the playing phone only: when the run goes to a choice, the result, a menu or the pause, or the screen
+    // stops being a phone, it is shut (else it stayed "open" behind the scenes and came back, with its dimming, on the next screen)
+    useEffect(() => {
+        if (shopOpen && (screen !== "playing" || !phone)) {
+            setShopOpen(false);
+        }
+    }, [screen, phone, shopOpen]);
     const isNightNow = useCallback(() => {
         const h = api.getSim().clockH;
         return h >= 1 && h < 5;

@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { Sheet } from "./GameStyled";
 import { BAR, SP, FS, T } from "./theme";
 
@@ -12,6 +12,9 @@ const FLICK = 0.6; // px per ms
 const SwipeSheet: React.FC<{ onClose: () => void; title: string; left?: React.ReactNode; right?: React.ReactNode }> = ({ onClose, title, left, right, children }) => {
     const ref = useRef<HTMLDivElement>(null);
     const drag = useRef<{ y: number; t: number; dy: number; on: boolean } | null>(null);
+    // the pending close after the slide down: it must not outlive the sheet (a late close would shut the next one that was opened)
+    const closing = useRef(0);
+    useEffect(() => () => window.clearTimeout(closing.current), []);
     const move = (dy: number, animate: boolean) => {
         const el = ref.current;
         if (el) {
@@ -52,7 +55,7 @@ const SwipeSheet: React.FC<{ onClose: () => void; title: string; left?: React.Re
         if (d.dy > CLOSE_PX || speed > FLICK) {
             const el = ref.current;
             move(el ? el.offsetHeight : 400, true);
-            window.setTimeout(onClose, 170);
+            closing.current = window.setTimeout(onClose, 170);
         } else {
             move(0, true);
         }
