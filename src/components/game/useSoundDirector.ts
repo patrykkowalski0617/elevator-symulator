@@ -2,6 +2,7 @@ import { MutableRefObject, useContext, useEffect, useRef } from "react";
 import { GameApiContext } from "../../context";
 import { GameState } from "../../game/game";
 import { doorsFor, headBeat, hush, play, sampleLead, setCrowd, setMotion, setMusic, soundLength } from "../../game/sound";
+import { sayZ } from "../stickman/sayOrder";
 import { coffeePhase, isCalling, moodOf } from "../../simulation/engine";
 
 // how long after the game has moved on the screen shows it (the loop of the director, the drawing of the frame)
@@ -29,7 +30,6 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
         const tooting: { [id: number]: boolean } = {};
         const giggling: { [id: number]: boolean } = {};
         const laughedAt: { [id: number]: number } = {};
-        const kidSeen: { [id: number]: boolean } = {};
         // one-time edges: true the moment something begins
         const flag: { [k: string]: boolean } = {};
         const rise = (key: string, on: boolean): boolean => {
@@ -117,16 +117,14 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                     play("gas");
                 }
                 tooting[p.id] = toot;
-                // a kid laughs when it turns up, and again and again as long as it is pressing the buttons
-                if (p.kind === "kid" && !kidSeen[p.id]) {
-                    kidSeen[p.id] = true;
-                    play("laugh");
-                }
-                if (p.kind === "kid" && mood === "naughty" && sim.time - (laughedAt[p.id] || 0) > 3200) {
+                // a kid laughs when it turns up (that laugh belongs to its greeting bubble: see stampSay), and again and again as long as it is pressing the buttons;
+                // like every voice, the laughs are heard only while the kid has a bubble with words (the dialogue manager may have left it without one)
+                const talking = sayZ(p.id) > 0;
+                if (p.kind === "kid" && mood === "naughty" && talking && sim.time - (laughedAt[p.id] || 0) > 3200) {
                     laughedAt[p.id] = sim.time;
                     play("laugh");
                 }
-                const gig = p.kind === "kid" && (mood === "laughing" || mood === "jumping" || mood === "playful" || mood === "cheered");
+                const gig = p.kind === "kid" && talking && (mood === "laughing" || mood === "jumping" || mood === "playful" || mood === "cheered");
                 if (gig && !giggling[p.id]) {
                     play("laugh");
                 }

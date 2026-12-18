@@ -9,7 +9,7 @@ const SPAN = 16;
 const LIVE_MS = 6000; // a bubble stays 5 s after the words
 
 let counter = 0;
-const stamps = new Map<number, { text: string; z: number; seen: number }>();
+const stamps = new Map<number, { text: string; z: number; seen: number; tier: SayTier; zone?: string }>();
 
 /** call while rendering somebody who is talking */
 // A quarrel has priority: the bubbles of the people who argue are above everybody else's, and the one who speaks last is on top.
@@ -29,25 +29,100 @@ export const setSayFrozen = (on: boolean) => {
     }
 };
 
-export const stampSay = (id: number, text: string | undefined, priority = false, voice?: Voice) => {
+// ---- the dialogue manager -----------------------------------------------------
+// The scenes and the surprises are what the player came to see: an ordinary remark must never get in their way. So every NEW bubble asks
+// for a place first, and a bubble that would crowd the screen is not shown at all (nothing is switched off afterwards: a bubble that is
+// on stays until it is finished).
+//
+// Three tiers of text:
+//   1 SCENE    - the surprises and their reactions: a quarrel, a joke, the sneeze, the smelly guest, the dog, the balloon, the party, the
+//                inspector... (also the role line of a surprise character when he walks in)
+//   2 REACTION - how the building answers the player: stuck in the dark, out of patience, giving up, cursing, thanks for a cheer
+//   3 CHATTER  - everything ordinary: "Wait!", "Hey, we were first!", "Made it!", the greetings of the elder, the kid, the VIP, a queue joke
+//
+// Limits (live bubbles with text; the emoji symbols are not counted). A tier may start a bubble only while the number of bubbles that are
+// already on stays BELOW its limit, so the higher the tier the more room it has:
+//                 building   one floor / one cabin
+//   SCENE            5              3        (a quarrel is two people, plus a witness)
+//   REACTION         3              2
+//   CHATTER          2              1        and none at all while a scene is on in the building
+// One floor is narrow (the bubbles are wide and would cover the people), the whole screen can read about three things at once.
+export type SayTier = 1 | 2 | 3;
+const BUILDING_CAP: { [tier: number]: number } = { 1: 5, 2: 3, 3: 2 };
+const ZONE_CAP: { [tier: number]: number } = { 1: 3, 2: 2, 3: 1 };
+
+// the people of the surprises: whatever they say is a scene
+const SCENE_LOOKS = ["quarrel0", "quarrel1", "hop", "party", "dog", "inspector", "music", "cleaner", "gas", "sniffle", "courier", "tourlead"];
+const SCENE_MOODS = [
+    "arguing", "glaring", "makeup", "joking", "laughing", "sneezing", "embarrassed", "offended", "stink", "toot",
+    "balloon", "shush", "naughty", "jumper", "jumping", "dizzy", "cutting"
+];
+const REACTION_MOODS = ["panic", "crying", "fleeing", "complaining", "cursing", "scolding", "cheered", "flattered", "quitting", "stormoff"];
+
+export const tierOf = (voice?: Voice): SayTier => {
+    if (!voice) {
+        return 3;
+    }
+    if (voice.look && SCENE_LOOKS.indexOf(voice.look) >= 0) {
+        return 1;
+    }
+    const mood = voice.mood || "";
+    return SCENE_MOODS.indexOf(mood) >= 0 ? 1 : REACTION_MOODS.indexOf(mood) >= 0 ? 2 : 3;
+};
+
+/** may a new bubble of this tier start in this place now? (the bubbles of `self` do not count: they are being replaced) */
+export const roomForSay = (tier: SayTier, zone: string | undefined, self: number): boolean => {
+    const now = Date.now();
+    let all = 0;
+    let here = 0;
+    let scene = false;
+    stamps.forEach((s, id) => {
+        if (id === self || now - s.seen >= LIVE_MS) {
+            return;
+        }
+        all++;
+        if (s.tier === 1) {
+            scene = true;
+        }
+        if (zone !== undefined && s.zone === zone) {
+            here++;
+        }
+    });
+    if (tier === 3 && scene) {
+        return false;
+    }
+    return all < BUILDING_CAP[tier] && (zone === undefined || here < ZONE_CAP[tier]);
+};
+
+/**
+ * Call while rendering somebody who is talking. Returns the text that may be SHOWN: the same text when the bubble is on (or has just got
+ * its place), nothing when the screen has no room for it now (it may come later, when the place is free, if the person still has it to say).
+ * zone: the floor (or the cabin) the bubble is in.
+ */
+export const stampSay = (id: number, text: string | undefined, priority = false, voice?: Voice, zone?: string): string | undefined => {
     if (frozen && text) {
         const s = stamps.get(id);
         if (s && s.text === text) {
             s.seen = Date.now();
-            return;
+            return text;
         }
     }
     if (!text) {
         // silent: when this person speaks again it is a new bubble, and it goes to the front
         stamps.delete(id);
-        return;
+        return undefined;
     }
     const now = Date.now();
     const s = stamps.get(id);
     if (!s || s.text !== text || now - s.seen > LIVE_MS) {
+        const tier = tierOf(voice);
+        if (!roomForSay(tier, zone, id)) {
+            stamps.delete(id);
+            return undefined;
+        }
         counter = (counter % SPAN) + 1;
         priorityCounter = (priorityCounter % PRIORITY_SPAN) + 1;
-        stamps.set(id, { text, z: priority ? BASE + SPAN + priorityCounter : BASE + counter, seen: now });
+        stamps.set(id, { text, z: priority ? BASE + SPAN + priorityCounter : BASE + counter, seen: now, tier, zone });
         // a new bubble: the person babbles it (nothing is heard while the page is silent)
         if (voice) {
             // the recorded "hello" is the concierge's alone (Floor.tsx); a child who walks in giggles (the child laughing sample); everything else is babbled
@@ -60,6 +135,12 @@ export const stampSay = (id: number, text: string | undefined, priority = false,
     } else {
         s.seen = now;
     }
+    return text;
+};
+
+/** for the tests: forget every bubble */
+export const resetSays = () => {
+    stamps.clear();
 };
 
 /** the layer of a bubble that is on now (0: this person is not talking) */

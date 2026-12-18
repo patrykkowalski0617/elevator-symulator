@@ -76,6 +76,7 @@ export const PROSODY: { [mood: string]: Prosody } = {
     laughing: P(100, 2, 4, "laugh", "triangle", 0, 1, 0.55, 1.05),
     embarrassed: P(112, 1, 2, "fall", "triangle", 0, 0.8, 0.85),
     offended: P(80, 4, 3, "stair", "sawtooth", 0, 1.2, 0.5),
+    stink: P(82, 3, 3, "stair", "sawtooth", 0, 1.1, 0.5, 0.9),
     cool: P(112, -1, 1, "flat", "triangle", 0, 0.9, 0.85),
     jumper: P(90, 2, 3, "stair", "sawtooth", 0, 1.1, 0.6),
     jumping: P(100, 4, 4, "rise", "triangle", 0, 1.1, 0.9),

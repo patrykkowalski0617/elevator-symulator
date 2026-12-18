@@ -169,6 +169,7 @@ const SAYS: { [mood: string]: string | string[] } = {
     sneezing: ["Ah-CHOO!", "Achoo!", "Atchooo!"],
     embarrassed: ["Sorry!", "Excuse me...", "Oops, sorry."],
     offended: ["Excuse you!", "Cover your mouth!", "Ew!", "Use a tissue!"],
+    stink: ["Ew, what is that smell?!", "Who did that?!", "Ugh, my eyes are watering!", "Is something dead in here?", "Open a window!", "I cannot breathe!", "Disgusting!", "Phew, that reeks!"],
     cool: ["Made it!", "Just in time."],
     jumper: ["Not waiting any longer!", "I am taking a shortcut!", "Stairs? Too slow!"],
     jumping: ["Geronimo!", "Wheee!", "Here I go!"],
@@ -387,14 +388,20 @@ const StickMan = ({ data, index }: StickManProps) => {
     const said = useHeldSay(mood, id !== undefined ? id : index);
     // a role line when somebody walks in (only the characters: see GREETINGS)
     const greeting = useGreeting(lifeState === "wait-for-car", greetingOf(data, id !== undefined ? id : index));
-    const talk = data.line || said || greeting;
-    stampSay(id !== undefined ? id : -1 - index, talk, mood === "arguing" || mood === "joking", {
-        mood: data.line ? "talking" : said ? mood : "greeting",
-        kind: data.kind,
-        look: data.look,
-        vip: data.vip,
-        side
-    });
+    // the dialogue manager decides whether the words get a bubble now (see sayOrder.ts)
+    const talk = stampSay(
+        id !== undefined ? id : -1 - index,
+        data.line || said || greeting,
+        mood === "arguing" || mood === "joking",
+        {
+            mood: data.line ? "talking" : said ? mood : "greeting",
+            kind: data.kind,
+            look: data.look,
+            vip: data.vip,
+            side
+        },
+        data.carId !== null && data.carId !== undefined && lifeState === "in-car" ? `car${data.carId}` : `floor${data.floor}`
+    );
 
     // the engineer wears orange overalls
     // the people of the surprises have clothes of their own, so that they cannot be taken for ordinary guests
