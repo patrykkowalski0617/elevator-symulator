@@ -72,11 +72,11 @@ const kidScene: Demo = {
     cars: 1,
     lengthS: 28,
     sky: true,
-    look: "The panel top left of the cabin: the kid's buttons flare up, the car stops at them, he gets off at his own floor, and the balloon slips away into the sky.",
+    look: "The panel top left of the cabin: the kid's buttons flare up, the car stops at them, he gets off at his own floor, and the balloon slips away and floats off over the roof.",
     setup: sim => {
         spawn(sim, 0, 3, 1, false, "kid");
     },
-    // getting out, the kid lets go of the balloon (in the game: now and then) and it rises in the sky of the scene
+    // getting out, the kid lets go of the balloon (in the game: now and then) and it floats sideways over the roof of the scene
     tick: (sim, ms, st) => {
         const kid = sim.passengers.find(p => p.kind === "kid" && p.state === "exiting" && !p.balloonGone);
         if (kid && !st.balloon) {

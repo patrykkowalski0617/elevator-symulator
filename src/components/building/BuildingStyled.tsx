@@ -3,10 +3,12 @@ import { BUILDING_MAX_W, INK } from "../../layout";
 
 // a floor is never taller than this (in a small building the floors would be stretched over the whole screen)
 export const MAX_FLOOR_PX = 93;
+/** the first, low building has lower floors (they were too tall: 5 floors of 93 px): the floors grow with the building up to the full height at 8 floors */
+export const maxFloorPx = (floors: number): number => (floors >= 8 ? MAX_FLOOR_PX : [0, 60, 60, 60, 60, 66, 76, 86][Math.max(0, floors)] || 66);
 
 export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number }>`
     /* room above for the roof; a small building does not stretch to the top: it stands on the ground */
-    --building-h: min(calc(95vh - 40px), ${props => props.numberOfFloors * MAX_FLOOR_PX + 12}px);
+    --building-h: min(calc(95vh - 40px), ${props => props.numberOfFloors * maxFloorPx(props.numberOfFloors) + 12}px);
     height: var(--building-h);
     /* as wide as the space between the side panels allows */
     width: calc(100vw - 600px);

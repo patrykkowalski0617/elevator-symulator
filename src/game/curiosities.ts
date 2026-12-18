@@ -18,7 +18,7 @@ import { CHATS, jokeTotalMs, JOKES } from "./jokes";
 export interface Curiosity {
     id: string;
     name: string;
-    kind: "sky" | "guest" | "scene"; // sky: drawn behind the tower; guest: changes a guest of the simulation; scene: a little play in the building
+    kind: "filler" | "guest" | "scene"; // filler: not a surprise but a filler of the empty sky above a low building (the game launches them by its own timer, see fillerPlan), drawn by the interface; guest: changes a guest of the simulation; scene: a little play in the building
     when: "day" | "night" | "any";
     minT: number; // not before this second of the run
     weight: number;
@@ -33,13 +33,13 @@ export interface Curiosity {
 export const RARITY_WEIGHT = { common: 1, rare: 0.45, veryrare: 0.15 };
 
 export const CURIOSITIES: Curiosity[] = [
-    { id: "bird", name: "A bird", kind: "sky", when: "day", minT: 0, weight: 3, cooldown: 60 },
-    { id: "flock", name: "A flock of birds", kind: "sky", when: "day", minT: 40, weight: 2, cooldown: 300, rarity: "rare" },
-    { id: "plane", name: "A plane", kind: "sky", when: "day", minT: 50, weight: 1.6, cooldown: 300, rarity: "rare" },
+    { id: "bird", name: "A bird", kind: "filler", when: "day", minT: 0, weight: 3, manual: true, cooldown: 60 },
+    { id: "flock", name: "A flock of birds", kind: "filler", when: "day", minT: 40, weight: 2, manual: true, cooldown: 300, rarity: "rare" },
+    { id: "plane", name: "A plane", kind: "filler", when: "day", minT: 50, weight: 1.6, manual: true, cooldown: 300, rarity: "rare" },
     // the balloon is the kid's: it flies away when a kid gets out of the lift (useHeartbeat), never on its own
-    { id: "balloon", name: "A balloon", kind: "sky", when: "day", minT: 0, weight: 0, cooldown: 0, manual: true, rarity: "rare" },
-    { id: "bat", name: "A bat", kind: "sky", when: "night", minT: 0, weight: 3, cooldown: 60 },
-    { id: "ufo", name: "A flying saucer", kind: "sky", when: "night", minT: 240, weight: 0.25, cooldown: 2400, rarity: "veryrare" },
+    { id: "balloon", name: "A balloon", kind: "filler", when: "day", minT: 0, weight: 0, cooldown: 0, manual: true, rarity: "rare" },
+    { id: "bat", name: "A bat", kind: "filler", when: "night", minT: 0, weight: 3, manual: true, cooldown: 60 },
+    { id: "ufo", name: "A flying saucer", kind: "filler", when: "night", minT: 240, weight: 0.25, manual: true, cooldown: 2400, rarity: "veryrare" },
     { id: "phone", name: "Phone guest", kind: "guest", when: "any", minT: 12, weight: 2.4, cooldown: 70 },
     { id: "charger", name: "The wall socket", kind: "guest", when: "any", minT: 30, weight: 1.3, cooldown: 240, rarity: "rare" },
     { id: "bulb", name: "The lamp that burns out", kind: "scene", when: "night", minT: 60, weight: 1.6, cooldown: 200 },
@@ -367,5 +367,5 @@ export const sceneTarget = (id: string, floors: number, rnd: () => number): { fl
     return { floor: id === "painter" || id === "mop" ? 0 : Math.floor(rnd() * Math.max(1, floors)), side: id === "painter" || id === "mop" ? "left" : rnd() < 0.5 ? "left" : "right" };
 };
 
-export const isSky = (id: string) => (CURIOSITIES.find(c => c.id === id) || { kind: "" }).kind === "sky";
+export const isSky = (id: string) => (CURIOSITIES.find(c => c.id === id) || { kind: "" }).kind === "filler";
 

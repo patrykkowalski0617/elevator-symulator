@@ -20,7 +20,7 @@ import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
 import { CuriosityState, canApplyCuriosity, isSky, newCuriosities, planCuriosity } from "../../game/curiosities";
 import { launchSurprise } from "./surprises";
 import { AutoMemory, Story, newStory, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
-import { AMBIENT_EVENT } from "./AmbientLife";
+import { AMBIENT_EVENT, pickAmbient } from "./AmbientLife";
 import { rec, sample } from "../../game/telemetry";
 import { moodOf, spawn } from "../../simulation/engine";
 import { FACES } from "../stickman/StickMan";
@@ -43,7 +43,11 @@ export interface RunRef {
     cur?: CuriosityState; // the little surprises (curiosities.ts)
     story?: Story; // what the events of this run remember of each other (runevents.ts)
     balloonAt?: number; // the last time a kid's balloon flew away
+    fillerAt?: number; // when the next filler of the sky may fly (see FILLER_MAX_FLOORS)
 }
+
+/** the sky has fillers only while the tower is this low (5 and 6 floors: the first two levels) */
+export const FILLER_MAX_FLOORS = 6;
 
 // The owner of the tower speaks when it grows: one line for every new pair of floors.
 const OWNER_LINES = [
@@ -209,6 +213,12 @@ const beat = (d: HeartbeatDeps) => {
             sighting(markSeen, progress.current.seen); // the man in the bowler hat: shuts the window, or rides the lift
         }
         noted(pace, "curiosity", t);
+    }
+    // the fillers of the sky above a low building (not surprises: the first of them the moment the game starts, then one every 8-16 s
+    // while the tower is low; a tall tower fills the window itself)
+    if (sim.floors <= FILLER_MAX_FLOORS && t >= (run.current.fillerAt ?? 0.5)) {
+        window.dispatchEvent(new CustomEvent(AMBIENT_EVENT, { detail: pickAmbient(isNight(hourAt(t)), Math.random()) }));
+        run.current.fillerAt = t + 8 + Math.random() * 8;
     }
     if (plan.arrival) {
         const a = plan.arrival;

@@ -125,11 +125,13 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; plan: RunPlan; t:
                             )}
                         </div>
                         <div className="text">{nextText(up, have)}</div>
-                        {up.fee && price !== null ? (
+                        {up.fee && (price !== null || have > 0 || have < levels) ? (
                             <div className={"fee " + up.feeKind}>
                                 <b>{FEE_WORD[up.feeKind || "subscription"]}</b>
                                 <span>
-                                    {have > 0 ? `rises from ${perDay(up.fee[have - 1])} to ${perDay(up.fee[have])}` : `${perDay(up.fee[0])}`} coins a day, paid out of the rent
+                                    {have >= levels
+                                        ? `${perDay(up.fee[levels - 1])} coins a day (all levels bought), paid out of the rent`
+                                        : `${have > 0 ? `rises from ${perDay(up.fee[have - 1])} to ${perDay(up.fee[have])}` : `${perDay(up.fee[0])}`} coins a day, paid out of the rent`}
                                 </span>
                             </div>
                         ) : null}
@@ -204,7 +206,7 @@ export const TestLab: React.FC<{
                         key={c.id}
                         small
                         title={c.kind + (c.when === "any" ? "" : ", " + c.when) + (c.rarity === "veryrare" ? ", very rare" : c.rarity === "rare" ? ", rare" : "")}
-                        onClick={() => (c.manual && c.kind !== "sky" ? launch(c.id) : onSurprise(c.id))}
+                        onClick={() => (c.manual && c.kind !== "filler" ? launch(c.id) : onSurprise(c.id))}
                     >
                         {c.name}
                         {c.rarity === "veryrare" ? " ★★" : c.rarity === "rare" ? " ★" : ""}

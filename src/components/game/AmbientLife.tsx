@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
+import { maxFloorPx } from "../building/BuildingStyled";
 
-// Little life around the tower, purely for the eyes: now and then something crosses the sky. It keeps the quiet
-// minutes from being empty (see BALANCE_STUDY.md, the attention budget). Rare things are rarer on purpose.
+// Fillers of the sky: the empty space above a low building. They are no surprises (the surprise scheduler never draws them): the game
+// launches one on its own timer while the building is low (see fillerPlan in useHeartbeat), and every one of them flies above the roof,
+// horizontally (the balloon too), so that the first minutes do not look empty.
 const across = keyframes`
     from { transform: translateX(-12vw); }
     to { transform: translateX(112vw); }
@@ -14,10 +16,6 @@ const climb = keyframes`
 const bob = keyframes`
     from { transform: translateY(-6px); }
     to { transform: translateY(6px); }
-`;
-const rise = keyframes`
-    from { transform: translateY(0); }
-    to { transform: translateY(-115vh); }
 `;
 const flap = keyframes`
     from { transform: scaleY(1); }
@@ -37,16 +35,12 @@ const climbBox = keyframes`
     from { left: -12%; margin-top: 8%; }
     to { left: 108%; margin-top: -8%; }
 `;
-const riseBox = keyframes`
-    from { top: 100%; }
-    to { top: -20%; }
-`;
 
 // machines (plane, UFO) fly smooth, only the living bob and flap
 const Mover = styled.div<{ s: number; y: number; reverse?: boolean; plane?: boolean; machine?: boolean; box?: boolean }>`
     position: ${props => (props.box ? "absolute" : "fixed")};
     left: 0;
-    top: ${props => props.y}${props => (props.box ? "%" : "vh")};
+    top: ${props => props.y}${props => (props.box ? "%" : "px")};
     z-index: ${props => (props.box ? 3 : 45)};
     pointer-events: none;
     font-size: ${props => (props.box ? 16 : 22)}px;
@@ -67,19 +61,6 @@ const Mover = styled.div<{ s: number; y: number; reverse?: boolean; plane?: bool
     }
     u.flap {
         animation: ${flap} 0.18s ease-in-out infinite alternate;
-    }
-`;
-const Riser = styled.div<{ s: number; x: number; box?: boolean }>`
-    position: ${props => (props.box ? "absolute" : "fixed")};
-    left: ${props => props.x}${props => (props.box ? "%" : "vw")};
-    top: 100${props => (props.box ? "%" : "vh")};
-    z-index: ${props => (props.box ? 3 : 45)};
-    pointer-events: none;
-    font-size: ${props => (props.box ? 18 : 26)}px;
-    animation: ${props => (props.box ? riseBox : rise)} ${props => props.s}s linear forwards;
-    span {
-        display: inline-block;
-        animation: ${sway} 2.4s ease-in-out infinite alternate;
     }
 `;
 
@@ -129,13 +110,24 @@ const look = (t: Thing, left: boolean) => {
                     <u className="flap">🦇</u>
                 </b>
             );
+        case "balloon":
+            return <b>🎈</b>;
         default:
             return <b>🛸</b>;
     }
 };
 
-const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boolean }> = ({ active, isNight, box }) => {
+// the sky above the roof of the building as it is now (see BuildingStyled: it stands on the ground, 95% of the window high at most)
+const skyY = (floors: number): number => {
+    const h = window.innerHeight;
+    const roof = 0.95 * h - Math.min(0.95 * h - 40, floors * maxFloorPx(floors) + 12);
+    return 16 + Math.random() * Math.max(14, roof - 70);
+};
+
+const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boolean; floors?: number }> = ({ active, isNight, box, floors = 5 }) => {
     const [things, setThings] = useState<Thing[]>([]);
+    const floorsNow = useRef(floors);
+    floorsNow.current = floors;
     useEffect(() => {
         if (!active) {
             return;
@@ -144,7 +136,7 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
         const launch = (kind: Thing["kind"]) => {
             const t: Thing = box
                 ? { id: ++id, kind, y: 6 + Math.random() * 14, x: 10 + Math.random() * 70, s: kind === "plane" || kind === "ufo" ? 7 : kind === "balloon" ? 11 : 5 }
-                : { id: ++id, kind, y: 10 + Math.random() * 22, x: 4 + Math.random() * 90, s: kind === "plane" || kind === "ufo" ? 22 : kind === "balloon" ? 38 : 13 };
+                : { id: ++id, kind, y: skyY(floorsNow.current), x: 0, s: kind === "plane" || kind === "ufo" ? 22 : kind === "balloon" ? 38 : 13 };
             setThings(a => [...a.slice(-3), t]);
             window.setTimeout(() => setThings(a => a.filter(x => x.id !== t.id)), t.s * 1000 + 500);
         };
@@ -161,11 +153,7 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
     return (
         <>
             {things.map(t =>
-                t.kind === "balloon" ? (
-                    <Riser key={t.id} s={t.s} x={t.x} box={box}>
-                        <span>🎈</span>
-                    </Riser>
-                ) : (
+                (
                     <Mover key={t.id} s={t.s} y={t.y} box={box} reverse={t.id % 2 === 0} plane={t.kind === "plane"} machine={t.kind === "plane" || t.kind === "ufo"}>
                         <span>{look(t, t.id % 2 === 0)}</span>
                     </Mover>

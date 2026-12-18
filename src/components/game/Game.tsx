@@ -44,7 +44,7 @@ import { PAINTER_DONE_EVENT, resetCoat } from "../floor/scenes";
 import { resetWalls } from "../floor/WallWear";
 import { spawn } from "../../simulation/engine";
 import { CoinFloat } from "./CoinFloat";
-import { MAX_FLOOR_PX } from "../building/BuildingStyled";
+import { maxFloorPx } from "../building/BuildingStyled";
 import { GameClock } from "./Clock";
 import SwipeSheet from "./SwipeSheet";
 import { BookIcon, CartIcon, CoinMark, CloseIcon, CoinIcon, FlaskIcon, PauseIcon, PlayIcon, SpeakerIcon } from "./icons";
@@ -293,9 +293,13 @@ const Game: React.FC = () => {
         }
     }, []);
 
+    // the building lives only when it is being played: not in a menu, not paused, and not behind the open shop drawer on a phone
+    // (the building is frozen then: the heartbeat, the sounds and the ambient life must stand still with it)
+    const live = screen === "playing" && !(phone && shopOpen);
+
     // the heartbeat of the game: score, arrivals, faces, the end
     useHeartbeat({
-        active: screen === "playing",
+        active: live,
         api,
         spawnPassengers,
         refs: { game, progress, couldBuy, prevPhase, lastAlarmAt, wasAlarm, era: eraRef, run },
@@ -310,7 +314,7 @@ const Game: React.FC = () => {
         redraw
     });
 
-    useSoundDirector(screen === "playing", game);
+    useSoundDirector(live, game);
 
     // development: how the game feels right now, written into the play log together with
     // a few numbers about the building, so that it can be compared with the bots
@@ -714,8 +718,8 @@ const Game: React.FC = () => {
                     <div>Power cut: the cars stand still. Hold on!</div>
                 </PowerDim>
             ) : null}
-            <AmbientLife active={screen === "playing"} isNight={isNightNow} />
-            <Toasts style={{ ["--roof-top" as string]: `calc(95vh - min(95vh - 40px, ${sim.floors * MAX_FLOOR_PX + 12}px) - 20px)` }}>
+            <AmbientLife active={live} isNight={isNightNow} floors={sim.floors} />
+            <Toasts style={{ ["--roof-top" as string]: `calc(95vh - min(95vh - 40px, ${sim.floors * maxFloorPx(sim.floors) + 12}px) - 20px)` }}>
                 {toasts.filter(x => heldId === null || x.id === heldId).map(x => (
                     <Toast
                         key={x.id}
