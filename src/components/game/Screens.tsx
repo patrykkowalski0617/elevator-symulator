@@ -204,6 +204,7 @@ export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id
                     </LevelCard>
                 );
             })}
+            <Small style={{ marginTop: SP[3], opacity: 0.8 }}>A taller tower costs more to run: salaries and subscriptions rise 18% with every floor above five, and so does the electricity of the cars.</Small>
         </Card>
     </Overlay>
     );

@@ -1,6 +1,6 @@
 import { makeRunPlan } from "./runplan";
 import { isNight } from "./game";
-import { ERA_S, ERAS, GROWTH_AT, floorsAt, OPENING_S, RUN_S, crowdLong, eraAt, eraIndexAt, latecomerChance, levelAt, planTick, DayState } from "./director";
+import { ERA_S, ERAS, GROWTH_AT, floorsAt, rhythmAt, OPENING_S, RUN_S, crowdLong, eraAt, eraIndexAt, latecomerChance, levelAt, planTick, DayState } from "./director";
 
 // a small deterministic random generator
 const seeded = (seed: number) => () => {
@@ -66,7 +66,7 @@ test("the opening is calm: only ordinary people, no VIPs, no special guests, no 
     expect(latecomerChance(OPENING_S + 1)).toBeGreaterThan(0);
 });
 
-test("things come in their era: breakdowns from the second, kids from the third, alarms from the fourth", () => {
+test("things come in their era: breakdowns from the second, kids from the third, alarms from the third", () => {
     const sum = (era: number) => {
         let t = { vip: 0, special: 0, kid: 0, breakdown: 0, alarm: 0 };
         for (let seed = 1; seed <= 6; seed++) {
@@ -86,8 +86,8 @@ test("things come in their era: breakdowns from the second, kids from the third,
     expect(sum(1).breakdown).toBeGreaterThan(0);
     expect(sum(1).kid + sum(1).alarm).toBe(0);
     expect(sum(2).kid).toBeGreaterThan(0);
-    expect(sum(2).alarm).toBe(0);
-    expect(sum(3).alarm).toBeGreaterThan(0);
+    expect(sum(1).alarm).toBe(0);
+    expect(sum(2).alarm).toBeGreaterThan(0);
     expect(sum(4).vip).toBeGreaterThan(sum(1).vip);
 });
 
@@ -129,4 +129,13 @@ test("the night is quiet: from 1:00 to 5:00 there is far less traffic than in th
     expect(crowdLong(at(2))).toBeLessThan(crowdLong(at(12)) * 0.5);
     expect(crowdLong(at(2))).toBeLessThan(crowdLong(at(7.5)) * 0.25);
     expect(crowdLong(at(5.5))).toBeGreaterThan(crowdLong(at(2)));
+});
+
+test("the run is a week: a weekend morning is quiet, Friday evening is heavier than the other evenings", () => {
+    const at = (day: number, hour: number) => 10 * (24 * day + hour - 5);
+    expect(rhythmAt(at(0, 7))).toBeGreaterThan(rhythmAt(at(5, 7)) * 1.5); // Monday morning rush against Saturday morning
+    expect(rhythmAt(at(4, 16))).toBeGreaterThan(rhythmAt(at(2, 16))); // Friday evening against Wednesday evening
+    expect(rhythmAt(at(5, 16))).toBeLessThan(rhythmAt(at(2, 16))); // and a softer evening at the weekend
+    expect(rhythmAt(at(5, 12))).toBeGreaterThan(rhythmAt(at(2, 12))); // a steady midday at the weekend
+    expect(rhythmAt(at(5, 3))).toBe(rhythmAt(at(1, 3))); // the night is the night
 });

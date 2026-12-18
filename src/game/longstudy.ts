@@ -4,7 +4,7 @@ import {
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
 import { newGame, applyEvent, perksFor, priceOf, UPGRADES, hourAt, isNight, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
-import { ERA_S, ERAS, RUN_S, eraIndexAt, growthAt, levelAt, latecomerChance, planTick } from "./director";
+import { ERA_S, ERAS, RUN_S, eraIndexAt, growthAt, levelAt, latecomerChance, mercyAt, planTick } from "./director";
 import { makeRunPlan, isUnlocked } from "./runplan";
 import { AttentionEvent, AttentionSummary, loadAt, makeNovelty, summarize } from "./attention";
 import { runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
@@ -36,7 +36,7 @@ export interface LongResult {
     crowd: { mean: number[]; max: number[]; perFloor: number[]; stuck: number; byHour: number[] }; // people waiting in the lobbies: per era mean and peak, per floor mean, and % of the last era above 2 per floor
     trail: number[]; // satisfaction, those who gave up and deliveries at 2, 5 and 8 minutes
     helped: number; // what the automatic helpers did
-    fun: { surprises: number; surGapMax: number; shopVisits: number; shopGapMax: number; firstShop: number; shopByEra: number[] }; // the things the player meets: surprises, the longest quiet stretch, visits to the shop
+    fun: { emptyPct: number; packedPct: number; swing: number; surprises: number; surGapMax: number; shopVisits: number; shopGapMax: number; firstShop: number; shopByEra: number[] }; // the things the player meets: surprises, the longest quiet stretch, visits to the shop
     service: { vipOk: number; vipLost: number; complaints: number; downS: number; breakdowns: number }; // VIPs delivered and lost, complaints of people on wheels, seconds with a broken car, how many times a car broke
 }
 
@@ -167,6 +167,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             }
         });
         curiosityTune.gap = diff === "easy" ? 29 : 0;
+        sim.mercy = mercyAt(g.satisfaction, diff);
         const cid = planCuriosity(cur, t, isNight(hourAt(t)), rnd, paceLoad(pace, t), id => canApplyCuriosity(sim, id));
         if (cid) {
             const done = applyCuriosity(sim, cid);
@@ -200,7 +201,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             spawn(sim, plan.vip.from, plan.vip.to, 1, true);
             ev("vip");
         }
-        g.coins = Math.max(0, g.coins + (netPerSecond(g, sim.cars.length) * TICK) / 1000);
+        g.coins = Math.max(0, g.coins + (netPerSecond(g, sim.cars.length, sim.floors) * TICK) / 1000);
         sim.cars.forEach((c, i) => {
             if (c.phase === "open" && prev[i] !== "open" && rnd() < latecomerChance(t)) {
                 spawnLatecomer(sim, rnd);
@@ -262,7 +263,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                     if (!isUnlocked(plan0, u.id, t)) {
                         continue;
                     }
-                    const p = priceOf(g, u, sim.cars.length, 6);
+                    const p = priceOf(g, u, sim.cars.length, 6, t);
                     if (p === null) {
                         if ((g.bought[u.id] || 0) >= u.prices.length || (u.id === "car" && sim.cars.length >= 6)) {
                             queue.splice(i, 1);
@@ -282,6 +283,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                     g.coins -= price;
                     spent += price;
                     g.bought[up.id] = (g.bought[up.id] || 0) + 1;
+                    g.boughtAt = { ...(g.boughtAt || {}), [up.id]: t };
                     ev("purchase");
                     funLog.shop.push(t);
                     sim.perks = perksFor(g.bought, g.picks);
@@ -567,7 +569,13 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             const gaps = (xs: number[]) => xs.reduce((m, x, i) => Math.max(m, x - (i ? xs[i - 1] : 0)), 0);
             const sur = funLog.sur.filter(x => x < RUN_S);
             const shop = funLog.shop.filter(x => x < RUN_S);
-            return { surprises: sur.length, surGapMax: Math.round(gaps(sur)), shopVisits: shop.length, shopGapMax: Math.round(gaps(shop.concat([RUN_S]))), firstShop: shop.length ? Math.round(shop[0]) : -1, shopByEra: ERAS.map((_, i) => shop.filter(x => x >= i * ERA_S && x < (i + 1) * ERA_S).length) };
+            // how the crowd breathes (by day only: the night is empty by design): the share of the time the lobbies are nearly empty or packed, and how much they swing
+            const day = waitLog.filter(w => w.t < RUN_S && w.t > 120 && !isNight(hourAt(w.t))).map(w => w.n / w.floors);
+            const mean = day.reduce((a, b) => a + b, 0) / Math.max(1, day.length);
+            const sd = Math.sqrt(day.reduce((a, b) => a + (b - mean) * (b - mean), 0) / Math.max(1, day.length));
+            const emptyPct = Math.round((100 * day.filter(x => x < 0.6).length) / Math.max(1, day.length));
+            const packedPct = Math.round((100 * day.filter(x => x > 3).length) / Math.max(1, day.length));
+            return { emptyPct, packedPct, swing: Math.round((100 * sd) / Math.max(0.1, mean)), surprises: sur.length, surGapMax: Math.round(gaps(sur)), shopVisits: shop.length, shopGapMax: Math.round(gaps(shop.concat([RUN_S]))), firstShop: shop.length ? Math.round(shop[0]) : -1, shopByEra: ERAS.map((_, i) => shop.filter(x => x >= i * ERA_S && x < (i + 1) * ERA_S).length) };
         })(),
         trail,
         helped

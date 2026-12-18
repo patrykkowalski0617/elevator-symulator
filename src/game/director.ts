@@ -1,7 +1,9 @@
 import { Level, LEVELS } from "./levels";
 import { Kind } from "../simulation/engine";
 import { flowAt, isNight, hourAt, newArrival, DIFFICULTIES, setEndlessPay, ENDLESS_PAY } from "./game";
-import { EventId, RunPlan } from "./runplan";
+import { EventId, GROWTH_AT, RunPlan } from "./runplan";
+import { isWeekend, weekdayAt } from "./clock";
+import { BORED_BELOW } from "./attention";
 import { PaceState, HOLD_ABOVE, canStart, noted, paceLoad, pickVaried, rate, started } from "./pacing";
 
 // The director of the one long game (see DESIGN_LONG_GAME.md): it decides, from the
@@ -25,7 +27,7 @@ export const OPENING_S = 90;
 export const ERAS: Era[] = [
     { perFloor: 3.0, vip: 0, specials: ["wheelchair", "stroller"], kids: false, breakdowns: false, alarms: false },
     { perFloor: 4.08, vip: 60, specials: ["wheelchair", "stroller"], kids: false, breakdowns: true, alarms: false },
-    { perFloor: 4.43, vip: 45, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: false },
+    { perFloor: 4.43, vip: 45, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true },
     { perFloor: 4.48, vip: 40, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true },
     { perFloor: 4.15, vip: 35, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true }
 ];
@@ -35,7 +37,7 @@ export const ERAS: Era[] = [
  * between the last two (4:00, 4:12, 4:24, 4:36, 4:48, 5:00). Every new floor brings a choice of a perk: the longer the run, the more visits at the shop.
  */
 export const FLOORS_START = 5;
-export const GROWTH_AT = [240, 492, 756, 1032, 1320, 1620];
+export { GROWTH_AT };
 export const growthAt = (timeS: number): number => GROWTH_AT.filter(at => timeS >= at).length; // 0 = the first five floors
 export const floorsAt = (timeS: number): number => FLOORS_START + growthAt(timeS);
 
@@ -46,9 +48,9 @@ export const LONG_PAY = 0.85;
 
 // the difficulties of the long game (tuned with the bots, see BALANCE_STUDY.md): Hard is what Normal used to be,
 // Normal is a little kinder (a first-time player has to be able to get through the first floors)
-export const LONG_NORMAL = { crowd: 1.0, patience: 0.6, loss: 1.25, coins: 0.95 };
-export const LONG_EASY = { crowd: 0.8, patience: 0.7, loss: 0.9, coins: 0.94 }; // Easy is for the story and the secrets: few guests, a quiet tower, time to look around
-export const LONG_HARD = { crowd: 1.24, patience: 0.6, loss: 1.3, coins: 0.92 };
+export const LONG_NORMAL = { crowd: 1.0, patience: 0.55, loss: 1.3, coins: 1.0 };
+export const LONG_EASY = { crowd: 0.8, patience: 0.7, loss: 0.9, coins: 1.0 }; // Easy is for the story and the secrets: few guests, a quiet tower, time to look around
+export const LONG_HARD = { crowd: 1.25, patience: 0.6, loss: 1.3, coins: 1.0 };
 
 const PAY_ORIGINAL = ENDLESS_PAY;
 const HARD_ORIGINAL = { ...DIFFICULTIES.hard };
@@ -78,8 +80,8 @@ export const levelAt = (timeS: number): Level => ({
 
 // the first minutes are gentler: the crowd grows to its full size over the first two and a half minutes
 const WARM_UP_S = 150;
-const RUSH = 1.7;
-const QUIET = 0.8;
+const RUSH = 1.8;
+const QUIET = 0.7;
 const NIGHT = 0.08; // 1:00-5:00 of the clock on the wall
 
 /**
@@ -89,7 +91,12 @@ const NIGHT = 0.08; // 1:00-5:00 of the clock on the wall
  * (the studies switch it off with `tension.on = false` to see the building without it)
  */
 export const tension = { on: true }; // the studies are tuned with it on (BALANCE_STUDY.md); LONG_NOTENSION=1 switches it off there
-export const tensionAt = (sat: number): number =>
+const TENSION_RAMP_S = 420; // the push of the green builds up over the first seven minutes: the first era is gentler
+export const tensionAt = (sat: number, t: number = TENSION_RAMP_S): number => {
+    const raw = tensionRaw(sat);
+    return raw > 1 ? 1 + (raw - 1) * Math.min(1, 0.25 + (0.75 * t) / TENSION_RAMP_S) : raw;
+};
+const tensionRaw = (sat: number): number =>
     !tension.on
         ? 1
         : sat >= 85
@@ -103,22 +110,66 @@ export const tensionAt = (sat: number): number =>
         : 0.7;
 
 /**
+ * The quiet help: the patience of the people who arrive now follows the bar. A building in trouble gets guests who wait a little longer
+ * (up to +12%), a building where all is well gets guests a little less patient (down to -5%). Nobody sees it: it is a few seconds of a wait.
+ * Stronger on Easy, weaker on Hard; it only shapes new arrivals, and it never reaches below the base or above 1.12 x strength.
+ */
+export const MERCY_STRENGTH = { easy: 1.5, normal: 1, hard: 0.5 } as { [diff: string]: number };
+export const mercy = { on: true };
+export const mercyAt = (sat: number, diff: string): number => {
+    if (!mercy.on) {
+        return 1;
+    }
+    const k = MERCY_STRENGTH[diff] ?? 1;
+    const d = sat < 30 ? 0.12 * Math.min(1, (30 - sat) / 30 + 0.35) : sat < 60 ? (0.04 * (60 - sat)) / 30 : sat >= 85 ? -0.05 * Math.min(1, (sat - 85) / 15 + 0.4) : 0;
+    return 1 + d * k;
+};
+
+/**
  * groups of people per minute: it grows with the size of the building, and a little
  * inside every era (the new floors fill up), then it stays where it is (the last era is the plateau)
  */
+/**
+ * The rhythm of the week (from life: the run is a whole week, Monday to Sunday). On weekdays two rushes (the commute), on Friday the evening is a
+ * bit heavier. At the weekend nobody hurries to work: no morning rush, a steady midday (shopping, visits, walks) and a softer evening.
+ */
+export const WEEK = { on: true };
+export const rhythmAt = (timeS: number): number => {
+    const hour = hourAt(timeS);
+    if (isNight(hour)) {
+        return NIGHT;
+    }
+    const flow = flowAt(timeS);
+    if (!WEEK.on) {
+        return flow === "day" ? QUIET : RUSH;
+    }
+    if (isWeekend(timeS)) {
+        return flow === "morning" ? QUIET * 0.8 : hour >= 10 && hour < 14 ? 1.2 : flow === "evening" ? RUSH * 0.65 : QUIET * 1.15;
+    }
+    return flow === "day" ? QUIET : weekdayAt(timeS) === 4 && flow === "evening" ? RUSH * 1.15 : RUSH;
+};
+
+/**
+ * Waves on top of the clock: the crowd is never the same for long (two slow swells of 53 and 97 seconds that never line up, so the lobbies fill up and
+ * empty out; the user: "the crowding is big most of the time, it could be more varied"). The mean over a long time is 1.
+ */
+export const WAVE = { on: true, depth: 1.4 };
+export const waveAt = (timeS: number): number =>
+    !WAVE.on ? 1 : Math.max(0.3, 1 + WAVE.depth * (0.4 * Math.sin((2 * Math.PI * timeS) / 53) + 0.3 * Math.sin((2 * Math.PI * timeS) / 97 + 1.3)));
 export const crowdLong = (timeS: number): number => {
     const i = eraIndexAt(timeS);
     const era = ERAS[i];
     const within = i === ERAS.length - 1 && timeS >= RUN_S ? 1 : (timeS % ERA_S) / ERA_S;
-    const rhythm = isNight(hourAt(timeS)) ? NIGHT : flowAt(timeS) === "day" ? QUIET : RUSH;
+    const rhythm = rhythmAt(timeS);
     const warmUp = Math.min(1, 0.45 + (0.55 * timeS) / WARM_UP_S);
-    return floorsAt(timeS) * era.perFloor * (0.85 + 0.3 * within) * rhythm * warmUp;
+    return floorsAt(timeS) * era.perFloor * (0.85 + 0.3 * within) * rhythm * warmUp * waveAt(timeS);
 };
 
 // ---- what happens in one tick -------------------------------------------------------------
 // The game (Game.tsx) and the bots (longstudy.ts) both ask this one function, so that they play by the same rules.
 
 /** a car that opens its doors lets a latecomer sprint to it with this chance (never in the calm opening) */
+export const BORED_BOOST = 2.5;
 export const latecomerChance = (timeS: number): number => (timeS > OPENING_S ? 0.28 : 0);
 
 export interface DayState {
@@ -154,7 +205,7 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     const calm = t < OPENING_S;
     const plan: DayPlan = { arrival: null, vip: null, special: null, guest: null, kid: false, breakdown: false, double: false, alarm: false, event: null };
 
-    if (t < 0.6 || rnd() < ((crowdLong(t) * s.crowd * tensionAt(s.sat === undefined ? 70 : s.sat)) / 60000) * tickMs) {
+    if (t < 0.6 || rnd() < ((crowdLong(t) * s.crowd * tensionAt(s.sat === undefined ? 70 : s.sat, t)) / 60000) * tickMs) {
         plan.arrival = newArrival(level, rnd, t);
     }
     // the pacer (pacing.ts) decides when a notable guest may start and which one: irregular gaps, variety, and the attention of the player
@@ -162,9 +213,12 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     const mult = pace ? rate(pace, t) : 1;
     const go = (kind: string) => !pace || canStart(pace, kind, t, rnd);
     const mark = (kind: string) => pace && started(pace, kind, t, rnd);
+    // When the player has nothing to look at (the attention is below BORED_BELOW), the building asks for something: the things that need a hand
+    // (a VIP, a breakdown, an alarm) come up to 2.5 times more often. The user, on the 8th floor: "nothing to do, the lifts send themselves, boring".
+    const bored = !!pace && t > OPENING_S && paceLoad(pace, t) < BORED_BELOW ? BORED_BOOST : 1;
     // never a third of a kind in a row (the pacer varies the specials by itself; the VIPs have only this rule)
     const third = (kind: string) => !!pace && pace.history.length >= 2 && pace.history.slice(-2).every(k => k === kind);
-    if (!calm && era.vip && rnd() < (tickMs / (era.vip * 1000)) * mult && !third("vip") && go("vip")) {
+    if (!calm && era.vip && rnd() < (tickMs / (era.vip * 1000)) * mult * bored && !third("vip") && go("vip")) {
         const a = newArrival(level, rnd);
         plan.vip = { from: a.from, to: a.to };
         mark("vip");
@@ -181,7 +235,7 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
         plan.kid = true;
         mark("kid");
     }
-    plan.breakdown = !calm && era.breakdowns && !s.broken && rnd() < tickMs / (75000 * (1 + 0.5 * s.maintenance)) && (!pace || paceLoad(pace, t) < HOLD_ABOVE + 1);
+    plan.breakdown = !calm && era.breakdowns && !s.broken && rnd() < (tickMs * bored) / (75000 * (1 + 0.5 * s.maintenance)) && (!pace || paceLoad(pace, t) < HOLD_ABOVE + 1);
     const ei = eraIndexAt(t);
     if (!calm && rnd() < (tickMs / 55000) * mult) {
         const kinds = [] as string[];
@@ -211,7 +265,7 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
             noted(pace, next.id, t);
         }
     }
-    plan.alarm = era.alarms && !s.alarmActive && t > 60 && t - s.lastAlarmAt > 480 && rnd() < tickMs / 180000 && (!pace || paceLoad(pace, t) < HOLD_ABOVE);
+    plan.alarm = era.alarms && !s.alarmActive && t > 60 && t - s.lastAlarmAt > 330 && rnd() < (tickMs * bored) / 150000 && (!pace || paceLoad(pace, t) < HOLD_ABOVE);
     if (pace && plan.alarm) {
         noted(pace, "alarm", t);
     }

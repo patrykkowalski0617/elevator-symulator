@@ -1,4 +1,4 @@
-import { FROM_START, OPENING, PICKS, fitsHour, isUnlocked, makeRunPlan, modsOf, newSeed, parseSeed } from "./runplan";
+import { FROM_START, GROWTH_AT, OPENING, SHELF_AFTER_S, PICKS, fitsHour, isUnlocked, makeRunPlan, modsOf, newSeed, parseSeed } from "./runplan";
 import { hourAt } from "./clock";
 import { UPGRADES, nextText } from "./game";
 import { ERA_S } from "./director";
@@ -31,14 +31,25 @@ test("the opening is the same for every seed: nothing new in the shop, no event,
     }
 });
 
-test("every shop item is on a shelf in the plan, and the whole shop is open before the last era", () => {
+test("every shop item is on a shelf in the plan, and the whole shop is open before the end of the run", () => {
     for (let seed = 1; seed <= 40; seed++) {
         const plan = makeRunPlan(seed);
         UPGRADES.forEach(u => expect(plan.unlock[u.id]).toBeDefined());
-        UPGRADES.forEach(u => expect(isUnlocked(plan, u.id, 4 * ERA_S)).toBe(true));
+        UPGRADES.forEach(u => expect(isUnlocked(plan, u.id, 5 * ERA_S)).toBe(true));
         // the traps of the first minutes: the express car and the fast drives are never among the first things to appear
         const first = Object.keys(plan.unlock).filter(id => plan.unlock[id] > 0).sort((a, b) => plan.unlock[a] - plan.unlock[b]).slice(0, 4);
         ["express", "speed", "dispatcher"].forEach(id => expect(first).not.toContain(id));
+    }
+});
+
+test("every new floor brings a new shelf to the shop, half a minute after the floor and not together with the perk", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+        const plan = makeRunPlan(seed);
+        const times = Object.keys(plan.unlock).map(id => plan.unlock[id]);
+        GROWTH_AT.forEach(at => {
+            expect(times.some(x => x >= at + SHELF_AFTER_S && x <= at + SHELF_AFTER_S + 12)).toBe(true);
+            expect(times.some(x => x >= at - 5 && x < at + SHELF_AFTER_S)).toBe(false); // nothing opens together with the growth
+        });
     }
 });
 

@@ -437,12 +437,13 @@ const Game: React.FC = () => {
         const g = game.current;
         const up = UPGRADES.find(u => u.id === upId)!;
         const sim = api.getSim();
-        const price = priceOf(g, up, sim.cars.length, carLimit());
+        const price = priceOf(g, up, sim.cars.length, carLimit(), sim.time / 1000);
         if (price === null || g.coins < price || !isUnlocked(run.current.plan, up.id, sim.time / 1000)) {
             return;
         }
         g.coins -= price;
         g.bought[up.id] = (g.bought[up.id] || 0) + 1;
+        g.boughtAt = { ...(g.boughtAt || {}), [up.id]: sim.time / 1000 };
         setBought({ ...g.bought });
         if (up.id === "car") {
             setNnmberOfCars(sim.cars.length + 1);
@@ -539,7 +540,7 @@ const Game: React.FC = () => {
         if (!isUnlocked(run.current.plan, up.id, t)) {
             return false;
         }
-        const price = priceOf(g, up, sim.cars.length, carLimit());
+        const price = priceOf(g, up, sim.cars.length, carLimit(), t);
         return price !== null && g.coins >= price;
     }).length;
     // something new can be bought: the cart pings (sound and a flash of the icon and the number). Not at the start, not when the count falls.
@@ -562,14 +563,14 @@ const Game: React.FC = () => {
     const avgWait = g.delivered ? g.waitTotalMs / g.delivered / 1000 : 0;
 
     // the running income (rent minus the electricity of the cars), per minute
-    const perMin = Math.round(netPerSecond(g, sim.cars.length) * 60);
+    const perMin = Math.round(netPerSecond(g, sim.cars.length, sim.floors) * 60);
     const clockH = sim.clockH;
     const clockChip = clockH < 0 ? null : <GameClock hour={clockH} />;
     const diffTag = <Pill tone={difficulty} title="The difficulty of this run">{DIFFICULTIES[difficulty].name}</Pill>;
     const chips = <Chips sim={sim} phone={phone} toast={toast} teach={firstPlay.current} />;
     // the bar on top has the slim gauge on a computer too (the car is sent from a floor: right click there)
     const barChips = <Chips sim={sim} phone={true} toast={toast} teach={firstPlay.current} />;
-    const shopList = <ShopPanel g={g} cars={sim.cars.length} plan={run.current.plan} t={t} onBuy={buy} />;
+    const shopList = <ShopPanel g={g} cars={sim.cars.length} floors={sim.floors} plan={run.current.plan} t={t} onBuy={buy} />;
 
 
     const catalogCount = catalogLabel(progress.current); // one place counts the discoveries

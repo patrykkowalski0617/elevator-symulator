@@ -38,6 +38,7 @@ export interface GameState {
     vipLost: number;
     waitTotalMs: number;
     bought: { [upgradeId: string]: number };
+    boughtAt?: { [upgradeId: string]: number }; // when the latest level was bought (seconds of the run): the next level waits LEVEL_GAP_S
     picks: string[]; // the perks chosen at the new floors
     stars: number;
 }
@@ -197,11 +198,17 @@ export const DAY_MIN = (CLOCK_S_PER_H * 24) / 60;
 export const perDay = (perMin: number): number => Math.round(perMin * DAY_MIN);
 
 /** coins a minute that everything bought costs: the salaries of the people and the subscriptions of the services */
-export const feeOf = (bought: { [id: string]: number }): number =>
+export const feeOf = (bought: { [id: string]: number }, floors: number = FEE_BASE_FLOORS): number =>
+    feeScale(floors) *
     UPGRADES.reduce((sum, up) => {
         const have = Math.min(bought[up.id] || 0, up.fee ? up.fee.length : 0);
         return sum + (up.fee && have > 0 ? up.fee[have - 1] : 0);
     }, 0);
+
+/** the taller the tower, the more the salaries and subscriptions cost (the user: "a bigger charge for the subscriptions on the higher levels"): +18% for every floor above five (the electricity of the cars too) */
+export const FEE_BASE_FLOORS = 5;
+export const FEE_PER_FLOOR = 0.18;
+export const feeScale = (floors: number): number => 1 + FEE_PER_FLOOR * Math.max(0, floors - FEE_BASE_FLOORS);
 
 /** the text of the shop: what the next level brings (a finished item shows what its last level did) */
 export const nextText = (up: Upgrade, have: number): string => up.levels[Math.min(have, up.levels.length - 1)];
@@ -259,24 +266,38 @@ export const perksFor = (bought: GameState["bought"], picks: string[] = []): Per
 export const RENT_PER_S = 0.3;
 export const ELECTRICITY_PER_CAR_S = 0.07;
 export const ELECTRICITY_SHARE_MAX = 0.7;
-export const netPerSecond = (g: GameState, cars: number): number => {
+export const netPerSecond = (g: GameState, cars: number, floors: number = FEE_BASE_FLOORS): number => {
     const rent = RENT_PER_S * (g.satisfaction / 100);
     // the electricity is capped (see above); the salaries and subscriptions are a choice of the player and are always paid in full:
     // the balance may go down (the coins stop at zero), and then he knows what he has signed up for
-    return rent - Math.min(ELECTRICITY_PER_CAR_S * cars, ELECTRICITY_SHARE_MAX * rent) - feeOf(g.bought) / 60;
+    return rent - Math.min(ELECTRICITY_PER_CAR_S * feeScale(floors) * cars, ELECTRICITY_SHARE_MAX * rent) - feeOf(g.bought, floors) / 60;
 };
 
 /** the cars the next level of the express upgrade needs: two for the first express car, three for the second one */
 export const expressCarsNeeded = (have: number): number => (have < 2 ? 2 : 3);
 
-/** price of the next level of an upgrade, or null when maxed out (or no room for another car) */
+/**
+ * A level of an upgrade (not the cars) opens LEVEL_GAP_S after the level before it, so that a rich player does not buy the whole express car
+ * in one go and meets every level in turn (the user: "I had so much money that I bought it all at once, I never met the lower levels").
+ */
+export const LEVEL_GAP_S = 90;
+export const levelWaitS = (g: GameState, up: Upgrade, t: number): number => {
+    const at = (g.boughtAt || {})[up.id];
+    return up.id === "car" || at === undefined || (g.bought[up.id] || 0) >= up.prices.length ? 0 : Math.max(0, Math.ceil(at + LEVEL_GAP_S - t));
+};
+
+/** price of the next level of an upgrade, or null when maxed out (or no room for another car, or the next level is not open yet when t is given) */
 export const priceOf = (
     g: GameState,
     up: Upgrade,
     carsNow: number,
-    maxCars: number
+    maxCars: number,
+    t?: number
 ): number | null => {
     const have = g.bought[up.id] || 0;
+    if (t !== undefined && levelWaitS(g, up, t) > 0) {
+        return null;
+    }
     if (have >= up.prices.length) {
         return null;
     }

@@ -13,7 +13,8 @@ import {
     rushAt,
     UPGRADES
 } from "../../game/game";
-import { RUN_S, growthAt, latecomerChance, levelAt, planTick } from "../../game/director";
+import { weekdayAt } from "../../game/clock";
+import { RUN_S, growthAt, latecomerChance, mercyAt, levelAt, planTick } from "../../game/director";
 import { Progress, saveProgress } from "../../game/storage";
 import { RunPlan, isUnlocked } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
@@ -43,6 +44,7 @@ export interface RunRef {
     cur?: CuriosityState; // the little surprises (curiosities.ts)
     story?: Story; // what the events of this run remember of each other (runevents.ts)
     balloonAt?: number; // the last time a kid's balloon flew away
+    lastWd?: number; // the weekday last announced (the week of the run: Saturday and Monday are told)
     fillerAt?: number; // when the next filler of the sky may fly (see FILLER_MAX_FLOORS)
 }
 
@@ -132,6 +134,18 @@ const beat = (d: HeartbeatDeps) => {
         }
     }
 
+    // the week: Saturday and Monday are told once (a weekend is a different day: no morning rush)
+    const wd = weekdayAt(t);
+    if (run.current.lastWd !== wd) {
+        const before = run.current.lastWd;
+        run.current.lastWd = wd;
+        if (before !== undefined && wd === 5) {
+            toast("Saturday: nobody hurries to work today.", "surge");
+        } else if (before !== undefined && wd === 0) {
+            toast("Monday: the morning rush is back.", "surge");
+        }
+    }
+
     // the first things a player meets: the guests, the day, and everything the shop shows
     ["guest", "flow"].forEach(markSeen);
     UPGRADES.forEach(up => {
@@ -167,7 +181,7 @@ const beat = (d: HeartbeatDeps) => {
         if (!isUnlocked(run.current.plan, up.id, t)) {
             return false;
         }
-        const price = priceOf(g, up, sim.cars.length, carLimit());
+        const price = priceOf(g, up, sim.cars.length, carLimit(), t);
         return price !== null && g.coins >= price;
     }).length;
     // said once in the player's life: after that they know where the shop is
@@ -210,6 +224,7 @@ const beat = (d: HeartbeatDeps) => {
     const pace = run.current.pace || (run.current.pace = newPace());
     const cur = run.current.cur || (run.current.cur = newCuriosities());
     curiosityTune.gap = g.diff === "easy" ? EASY_SURPRISE_GAP : 0;
+    sim.mercy = mercyAt(g.satisfaction, g.diff);
     const seenBefore = (id: string) => !!(progress.current.seen || {})["cur:" + id];
     const curId = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isNight(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id), seenBefore);
     if (curId) {
@@ -256,7 +271,7 @@ const beat = (d: HeartbeatDeps) => {
     }
 
     // running costs: rent from the tenants, electricity for the cars
-    g.coins = Math.max(0, g.coins + (netPerSecond(g, sim.cars.length) * TICK_MS) / 1000);
+    g.coins = Math.max(0, g.coins + (netPerSecond(g, sim.cars.length, sim.floors) * TICK_MS) / 1000);
 
     // latecomers are staged: whenever a car opens, somebody may sprint
     // up to it (only polite riders hold the door for them)

@@ -302,6 +302,7 @@ export interface Sim {
     gaveUp: number; // how many people took the stairs instead
     perks: Perks;
     patienceScale: number; // level difficulty: < 1 means grumpier people
+    mercy: number; // a quiet correction of the patience of new arrivals (the director: a little more when the tenants are unhappy, a little less when all is well); 1 = none
     collect: boolean; // record events in `log`
     log: SimEvent[];
     alarmMs: number; // fire alarm: all cars go down, everybody leaves
@@ -353,6 +354,7 @@ export const createSim = (floors: number, numberOfCars: number): Sim => ({
     gaveUp: 0,
     perks: { ...DEFAULT_PERKS },
     patienceScale: 1,
+    mercy: 1,
     collect: false,
     log: [],
     alarmMs: 0,
@@ -1900,6 +1902,7 @@ export const spawn = (
                     PATIENCE_PER_FLOOR_MS * Math.abs(to - from) +
                     (7000 + (((sim.nextId * 7919) % 15) - 7) * 3000)) *
                 sim.patienceScale *
+                sim.mercy *
                 sim.perks.patience *
                 (vip ? 0.7 : 1) *
                 (kind === "elder" ? 1.5 : 1) *

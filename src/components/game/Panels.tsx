@@ -6,7 +6,7 @@ import { forTouch, isTouch } from "../../screen";
 import { CURIOSITIES } from "../../game/curiosities";
 import { GameApiContext } from "../../context";
 import { expressCarId, PRIORITY_CD_MS, Sim } from "../../simulation/engine";
-import { FEE_WORD, feeOf, perDay, GameState, expressCarsNeeded, nextText, priceOf, UPGRADES } from "../../game/game";
+import { FEE_WORD, feeOf, perDay, GameState, expressCarsNeeded, levelWaitS, nextText, priceOf, UPGRADES } from "../../game/game";
 import { RunPlan, isUnlocked } from "../../game/runplan";
 import { Btn, CarChip, SendStatus, LabBox, Payroll, LabChips, LabStep, Locked, Row, Shop, ShopItem, Small, Title } from "./GameStyled";
 import { CoinIcon, LockIcon, SendIcon } from "./icons";
@@ -94,17 +94,18 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn; teach: 
 };
 
 /** the shop: everything that can be bought, with its price */
-export const ShopPanel: React.FC<{ g: GameState; cars: number; plan: RunPlan; t: number; onBuy: (id: string) => void }> = ({ g, cars, plan, t, onBuy }) => (
+export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; plan: RunPlan; t: number; onBuy: (id: string) => void }> = ({ g, cars, floors, plan, t, onBuy }) => (
         <Shop>
             <Title className="shop-title">Shop</Title>
-            {feeOf(g.bought) > 0 ? (
-                <Payroll title="Salaries and subscriptions are paid every day of the clock on the wall, out of the rent. The number next to your coins already has them taken off.">
+            {feeOf(g.bought, floors) > 0 ? (
+                <Payroll title="Salaries and subscriptions are paid every day of the clock on the wall, out of the rent, and they grow with the tower (18% for every floor above five). The number next to your coins already has them taken off.">
                     <span>Salaries and subscriptions</span>
-                    <b>−{perDay(feeOf(g.bought))} / day</b>
+                    <b>−{perDay(feeOf(g.bought, floors))} / day</b>
                 </Payroll>
             ) : null}
             {UPGRADES.filter(up => isUnlocked(plan, up.id, t)).map(up => {
-                const price = priceOf(g, up, cars, carLimit());
+                const price = priceOf(g, up, cars, carLimit(), t);
+                const wait = levelWaitS(g, up, t);
                 const have = g.bought[up.id] || 0;
                 const levels = up.prices.length;
                 return (
@@ -117,7 +118,7 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; plan: RunPlan; t:
                             <span>{up.name}</span>
                             {price === null ? (
                                 <span className="price plain">
-                                    {have >= levels ? "Complete" : up.id === "express" ? `Needs ${expressCarsNeeded(have)} cars` : up.id === "service" ? "Needs 3 cars" : "Needs 2 cars"}
+                                    {wait > 0 ? `Next level in ${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, "0")}` : have >= levels ? "Complete" : up.id === "express" ? `Needs ${expressCarsNeeded(have)} cars` : up.id === "service" ? "Needs 3 cars" : "Needs 2 cars"}
                                 </span>
                             ) : (
                                 <span className="price">
