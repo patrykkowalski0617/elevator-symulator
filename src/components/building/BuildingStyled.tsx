@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import { BUILDING_MAX_W, INK } from "../../layout";
+import { DESK_BW, DESK_TOP, DESK_X, INK } from "../../layout";
 
 // a floor is never taller than this (in a small building the floors would be stretched over the whole screen)
 export const MAX_FLOOR_PX = 93;
@@ -8,14 +8,13 @@ export const maxFloorPx = (floors: number): number => (floors >= 8 ? MAX_FLOOR_P
 
 export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number }>`
     /* room above for the roof; a small building does not stretch to the top: it stands on the ground */
-    --building-h: min(calc(95vh - 40px), ${props => props.numberOfFloors * maxFloorPx(props.numberOfFloors) + 12}px);
+    --building-h: min(calc(95vh - ${DESK_TOP}px), ${props => props.numberOfFloors * maxFloorPx(props.numberOfFloors) + 12}px);
     height: var(--building-h);
     /* as wide as the space between the side panels allows */
-    width: calc(100vw - 600px);
-    /* not too wide: people walk across the lobby to the coffee corner */
-    max-width: ${BUILDING_MAX_W}px;
-    min-width: 560px;
-    margin: calc(95vh - var(--building-h)) auto 5vh;
+    /* a little left of the middle: the shop panel stands beside it (see layout.ts); not too wide: people walk across the lobby to the coffee corner */
+    width: ${DESK_BW};
+    margin: calc(95vh - var(--building-h)) 0 5vh ${DESK_X};
+    transition: margin-left 0.6s ease-in-out;
     background: #222;
     color: ${INK};
     position: relative;

@@ -1,7 +1,11 @@
-import styled, { css, keyframes } from "styled-components";
+import styled, { createGlobalStyle, css, keyframes } from "styled-components";
 import { BAR, BODY, DISPLAY, FS, H, R as RAD, SP, T } from "./theme";
-import { BUILDING_MAX_W } from "../../layout";
+import { BUILDING_MAX_W, DESK_BAR, DESK_BW, DESK_GAP, DESK_GROUP, DESK_PANEL_W, DESK_X, DESK_X_ALONE, DESK_X_SHOP } from "../../layout";
 
+const fadeIn = keyframes`
+    from { opacity: 0; }
+    to { opacity: 1; }
+`;
 const pop = keyframes`
     from { opacity: 0; transform: translateY(8px) scale(0.97); }
     to { opacity: 1; transform: none; }
@@ -87,23 +91,32 @@ export const Hud = styled.div`
     }
 `;
 
-// right column: the shop
+// where the building stands: in the middle until the shop appears, then it makes room for it (the building slides, see BuildingStyled)
+export const DeskVars = createGlobalStyle`
+    :root { --desk-x: ${DESK_X_ALONE}; }
+    :root[data-shop="1"] { --desk-x: ${DESK_X_SHOP}; }
+`;
+
+// the shop: a panel beside the building (centred up and down in the room under the bar), set apart from the building
 export const SidePanel = styled.div`
     ${panelCss}
     position: fixed;
-    right: 14px;
-    top: 62px;
-    width: 268px;
+    left: calc(${DESK_X} + ${DESK_BW} + ${DESK_GAP}px);
+    top: calc(${DESK_BAR}px + (100vh - ${DESK_BAR}px) / 2);
+    transform: translateY(-50%);
+    width: ${DESK_PANEL_W}px;
     z-index: 50;
-    max-height: calc(100vh - 76px);
+    animation: ${fadeIn} 0.6s ease-out;
+    max-height: calc(100vh - ${DESK_BAR}px - 28px);
     overflow-y: auto;
-    @media (min-width: 1320px) {
-        right: calc(50vw - ${BUILDING_MAX_W / 2}px - ${SP[5]}px - 268px);
+    /* the head of the panel already says "Shop" */
+    .shop-title {
+        display: none;
     }
     @media (max-width: 1180px) {
-        max-height: calc((100vh - 76px) / 0.84);
-        transform: scale(0.84);
-        transform-origin: top right;
+        max-height: calc((100vh - ${DESK_BAR}px - 28px) / 0.84);
+        transform: translateY(-50%) scale(0.84);
+        transform-origin: left center;
     }
     @media (max-width: 820px) {
         position: static;
@@ -746,9 +759,10 @@ export const FaceCard = styled.div<{ seen: boolean }>`
 // notifications live on the roof of the building: one line, the newest message
 export const Toasts = styled.div`
     position: fixed;
-    left: 50%;
+    /* over the building */
+    left: calc(${DESK_X} + ${DESK_BW} / 2);
     transform: translateX(-50%);
-    width: min(560px, calc(100vw - 600px));
+    width: min(560px, ${DESK_BW});
     min-width: 330px;
     /* the roof stands on the building: 95vh minus the height of the building, a little above */
     top: calc(var(--roof-top, 70px) + 3px);
@@ -761,6 +775,7 @@ export const Toasts = styled.div`
         display: none;
     }
     @media (max-width: 820px) {
+        left: 50%;
         width: calc(100vw - 28px);
         min-width: 0;
         top: ${BAR.top + SP[1] + 2}px;
@@ -828,24 +843,34 @@ export const Stars = styled.div`
     text-shadow: 0 0 12px ${T.lampGlow};
 `;
 
-// phone only: the key numbers stay in view at the top while the page scrolls
+// the bar on top, the same on a phone and on a computer: the key numbers stay in view. On a computer it spans the window, and its
+// content is as wide as the building and lines up with it.
 export const MiniBar = styled.div`
-    display: none;
-    @media (max-width: 820px) {
-        ${uiFont}
-        display: block;
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        z-index: 85;
-        box-sizing: border-box;
-        height: ${BAR.top}px;
-        padding: ${SP[2]}px ${SP[3]}px;
-        background: rgba(15, 17, 21, 0.97);
-        border-bottom: 1px solid ${T.line};
-        color: ${T.text};
-        font-size: ${FS.md}px;
+    ${uiFont}
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 85;
+    box-sizing: border-box;
+    height: ${BAR.top}px;
+    padding: ${SP[2]}px ${SP[3]}px;
+    background: rgba(15, 17, 21, 0.97);
+    border-bottom: 1px solid ${T.line};
+    color: ${T.text};
+    font-size: ${FS.md}px;
+    @media (min-width: 821px) {
+        /* on a computer the windows (the catalog, the menu) cover the bar: on a phone the bar stays above them */
+        z-index: 60;
+        padding-left: ${DESK_X};
+        padding-right: max(${SP[3]}px, calc(100vw - ${DESK_X} - ${DESK_BW}));
+        /* the strip with the difficulty reaches the edges of the window */
+        > div:first-child {
+            margin-left: calc(-1 * ${DESK_X}) !important;
+            margin-right: calc(-1 * max(${SP[3]}px, calc(100vw - ${DESK_X} - ${DESK_BW}))) !important;
+            padding-left: ${DESK_X} !important;
+        }
     }
 `;
 

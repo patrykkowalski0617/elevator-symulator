@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { SKILL_WAIT_EVENT } from "../../game/uievents";
 import { SP, FS } from "./theme";
-import { forTouch } from "../../screen";
+import { forTouch, isTouch } from "../../screen";
 import { CURIOSITIES } from "../../game/curiosities";
 import { GameApiContext } from "../../context";
 import { expressCarId, PRIORITY_CD_MS, Sim } from "../../simulation/engine";
@@ -47,10 +47,10 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn; teach: 
                 state={sim.priority ? "busy" : charging ? "charging" : "ready"}
                 fill={sim.priority ? 1 : 1 - sim.priorityCd / PRIORITY_CD_MS}
                 flash={flash}
-                title="Press and hold a floor to send a car there"
+                title={forTouch("Right-click a floor to send a car there as soon as possible")}
             >
                 {sim.priority || charging ? <LockIcon size={11} /> : <SendIcon size={11} />}
-                <span>{sim.priority ? `Car ${sim.priority.car + 1} coming` : charging ? `Send in ${Math.ceil(sim.priorityCd / 1000)} s` : teach ? "Hold a floor" : "Send ready"}</span>
+                <span>{sim.priority ? `Car ${sim.priority.car + 1} coming` : charging ? `Send in ${Math.ceil(sim.priorityCd / 1000)} s` : teach ? (isTouch() ? "Hold a floor" : "Right-click") : "Send ready"}</span>
             </SendStatus>
         );
     }
@@ -94,7 +94,7 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn; teach: 
 /** the shop: everything that can be bought, with its price */
 export const ShopPanel: React.FC<{ g: GameState; cars: number; plan: RunPlan; t: number; onBuy: (id: string) => void }> = ({ g, cars, plan, t, onBuy }) => (
         <Shop>
-            <Title>Shop</Title>
+            <Title className="shop-title">Shop</Title>
             {feeOf(g.bought) > 0 ? (
                 <Payroll title="Salaries and subscriptions are paid every day of the clock on the wall, out of the rent. The number next to your coins already has them taken off.">
                     <span>Salaries and subscriptions</span>

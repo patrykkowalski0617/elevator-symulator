@@ -1,4 +1,5 @@
-import { BAR, FS, H, SP, T } from "./theme";
+import { DESK_TOP } from "../../layout";
+import { BAR, FS, H, R, SP, T } from "./theme";
 import React, {
     useCallback,
     useContext,
@@ -55,22 +56,17 @@ import { loadProgress, saveProgress, Progress } from "../../game/storage";
 import { usePhone, forTouch, isTouch } from "../../screen";
 import { coachText, newLearned } from "../../game/coach";
 import {
-    Actions,
     CoachStrip,
-    Hud,
     LabeledMeter,
     Display,
-    Gauge,
     IconBtn,
     Pill,
-    Tile,
-    Tiles,
     Tip,
     MiniBar,
     ShopBtn,
     MiniRow,
     SidePanel,
-    Title,
+    DeskVars,
     Small,
     Row,
     Meter,
@@ -81,6 +77,18 @@ import {
     AlarmBanner,
     PowerDim
 } from "./GameStyled";
+
+/** tells the page whether the shop is on the screen (the building makes room for it, see DeskVars) */
+const ShopFlag: React.FC<{ on: boolean }> = ({ on }) => {
+    useEffect(() => {
+        if (on) {
+            document.documentElement.setAttribute("data-shop", "1");
+        } else {
+            document.documentElement.removeAttribute("data-shop");
+        }
+    }, [on]);
+    return null;
+};
 
 type Screen = "off" | "menu" | "briefing" | "playing" | "paused" | "pick" | "result";
 type ToastItem = { id: number; text: string; tone: string };
@@ -98,6 +106,7 @@ const Game: React.FC = () => {
     const [screen, setScreen] = useState<Screen>("off");
     // the era of the day we are in (the building grows at the start of each)
     const eraRef = useRef(0);
+    const shopRef = useRef<HTMLDivElement>(null);
     const [showFaces, setShowFaces] = useState(false);
     const [showLab, setShowLab] = useState(false);
     // sound: the mute switch (shown to everybody); the sound catalog is a tab of the catalog (development only)
@@ -538,6 +547,8 @@ const Game: React.FC = () => {
     const clockChip = clockH < 0 ? null : <GameClock hour={clockH} />;
     const diffTag = <Pill tone={difficulty} title="The difficulty of this run">{DIFFICULTIES[difficulty].name}</Pill>;
     const chips = <Chips sim={sim} phone={phone} toast={toast} teach={firstPlay.current} />;
+    // the bar on top has the slim gauge on a computer too (the car is sent from a floor: right click there)
+    const barChips = <Chips sim={sim} phone={true} toast={toast} teach={firstPlay.current} />;
     const shopList = <ShopPanel g={g} cars={sim.cars.length} plan={run.current.plan} t={t} onBuy={buy} />;
     const affordableCount = UPGRADES.filter(up => {
         if (!isUnlocked(run.current.plan, up.id, t)) {
@@ -583,7 +594,7 @@ const Game: React.FC = () => {
                     </span>
                     <MeterFill pct={g.satisfaction} color={satColor} />
                 </LabeledMeter>
-                {chips}
+                {barChips}
                 {clockH < 0 ? null : <GameClock hour={clockH} slim />}
             </MiniRow>
             {/* a grid of fixed shares: the catalog and the shop always half and half, whatever they say, and the pause */}
@@ -599,7 +610,7 @@ const Game: React.FC = () => {
                     style={{ minWidth: 0, justifyContent: "space-between", padding: `0 ${SP[3]}px` }}
                     ready={affordableCount > 0}
                     aria-label="Shop"
-                    onClick={() => setShopOpen(true)}
+                    onClick={() => (phone ? setShopOpen(true) : shopRef.current?.scrollTo({ top: 0, behavior: "smooth" }))}
                 >
                     {/* in this order: a green banknote, the coins with their rate right next to them; then, at the far edge, the number of
                         things that can be bought now and the cart (plain digits in the colour of the text) */}
@@ -670,64 +681,35 @@ const Game: React.FC = () => {
         </>
     ) : (
         <>
-            <Hud>
-                <Title>
-                    <span>
-                        {level.name} {diffTag}
-                    </span>
-                    {clockChip}
-                </Title>
-                <Gauge>
-                    <div className="head">
-                        <span>Satisfaction</span>
-                        <b>{Math.round(g.satisfaction)}%</b>
+            {miniBar}
+            <SidePanel ref={shopRef}>
+                {/* the head of the shop, as on the phone: the coins, the title, the lab */}
+                <div style={{ position: "sticky", top: -SP[3], zIndex: 2, margin: `-${SP[3]}px -${SP[3]}px ${SP[2]}px`, padding: `${SP[2]}px ${SP[3]}px`, background: "rgba(24, 27, 33, 0.99)", borderBottom: `1px solid ${T.line}`, borderRadius: `${R.lg}px ${R.lg}px 0 0` }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", minHeight: 32 }}>
+                        <div style={{ justifySelf: "start" }}>
+                            <Display>
+                                <CoinIcon size={14} /> {Math.floor(g.coins)}
+                                <CoinFloat coins={g.coins} perMin={perMin} />
+                            </Display>
+                        </div>
+                        <b style={{ fontSize: FS.lg, letterSpacing: "0.04em" }}>Shop</b>
+                        <div style={{ justifySelf: "end", display: "flex", gap: SP[2] }}>
+                            {labUnlocked ? (
+                                <Btn small style={{ height: 30 }} onClick={() => setShowLab(v => !v)}>
+                                    <FlaskIcon />
+                                </Btn>
+                            ) : null}
+                        </div>
                     </div>
-                    <Meter>
-                        <MeterFill pct={g.satisfaction} color={satColor} />
-                    </Meter>
-                </Gauge>
-                <Tiles>
-                    <Tile>
-                        <div className="label">Coins</div>
-                        <div className="value coin">
-                            {Math.floor(g.coins)}
-                            <CoinFloat coins={g.coins} perMin={perMin} />
-                        </div>
-                        <div className={perMin < 0 ? "sub neg" : "sub"} title="Rent from happy tenants minus the electricity of the cars (17 coins a day per car) and the salaries and subscriptions you pay. Deliveries come on top.">
-                            {perMin >= 0 ? "+" : ""}
-                            {perDay(perMin)}/day
-                        </div>
-                    </Tile>
-                    <Tile>
-                        <div className="label">Delivered</div>
-                        <div className="value">{g.delivered}</div>
-                    </Tile>
-                    <Tile>
-                        <div className="label">Score</div>
-                        <div className="value">{g.score}</div>
-                    </Tile>
-                </Tiles>
-                <Small>
-                    Stairs taken: {g.gaveUp}
+                </div>
+                {labUnlocked && showLab ? <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} floors={sim.floors} onFloors={labSetFloors} onSurprise={labSurprise} /> : null}
+                {shopList}
+                <Small style={{ marginTop: SP[3] }}>
+                    Click a broken car to call the engineer.
+                    <br />
+                    Delivered {g.delivered} · score {g.score} · stairs taken {g.gaveUp}
                     {g.delivered ? ` · average wait ${avgWait.toFixed(0)} s` : ""}
                 </Small>
-                <Actions>
-                    <Btn small title={`Catalog ${catalogCount}`} onClick={() => openCatalog()}>
-                        <BookIcon /> Catalog
-                    </Btn>
-                    {labUnlocked ? (
-                        <Btn small onClick={() => setShowLab(v => !v)}>
-                            <FlaskIcon /> Lab
-                        </Btn>
-                    ) : null}
-                    <IconBtn aria-label={muted ? "Sound is off: turn it on" : "Sound is on: turn it off"} aria-pressed={muted} title={muted ? "Sound is off" : "Sound is on"} onClick={() => setMuted(!muted)}>
-                        <SpeakerIcon off={muted} />
-                    </IconBtn>
-                    <Btn small onClick={() => setScreen(screen === "paused" ? "playing" : "paused")}>
-                        {screen === "paused" ? <PlayIcon /> : <PauseIcon />}
-                        {screen === "paused" ? "Resume" : "Pause"}
-                    </Btn>
-                </Actions>
                 {IS_DEV ? (
                     <Row>
                         <Btn small title="Dev: nothing to do right now (key B)" onClick={() => feel("boring")}>
@@ -741,20 +723,18 @@ const Game: React.FC = () => {
                         </Btn>
                     </Row>
                 ) : null}
-                {labUnlocked && showLab ? <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} floors={sim.floors} onFloors={labSetFloors} onSurprise={labSurprise} /> : null}
                 {lesson ? <Tip>{forTouch(lesson)}</Tip> : firstPlay.current && t < 10 ? <Tip>{forTouch(level.tip)}</Tip> : null}
-            </Hud>
-            <SidePanel>
-                {chips}
-                <Small style={{ margin: `0 0 ${SP[3]}px` }}>Click a broken car to call the engineer.</Small>
-                {shopList}
             </SidePanel>
         </>
     );
 
+    // the building stands in the middle until the shop appears (on a computer), then it slides aside
+    const hudShown = screen === "playing" || screen === "paused" || (screen === "result" && !phone);
     return (
         <>
-            {screen === "playing" || screen === "paused" || (screen === "result" && !phone) ? hud : null}
+            <DeskVars />
+            <ShopFlag on={hudShown} />
+            {hudShown ? hud : null}
             {screen === "playing" && api.getSim().alarmMs > 0 ? (
                 <AlarmBanner>
                     Fire alarm: the cars are returning to the ground floor. Everybody out by the stairs!
@@ -766,7 +746,7 @@ const Game: React.FC = () => {
                 </PowerDim>
             ) : null}
             <AmbientLife active={live} isNight={isNightNow} floors={sim.floors} />
-            <Toasts style={{ ["--roof-top" as string]: `calc(95vh - min(95vh - 40px, ${sim.floors * maxFloorPx(sim.floors) + 12}px) - 20px)` }}>
+            <Toasts style={{ ["--roof-top" as string]: `calc(95vh - min(95vh - ${DESK_TOP}px, ${sim.floors * maxFloorPx(sim.floors) + 12}px) - 20px)` }}>
                 {toasts.filter(x => heldId === null || x.id === heldId).map(x => (
                     <Toast
                         key={x.id}
