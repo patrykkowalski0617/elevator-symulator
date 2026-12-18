@@ -30,9 +30,9 @@ export const stampSay = (id: number, text: string | undefined, priority = false,
         stamps.set(id, { text, z: priority ? BASE + SPAN + priorityCounter : BASE + counter, seen: now });
         // a new bubble: the person babbles it (nothing is heard while the page is silent)
         if (voice) {
-            // a recorded "hello" greets whoever walks in; everything else is babbled
-            if (voice.mood === "greeting" && hasSample("greet")) {
-                play("greet");
+            // the recorded "hello" is the concierge's alone (Floor.tsx); a child who walks in giggles (the child laughing sample); everything else is babbled
+            if (voice.mood === "greeting" && voice.kind === "kid" && hasSample("laugh")) {
+                play("laugh");
             } else {
                 speak(text, { ...voice, id, priority });
             }

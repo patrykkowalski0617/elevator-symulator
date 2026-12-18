@@ -34,6 +34,11 @@ export const launchSurprise = (sim: Sim, id: string, rnd: () => number, force = 
             const q = lone(1, 0);
             q.side = p.side;
         }
+        // the smelly guest is the one the lab has just made (not any guest who happens to be waiting somewhere else)
+        if (id === "gas") {
+            p.role = "gas";
+            return true;
+        }
         const ok = applyCuriosity(sim, id);
         if (ok && id === "railing") {
             p.patienceMs = 5000; // fed up in five seconds

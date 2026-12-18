@@ -55,7 +55,7 @@ export const VoiceDemo: React.FC = () => {
             <Btn small onClick={next}>
                 <PlayIcon /> Another conversation
             </Btn>
-            <div style={{ marginTop: SP[2], minHeight: 60 }}>
+            <div style={{ marginTop: SP[2], minHeight: 60, maxWidth: 360 }}>
                 {shown.map((s, k) => (
                     <Small key={k} style={{ color: s.who === 2 ? T.good : T.muted, textAlign: s.who === 1 ? "right" : "left" }}>
                         {s.text}

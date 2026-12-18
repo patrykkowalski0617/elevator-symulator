@@ -358,9 +358,14 @@ const specialSound = (k: Kit, s: Special, v: number) => {
 };
 
 /** let the speech bubble babble (nothing happens while the page is silent, when somebody else is babbling, or when the voice is just too soon) */
+const THOUGHTS = ["fleeing", "quitting", "stormoff", "jumper"];
 export const speak = (text: string, voice: Voice) => {
     if (voice.mood === "sneezing") {
         return; // the sneeze has its own sound (sound.ts)
+    }
+    // whoever is going for the stairs is thinking it, not saying it out loud
+    if (voice.mood && THOUGHTS.indexOf(voice.mood) >= 0) {
+        return;
     }
     const st = stage();
     if (!st) {

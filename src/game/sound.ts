@@ -328,7 +328,8 @@ export const WANTED: Wanted[] = [
     { id: "phone", name: "Phone ring", what: "An old office telephone ring, two bursts.", length: "2 s", loop: false, where: "The dispatcher's console / a guest on the phone (not wired yet).", wired: false },
     { id: "laugh", name: "Child laugh", what: "A small kid's giggle.", length: "1 s", loop: false, where: "A kid laughs, jumps for joy or is cheered up.", wired: true },
     { id: "pop", name: "Balloon pop / fly away", what: "A balloon released with a little squeak, or a pop.", length: "0.5-1 s", loop: false, where: "The balloon flies away (not wired yet).", wired: false },
-    { id: "greet", name: "Hello", what: "A cheerful \"Hello!\" (or a few different ones).", length: "1 s each", loop: false, where: "The concierge waves, and the characters say hello as they walk in.", wired: true },
+    { id: "greet", name: "Hello", what: "A cheerful \"Hello!\" (or a few different ones).", length: "1 s each", loop: false, where: "The concierge waves (his alone).", wired: true },
+    { id: "whistle", name: "Whistling a tune", what: "Somebody whistling a quiet melody (a long recording: a piece of it is played).", length: "10 s or more", loop: false, where: "The cleaner and the railing painter whistle now and then, with pursed lips.", wired: true },
     { id: "yawn", name: "Yawn", what: "A long sleepy yawn.", length: "1-2 s", loop: false, where: "The night shift yawns (rarely heard: at most every 3 s).", wired: true }
 ];
 
@@ -508,6 +509,43 @@ if (typeof window !== "undefined") {
     ["pointerdown", "keydown", "touchstart"].forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
 }
 
+// recordings begin with a bit of silence: it is cut away, so that a sound falls on the moment it is played for (a sneeze on its sneeze)
+const leads = new WeakMap<AudioBuffer, number>();
+const leadOf = (buf: AudioBuffer): number => {
+    let v = leads.get(buf);
+    if (v === undefined) {
+        v = 0;
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) {
+            if (Math.abs(d[i]) > 0.03) {
+                v = Math.max(0, i / buf.sampleRate - 0.015);
+                break;
+            }
+        }
+        leads.set(buf, Math.min(v, 1));
+    }
+    return Math.min(v, 1);
+};
+
+/** seconds from the start of a recorded sample (without its silence) to its loudest part: a sound that builds up, like a sneeze, is started this much earlier (0 when there is no sample) */
+export const sampleLead = (id: string): number => {
+    const buf = samples[id];
+    if (!buf) {
+        return 0;
+    }
+    const d = buf.getChannelData(0);
+    let max = 0;
+    for (let i = 0; i < d.length; i++) {
+        max = Math.max(max, Math.abs(d[i]));
+    }
+    for (let i = 0; i < d.length; i++) {
+        if (Math.abs(d[i]) >= 0.6 * max) {
+            return Math.min(1.5, Math.max(0, i / buf.sampleRate - leadOf(buf)));
+        }
+    }
+    return 0;
+};
+
 const playBuffer = (c: AudioContext, buf: AudioBuffer, vol: number, loop = false) => {
     const src = c.createBufferSource();
     src.buffer = buf;
@@ -516,11 +554,40 @@ const playBuffer = (c: AudioContext, buf: AudioBuffer, vol: number, loop = false
     g.gain.value = vol;
     src.connect(g);
     g.connect(master!);
-    src.start();
+    src.start(0, loop ? 0 : leadOf(buf));
     return { src, g };
 };
 
 /** play a sound (a recorded sample if there is one, else the synthesis); it does nothing until the player has touched the page */
+// a sample that is still too loud after levelling gets its own trim
+const SAMPLE_TRIM: { [id: string]: number } = { gas: 0.5, whistle: 0.35 };
+/** a piece of the whistled tune (the sample is long: any part of it will do), faded in and out, very soft; nothing without the sample.
+ * Returns false when there is no sample or one is whistling already. */
+let whistlingUntil = 0;
+export const whistle = (sec: number): boolean => {
+    const c = running();
+    const buf = samples.whistle;
+    if (!c || !master || !buf || c.currentTime < whistlingUntil) {
+        return false;
+    }
+    const len = Math.min(sec, buf.duration - 0.1);
+    const from = leadOf(buf) + Math.random() * Math.max(0, buf.duration - leadOf(buf) - len - 0.05);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const g = c.createGain();
+    const v = 0.8 * (levels.whistle || 1) * (SAMPLE_TRIM.whistle || 1);
+    const t = c.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v, t + 0.3);
+    g.gain.setValueAtTime(v, t + len - 0.5);
+    g.gain.linearRampToValueAtTime(0.0001, t + len);
+    src.connect(g);
+    g.connect(master);
+    src.start(t, from, len);
+    whistlingUntil = t + len + 1;
+    return true;
+};
+
 const SAMPLE_GAP: { [id: string]: number } = { greet: 1.6, yawn: 3 };
 export const play = (id: SoundId | string, force = false) => {
     const c = running();
@@ -537,7 +604,7 @@ export const play = (id: SoundId | string, force = false) => {
     }
     lastAt[key] = now;
     if (samples[id]) {
-        playBuffer(c, samples[id], 0.8 * ((def && def.gain) || 1) * (levels[id] || 1));
+        playBuffer(c, samples[id], 0.8 * ((def && def.gain) || 1) * (levels[id] || 1) * (SAMPLE_TRIM[id] || 1));
         return;
     }
     if (def) {

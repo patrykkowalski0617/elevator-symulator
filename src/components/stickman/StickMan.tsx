@@ -1,5 +1,5 @@
 import { stampSay, sayZ, setSayOwner, sayEdge, lively } from "./sayOrder";
-import { play } from "../../game/sound";
+import { play, whistle } from "../../game/sound";
 
 // people wear lively colours: the hue of their floor, but saturated (the colour of the wall itself is a dull one)
 const vivid = lively;
@@ -334,6 +334,45 @@ const StickMan = ({ data, index }: StickManProps) => {
                 ? "sleepy"
                 : "yawning"
             : simMood;
+    // the cleaner and the railing painter whistle a tune now and then: the lips are pursed (😗) in time with it, and a soft whistle is heard
+    const whistler = data.look === "cleaner" || !!data.paint;
+    const [pursed, setPursed] = useState(false);
+    useEffect(() => {
+        if (!whistler) {
+            return;
+        }
+        let timer = 0;
+        let alive = true;
+        const later = (fn: () => void, ms: number) => {
+            timer = window.setTimeout(() => alive && fn(), ms);
+        };
+        const rest = () => later(begin, 9000 + Math.random() * 16000);
+        const begin = () => {
+            const sec = 5 + Math.random() * 3;
+            const heard = whistle(sec);
+            const until = Date.now() + sec * 1000;
+            const pucker = (on: boolean) => {
+                setPursed(on);
+                if (Date.now() > until) {
+                    setPursed(false);
+                    rest();
+                } else {
+                    later(() => pucker(!on), on ? 200 + Math.random() * 350 : 150 + Math.random() * 250);
+                }
+            };
+            // without the recording nobody whistles (the lips stay as they are)
+            if (heard) {
+                pucker(true);
+            } else {
+                rest();
+            }
+        };
+        later(begin, 3000 + Math.random() * 9000);
+        return () => {
+            alive = false;
+            window.clearTimeout(timer);
+        };
+    }, [whistler]);
     // a yawn is heard (a recorded one, when there is one) as it begins
     useEffect(() => {
         if (mood === "yawning") {
@@ -568,7 +607,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                                     <PhoneHeld left={side === "right"} />
                                 </>
                             ) : (
-                                FACES[mood || "calm"] || FACES.calm
+                                pursed && (mood === "calm" || !mood) ? "😗" : FACES[mood || "calm"] || FACES.calm
                             )}
                         </StickManHead>
                     </StickManStyled>

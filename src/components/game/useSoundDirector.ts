@@ -1,7 +1,7 @@
 import { MutableRefObject, useContext, useEffect } from "react";
 import { GameApiContext } from "../../context";
 import { GameState } from "../../game/game";
-import { hush, play, setCrowd, setMotion, setMusic } from "../../game/sound";
+import { hush, play, sampleLead, setCrowd, setMotion, setMusic } from "../../game/sound";
 import { isCalling, moodOf } from "../../simulation/engine";
 
 // What is heard in the tower: it watches the simulation ten times a second and plays what changed (a car arrives, the doors move,
@@ -18,6 +18,7 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
         const buzz: boolean[] = [];
         const oos: boolean[] = [];
         const sneezing: { [id: number]: boolean } = {};
+        const windUp: { [id: number]: boolean } = {};
         const tooting: { [id: number]: boolean } = {};
         const giggling: { [id: number]: boolean } = {};
         let barkAt = -1e9;
@@ -72,8 +73,19 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                 if (p.state === "waiting" && p.arriveMs <= 0) {
                     waiting++;
                 }
-                const sn = p.sneezeFx > 0;
-                if (sn && !sneezing[p.id]) {
+                // the sneeze is heard when it is seen: while the face and the "Ah-CHOO" are on
+                // (a recorded sneeze begins with the build-up, so it is started early enough for its "choo" to fall on the sneeze)
+                const sn = moodOf(sim, p) === "sneezing";
+                if (p.role === "sniffle") {
+                    const lead = sampleLead("sneeze") * 1000;
+                    if (lead > 0 && p.sneezeFx <= 0 && p.sneezeMs > 0 && p.sneezeMs <= lead && !windUp[p.id]) {
+                        windUp[p.id] = true;
+                        play("sneeze", true);
+                    } else if (p.sneezeFx <= 0 && p.sneezeMs > lead + 200) {
+                        windUp[p.id] = false;
+                    }
+                }
+                if (sn && !sneezing[p.id] && !windUp[p.id]) {
                     play("sneeze");
                 }
                 sneezing[p.id] = sn;
