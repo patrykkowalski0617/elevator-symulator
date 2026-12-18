@@ -9,7 +9,6 @@ export type SoundId =
     | "ding"
     | "doorOpen"
     | "doorClose"
-    | "buzz"
     | "coin"
     | "buy"
     | "good"
@@ -193,16 +192,6 @@ export const SOUNDS: Def[] = [
         gap: 0.15,
         play: k => {
             noise(k, { f: 1300, to: 450, q: 1.1, d: 0.42, v: 0.07 });
-        }
-    },
-    {
-        id: "buzz",
-        gain: 0.7,
-        name: "Overload buzzer",
-        use: "Somebody tries to squeeze into a full car.",
-        gap: 0.5,
-        play: k => {
-            [0, 0.17, 0.34].forEach(at => tone(k, { f: hz(D4 - 12), type: "square", at, d: 0.12, v: 0.06 }));
         }
     },
     {
@@ -883,8 +872,8 @@ const decode = (c: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> =>
 // octave of its spectral centre above 500 Hz, down to -9 dB). Samples are levelled to the same targets when they load (levelOf); the
 // synthesised sounds carry a fixed correction in dB (SYNTH_FIX, from the same measurement). Unknown ids get LEVEL_DEFAULT.
 const LEVEL_DEFAULT = -38;
-const LEVEL_TARGET: { [id: string]: number } = {win: -30, lose: -30, powerCut: -30, powerOn: -31, breakdown: -32, alarm: -32, grow: -32, newItem: -33, ufo: -34, plane: -34, balloon: -34, vip: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -31, plant: -36, dizzy: -33, face: -34, fixed: -34, engineer: -34, repair: -36, surge: -36, sneeze: -35, gas: -35, bark: -36, phone: -38, jump: -36, windowOpen: -38, windowClose: -38, pickOk: -38, start: -36, pause: -40, resume: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, buzz: -42, steps: -44, roll: -44, rustle: -44, tap: -46, toggle: -44, greet: -40, laugh: -40, yawn: -40, whistle: -43, bird: -44};
-const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: -10, doorClose: 6, buzz: -3, coin: -3, buy: -3, deny: -2, cheer: -5, lift: 7, drop: -6, engineer: 9, win: 6, lose: 3, grow: 4, newItem: 4, afford: -2, repair: 7, fixed: 2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, windowClose: -7, phone: 5, rustle: 7, roll: 2, steps: -9, plane: 20, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, vip: 2, alarm: 9, powerCut: -6, powerOn: -2, sneeze: 8};
+const LEVEL_TARGET: { [id: string]: number } = {win: -30, lose: -30, powerCut: -30, powerOn: -31, breakdown: -32, alarm: -32, grow: -32, newItem: -33, ufo: -34, plane: -34, balloon: -34, vip: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -31, plant: -36, dizzy: -33, face: -34, fixed: -34, engineer: -34, repair: -36, surge: -36, sneeze: -35, gas: -35, bark: -36, phone: -38, jump: -36, windowOpen: -38, windowClose: -38, pickOk: -38, start: -36, pause: -40, resume: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, steps: -44, roll: -44, rustle: -44, tap: -46, toggle: -44, greet: -40, laugh: -40, yawn: -40, whistle: -43, bird: -44};
+const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: -10, doorClose: 6, coin: -3, buy: -3, deny: -2, cheer: -5, lift: 7, drop: -6, engineer: 9, win: 6, lose: 3, grow: 4, newItem: 4, afford: -2, repair: 7, fixed: 2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, windowClose: -7, phone: 5, rustle: 7, roll: 2, steps: -9, plane: 20, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, vip: 2, alarm: 9, powerCut: -6, powerOn: -2, sneeze: 8};
 
 const levels: { [id: string]: number } = {};
 const levelOf = (b: AudioBuffer, id: string): number => {

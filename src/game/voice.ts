@@ -357,6 +357,13 @@ const specialSound = (k: Kit, s: Special, v: number) => {
     }
 };
 
+const noiseNode = (c: AudioContext, buffer: AudioBuffer): AudioBufferSourceNode => {
+    const n = c.createBufferSource();
+    n.buffer = buffer;
+    n.loop = true;
+    return n;
+};
+
 /** let the speech bubble babble (nothing happens while the page is silent, when somebody else is babbling, or when the voice is just too soon) */
 const THOUGHTS = ["fleeing", "quitting", "stormoff", "jumper"];
 export const speak = (text: string, voice: Voice) => {
@@ -396,70 +403,104 @@ export const speak = (text: string, voice: Voice) => {
     }
     const k: Kit = { c, out, t: t0 };
     p.special.forEach(s => specialSound(k, s, s.v));
+    // a real mouth is never exact: every syllable is a little early or late, longer or shorter, louder or softer, higher or lower. The
+    // wobble comes from the words themselves, so the same words in the same mouth still sound the same.
+    let seed = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+        seed = Math.imul(seed ^ text.charCodeAt(i), 16777619);
+    }
+    seed = (seed ^ Math.imul(Math.abs(voice.id || 0) + 1, 2654435761)) >>> 0;
+    const rnd = () => {
+        seed = (seed + 0x6d2b79f5) >>> 0;
+        let z = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        z = (z + Math.imul(z ^ (z >>> 7), 61 | z)) ^ z;
+        return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
+    };
+    const wob = (x: number) => (rnd() * 2 - 1) * x;
+    let prevF: [number, number] | null = null;
+    // the line sags a little towards its end, as speech does
+    const total = Math.max(0.3, p.total);
     p.syl.forEach(s => {
-        const a = t0 + s.at;
+        const a = t0 + s.at + Math.max(0, wob(0.014));
+        const dur = s.d * (1 + wob(0.14));
+        const sag = Math.pow(2, (-1.2 * (s.at / total)) / 12);
+        const hzOf = (m: number) => hz(m) * sag * Math.pow(2, wob(14) / 1200);
+        const peak = 0.16 * s.v * (1 + wob(0.12)) * 0.8;
         const g = c.createGain();
-        const peak = 0.16 * s.v;
         g.gain.setValueAtTime(0.0001, a);
-        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), a + 0.012);
-        g.gain.setValueAtTime(Math.max(0.0002, peak), a + Math.max(0.013, s.d * 0.6));
-        g.gain.exponentialRampToValueAtTime(0.0001, a + s.d);
-        g.connect(out);
-        const [f1, f2] = VOWELS[s.vowel] || VOWELS.e;
-        let flutter: GainNode | null = null;
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), a + Math.min(0.03, dur * 0.25));
+        g.gain.setValueAtTime(Math.max(0.0002, peak * 0.9), a + Math.max(0.035, dur * 0.6));
+        g.gain.exponentialRampToValueAtTime(0.0001, a + dur);
+        // the high edge of the buzz is rounded off
+        const soft = c.createBiquadFilter();
+        soft.type = "lowpass";
+        soft.frequency.value = 3200;
+        g.connect(soft);
+        soft.connect(out);
+        const vf = VOWELS[s.vowel] || VOWELS.e;
+        const f1 = vf[0] * p.formant;
+        const f2 = vf[1] * p.formant;
+        const from = prevF || [f1, f2];
+        prevF = [f1, f2];
         const src = p.whisper ? c.createBufferSource() : c.createOscillator();
+        let feed: AudioNode = src;
         if (p.whisper) {
             (src as AudioBufferSourceNode).buffer = st.noise;
             (src as AudioBufferSourceNode).loop = true;
         } else {
             const o = src as OscillatorNode;
-            // the timbre that tells a voice from every bell and note of the game: a buzzy sawtooth (the music is soft triangles and electric
-            // piano, the beeps are sines) that scoops up into each syllable
+            // a buzzy sawtooth tells a voice from every bell and note of the game (the music is soft triangles and electric piano, the beeps
+            // are sines); the pitch scoops up into the syllable and glides away, and a small vibrato (late in the syllable, never the same
+            // twice) keeps it from sounding like a machine
             o.type = "sawtooth";
-            o.frequency.setValueAtTime(hz(s.midi - 1), a);
-            o.frequency.linearRampToValueAtTime(hz(s.midi), a + Math.min(0.04, s.d * 0.3));
-            o.frequency.linearRampToValueAtTime(hz(s.end), a + s.d);
-            // the throat flutter: a fast tremolo on the buzz (the "bwa-bwa" of a cartoon mumble)
-            flutter = c.createGain();
-            flutter.gain.value = 0.6;
-            const fl = c.createOscillator();
-            fl.type = "square";
-            fl.frequency.value = 34 + (s.midi % 7) * 2;
-            const fd = c.createGain();
-            fd.gain.value = 0.4;
-            fl.connect(fd);
-            fd.connect(flutter.gain);
-            fl.start(a);
-            fl.stop(a + s.d + 0.05);
-            o.connect(flutter);
-            if (p.vib) {
-                const lfo = c.createOscillator();
-                const depth = c.createGain();
-                lfo.frequency.value = 5.5;
-                depth.gain.value = (hz(s.midi) * (Math.pow(2, p.vib / 1200) - 1)) | 0;
-                lfo.connect(depth);
-                depth.connect(o.frequency);
-                lfo.start(a);
-                lfo.stop(a + s.d + 0.05);
-            }
+            o.frequency.setValueAtTime(hzOf(s.midi - 1), a);
+            o.frequency.linearRampToValueAtTime(hzOf(s.midi), a + Math.min(0.05, dur * 0.35));
+            o.frequency.linearRampToValueAtTime(hzOf(s.end), a + dur);
+            const lfo = c.createOscillator();
+            const depth = c.createGain();
+            lfo.frequency.value = 5 + rnd() * 1.5;
+            const cents = Math.max(p.vib, 14);
+            depth.gain.setValueAtTime(0, a);
+            depth.gain.linearRampToValueAtTime((hz(s.midi) * (Math.pow(2, cents / 1200) - 1)) | 0, a + Math.max(0.05, dur * 0.6));
+            lfo.connect(depth);
+            depth.connect(o.frequency);
+            lfo.start(a);
+            lfo.stop(a + dur + 0.05);
         }
-        // two resonances make the vowel
+        // the vowel: three resonances, wide ones (a mouth does not ring), and the mouth moves from the vowel before to this one
         [
-            [f1 * p.formant, 5, 1],
-            [f2 * p.formant, 7, 0.4]
-        ].forEach(([f, q, v]) => {
+            [from[0], f1, 3.5, 1],
+            [from[1], f2, 4.5, 0.45],
+            [2500 * p.formant, 2500 * p.formant, 5, 0.18]
+        ].forEach(([f0, f, q, v]) => {
             const bp = c.createBiquadFilter();
             bp.type = "bandpass";
-            bp.frequency.value = f;
+            bp.frequency.setValueAtTime(f0, a);
+            bp.frequency.linearRampToValueAtTime(f, a + Math.min(0.06, dur * 0.4));
             bp.Q.value = q;
             const gv = c.createGain();
             gv.gain.value = v;
-            (flutter || src).connect(bp);
+            feed.connect(bp);
             bp.connect(gv);
             gv.connect(g);
         });
+        // breath: a little air through the same mouth
+        if (!p.whisper) {
+            const air = noiseNode(c, st.noise);
+            const ab = c.createBiquadFilter();
+            ab.type = "bandpass";
+            ab.frequency.value = f2;
+            ab.Q.value = 1.2;
+            const ag = c.createGain();
+            ag.gain.value = 0.06;
+            air.connect(ab);
+            ab.connect(ag);
+            ag.connect(g);
+            air.start(a, rnd());
+            air.stop(a + dur + 0.05);
+        }
         src.start(a);
-        src.stop(a + s.d + 0.05);
+        src.stop(a + dur + 0.05);
         // a touch of noise in front: an s, a t, an h
         if (s.onset === "fric") {
             noise({ c, out, t: a }, { f: 4800, type: "highpass", at: -0.03, a: 0.01, d: 0.05, v: 0.03 * s.v });

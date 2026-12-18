@@ -16,7 +16,6 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
             return;
         }
         const phase: string[] = [];
-        const buzz: boolean[] = [];
         const oos: boolean[] = [];
         const sneezing: { [id: number]: boolean } = {};
         const windUp: { [id: number]: boolean } = {};
@@ -58,11 +57,6 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                         play("doorClose");
                     }
                 }
-                const b = c.buzz > 0;
-                if (b && !buzz[i]) {
-                    play("buzz");
-                }
-                buzz[i] = b;
                 if (c.oos && !oos[i] && !c.asleep && oos[i] !== undefined) {
                     play("breakdown");
                 }

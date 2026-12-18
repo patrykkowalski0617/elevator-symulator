@@ -32,7 +32,7 @@ const SOUND_NAMES: { [id: string]: string } = {
     dizzy: "Dizzy landing"
 };
 const ICON: { [id: string]: string } = {
-    ding: "🔔", doorOpen: "🚪", doorClose: "🚪", buzz: "📟", breakdown: "🔧", alarm: "🚨", powerCut: "🔌", powerOn: "💡",
+    ding: "🔔", doorOpen: "🚪", doorClose: "🚪", breakdown: "🔧", alarm: "🚨", powerCut: "🔌", powerOn: "💡",
     send: "⬆️", deny: "⛔", cheer: "😊", lift: "☝️", drop: "👇", engineer: "🧰", toggle: "🔀",
     coin: "🪙", buy: "🛒", good: "✅", bad: "❌", surge: "✨", face: "🙂", vip: "🎩",
     sneeze: "🤧", gas: "💨", laugh: "😄", bark: "🐕", yawn: "🥱", whistle: "😗", greet: "👋",
@@ -49,16 +49,12 @@ const Window: React.FC<{ open?: boolean }> = ({ open }) => (
         {open ? <path d="M4 3l6 2v14l-6 2z M10 5v14" fill="rgba(160,200,255,0.25)" /> : <path d="M12 3v18M4 12h16" />}
     </svg>
 );
-const Lamp: React.FC<{ color: string }> = ({ color }) => (
-    <span style={{ width: 22, height: 22, borderRadius: "50%", background: color, boxShadow: `0 0 12px 2px ${color}`, display: "inline-block" }} />
-);
 const gold = { color: T.lamp };
 const SYMBOL: { [id: string]: React.ReactNode } = {
     // the lifts
     ding: <span style={{ fontSize: 28 }}>🔔</span>,
     doorOpen: <DoorIcon size={44} trim={1} />,
     doorClose: <DoorIcon size={44} />,
-    buzz: <Lamp color="#e5604f" />,
     breakdown: <span style={{ fontSize: 28 }}>🔧</span>,
     alarm: <span style={{ fontSize: 28 }}>🚨</span>,
     powerCut: <span style={{ color: T.dim, fontSize: 30 }}><BoltIcon size={30} /></span>,
@@ -124,7 +120,7 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
 };
 
 const GROUPS: Array<{ title: string; ids: string[] }> = [
-    { title: "The lifts", ids: ["ding", "doorOpen", "doorClose", "buzz", "breakdown", "alarm", "powerCut", "powerOn", "repair", "fixed"] },
+    { title: "The lifts", ids: ["ding", "doorOpen", "doorClose", "breakdown", "alarm", "powerCut", "powerOn", "repair", "fixed"] },
     { title: "Your actions", ids: ["send", "deny", "cheer", "lift", "drop", "engineer", "toggle"] },
     { title: "Shop and news", ids: ["coin", "buy", "good", "bad", "surge", "face", "vip", "newItem", "afford", "grow", "win", "lose", "start", "pause", "resume", "shopOpen", "shopClose", "pickOk", "tap"] },
     { title: "The people", ids: ["sneeze", "gas", "laugh", "bark", "yawn", "whistle", "greet", "jump", "dizzy", "phone", "rustle", "roll", "steps", "plug", "charge"] },
