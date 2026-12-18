@@ -11,7 +11,6 @@ import { PaceState, HOLD_ABOVE, canStart, noted, paceLoad, pickVaried, rate, sta
 export const ERA_S = 360; // one era: six minutes
 
 export interface Era {
-    floors: number;
     perFloor: number; // groups of people per minute for every floor
     vip: number; // seconds between VIPs, 0 = none
     specials: ("wheelchair" | "stroller" | "cart")[];
@@ -24,12 +23,21 @@ export interface Era {
 export const OPENING_S = 90;
 
 export const ERAS: Era[] = [
-    { floors: 5, perFloor: 3.26, vip: 0, specials: ["wheelchair", "stroller"], kids: false, breakdowns: false, alarms: false },
-    { floors: 7, perFloor: 3.85, vip: 60, specials: ["wheelchair", "stroller"], kids: false, breakdowns: true, alarms: false },
-    { floors: 9, perFloor: 3.95, vip: 45, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: false },
-    { floors: 11, perFloor: 3.8, vip: 40, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true },
-    { floors: 13, perFloor: 3.35, vip: 35, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true }
+    { perFloor: 3.0, vip: 0, specials: ["wheelchair", "stroller"], kids: false, breakdowns: false, alarms: false },
+    { perFloor: 4.08, vip: 60, specials: ["wheelchair", "stroller"], kids: false, breakdowns: true, alarms: false },
+    { perFloor: 4.43, vip: 45, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: false },
+    { perFloor: 4.48, vip: 40, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true },
+    { perFloor: 4.15, vip: 35, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true }
 ];
+
+/**
+ * The tower grows by ONE floor at these seconds of the run: the first after 4 minutes, then the gaps lengthen by 12 s each time, up to 5 minutes
+ * between the last two (4:00, 4:12, 4:24, 4:36, 4:48, 5:00). Every new floor brings a choice of a perk: the longer the run, the more visits at the shop.
+ */
+export const FLOORS_START = 5;
+export const GROWTH_AT = [240, 492, 756, 1032, 1320, 1620];
+export const growthAt = (timeS: number): number => GROWTH_AT.filter(at => timeS >= at).length; // 0 = the first five floors
+export const floorsAt = (timeS: number): number => FLOORS_START + growthAt(timeS);
 
 export const RUN_S = ERAS.length * ERA_S; // the whole run: thirty minutes
 
@@ -38,9 +46,9 @@ export const LONG_PAY = 0.85;
 
 // the difficulties of the long game (tuned with the bots, see BALANCE_STUDY.md): Hard is what Normal used to be,
 // Normal is a little kinder (a first-time player has to be able to get through the first floors)
-export const LONG_NORMAL = { crowd: 0.95, patience: 0.66, loss: 1.25, coins: 1.05 };
-export const LONG_EASY = { crowd: 0.65, patience: 0.8, loss: 0.9, coins: 1 }; // Easy is for the story and the secrets: few guests, a quiet tower, time to look around
-export const LONG_HARD = { crowd: 1.05, patience: 0.66, loss: 1.3, coins: 0.95 };
+export const LONG_NORMAL = { crowd: 1.0, patience: 0.6, loss: 1.25, coins: 0.95 };
+export const LONG_EASY = { crowd: 0.8, patience: 0.7, loss: 0.9, coins: 0.94 }; // Easy is for the story and the secrets: few guests, a quiet tower, time to look around
+export const LONG_HARD = { crowd: 1.24, patience: 0.6, loss: 1.3, coins: 0.92 };
 
 const PAY_ORIGINAL = ENDLESS_PAY;
 const HARD_ORIGINAL = { ...DIFFICULTIES.hard };
@@ -65,7 +73,7 @@ export const eraAt = (timeS: number): Era => ERAS[eraIndexAt(timeS)];
 export const levelAt = (timeS: number): Level => ({
     ...LEVELS[LEVELS.length - 1],
     id: "endless",
-    floors: labFloors.value === null ? eraAt(timeS).floors : labFloors.value,
+    floors: labFloors.value === null ? floorsAt(timeS) : labFloors.value,
 });
 
 // the first minutes are gentler: the crowd grows to its full size over the first two and a half minutes
@@ -104,7 +112,7 @@ export const crowdLong = (timeS: number): number => {
     const within = i === ERAS.length - 1 && timeS >= RUN_S ? 1 : (timeS % ERA_S) / ERA_S;
     const rhythm = isNight(hourAt(timeS)) ? NIGHT : flowAt(timeS) === "day" ? QUIET : RUSH;
     const warmUp = Math.min(1, 0.45 + (0.55 * timeS) / WARM_UP_S);
-    return era.floors * era.perFloor * (0.85 + 0.3 * within) * rhythm * warmUp;
+    return floorsAt(timeS) * era.perFloor * (0.85 + 0.3 * within) * rhythm * warmUp;
 };
 
 // ---- what happens in one tick -------------------------------------------------------------

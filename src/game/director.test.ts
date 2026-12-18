@@ -1,6 +1,6 @@
 import { makeRunPlan } from "./runplan";
 import { isNight } from "./game";
-import { ERA_S, ERAS, OPENING_S, RUN_S, crowdLong, eraAt, eraIndexAt, latecomerChance, levelAt, planTick, DayState } from "./director";
+import { ERA_S, ERAS, GROWTH_AT, floorsAt, OPENING_S, RUN_S, crowdLong, eraAt, eraIndexAt, latecomerChance, levelAt, planTick, DayState } from "./director";
 
 // a small deterministic random generator
 const seeded = (seed: number) => () => {
@@ -37,14 +37,23 @@ const run = (from: number, seconds: number, seed = 1) => {
     return total;
 };
 
-test("the run is thirty minutes: five eras of six, the building grows by two floors", () => {
+test("the run is thirty minutes: five eras of six, the building grows by one floor at a time", () => {
     expect(RUN_S).toBe(1800);
-    expect(ERAS.map(e => e.floors)).toEqual([5, 7, 9, 11, 13]);
+    expect(ERAS).toHaveLength(5);
+    expect(floorsAt(0)).toBe(5);
+    expect(floorsAt(GROWTH_AT[0] - 0.1)).toBe(5);
+    expect(floorsAt(GROWTH_AT[0])).toBe(6); // the first after four minutes
+    const gaps = GROWTH_AT.map((at, i) => at - (i ? GROWTH_AT[i - 1] : 0));
+    expect(gaps[0]).toBe(240);
+    expect(gaps[gaps.length - 1]).toBe(300); // the last after five
+    gaps.slice(1).forEach((g, i) => expect(g).toBeGreaterThan(gaps[i])); // the gaps only grow
+    expect(floorsAt(RUN_S)).toBe(11);
+    expect(floorsAt(RUN_S + 600)).toBe(11);
     expect(eraIndexAt(0)).toBe(0);
     expect(eraIndexAt(ERA_S - 0.1)).toBe(0);
     expect(eraIndexAt(ERA_S)).toBe(1);
     expect(eraIndexAt(RUN_S + 600)).toBe(ERAS.length - 1); // after the end the last era goes on
-    expect(levelAt(2 * ERA_S).floors).toBe(9);
+    expect(levelAt(GROWTH_AT[2]).floors).toBe(8);
 });
 
 test("the opening is calm: only ordinary people, no VIPs, no special guests, no accidents", () => {

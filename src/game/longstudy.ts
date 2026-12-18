@@ -4,7 +4,7 @@ import {
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
 import { newGame, applyEvent, perksFor, priceOf, UPGRADES, hourAt, isNight, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
-import { ERA_S, ERAS, RUN_S, eraIndexAt, levelAt, latecomerChance, planTick } from "./director";
+import { ERA_S, ERAS, RUN_S, eraIndexAt, growthAt, levelAt, latecomerChance, planTick } from "./director";
 import { makeRunPlan, isUnlocked } from "./runplan";
 import { AttentionEvent, AttentionSummary, loadAt, makeNovelty, summarize } from "./attention";
 import { runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
@@ -36,6 +36,7 @@ export interface LongResult {
     crowd: { mean: number[]; max: number[]; perFloor: number[]; stuck: number; byHour: number[] }; // people waiting in the lobbies: per era mean and peak, per floor mean, and % of the last era above 2 per floor
     trail: number[]; // satisfaction, those who gave up and deliveries at 2, 5 and 8 minutes
     helped: number; // what the automatic helpers did
+    fun: { surprises: number; surGapMax: number; shopVisits: number; shopGapMax: number; firstShop: number; shopByEra: number[] }; // the things the player meets: surprises, the longest quiet stretch, visits to the shop
     service: { vipOk: number; vipLost: number; complaints: number; downS: number; breakdowns: number }; // VIPs delivered and lost, complaints of people on wheels, seconds with a broken car, how many times a car broke
 }
 
@@ -109,6 +110,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     let affordable = false;
     let ticks = 0;
     let overTicks = 0;
+    const funLog = { sur: [] as number[], shop: [] as number[] }; // seconds of the surprises, and of every purchase or pick of a perk
     const service = { vipOk: 0, vipLost: 0, complaints: 0, downS: 0, breakdowns: 0 };
     const wasDown = new Set<number>();
     const zoneTicks = [0, 0, 0];
@@ -125,8 +127,8 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         if (profile.apm) {
             tokens = Math.min(3, tokens + (profile.apm * TICK) / 60000);
         }
-        if (eraIndexAt(t) !== era) {
-            era = eraIndexAt(t);
+        if (growthAt(t) !== era) {
+            era = growthAt(t);
             resize(sim, level.floors, sim.cars.length);
             ev("growth");
             if (era >= 1) {
@@ -137,6 +139,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 sim.perks = perksFor(g.bought, g.picks);
                 ops.push(t);
                 ev("pick");
+                funLog.shop.push(t);
             }
         }
         [120, 300, 480].forEach((at, i) => {
@@ -171,6 +174,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 studyHooks.curiosity(cid, t, done);
             }
             ev("curiosity");
+            funLog.sur.push(t);
             noted(pace, "curiosity", t);
         }
         const plan = planTick(
@@ -279,6 +283,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                     spent += price;
                     g.bought[up.id] = (g.bought[up.id] || 0) + 1;
                     ev("purchase");
+                    funLog.shop.push(t);
                     sim.perks = perksFor(g.bought, g.picks);
                     if (up.id === "car") {
                         resize(sim, level.floors, sim.cars.length + 1);
@@ -557,6 +562,13 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         att: summarize(loads, TICK / 1000, ERA_S, ERAS.length, loadsW, loadsS),
         crowd,
         service: { ...service, downS: Math.round(service.downS) },
+        fun: (() => {
+            // what the player meets: surprises per minute, the longest stretch without one, and the visits to the shop (a purchase or a perk)
+            const gaps = (xs: number[]) => xs.reduce((m, x, i) => Math.max(m, x - (i ? xs[i - 1] : 0)), 0);
+            const sur = funLog.sur.filter(x => x < RUN_S);
+            const shop = funLog.shop.filter(x => x < RUN_S);
+            return { surprises: sur.length, surGapMax: Math.round(gaps(sur)), shopVisits: shop.length, shopGapMax: Math.round(gaps(shop.concat([RUN_S]))), firstShop: shop.length ? Math.round(shop[0]) : -1, shopByEra: ERAS.map((_, i) => shop.filter(x => x >= i * ERA_S && x < (i + 1) * ERA_S).length) };
+        })(),
         trail,
         helped
     };

@@ -13,7 +13,7 @@ import {
     rushAt,
     UPGRADES
 } from "../../game/game";
-import { RUN_S, eraIndexAt, latecomerChance, levelAt, planTick } from "../../game/director";
+import { RUN_S, growthAt, latecomerChance, levelAt, planTick } from "../../game/director";
 import { Progress, saveProgress } from "../../game/storage";
 import { RunPlan, isUnlocked } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
@@ -54,12 +54,14 @@ export const EASY_SURPRISE_GAP = 29; // the scheduler draws 0.6-1.5 of it each t
 /** the night has more room in the sky (the tower is dark) and fewer things on the ground, so the fillers fly up to 7 floors, and more often */
 export const FILLER_MAX_FLOORS_NIGHT = 7;
 
-// The owner of the tower speaks when it grows: one line for every new pair of floors.
+// The owner of the tower speaks when it grows: one line for every new floor.
 const OWNER_LINES = [
-    "Two new floors, {n} now. The owner: \"Don't let me down.\"",
+    "A new floor, {n} now. The owner: \"Don't let me down.\"",
     "{n} floors. The owner: \"Investors are watching. Keep it moving.\"",
-    "{n} floors. The owner: \"Nearly there. Nobody takes the stairs in my tower.\"",
-    "{n} floors: the tower is complete. The owner is already sketching floor 14."
+    "{n} floors. The owner: \"The tenants are talking about my tower.\"",
+    "{n} floors. The owner: \"Faster. Nobody takes the stairs in my tower.\"",
+    "{n} floors. The owner: \"Nearly there.\"",
+    "{n} floors: the tower is complete. The owner is already sketching floor 12."
 ];
 
 // Every run has its own elderly regular, with a name and a home floor (from the seed), so the tower is not full of strangers.
@@ -112,12 +114,13 @@ const beat = (d: HeartbeatDeps) => {
     const sim = api.getSim();
     const t = sim.time / 1000;
     const lv = levelAt(t);
-    if (eraIndexAt(t) !== eraRef.current) {
-        eraRef.current = eraIndexAt(t);
+    if (growthAt(t) !== eraRef.current) {
+        // eraRef counts the floors the tower has grown by (one floor at a time, see GROWTH_AT)
+        eraRef.current = growthAt(t);
         setNumberOfFloors(lv.floors);
         play("grow");
         toast(OWNER_LINES[Math.min(OWNER_LINES.length, eraRef.current) - 1].replace("{n}", String(lv.floors)), "surge");
-        if (eraRef.current >= 2) {
+        if (eraRef.current >= 3) {
             // the man in the bowler hat walks the new floors with his notebook
             window.setTimeout(() => toast("A man in a black bowler hat walks the new floors, writing something down.", "surge"), 6000);
             sighting(markSeen, progress.current.seen);
@@ -173,7 +176,6 @@ const beat = (d: HeartbeatDeps) => {
         run.current.quietUntil = t + 15;
         progress.current.toldShop = true;
         saveProgress(progress.current);
-        play("afford");
         toast("You can afford an upgrade! Open the Shop.", "surge");
     }
     couldBuy.current = canBuy > 0;

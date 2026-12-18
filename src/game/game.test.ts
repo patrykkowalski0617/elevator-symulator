@@ -11,7 +11,7 @@ import {
     SimEvent
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
-import { ERAS, ERA_S, levelAt, crowdLong } from "./director";
+import { ERAS, ERA_S, levelAt, crowdLong, floorsAt } from "./director";
 import { newGame, applyEvent, checkEnd, newArrival, netPerSecond, feeOf, CALLOUT_FEE, perksFor, priceOf, UPGRADES } from "./game";
 
 const run = (sim: Sim, ms: number, each?: (s: Sim) => void) => {
@@ -132,7 +132,7 @@ test("every era of the Long Day is consistent and arrivals stay inside the build
     ERAS.forEach((era, i) => {
         const t = i * ERA_S;
         const level = levelAt(t);
-        expect(level.floors).toBe(era.floors);
+        expect(level.floors).toBe(floorsAt(t));
         for (let n = 0; n < 300; n++) {
             const a = newArrival(level, Math.random, t);
             expect(a.from).toBeGreaterThanOrEqual(0);
@@ -144,7 +144,8 @@ test("every era of the Long Day is consistent and arrivals stay inside the build
         expect(crowdLong(t)).toBeGreaterThan(0);
     });
     // the building only grows, and so does the crowd
-    expect(ERAS.map(e => e.floors)).toEqual([...ERAS.map(e => e.floors)].sort((a, b) => a - b));
+    const floors = ERAS.map((_, i) => floorsAt(i * ERA_S));
+    expect(floors).toEqual([...floors].sort((a, b) => a - b));
     expect(crowdLong(4 * ERA_S)).toBeGreaterThan(crowdLong(0));
 });
 

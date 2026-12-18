@@ -278,3 +278,13 @@ income does not drop with the crowd, so a 1.5 coin factor left 3400 coins). Pati
 Normal 0.95 / 0.66 / 1.25 / 1.05 (crowd / patience / loss / coins): 61% wins, green 65 / yellow 27 / red 6, shop complete at 1548 s.
 Hard 1.05 / 0.66 / 1.3 / 0.95: 39% wins (novice 38, casual 50, mixed 44, human 25). Easy 0.65 / 0.8 / 0.9 / 1.0: 98% wins, 97% green, coins left 280,
 shop complete at 1721 s. Crowd -27% on Normal at the same difficulty. Surprises on Easy: base gap 29 s, drawn x0.6-1.5 (`curiosityTune`), known and unseen at any time.
+
+## Iteration 22 – the tower grows by one floor at a time (4:00, 8:12, 12:36, 17:12, 22:00, 27:00; 5 to 11 floors)
+
+The user: +1 floor every ~4 minutes, the first after 4, the last gap 5 and the ones between in between; every growth is a visit at the shop (a perk of three): 6 picks, not 4.
+`GROWTH_AT` / `floorsAt` / `growthAt` in the director; eras (6 min) keep only the features and `perFloor` (rescaled: 3.0 / 4.08 / 4.43 / 4.48 / 4.15).
+Fewer floors make the same crowd much easier (shorter trips): Normal at the old settings won 86% and left 911 coins, so the crowd went up again.
+Final (bots, 16 seeds x 4 profiles): Normal 1.0 / 0.6 / 1.25 / 0.95 (the run before it with patience 0.62: 81% wins, green 63 / yellow 35 / red 2), Hard 1.24 / 0.6 / 1.3 / 0.92 (45% wins),
+Easy 0.8 / 0.7 / 0.9 / 0.94 (100% wins, green 96). The scorecard measures what the player meets now: surprises per run (Easy about 59, a gap of at most 43 s),
+visits at the shop (36-38 per run, the longest stretch without one about 190-210 s) and the shop in the last era. Open: decisions overload 30-39% on Normal/Hard,
+"coins left" flips between 15 and 800 for a small change of the coin factor (it depends on whether the bot finished the shop before the end).

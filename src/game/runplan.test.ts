@@ -45,7 +45,7 @@ test("every shop item is on a shelf in the plan, and the whole shop is open befo
 test("three different perks are offered at every new floor", () => {
     for (let seed = 1; seed <= 40; seed++) {
         const plan = makeRunPlan(seed);
-        expect(plan.picks).toHaveLength(4);
+        expect(plan.picks).toHaveLength(6);
         plan.picks.forEach(offer => {
             expect(new Set(offer).size).toBe(3);
             offer.forEach(id => expect(PICKS.some(p => p.id === id)).toBe(true));

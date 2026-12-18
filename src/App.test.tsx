@@ -31,10 +31,10 @@ test("the game opens at the menu with a Start button and the difficulties", () =
 test("the menu leads to the briefing and the briefing to the game with its shop", () => {
     render(<App />);
     fireEvent.click(screen.getByText("Start"));
-    expect(screen.getByText(/Every six minutes the tower grows/)).toBeTruthy();
+    expect(screen.getByText(/the tower grows by a floor/)).toBeTruthy();
     fireEvent.click(screen.getByText("Start"));
     expect(screen.getByText("Satisfaction")).toBeTruthy();
-    expect(screen.getByText("Shop")).toBeTruthy();
+    expect(screen.getAllByText("Shop").length).toBeGreaterThan(0);
 });
 
 test("the heartbeat runs for a while without trouble: the first people arrive", () => {

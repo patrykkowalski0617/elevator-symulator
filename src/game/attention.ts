@@ -47,7 +47,7 @@ export const ATTENTION: { [kind: string]: AttentionKind } = {
     purchase: { w: 0.5, span: 6, what: "the flash and the new thing in the building" },
     express_stops: { w: 0.4, span: 10, what: "an express stop that is worth switching" },
     pick: { w: 3.0, span: 15, what: "the dialog with the choice of one of three perks" },
-    growth: { w: 1.5, span: 10, what: "the building grows by two floors" },
+    growth: { w: 1.5, span: 10, what: "the building grows by a floor" },
     milestone: { w: 1.0, span: 8, what: "the message that everything is reached" },
     // the messages of the game (every toast is an event: see the list in BALANCE_STUDY.md)
     stairs: { w: 0.6, span: 5, what: "somebody gave up and took the stairs" },

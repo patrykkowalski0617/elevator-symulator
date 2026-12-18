@@ -103,7 +103,7 @@ export const BriefingScreen: React.FC<{
                     <li key={line}>{forTouch(line)}</li>
                 ))}
             </HowTo>
-            <Small>Every six minutes the tower grows by two floors, up to thirteen. If satisfaction hits zero, the run is over.</Small>
+            <Small>Every four to five minutes the tower grows by a floor, from five up to eleven. If satisfaction hits zero, the run is over.</Small>
             <Row style={{ marginTop: SP[4] }}>
                 <Btn onClick={() => onBack()}>Back</Btn>
                 <Btn primary onClick={() => onStart()}>

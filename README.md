@@ -1,6 +1,6 @@
 # Lift Manager
 
-A game about keeping the guests of a growing tower happy. One run is **The Tower**: an endless game, the building grows by itself from 5 to 13 floors every six minutes (a milestone at 30 minutes, the game ends only when the satisfaction hits zero; see DESIGN_LONG_GAME.md), you cheer people up, send cars, repair breakdowns and spend coins in the shop. Everything the player reads is in English.
+A game about keeping the guests of a growing tower happy. One run is **The Tower**: an endless game, the building grows by itself from 5 to 11 floors, one floor at a time (after 4:00, 8:12, 12:36, 17:12, 22:00 and 27:00, a perk at each) (a milestone at 30 minutes, the game ends only when the satisfaction hits zero; see DESIGN_LONG_GAME.md), you cheer people up, send cars, repair breakdowns and spend coins in the shop. Everything the player reads is in English.
 
 ## Where things are
 

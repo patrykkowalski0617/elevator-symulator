@@ -111,7 +111,7 @@ const LATER = ["sensor", "indicator", "maintenance", "engineer", "parking", "vip
 export interface RunPlan {
     seed: number;
     unlock: { [shopId: string]: number }; // second of the run when an item appears in the shop
-    picks: string[][]; // the three offered at floor 2, 3, 4 and 5 (index 0 = era 1)
+    picks: string[][]; // the three offered at every new floor (index 0 = the first growth, see GROWTH_AT in the director)
     events: ScheduledEvent[];
     elderEra: number; // the era when the elders start to come
     tourEra: number; // the era when the tour groups start to come
@@ -134,7 +134,7 @@ export const makeRunPlan = (seed: number): RunPlan => {
     unlock.maintenance = Math.max(unlock.maintenance, ERA - 60);
     unlock.engineer = Math.max(unlock.engineer, unlock.maintenance + 45);
     const picks: string[][] = [];
-    for (let e = 1; e < 5; e++) {
+    for (let e = 1; e < 7; e++) {
         picks.push(shuffled(PICKS.map(p => p.id), rnd).slice(0, 3));
     }
     // an event about every two and a half minutes, in a drawn order, and none is repeated before all have come
