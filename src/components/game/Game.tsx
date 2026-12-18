@@ -246,9 +246,9 @@ const Game: React.FC = () => {
     };
     const toast = useCallback((text: string, tone: string) => {
         // every message has its little sound (the ones of one group do not pile up, see game/sound.ts)
-        // (a new face for the collection is silent)
-        if (tone !== "face") {
-            play(tone === "good" || tone === "bad" || tone === "surge" || tone === "vip" ? tone : "surge");
+        // (a new face for the collection and the VIP are silent)
+        if (tone !== "face" && tone !== "vip") {
+            play(tone === "good" || tone === "bad" || tone === "surge" ? tone : "surge");
         }
         const id = ++toastId.current;
         setToasts(list => [...list.slice(-3), { id, text, tone }]);
@@ -336,9 +336,6 @@ const Game: React.FC = () => {
             p.stars.long = Math.max(p.stars.long || 0, g.stars);
         }
         saveProgress(p);
-        if (g.stars <= 0) {
-            play("lose");
-        }
         setScreen("result");
     };
 

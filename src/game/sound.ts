@@ -15,7 +15,6 @@ export type SoundId =
     | "bad"
     | "surge"
     | "face"
-    | "vip"
     | "alarm"
     | "powerCut"
     | "powerOn"
@@ -27,11 +26,9 @@ export type SoundId =
     | "drop"
     | "engineer"
     | "toggle"
-    | "lose"
     | "grow"
     | "newItem"
     | "afford"
-    | "repair"
     | "jump"
     | "dizzy"
     | "balloon"
@@ -316,18 +313,6 @@ export const SOUNDS: Def[] = [
     // ---- the rest of the game: results, building, engineer, jump, window, guests, sky, interface ----
     // (all of them low and soft like the rest; the low notes carry their octaves for the phone speakers, see tone())
     {
-        id: "lose",
-        gain: 0.7,
-        name: "Day lost",
-        use: "The result screen after a bad run.",
-        group: "ui",
-        gap: 1,
-        play: k => {
-            [E4, D4, C4].forEach((m, n) => tone(k, { f: hz(m - 12), type: "triangle", at: n * 0.3, d: 0.55, v: 0.07 }));
-            tone(k, { f: hz(C4 - 24), type: "sine", at: 0.9, d: 1, v: 0.09 });
-        }
-    },
-    {
         id: "grow",
         gain: 0.7,
         name: "The building grows",
@@ -362,17 +347,6 @@ export const SOUNDS: Def[] = [
         play: k => {
             tone(k, { f: hz(E4 - 12), type: "triangle", d: 0.12, v: 0.06 });
             tone(k, { f: hz(A4 - 12), type: "triangle", at: 0.12, d: 0.3, v: 0.06 });
-        }
-    },
-    {
-        id: "repair",
-        name: "Repair",
-        use: "The engineer works at a broken car: a tap of metal.",
-        group: "tool",
-        gap: 0.25,
-        play: k => {
-            noise(k, { f: 1800, q: 7, d: 0.05, v: 0.08 });
-            tone(k, { f: hz(G4 - 24), type: "square", d: 0.04, v: 0.03 });
         }
     },
     {
@@ -425,7 +399,12 @@ export const SOUNDS: Def[] = [
         use: "A flying saucer crosses the sky.",
         gap: 5,
         play: k => {
-            [E4, A4, D4, G4].forEach((m, n) => tone(k, { f: hz(m - 12), to: hz(m - 7), at: n * 0.4, d: 0.45, v: 0.05 }));
+            // a quick arpeggio of random pitches (notes of the pentatonic scale over two octaves, so it is always in the key): the alien computer
+            const scale = [C4, D4, E4, G4, A4, C5, D5, E5, G5, A5];
+            for (let n = 0; n < 18; n++) {
+                const m = scale[Math.floor(Math.random() * scale.length)];
+                tone(k, { f: hz(m), type: "triangle", at: n * 0.085, a: 0.006, d: 0.07, v: 0.09 });
+            }
         }
     },
     {
@@ -556,18 +535,6 @@ export const SOUNDS: Def[] = [
         play: k => {
             tone(k, { f: hz(E5 - 12), type: "square", d: 0.04, v: 0.025 });
             tone(k, { f: hz(G5 - 12), type: "square", at: 0.07, d: 0.05, v: 0.025 });
-        }
-    },
-    {
-        id: "vip",
-        gain: 0.7,
-        name: "VIP arrives",
-        use: "An important guest has arrived.",
-        group: "ui",
-        gap: 0.4,
-        play: k => {
-            [G4, C5, E5].forEach((m, n) => tone(k, { f: hz(m - 12), type: "triangle", at: n * 0.1, d: 0.2, v: 0.07 }));
-            tone(k, { f: hz(G5 - 12), type: "triangle", at: 0.3, d: 0.6, v: 0.08 });
         }
     },
     {
@@ -765,8 +732,8 @@ const decode = (c: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> =>
 // octave of its spectral centre above 500 Hz, down to -9 dB). Samples are levelled to the same targets when they load (levelOf); the
 // synthesised sounds carry a fixed correction in dB (SYNTH_FIX, from the same measurement). Unknown ids get LEVEL_DEFAULT.
 const LEVEL_DEFAULT = -38;
-const LEVEL_TARGET: { [id: string]: number } = {windowOpen: -38, windowClose: -38, lose: -30, powerCut: -30, powerOn: -31, alarm: -32, grow: -32, newItem: -33, ufo: -34, balloon: -34, vip: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -31, plant: -36, dizzy: -33, face: -34, engineer: -34, repair: -36, surge: -36, sneeze: -35, gas: -35, bark: -36, jump: -36, pickOk: -38, start: -36, pause: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, tap: -46, toggle: -44, greet: -40, laugh: -40, yawn: -40, whistle: -43, bird: -44};
-const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: -10, doorClose: 6, coin: -3, buy: -3, deny: -2, cheer: -5, lift: 7, drop: -6, engineer: 9, lose: 3, grow: 4, newItem: 4, afford: -2, repair: 7, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, vip: 2, alarm: 9, powerCut: -6, powerOn: -2, sneeze: 8};
+const LEVEL_TARGET: { [id: string]: number } = {repair: -38, windowOpen: -38, windowClose: -38, powerCut: -30, powerOn: -31, alarm: -32, grow: -32, newItem: -33, ufo: -34, balloon: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -31, plant: -36, dizzy: -33, face: -34, engineer: -34, surge: -36, sneeze: -35, gas: -35, bark: -36, jump: -36, pickOk: -38, start: -36, pause: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, tap: -46, toggle: -44, greet: -40, laugh: -40, yawn: -40, whistle: -43, bird: -44};
+const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: -10, doorClose: 6, coin: -3, buy: -3, deny: -2, cheer: -5, lift: 7, drop: -6, engineer: 9, grow: 4, newItem: 4, afford: -2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, alarm: 9, powerCut: -6, powerOn: -2, sneeze: 8};
 
 const levels: { [id: string]: number } = {};
 const levelOf = (b: AudioBuffer, id: string): number => {
@@ -968,12 +935,13 @@ export const headBeat = (kind: "kick" | "hat", delay = 0) => {
     if (!c || !master || !st) {
         return;
     }
+    // each has its own filter: the kick is shut in more (only the thump gets through), the hat is left open (its air and its sizzle)
     const lp = c.createBiquadFilter();
     lp.type = "lowpass";
-    lp.frequency.value = 800;
+    lp.frequency.value = kind === "kick" ? 280 : 7000;
     lp.Q.value = 0.6;
     const g = c.createGain();
-    g.gain.value = 1.6;
+    g.gain.value = kind === "kick" ? 2 : 1.4;
     lp.connect(g);
     g.connect(master);
     const k: Kit = { c, out: lp, t: c.currentTime + Math.max(0, delay) };
@@ -981,7 +949,7 @@ export const headBeat = (kind: "kick" | "hat", delay = 0) => {
         tone(k, { f: 100, to: 45, d: 0.14, v: 0.16 });
         noise(k, { f: 600, q: 1, d: 0.02, v: 0.04 });
     } else {
-        noise(k, { f: 2600, q: 0.8, d: 0.035, v: 0.12 });
+        noise(k, { f: 4200, q: 0.6, d: 0.05, v: 0.12 });
     }
 };
 
@@ -1047,6 +1015,36 @@ export const whistle = (sec: number): boolean => {
 };
 
 const SAMPLE_GAP: { [id: string]: number } = { greet: 1.6, yawn: 3, laugh: 1.4, bird: 4, flock: 8, bat: 4, dawn: 20, dusk: 20, bulb: 2, plug: 2, charge: 4, plant: 4 };
+// what is sounding now, so that the catalog can stop it (the game itself never does)
+type Voice = { g: GainNode; src?: AudioBufferSourceNode; at: number };
+let voices: Voice[] = [];
+const track = (c: AudioContext, g: GainNode, src?: AudioBufferSourceNode) => {
+    voices = voices.filter(v => c.currentTime - v.at < 12);
+    voices.push({ g, src, at: c.currentTime });
+};
+
+/** fade out (and stop) everything that was started by play(): the catalog does it before a new sound, and for a long one after 3 s */
+export const stopSounds = (fade = 0.06) => {
+    const c = running();
+    if (!c) {
+        return;
+    }
+    const t = c.currentTime;
+    voices.forEach(v => {
+        try {
+            v.g.gain.cancelScheduledValues(t);
+            v.g.gain.setValueAtTime(Math.max(0.0001, v.g.gain.value), t);
+            v.g.gain.linearRampToValueAtTime(0.0001, t + fade);
+            if (v.src) {
+                v.src.stop(t + fade + 0.02);
+            }
+        } catch (e) {
+            // already over
+        }
+    });
+    voices = [];
+};
+
 export const play = (id: SoundId | string, force = false) => {
     const c = running();
     if (!c || !master) {
@@ -1065,19 +1063,22 @@ export const play = (id: SoundId | string, force = false) => {
         let at = 0;
         CHAINS[id].forEach(part => {
             const b = samples[part];
-            playBuffer(c, b, 0.8 * (levels[part] || 1) * (SAMPLE_TRIM[id] || 1), false, at);
+            const v = playBuffer(c, b, 0.8 * (levels[part] || 1) * (SAMPLE_TRIM[id] || 1), false, at);
+            track(c, v.g, v.src);
             at += Math.max(0.1, tailOf(b) - leadOf(b));
         });
         return;
     }
     if (samples[id]) {
-        playBuffer(c, samples[id], 0.8 * ((def && def.gain) || 1) * (levels[id] || 1) * (SAMPLE_TRIM[id] || 1));
+        const v = playBuffer(c, samples[id], 0.8 * ((def && def.gain) || 1) * (levels[id] || 1) * (SAMPLE_TRIM[id] || 1));
+        track(c, v.g, v.src);
         return;
     }
     if (def) {
         const out = c.createGain();
         out.gain.value = (def.gain || 1) * Math.pow(10, (SYNTH_FIX[id] || 0) / 20);
         out.connect(master);
+        track(c, out);
         def.play({ c, out, t: now + 0.005 });
     }
 };
@@ -1101,7 +1102,9 @@ const bedOf = (name: string, make: (c: AudioContext) => Bed | null): Bed | null 
     return beds[name] || null;
 };
 
-const setBed = (name: string, level: number, make: (c: AudioContext) => Bed | null) => {
+// `swell` and `fade`: how quickly (time constant, seconds) the bed rises to a level and dies away to nothing; the beds that follow something
+// the eye sees (the motors) are quick, so that they start and stop with it
+const setBed = (name: string, level: number, make: (c: AudioContext) => Bed | null, swell = 0.4, fade = 0.4) => {
     const c = running();
     if (!c) {
         return;
@@ -1111,7 +1114,8 @@ const setBed = (name: string, level: number, make: (c: AudioContext) => Bed | nu
     }
     const b = bedOf(name, make);
     if (b) {
-        b.g.gain.setTargetAtTime(level, c.currentTime, 0.4);
+        b.g.gain.cancelScheduledValues(c.currentTime);
+        b.g.gain.setTargetAtTime(level, c.currentTime, level <= 0.001 ? fade : swell);
     }
 };
 
@@ -1152,7 +1156,9 @@ export const setMotion = (n: number) =>
             g.connect(master!);
             src.start();
             return { g, stop: () => src.stop() };
-        })
+        }),
+        0.08, // it starts with the car,
+        0.07 // and it is gone as the car stops (the car stops at once on the screen; a long tail of hum after it was audible)
     );
 
 /** the murmur of waiting people: 0..1 (there is only a murmur when a recorded sample exists) */

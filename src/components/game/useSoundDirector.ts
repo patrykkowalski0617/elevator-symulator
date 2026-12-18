@@ -1,8 +1,11 @@
 import { MutableRefObject, useContext, useEffect } from "react";
 import { GameApiContext } from "../../context";
 import { GameState } from "../../game/game";
-import { headBeat, hush, play, sampleLead, setCrowd, setMotion, setMusic } from "../../game/sound";
+import { headBeat, hush, play, sampleLead, setCrowd, setMotion, setMusic, soundLength } from "../../game/sound";
 import { coffeePhase, isCalling, moodOf } from "../../simulation/engine";
+
+// how long after the game has moved on the screen shows it (the loop of the director, the drawing of the frame)
+const SNEEZE_DRAW_MS = 90;
 
 // What is heard in the tower: it watches the simulation ten times a second and plays what changed (a car arrives, the doors move,
 // the alarm rings, somebody sneezes) and keeps the beds running (motors, the murmur of the lobby, the elevator music).
@@ -17,7 +20,7 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
         }
         const phase: string[] = [];
         const sneezing: { [id: number]: boolean } = {};
-        const windUp: { [id: number]: boolean } = {};
+        const windUp: { [id: number]: number } = {}; // when (the clock of the page) the sneeze was scheduled, 0: not
         const tooting: { [id: number]: boolean } = {};
         const giggling: { [id: number]: boolean } = {};
         const laughedAt: { [id: number]: number } = {};
@@ -81,15 +84,24 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                 const sn = moodOf(sim, p) === "sneezing";
                 if (p.role === "sniffle") {
                     const lead = sampleLead("sneeze") * 1000;
-                    if (lead > 0 && p.sneezeFx <= 0 && p.sneezeMs > 0 && p.sneezeMs <= lead && !windUp[p.id]) {
-                        windUp[p.id] = true;
-                        play("sneeze", true);
-                    } else if (p.sneezeFx <= 0 && p.sneezeMs > lead + 200) {
-                        windUp[p.id] = false;
+                    // the countdown runs only in the queue and in the car: on the way in it stands still, and a sneeze scheduled there would be
+                    // heard long before it comes (and the real one, in the car, would then be taken for one that was heard already)
+                    const counting = !p.held && ((p.state === "waiting" && p.arriveMs <= 0) || p.state === "riding");
+                    if (lead > 0 && counting && p.sneezeFx <= 0 && p.sneezeMs > 0 && p.sneezeMs <= 500 && !windUp[p.id]) {
+                        windUp[p.id] = Date.now();
+                        // the sound is timed to the millisecond, not to the next beat of this loop (it looks at the game every 100 ms): the
+                        // "choo" must fall on the change of the face, and the face is drawn a moment after the game has moved on
+                        window.setTimeout(() => play("sneeze", true), Math.max(0, p.sneezeMs - lead + SNEEZE_DRAW_MS));
+                    } else if (p.sneezeFx <= 0 && p.sneezeMs > 700) {
+                        windUp[p.id] = 0;
                     }
                 }
-                if (sn && !sneezing[p.id] && !windUp[p.id]) {
-                    play("sneeze");
+                if (sn && !sneezing[p.id]) {
+                    // heard already if it was scheduled just now (a leftover mark of a sneeze that did not come must not make this one silent)
+                    if (!windUp[p.id] || Date.now() - windUp[p.id] > 1200) {
+                        play("sneeze");
+                    }
+                    windUp[p.id] = 0;
                 }
                 sneezing[p.id] = sn;
                 // the smelly guest lets one go; a kid laughs or squeals for joy
@@ -118,8 +130,8 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                     barkAt = sim.time;
                     play("bark");
                 }
-                // the engineer at work: a tap of metal now and then
-                if (p.kind === "tech" && p.state === "repairing" && sim.time - repairAt > 1100) {
+                // the engineer at work: the recorded repair (once through, and again if the work goes on)
+                if (p.kind === "tech" && p.state === "repairing" && sim.time - repairAt > Math.max(1100, soundLength("repair") * 1000 + 300)) {
                     repairAt = sim.time;
                     play("repair");
                 }
