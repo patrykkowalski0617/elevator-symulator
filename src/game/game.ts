@@ -83,8 +83,9 @@ export const setEndlessPay = (n: number) => {
  * How fast the bar of satisfaction recovers: a good delivery warms the tenants by this much of what it used to (the harm of a
  * failure is never scaled). A bar that recovers too fast sits at the top for the whole run and there is no drama.
  */
-export const satTune = { gain: 0.5, burst: 0.15 }; // tuned with the bots (BALANCE_STUDY.md): the bar must be able to fall, and a wave of give-ups must not end the game in one blow
-const warm = (x: number): number => (x > 0 ? x * satTune.gain : x);
+export const satTune = { gain: 1, burst: 0.15, dim: 1 }; // tuned with the bots (BALANCE_STUDY.md): the bar must be able to fall, and a wave of give-ups must not end the game in one blow
+/** a good delivery warms a content tenant less than a cross one (satisfaction near the top is hard to raise): the bar settles where the gains and the losses meet */
+const warm = (x: number, sat: number): number => (x > 0 ? x * satTune.gain * (1 - (satTune.dim * sat) / 100) : x);
 
 export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
     if (g.status !== "playing") {
@@ -98,7 +99,7 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
         const waited = e.waitedMs / 1000;
         g.delivered++;
         g.waitTotalMs += e.waitedMs;
-        g.satisfaction = clamp(g.satisfaction + warm(waited < 15 ? 2.5 : waited < 35 ? 1.5 : waited < 60 ? 0.5 : -0.5));
+        g.satisfaction = clamp(g.satisfaction + warm(waited < 15 ? 2.5 : waited < 35 ? 1.5 : waited < 60 ? 0.5 : -0.5, g.satisfaction));
         g.coins += Math.round((4 + (waited < 20 ? 3 : 0)) * pay);
         g.score += 10 + Math.max(0, 40 - Math.round(waited));
         if (e.vip) {
@@ -110,7 +111,7 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
                 return { text: "The VIP arrived far too late. The owner noticed.", tone: "bad" };
             }
             const quick = total < 40;
-            g.satisfaction = clamp(g.satisfaction + warm(quick ? 4 : 1));
+            g.satisfaction = clamp(g.satisfaction + warm(quick ? 4 : 1, g.satisfaction));
             const prize = Math.round((quick ? 25 : 10) * pay);
             g.coins += prize;
             g.score += quick ? 150 : 60;
