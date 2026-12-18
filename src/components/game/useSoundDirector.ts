@@ -21,6 +21,8 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
         const windUp: { [id: number]: boolean } = {};
         const tooting: { [id: number]: boolean } = {};
         const giggling: { [id: number]: boolean } = {};
+        const laughedAt: { [id: number]: number } = {};
+        const kidSeen: { [id: number]: boolean } = {};
         let barkAt = -1e9;
         let alarmAt = -1e9;
         let wasAlarm = false;
@@ -96,6 +98,15 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                     play("gas");
                 }
                 tooting[p.id] = toot;
+                // a kid laughs when it turns up, and again and again as long as it is pressing the buttons
+                if (p.kind === "kid" && !kidSeen[p.id]) {
+                    kidSeen[p.id] = true;
+                    play("laugh");
+                }
+                if (p.kind === "kid" && mood === "naughty" && sim.time - (laughedAt[p.id] || 0) > 3200) {
+                    laughedAt[p.id] = sim.time;
+                    play("laugh");
+                }
                 const gig = p.kind === "kid" && (mood === "laughing" || mood === "jumping" || mood === "playful" || mood === "cheered");
                 if (gig && !giggling[p.id]) {
                     play("laugh");

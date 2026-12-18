@@ -663,7 +663,7 @@ const playBuffer = (c: AudioContext, buf: AudioBuffer, vol: number, loop = false
 
 /** play a sound (a recorded sample if there is one, else the synthesis); it does nothing until the player has touched the page */
 // a sample that is still too loud after levelling gets its own trim
-const SAMPLE_TRIM: { [id: string]: number } = { gas: 0.5, whistle: 0.35 };
+const SAMPLE_TRIM: { [id: string]: number } = { gas: 0.5, whistle: 0.35, greet: 0.5 };
 /** a piece of the whistled tune (the sample is long: any part of it will do), faded in and out, very soft; nothing without the sample.
  * Returns false when there is no sample or one is whistling already. */
 let whistlingUntil = 0;
@@ -691,7 +691,7 @@ export const whistle = (sec: number): boolean => {
     return true;
 };
 
-const SAMPLE_GAP: { [id: string]: number } = { greet: 1.6, yawn: 3 };
+const SAMPLE_GAP: { [id: string]: number } = { greet: 1.6, yawn: 3, laugh: 1.4 };
 export const play = (id: SoundId | string, force = false) => {
     const c = running();
     if (!c || !master) {

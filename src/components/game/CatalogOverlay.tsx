@@ -13,9 +13,8 @@ import { Portrait } from "./CatalogPortrait";
 import { Btn, Card, IconBtn, FaceCard, Faces, Overlay, Row, Small } from "./GameStyled";
 import { T, SP } from "./theme";
 import { IS_DEV } from "./shared";
-import { MusicPanel } from "./MusicPanel";
 import { GlossaryPanel } from "./GlossaryPanel";
-import { SoundPanel } from "./SoundCatalog";
+import { SoundsPanel } from "./SoundsPanel";
 
 /** ". Salary: 8 / 16 coins a day" for what is paid every day of the clock */
 const feeText = (id: string): string => {
@@ -40,7 +39,7 @@ export const catalogLabel = (progress: Progress): string => {
 };
 
 export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void }> = ({ progress, onClose }) => {
-    const [catTab, setCatTab] = useState<CatId | "sounds" | "music" | "glossary">("people");
+    const [catTab, setCatTab] = useState<CatId | "sounds" | "glossary">("people");
     // development only: show every card as if it had been met (remembered between visits)
     const [revealAll, setRevealAllState] = useState<boolean>(() => IS_DEV && window.localStorage.getItem(REVEAL_KEY) === "1");
     const setRevealAll = (on: boolean) => {
@@ -126,23 +125,15 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                     <Btn small primary={catTab === "glossary"} style={{ flex: "none" }} onClick={() => setCatTab("glossary")}>
                         Glossary
                     </Btn>
-                    <Btn small primary={catTab === "music"} style={{ flex: "none" }} onClick={() => setCatTab("music")}>
-                        Music
+                    <Btn small primary={catTab === "sounds"} style={{ flex: "none" }} onClick={() => setCatTab("sounds")}>
+                        Sounds
                     </Btn>
-                    {/* development only: the sounds of the game, with the samples that are still wanted */}
-                    {IS_DEV ? (
-                        <Btn small primary={catTab === "sounds"} style={{ flex: "none" }} onClick={() => setCatTab("sounds")}>
-                            Sounds
-                        </Btn>
-                    ) : null}
                 </Row>
                 </div>
                 {catTab === "glossary" ? (
                     <GlossaryPanel />
-                ) : catTab === "music" ? (
-                    <MusicPanel />
-                ) : IS_DEV && catTab === "sounds" ? (
-                    <SoundPanel />
+                ) : catTab === "sounds" ? (
+                    <SoundsPanel />
                 ) : catTab === "faces" ? (
                     <>
                         <Small style={{ marginTop: SP[2] }}>
