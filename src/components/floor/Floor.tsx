@@ -28,6 +28,9 @@ import { WallWear, bulbOf } from "./WallWear";
 import { Burst, useRise, glowStamps, GLOW, GLOW_MS } from "./Burst";
 import { StickManStyled, StickManHead, Hat, ConciergeHat, Socket, STAIR_X, stairW } from "../stickman/StickManStyled";
 
+// the concierge says hello the first time he waves, and then every third time (his wave is seen often, the word is not)
+let conciergeWaveCount = 0;
+
 export type PersonItem = {
     id: number;
     side: "left" | "right";
@@ -42,6 +45,7 @@ export type PersonItem = {
     paint?: boolean;
     parcel?: boolean;
     barking?: boolean;
+    sneezeWind?: boolean;
     line?: string; // a joke told in the queue: what this person says now
     look?: string;
     mood: string;
@@ -179,7 +183,10 @@ const Floor = ({
     const conciergeWaves = !!(concierge && concierge.waving);
     useEffect(() => {
         if (conciergeWaves) {
-            play("greet");
+            if (conciergeWaveCount % 3 === 0) {
+                play("greet");
+            }
+            conciergeWaveCount++;
         }
     }, [conciergeWaves]);
     useEffect(() => {

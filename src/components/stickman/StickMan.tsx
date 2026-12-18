@@ -278,6 +278,7 @@ type StickManProps = {
         line?: string; // a joke told in the queue: the line this person says now
         late?: boolean;
         barking?: boolean;
+        sneezeWind?: boolean; // the sniffler is about to sneeze: the head swells
         noBalloon?: boolean; // a kid whose balloon has flown away
         lifeState: string;
         destination: number;
@@ -581,7 +582,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                     }}
                 >
                     <StickManStyled color={color}>
-                        <StickManHead data-nod={data.look === "music" ? "1" : undefined} nod={data.look === "music"} laugh={mood === "laughing"} yawn={mood === "yawning"}>
+                        <StickManHead data-nod={data.look === "music" ? "1" : undefined} nod={data.look === "music"} laugh={mood === "laughing"} yawn={mood === "yawning"} sneeze={mood === "sneezing"} wind={!!data.sneezeWind && mood !== "sneezing"}>
                             <Attrs k={attrKey({ kind: data.kind, vip: data.vip, look: data.look, late: data.late })} />
                             {data.bags ? <ShoppingBags /> : null}
                             {data.paint ? <PaintKit /> : null}

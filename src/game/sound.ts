@@ -17,7 +17,6 @@ export type SoundId =
     | "face"
     | "vip"
     | "alarm"
-    | "breakdown"
     | "powerCut"
     | "powerOn"
     | "sneeze"
@@ -28,28 +27,19 @@ export type SoundId =
     | "drop"
     | "engineer"
     | "toggle"
-    | "win"
     | "lose"
     | "grow"
     | "newItem"
     | "afford"
     | "repair"
-    | "fixed"
     | "jump"
     | "dizzy"
     | "balloon"
     | "windowOpen"
-    | "windowClose"
-    | "phone"
-    | "rustle"
-    | "roll"
-    | "steps"
-    | "plane"
     | "ufo"
     | "tap"
     | "start"
     | "pause"
-    | "resume"
     | "shopOpen"
     | "shopClose"
     | "pickOk"
@@ -188,10 +178,13 @@ export const SOUNDS: Def[] = [
     {
         id: "doorClose",
         name: "Doors close",
-        use: "The doors of a car start to close.",
+        use: "The doors of a car close: the clack is heard as they shut.",
         gap: 0.15,
         play: k => {
-            noise(k, { f: 1300, to: 450, q: 1.1, d: 0.42, v: 0.07 });
+            // the slide of the leaves, ending in the clack of the closed doors at 0.4 s (the director starts it that long before the end of the closing)
+            noise(k, { f: 1300, to: 450, q: 1.1, d: 0.38, v: 0.04 });
+            noise(k, { f: 900, q: 2, at: 0.4, d: 0.06, v: 0.09 });
+            tone(k, { f: hz(C4 - 24), to: hz(C4 - 36), at: 0.4, d: 0.1, v: 0.1 });
         }
     },
     {
@@ -309,7 +302,7 @@ export const SOUNDS: Def[] = [
     {
         id: "toggle",
         gain: 0.7,
-        name: "Express stop switch",
+        name: "Express stop on or off",
         use: "The player switches a stop of the express car on or off.",
         group: "act",
         gap: 0.12,
@@ -322,18 +315,6 @@ export const SOUNDS: Def[] = [
     },
     // ---- the rest of the game: results, building, engineer, jump, window, guests, sky, interface ----
     // (all of them low and soft like the rest; the low notes carry their octaves for the phone speakers, see tone())
-    {
-        id: "win",
-        gain: 0.7,
-        name: "Day won",
-        use: "The result screen after a good run.",
-        group: "ui",
-        gap: 1,
-        play: k => {
-            [C4, E4, G4, C5].forEach((m, n) => tone(k, { f: hz(m - 12), type: "triangle", at: n * 0.17, d: 0.5, v: 0.07 }));
-            tone(k, { f: hz(G5 - 12), type: "sine", at: 0.7, d: 1.1, v: 0.06 });
-        }
-    },
     {
         id: "lose",
         gain: 0.7,
@@ -395,24 +376,13 @@ export const SOUNDS: Def[] = [
         }
     },
     {
-        id: "fixed",
-        gain: 0.8,
-        name: "Fixed",
-        use: "The broken car works again.",
-        gap: 0.5,
-        play: k => {
-            [C4, G4, C5].forEach((m, n) => tone(k, { f: hz(m - 12), type: "triangle", at: n * 0.1, d: 0.2, v: 0.06 }));
-            noise(k, { f: 1200, q: 2, at: 0.3, d: 0.05, v: 0.05 });
-        }
-    },
-    {
         id: "jump",
         name: "Jump over the railing",
         use: "A guest jumps over the stair railing.",
         gap: 0.5,
         play: k => {
-            tone(k, { f: hz(C4 - 24), to: hz(G4 - 12), type: "triangle", d: 0.28, v: 0.09 });
-            noise(k, { f: 600, to: 1500, q: 1, d: 0.22, v: 0.03 });
+            // the whole flight (the jump lasts 0.9 s): one sine that falls from high to low, quick at first and slower as it comes down
+            tone(k, { f: hz(C5), to: hz(C4 - 12), type: "sine", a: 0.05, d: 0.85, v: 0.16 });
         }
     },
     {
@@ -436,74 +406,16 @@ export const SOUNDS: Def[] = [
     },
     {
         id: "windowOpen",
-        name: "Window opens",
-        use: "Somebody opens a window.",
+        name: "Window",
+        use: "Somebody opens a window, and closes it again (the same creak).",
         gap: 1,
         play: k => {
-            noise(k, { f: 400, to: 700, q: 3, d: 0.5, v: 0.06 });
-            noise(k, { f: 300, type: "lowpass", at: 0.3, a: 0.2, d: 0.9, v: 0.05 });
-        }
-    },
-    {
-        id: "windowClose",
-        name: "Window closes",
-        use: "The window is closed again.",
-        gap: 1,
-        play: k => {
-            noise(k, { f: 700, to: 400, q: 3, d: 0.35, v: 0.06 });
-            tone(k, { f: 90, to: 60, at: 0.36, d: 0.1, v: 0.1 });
-        }
-    },
-    {
-        id: "phone",
-        name: "Phone",
-        use: "A waiting guest takes the phone out.",
-        gap: 1,
-        play: k => {
-            [0, 0.3].forEach(g =>
-                [0, 0.07, 0.14].forEach(at => tone(k, { f: hz(E4 - 12), type: "square", at: g + at, d: 0.04, v: 0.025 }))
-            );
-        }
-    },
-    {
-        id: "rustle",
-        name: "Bags and parcels",
-        use: "A guest with bags or a parcel boards.",
-        gap: 1,
-        play: k => {
-            [0, 0.07, 0.15, 0.22].forEach(at => noise(k, { f: 1800, q: 0.8, at, d: 0.07, v: 0.045 }));
-        }
-    },
-    {
-        id: "roll",
-        name: "Wheels",
-        use: "A wheelchair, a pram or a trolley rolls in.",
-        gap: 1,
-        play: k => {
-            noise(k, { f: 220, type: "lowpass", a: 0.15, d: 0.7, v: 0.09 });
-            noise(k, { f: 700, q: 1, a: 0.15, d: 0.6, v: 0.02 });
-        }
-    },
-    {
-        id: "steps",
-        name: "Footsteps",
-        use: "Somebody takes the stairs.",
-        gap: 1.5,
-        play: k => {
-            [0, 0.28, 0.56, 0.84].forEach(at => {
-                noise(k, { f: 600, type: "lowpass", at, d: 0.05, v: 0.09 });
-                tone(k, { f: 120, to: 80, at, d: 0.05, v: 0.06 });
+            // the creak of a sash on dry hinges, the same going up and coming down: stick and slip, a few short rough squeaks that wander
+            [0, 0.1, 0.19, 0.3, 0.38, 0.5].forEach((at, i) => {
+                const f = [330, 370, 350, 400, 360, 340][i];
+                tone(k, { f, to: f * (i % 2 ? 0.93 : 1.08), type: "sawtooth", at, d: 0.07, v: 0.045 });
             });
-        }
-    },
-    {
-        id: "plane",
-        gain: 0.8,
-        name: "Plane",
-        use: "A plane crosses the sky.",
-        gap: 5,
-        play: k => {
-            noise(k, { f: 380, to: 300, q: 1.5, a: 1.2, d: 2.2, v: 0.04 });
+            noise(k, { f: 1200, q: 3, d: 0.6, v: 0.04 });
         }
     },
     {
@@ -565,18 +477,6 @@ export const SOUNDS: Def[] = [
         play: k => {
             tone(k, { f: hz(G4 - 12), type: "triangle", d: 0.12, v: 0.06 });
             tone(k, { f: hz(D4 - 12), type: "triangle", at: 0.1, d: 0.2, v: 0.06 });
-        }
-    },
-    {
-        id: "resume",
-        gain: 0.6,
-        name: "Resume",
-        use: "The game goes on.",
-        group: "ui",
-        gap: 0.3,
-        play: k => {
-            tone(k, { f: hz(D4 - 12), type: "triangle", d: 0.12, v: 0.06 });
-            tone(k, { f: hz(G4 - 12), type: "triangle", at: 0.1, d: 0.2, v: 0.06 });
         }
     },
     {
@@ -681,17 +581,6 @@ export const SOUNDS: Def[] = [
         }
     },
     {
-        id: "breakdown",
-        name: "Breakdown",
-        use: "A car breaks down.",
-        gap: 0.5,
-        play: k => {
-            tone(k, { f: hz(A4 - 12), to: hz(A4 - 36), type: "sawtooth", d: 0.7, v: 0.07 });
-            noise(k, { f: 1800, q: 3, d: 0.25, v: 0.07 });
-            noise(k, { f: 1400, q: 3, at: 0.3, d: 0.15, v: 0.05 });
-        }
-    },
-    {
         id: "powerCut",
         name: "Power cut",
         use: "The power goes out: the cars stop.",
@@ -704,11 +593,12 @@ export const SOUNDS: Def[] = [
     {
         id: "powerOn",
         name: "Power is back",
-        use: "The power comes back.",
+        use: "The power comes back: the power cut played backwards.",
         gap: 1,
         play: k => {
-            tone(k, { f: hz(E4 - 36), to: hz(G4 - 12), d: 0.7, v: 0.12 });
-            tone(k, { f: hz(E5 - 12), type: "triangle", at: 0.7, d: 0.3, v: 0.05 });
+            // the power cut played backwards: the same fall of pitch and the same low rumble, but rising and swelling
+            tone(k, { f: hz(C4 - 36), to: hz(D4 - 12), a: 1.2, d: 0.2, v: 0.16 });
+            noise(k, { f: 220, type: "lowpass", a: 0.9, d: 0.3, v: 0.05 });
         }
     },
     {
@@ -768,8 +658,6 @@ export const WANTED: Wanted[] = [
     { id: "plug", name: "Plug in", what: "A plug pushed into a wall socket, a little electric click.", length: "0.5-1 s", loop: false, where: "A guest plugs the phone charger into the wall socket.", wired: true },
     { id: "charge", name: "Charging", what: "A soft electric hum, the phone charging.", length: "2-3 s", loop: false, where: "While the guest charges the phone.", wired: true },
     { id: "bird", name: "Birds", what: "Birdsong and chirps (this one recording is used for a bird and for a flock).", length: "2-8 s", loop: false, where: "A bird or a flock crosses the sky.", wired: true },
-    { id: "dawn", name: "Dawn", what: "Birdsong at first light.", length: "4-6 s", loop: false, where: "Night turns into day.", wired: true },
-    { id: "dusk", name: "Dusk", what: "A calm evening sound: crickets or a distant dove.", length: "4-6 s", loop: false, where: "Day turns into night.", wired: true },
     { id: "yawn", name: "Yawn", what: "A long sleepy yawn.", length: "1-2 s", loop: false, where: "The night shift yawns (rarely heard: at most every 3 s).", wired: true }
 ];
 
@@ -877,8 +765,8 @@ const decode = (c: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> =>
 // octave of its spectral centre above 500 Hz, down to -9 dB). Samples are levelled to the same targets when they load (levelOf); the
 // synthesised sounds carry a fixed correction in dB (SYNTH_FIX, from the same measurement). Unknown ids get LEVEL_DEFAULT.
 const LEVEL_DEFAULT = -38;
-const LEVEL_TARGET: { [id: string]: number } = {win: -30, lose: -30, powerCut: -30, powerOn: -31, breakdown: -32, alarm: -32, grow: -32, newItem: -33, ufo: -34, plane: -34, balloon: -34, vip: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -31, plant: -36, dizzy: -33, face: -34, fixed: -34, engineer: -34, repair: -36, surge: -36, sneeze: -35, gas: -35, bark: -36, phone: -38, jump: -36, windowOpen: -38, windowClose: -38, pickOk: -38, start: -36, pause: -40, resume: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, steps: -44, roll: -44, rustle: -44, tap: -46, toggle: -44, greet: -40, laugh: -40, yawn: -40, whistle: -43, bird: -44};
-const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: -10, doorClose: 6, coin: -3, buy: -3, deny: -2, cheer: -5, lift: 7, drop: -6, engineer: 9, win: 6, lose: 3, grow: 4, newItem: 4, afford: -2, repair: 7, fixed: 2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, windowClose: -7, phone: 5, rustle: 7, roll: 2, steps: -9, plane: 20, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, vip: 2, alarm: 9, powerCut: -6, powerOn: -2, sneeze: 8};
+const LEVEL_TARGET: { [id: string]: number } = {windowOpen: -38, windowClose: -38, lose: -30, powerCut: -30, powerOn: -31, alarm: -32, grow: -32, newItem: -33, ufo: -34, balloon: -34, vip: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -31, plant: -36, dizzy: -33, face: -34, engineer: -34, repair: -36, surge: -36, sneeze: -35, gas: -35, bark: -36, jump: -36, pickOk: -38, start: -36, pause: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, tap: -46, toggle: -44, greet: -40, laugh: -40, yawn: -40, whistle: -43, bird: -44};
+const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: -10, doorClose: 6, coin: -3, buy: -3, deny: -2, cheer: -5, lift: 7, drop: -6, engineer: 9, lose: 3, grow: 4, newItem: 4, afford: -2, repair: 7, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, vip: 2, alarm: 9, powerCut: -6, powerOn: -2, sneeze: 8};
 
 const levels: { [id: string]: number } = {};
 const levelOf = (b: AudioBuffer, id: string): number => {
@@ -1002,16 +890,41 @@ const leadOf = (buf: AudioBuffer): number => {
                 break;
             }
         }
-        leads.set(buf, Math.min(v, 1));
+        leads.set(buf, Math.min(v, 4));
     }
-    return Math.min(v, 1);
+    return Math.min(v, 4);
+};
+
+/** seconds from the start of a sample to where its sound has really died away (the file may go on in silence: a recording of a bulb
+ * is 6 s long, and the sound is gone after 3) */
+const tails = new Map<AudioBuffer, number>();
+const tailOf = (buf: AudioBuffer): number => {
+    let v = tails.get(buf);
+    if (v === undefined) {
+        v = buf.duration;
+        const d = buf.getChannelData(0);
+        for (let i = d.length - 1; i >= 0; i--) {
+            if (Math.abs(d[i]) > 0.01) {
+                v = Math.min(buf.duration, i / buf.sampleRate + 0.03);
+                break;
+            }
+        }
+        tails.set(buf, v);
+    }
+    return v;
 };
 
 /** seconds from the start of a recorded sample (without its silence) to its loudest part: a sound that builds up, like a sneeze, is started this much earlier (0 when there is no sample) */
+// the moment of the sample that is "the thing itself" (seconds in the file, read off the waveform): the sneeze begins at 1.85 s, where the
+// breath in ends and the "choo" breaks out; that is the moment that falls on the change of the face
+const HIT_AT: { [id: string]: number } = { sneeze: 1.85 };
 export const sampleLead = (id: string): number => {
     const buf = samples[id];
     if (!buf) {
         return 0;
+    }
+    if (HIT_AT[id] !== undefined) {
+        return Math.min(1.5, Math.max(0, HIT_AT[id] - leadOf(buf)));
     }
     const d = buf.getChannelData(0);
     let max = 0;
@@ -1036,6 +949,12 @@ const playBuffer = (c: AudioContext, buf: AudioBuffer, vol: number, loop = false
     g.connect(master!);
     src.start(after ? c.currentTime + after : 0, loop ? 0 : leadOf(buf));
     return { src, g };
+};
+
+/** how long the recorded sample of a sound really sounds, in seconds (without the silence before and after it); 0 without a sample */
+export const soundLength = (id: string): number => {
+    const b = samples[id];
+    return b ? Math.max(0, tailOf(b) - leadOf(b)) : 0;
 };
 
 /** play a sound (a recorded sample if there is one, else the synthesis); it does nothing until the player has touched the page */
@@ -1147,7 +1066,7 @@ export const play = (id: SoundId | string, force = false) => {
         CHAINS[id].forEach(part => {
             const b = samples[part];
             playBuffer(c, b, 0.8 * (levels[part] || 1) * (SAMPLE_TRIM[id] || 1), false, at);
-            at += b.duration - leadOf(b);
+            at += Math.max(0.1, tailOf(b) - leadOf(b));
         });
         return;
     }

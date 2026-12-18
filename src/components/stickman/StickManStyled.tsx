@@ -657,15 +657,15 @@ export const MoodBody = styled.div<{ mood?: string; seed: number }>`
 // the head is a face: it shows what the person feels
 // the music lover nods to the beat: two nods tilting to the right, then two to the left (the headphones and notes go with the head)
 const headNod = keyframes`
-    0% { transform: rotate(2deg) translateY(0); }
-    12% { transform: rotate(12deg) translateY(1.5px); }
-    25% { transform: rotate(3deg) translateY(0); }
-    37% { transform: rotate(12deg) translateY(1.5px); }
-    50% { transform: rotate(0deg) translateY(0); }
-    62% { transform: rotate(-12deg) translateY(1.5px); }
-    75% { transform: rotate(-3deg) translateY(0); }
-    87% { transform: rotate(-12deg) translateY(1.5px); }
-    100% { transform: rotate(2deg) translateY(0); }
+    0% { transform: rotate(2deg) translateY(0) scale(1.3); }
+    12% { transform: rotate(12deg) translateY(1.5px) scale(1.3); }
+    25% { transform: rotate(3deg) translateY(0) scale(1.3); }
+    37% { transform: rotate(12deg) translateY(1.5px) scale(1.3); }
+    50% { transform: rotate(0deg) translateY(0) scale(1.3); }
+    62% { transform: rotate(-12deg) translateY(1.5px) scale(1.3); }
+    75% { transform: rotate(-3deg) translateY(0) scale(1.3); }
+    87% { transform: rotate(-12deg) translateY(1.5px) scale(1.3); }
+    100% { transform: rotate(2deg) translateY(0) scale(1.3); }
 `;
 // laughing: the head jumps up and down
 const headLaugh = keyframes`
@@ -677,9 +677,23 @@ const headYawn = keyframes`
     0%, 100% { transform: scale(1); }
     30%, 65% { transform: scale(1.5) translateY(-1px); }
 `;
-export const StickManHead = styled.div<{ nod?: boolean; laugh?: boolean; yawn?: boolean }>`
+// sneezing: the head swells while he draws breath (headWind, the last 0.6 s before the sneeze), and at the moment the face changes and the
+// "choo" is heard it shrinks fast, bounces back a little too big and settles (headSneeze, the 1 s of the sneeze itself)
+const headWind = keyframes`
+    from { transform: scale(1); }
+    to { transform: scale(1.5); }
+`;
+const headSneeze = keyframes`
+    0% { transform: scale(1.5); }
+    14% { transform: scale(0.78); }
+    38% { transform: scale(1.15); }
+    62%, 100% { transform: scale(1); }
+`;
+export const StickManHead = styled.div<{ nod?: boolean; laugh?: boolean; yawn?: boolean; sneeze?: boolean; wind?: boolean }>`
     ${props => (props.laugh ? css`animation: ${headLaugh} 0.28s ease-in-out infinite;` : "")}
     ${props => (props.yawn ? css`animation: ${headYawn} 2.6s ease-in-out infinite; transform-origin: 50% 100%;` : "")}
+    ${props => (props.wind ? css`animation: ${headWind} 0.6s ease-in both; transform-origin: 50% 100%;` : "")}
+    ${props => (props.sneeze ? css`animation: ${headSneeze} 1s ease-out both; transform-origin: 50% 100%;` : "")}
     ${props => (props.nod ? css`animation: ${headNod} 2.2s ease-in-out infinite; transform-origin: 50% 100%;` : "")}
     position: relative;
     width: 14px;

@@ -100,7 +100,7 @@ export const SunIcon: React.FC<P> = ({ size = 16 }) => (
 export const MoonIcon: React.FC<P> = ({ size = 16 }) => (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", display: "inline-block", verticalAlign: "-0.2em" }}>
         <path d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8z" fill="#dfe6ff" stroke="#9fb0ee" strokeWidth="1.2" strokeLinejoin="round" />
-        <path d="M17.5 3.2l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" fill="#fff3b0" />
+        <path d="M17.5 3.2l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" fill="#f2f6ff" />
     </svg>
 );
 

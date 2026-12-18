@@ -37,7 +37,7 @@ const climbBox = keyframes`
     to { left: 108%; margin-top: -8%; }
 `;
 
-// machines (plane, UFO) fly smooth, only the living bob and flap
+// the plane, the UFO and the balloon fly smooth (the balloon drifts, it does not hop); only the living bob and flap
 const Mover = styled.div<{ s: number; y: number; reverse?: boolean; plane?: boolean; machine?: boolean; box?: boolean }>`
     position: ${props => (props.box ? "absolute" : "fixed")};
     left: 0;
@@ -148,8 +148,8 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
             // the sky is heard: a plane, a saucer, the balloon letting go (synthesised), birds and a bat (recorded, when there are the samples)
             if (kind === "bird" || kind === "flock") {
                 flyBy("bird", t.s);
-            } else {
-                play(kind);
+            } else if (kind !== "plane") {
+                play(kind); // (the plane is silent)
             }
             setThings(a => [...a.slice(-3), t]);
             window.setTimeout(() => setThings(a => a.filter(x => x.id !== t.id)), t.s * 1000 + 500);
@@ -168,7 +168,7 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
         <>
             {things.map(t =>
                 (
-                    <Mover key={t.id} s={t.s} y={t.y} box={box} reverse={t.id % 2 === 0} plane={t.kind === "plane"} machine={t.kind === "plane" || t.kind === "ufo"}>
+                    <Mover key={t.id} s={t.s} y={t.y} box={box} reverse={t.id % 2 === 0} plane={t.kind === "plane"} machine={t.kind === "plane" || t.kind === "ufo" || t.kind === "balloon"}>
                         <span>{look(t, t.id % 2 === 0)}</span>
                     </Mover>
                 )

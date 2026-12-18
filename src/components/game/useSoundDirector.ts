@@ -16,7 +16,6 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
             return;
         }
         const phase: string[] = [];
-        const oos: boolean[] = [];
         const sneezing: { [id: number]: boolean } = {};
         const windUp: { [id: number]: boolean } = {};
         const tooting: { [id: number]: boolean } = {};
@@ -31,8 +30,8 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
             return r;
         };
         let repairAt = -1e9;
-        let lastHour = -1;
         const nodDone: { [t: number]: boolean } = {};
+        let nodAnim: Animation | undefined;
         let barkAt = -1e9;
         let alarmAt = -1e9;
         let wasAlarm = false;
@@ -54,16 +53,10 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                         }
                         play("doorOpen");
                     } else if (c.phase === "closing") {
-                        play("doorClose");
+                        // the clack is at 0.4 s of the sound: it is started that long before the doors are shut
+                        window.setTimeout(() => play("doorClose"), Math.max(0, c.timer - 420));
                     }
                 }
-                if (c.oos && !oos[i] && !c.asleep && oos[i] !== undefined) {
-                    play("breakdown");
-                }
-                if (!c.oos && oos[i] && !c.asleep) {
-                    play("fixed"); // the engineer has done it
-                }
-                oos[i] = c.oos;
             });
             setMotion(sim.powerMs > 0 ? 0 : moving);
             // the alarm bell rings again every few seconds while it lasts
@@ -137,20 +130,6 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                 if (rise("dizzy" + p.id, mood === "dizzy")) {
                     play("dizzy");
                 }
-                if (rise("phone" + p.id, mood === "phone")) {
-                    play("phone");
-                }
-                // what boards: bags and parcels rustle, wheels roll
-                if (rise("board" + p.id, p.state === "boarding")) {
-                    if (p.bags || p.parcel) {
-                        play("rustle");
-                    } else if (p.kind === "wheelchair" || p.kind === "stroller" || p.kind === "cart") {
-                        play("roll");
-                    }
-                }
-                if (rise("stairs" + p.id, p.state === "stairs" || p.state === "leaving")) {
-                    play("steps");
-                }
                 // the phone charger: the plug, then the charging (recorded samples; nothing without them)
                 const charging = p.charging && p.coffeeMs > 0;
                 if (rise("plug" + p.id, charging)) {
@@ -160,21 +139,17 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                     play("charge");
                 }
             });
-            // the day turns: dawn and dusk (recorded samples; nothing without them)
-            if (sim.clockH >= 0) {
-                if (lastHour >= 0 && lastHour < 6 && sim.clockH >= 6) {
-                    play("dawn");
-                }
-                if (lastHour >= 0 && lastHour < 19 && sim.clockH >= 19) {
-                    play("dusk");
-                }
-                lastHour = sim.clockH;
-            }
             // the music in the headphones: a muffled kick and hat in time with the nodding head (read from its animation)
             const head = document.querySelector("[data-nod]") as HTMLElement | null;
             const anim = head && head.getAnimations ? head.getAnimations()[0] : undefined;
             if (anim && anim.currentTime !== null && anim.currentTime !== undefined) {
                 const now = Number(anim.currentTime);
+                // a new head (he got into the car or out of it: a new element, a new animation that counts from zero) has not played any of
+                // the beats yet; the old keys would swallow the first ones
+                if (anim !== nodAnim) {
+                    nodAnim = anim;
+                    Object.keys(nodDone).forEach(k => delete nodDone[Number(k)]);
+                }
                 const ph = now % 2200;
                 [264, 814, 1364, 1914].forEach(kick => {
                     [kick, kick + 275].forEach((at, n) => {

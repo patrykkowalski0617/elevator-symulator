@@ -129,6 +129,8 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
             late: p.late,
             line: jokeLine(p),
             barking: p.role === "dog" && isCalling(p) && p.calmMs <= 0,
+            // the last 0.6 s before a sneeze: the head swells (and then shrinks as the face changes and the "choo" is heard)
+            sneezeWind: p.role === "sniffle" && p.sneezeFx <= 0 && p.sneezeMs > 0 && p.sneezeMs <= 600,
             noBalloon: p.kind === "kid" && !!p.balloonGone,
             // the actors of the surprises are dressed a little differently from everybody else
             look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : p.role || undefined

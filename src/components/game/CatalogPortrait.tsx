@@ -3,13 +3,13 @@ import styled, { css, keyframes } from "styled-components";
 import { FACES, EXTRAS } from "../stickman/StickMan";
 import { INK } from "../../layout";
 import { Attrs } from "../stickman/Attrs";
-import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers, FartCloud, PartyHat, HeadGear, DogPet, Headlamp, Headphones, MusicNotes, Thermos, ShoppingBags, ParcelBox, FlatCap } from "../stickman/StickManStyled";
+import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers, FartCloud, PartyHat, HeadGear, DogPet, Woof, Headlamp, Headphones, MusicNotes, Thermos, ShoppingBags, ParcelBox, FlatCap } from "../stickman/StickManStyled";
 
 // A still portrait of a kind of guest for the catalog card. The body, the face and the gear are the building's own pieces, and what makes the
 // character recognisable (hat, glasses, flag, lollipop, ...) comes from the same table as in the building (stickman/Attrs.tsx): the portrait,
 // the animation next to it and the game cannot differ.
 
-type Figure = { cloud?: boolean; color: string; face: string; gear?: string; attr?: string; phone?: boolean; nod?: boolean; laugh?: boolean; mirror?: boolean; sneezy?: boolean; move?: string; charging?: boolean; small?: boolean; bar?: boolean; mood?: string; head?: React.ReactNode };
+type Figure = { cloud?: boolean; color: string; face: string; gear?: string; attr?: string; phone?: boolean; nod?: boolean; laugh?: boolean; mirror?: boolean; sneezy?: boolean; yawny?: boolean; move?: string; charging?: boolean; small?: boolean; bar?: boolean; mood?: string; head?: React.ReactNode };
 
 // every portrait moves a little, in a way of its own (the whole figure; the head has its own nodding and laughing in StickManStyled)
 const kfSway = keyframes`
@@ -77,6 +77,18 @@ const SneezeFace = styled.span`
         top: 0;
         animation: ${kfFaceSneeze} 3s ease-in-out infinite;
     }
+`;
+// the head of the sniffler on the same 3 s cycle as the face: it swells until the face changes (68 %), then shrinks, bounces and settles
+const kfHeadSneezeCycle = keyframes`
+    0%, 40% { transform: scale(1); }
+    66%, 68% { transform: scale(1.5); }
+    74% { transform: scale(0.78); }
+    82% { transform: scale(1.15); }
+    92%, 100% { transform: scale(1); }
+`;
+const SneezeHead = styled(StickManHead)`
+    animation: ${kfHeadSneezeCycle} 3s ease-in-out infinite;
+    transform-origin: 50% 100%;
 `;
 const MOVES: { [k: string]: ReturnType<typeof css> } = {
     push: css`animation: ${kfPush} 1.8s ease-in-out infinite;`,
@@ -170,7 +182,7 @@ const FIGURES: { [id: string]: Figure[] } = {
             </MusicNotes>
         </>
     ) }],
-    nightshift: [{ move: "slump", color: "#2c4f86", face: FACES.calm, head: (
+    nightshift: [{ move: "slump", color: "#2c4f86", face: FACES.yawning, yawny: true, head: (
         <>
             <Headlamp />
             <Thermos />
@@ -190,9 +202,15 @@ const FIGURES: { [id: string]: Figure[] } = {
     ) }]
 };
 
+// the moment (seconds into the loop) a still tile shows, where the loop is long: the sniffler with the head big and the face of the sneeze,
+// the night shift with his mouth wide open
+const STILL_AT: { [id: string]: number } = { sniffle: 2.1, nightshift: 1.2 };
+
 export const hasPortrait = (id: string): boolean => !!FIGURES[id];
 
-const Person = ({ f, idx }: { f: Figure; idx: number }) => (
+const Person = ({ f, idx, still }: { f: Figure; idx: number; still?: boolean }) => {
+    const HeadTag = f.sneezy ? SneezeHead : StickManHead;
+    return (
     <div
         style={{
             position: "relative",
@@ -206,7 +224,7 @@ const Person = ({ f, idx }: { f: Figure; idx: number }) => (
     >
         <Mover mv={f.move} style={{ animationDelay: `${-0.37 * idx}s`, animationDuration: `${[1, 1.31, 0.83, 1.17][idx % 4] * MOVE_BASE[f.move || ""]}s` }}>
         {f.gear ? <Gear kind={f.gear} /> : null}
-        {f.cloud ? <FartCloud loop><b /><b /><b /></FartCloud> : null}
+        {f.cloud ? <FartCloud loop={!still} still={still}><b /><b /><b /></FartCloud> : null}
         {f.charging ? (
             <>
                 <ChargePhone>
@@ -225,7 +243,7 @@ const Person = ({ f, idx }: { f: Figure; idx: number }) => (
         ) : null}
         {f.mood && EXTRAS[f.mood] ? <span style={{ position: "absolute", top: -15, left: 1, fontSize: 11, lineHeight: 1 }}>{EXTRAS[f.mood]}</span> : null}
         <StickManStyled color={f.color}>
-            <StickManHead nod={f.nod} laugh={f.face === FACES.laughing}>
+            <HeadTag nod={f.nod} laugh={f.face === FACES.laughing} yawn={f.yawny}>
                 <Attrs k={f.attr} />
                 {f.head}
                 {f.phone ? (
@@ -236,22 +254,29 @@ const Person = ({ f, idx }: { f: Figure; idx: number }) => (
                 ) : (
                     f.sneezy ? <SneezeFace><i>{FACES.calm}</i><b>{f.face}</b></SneezeFace> : f.mirror ? <span style={{ display: "inline-block", transform: "scaleX(-1)" }}>{f.face}</span> : f.face
                 )}
-            </StickManHead>
+            </HeadTag>
         </StickManStyled>
         </Mover>
     </div>
-);
+    );
+};
+
+export const StillStyle: React.FC = () => <style>{".pstill * { animation-play-state: paused !important; animation-delay: var(--still, 0s) !important; }"}</style>;
 
 /** `known` false: only the dark outline of the person ("not met yet") */
 /** `compact`: a small bare figure (a tile of the sounds tab), without the card behind it */
 export const Portrait: React.FC<{ id: string; known: boolean; compact?: boolean }> = ({ id, known, compact }) => {
-    const people = FIGURES[id];
+    // a tile of the sounds tab does not move: every animation is held on one frame (STILL_AT: the moment of the loop that says most), and the
+    // dog is caught in mid-bark
+    const still = !!compact;
+    const people = still && id === "dogwalker" ? [{ ...FIGURES[id][0], head: (<><HeadGear gear="bucket" /><DogPet barking><b /><s /><Woof>Woof!</Woof></DogPet></>) }] : FIGURES[id];
     if (!people) {
         return null;
     }
     return (
         <div
             aria-hidden
+            className={still ? "pstill" : undefined}
             style={{
                 height: compact ? 58 : 112,
                 display: "flex",
@@ -263,13 +288,14 @@ export const Portrait: React.FC<{ id: string; known: boolean; compact?: boolean 
                 background: compact ? "none" : "rgba(255, 255, 255, 0.035)",
                 borderBottom: compact ? "none" : "2px solid rgba(255, 255, 255, 0.08)",
                 color: INK,
+                ...(still ? ({ "--still": `-${STILL_AT[id] || 0}s` } as React.CSSProperties) : {}),
                 filter: known ? "none" : "brightness(0) opacity(0.5)",
-                overflow: "hidden"
+                overflow: compact ? "visible" : "hidden"
             }}
         >
             <div style={{ display: "flex", alignItems: "flex-end", transform: `scale(${(people.length > 2 ? 1.5 : 2) * (compact ? 0.62 : 1)})`, transformOrigin: "bottom center" }}>
                 {people.map((f, i) => (
-                    <Person key={i} f={f} idx={i} />
+                    <Person key={i} f={f} idx={i} still={still} />
                 ))}
             </div>
         </div>

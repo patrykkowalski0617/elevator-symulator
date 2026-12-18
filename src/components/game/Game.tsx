@@ -48,6 +48,7 @@ import { CoinFloat } from "./CoinFloat";
 import { maxFloorPx } from "../building/BuildingStyled";
 import { GameClock } from "./Clock";
 import SwipeSheet from "./SwipeSheet";
+import { setSayFrozen } from "../stickman/sayOrder";
 import { BookIcon, CartIcon, CoinMark, CloseIcon, CoinIcon, FlaskIcon, PauseIcon, PlayIcon, SpeakerIcon } from "./icons";
 import { useSoundDirector } from "./useSoundDirector";
 import { isMuted, onSoundChange, play, setMuted } from "../../game/sound";
@@ -130,7 +131,7 @@ const Game: React.FC = () => {
         } else if (screen === "paused" && was === "playing") {
             play("pause");
         } else if (screen === "playing" && was === "paused") {
-            play("resume");
+            play("start"); // going on sounds like beginning
         } else if (screen === "playing" && was === "briefing") {
             play("start");
         }
@@ -245,7 +246,10 @@ const Game: React.FC = () => {
     };
     const toast = useCallback((text: string, tone: string) => {
         // every message has its little sound (the ones of one group do not pile up, see game/sound.ts)
-        play(tone === "good" || tone === "bad" || tone === "surge" || tone === "face" || tone === "vip" ? tone : "surge");
+        // (a new face for the collection is silent)
+        if (tone !== "face") {
+            play(tone === "good" || tone === "bad" || tone === "surge" || tone === "vip" ? tone : "surge");
+        }
         const id = ++toastId.current;
         setToasts(list => [...list.slice(-3), { id, text, tone }]);
         window.setTimeout(() => dropToast(id), 4500);
@@ -259,7 +263,9 @@ const Game: React.FC = () => {
     // everything except playing freezes the building
     useEffect(() => {
         // on a phone the open shop drawer covers the building, so it freezes it too (buying stays allowed: the screen is still "playing")
-        setPaused((screen !== "playing" && screen !== "off") || (phone && shopOpen));
+        const frozen = (screen !== "playing" && screen !== "off") || (phone && shopOpen);
+        setPaused(frozen);
+        setSayFrozen(frozen); // nobody babbles again because the screen was drawn again during the pause
     }, [screen, setPaused, phone, shopOpen]);
 
     const openBriefing = () => {
@@ -330,7 +336,9 @@ const Game: React.FC = () => {
             p.stars.long = Math.max(p.stars.long || 0, g.stars);
         }
         saveProgress(p);
-        play(g.stars > 0 ? "win" : "lose");
+        if (g.stars <= 0) {
+            play("lose");
+        }
         setScreen("result");
     };
 
@@ -613,8 +621,8 @@ const Game: React.FC = () => {
                 {barChips}
                 {clockH < 0 ? null : <GameClock hour={clockH} slim />}
             </MiniRow>
-            {/* a grid of fixed shares: the catalog and the shop always half and half, whatever they say, and the pause */}
-            <MiniRow style={{ marginTop: SP[2], display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto auto" }}>
+            {/* a grid of fixed shares: the shop is wider than the catalog (it carries the coins and the cart), always the same shares whatever they say, and the pause */}
+            <MiniRow style={{ marginTop: SP[2], display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.7fr) auto auto" }}>
                 <Btn small style={{ minWidth: 0, overflow: "hidden" }} aria-label="Catalog" onClick={() => openCatalog()}>
                     {/* on a phone only the book and the count: the word does not fit (the label is for screen readers) */}
                     <BookIcon /> <span style={{ color: T.muted, fontWeight: 500 }}>{catalogCount}</span>

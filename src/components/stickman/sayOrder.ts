@@ -16,7 +16,27 @@ const stamps = new Map<number, { text: string; z: number; seen: number }>();
 const PRIORITY_SPAN = 6;
 let priorityCounter = 0;
 
+// While the game is frozen (paused, or the shop covers the building on a phone) the bubbles stay as they are and nobody babbles: the wall
+// clock runs on, so after a long pause every bubble on show would look like a new one the moment the screen is drawn again (a purchase does it).
+let frozen = false;
+export const setSayFrozen = (on: boolean) => {
+    frozen = on;
+    if (!on) {
+        const now = Date.now();
+        stamps.forEach(s => {
+            s.seen = now;
+        });
+    }
+};
+
 export const stampSay = (id: number, text: string | undefined, priority = false, voice?: Voice) => {
+    if (frozen && text) {
+        const s = stamps.get(id);
+        if (s && s.text === text) {
+            s.seen = Date.now();
+            return;
+        }
+    }
     if (!text) {
         // silent: when this person speaks again it is a new bubble, and it goes to the front
         stamps.delete(id);

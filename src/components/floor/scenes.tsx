@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
 import { Dude } from "./FloorStyled";
 import { PlantSpot, plantIn } from "../../game/plants";
-import { play } from "../../game/sound";
+import { play, soundLength } from "../../game/sound";
 import { StickManStyled, StickManHead, Hat, PaintKit, FlatCap, HeadGear, Gear, STAIR_X, stairW } from "../stickman/StickManStyled";
 
 // SMALL SCENES IN THE BUILDING. A few of the little surprises (game/curiosities.ts) happen in the building itself: a lamp burns out
@@ -73,7 +73,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
     useEffect(() => {
         const go = (id: string, at: number, to: number, atPx?: number, color?: string) => {
             // the lamp burning out is a recorded sample (nothing without it), the window is synthesised
-            const heard = id === "window" ? "windowOpen" : id === "bulb" ? "bulb" : "";
+            const heard = id === "bulb" ? "bulb" : "";
             if (heard) {
                 play(heard);
             }
@@ -110,6 +110,8 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                 open.current = idx;
                 go("window", 4, w[idx]);
                 later(() => setWinOpen(idx), 3.2);
+                // the creak begins as the sash starts to slide up (the recording starts with the animation)
+                later(() => play("windowOpen"), 3.2);
                 // much later somebody else closes it
                 later(() => {
                     if (busy.current) {
@@ -182,10 +184,11 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
             if (open.current !== idx) {
                 return;
             }
-            play("windowClose");
             busy.current = true;
             setActive({ id: "windowClose", key: ++key.current, at: 96, to: w[idx] ?? 50, cross: crossPx });
             later(() => setWinOpen(null), 3.2);
+            // the sash slides down for 1.6 s from 3.2 s: the recording ends when it has shut (and begins as early as it needs to for that)
+            later(() => play("windowClose"), Math.max(0, 4.8 - soundLength("windowClose")));
             later(() => {
                 busy.current = false;
                 open.current = null;

@@ -6,7 +6,7 @@ import { hourAt } from "../../game/clock";
 /**
  * The landscape behind the building: a soft, blurred sky with the sun or the moon, drifting clouds and layers of hills.
  * It follows the clock of the game (sim.clockH) and is meant to be pretty, not to be read: nothing in it has a hard edge.
- * Day: blue sky and white clouds. Night: a warm one, plum and ember colours, a cream moon and a few sleepy stars.
+ * Day: blue sky and white clouds. Night: a deep blue with a warm glow on the horizon, a silver moon and a few sleepy stars.
  */
 
 type RGB = [number, number, number];
@@ -29,16 +29,16 @@ interface Key {
 
 // the colours of the hours (the game clock: 0..24); the last key repeats the first one so the day wraps round smoothly
 const KEYS: Key[] = [
-    { h: 0, top: "#241f48", mid: "#47305f", bot: "#a9605f", far: "#51406a", hill: "#3d3055", near: "#2c2342", cloud: "#8e6a88", cloudA: 0.42, stars: 1 },
-    { h: 4.5, top: "#2b2958", mid: "#6b4575", bot: "#d2806a", far: "#6a5075", hill: "#4c3d60", near: "#352c4a", cloud: "#a8788a", cloudA: 0.5, stars: 0.7 },
+    { h: 0, top: "#1b2650", mid: "#2d4373", bot: "#8a6b70", far: "#3b5078", hill: "#2f4363", near: "#222f4d", cloud: "#6f7fa0", cloudA: 0.42, stars: 1 },
+    { h: 4.5, top: "#243060", mid: "#4a5c8c", bot: "#cf8a72", far: "#56688c", hill: "#3f4f70", near: "#2b3957", cloud: "#9aa0b8", cloudA: 0.5, stars: 0.7 },
     { h: 6.3, top: "#5878b8", mid: "#e2a28f", bot: "#ffc890", far: "#c39aa0", hill: "#9a8088", near: "#6b5a68", cloud: "#ffc9a8", cloudA: 0.75, stars: 0 },
     { h: 9, top: "#4a8cd4", mid: "#8cbdea", bot: "#d7e8f2", far: "#a2bfd3", hill: "#82a995", near: "#648d70", cloud: "#ffffff", cloudA: 0.88, stars: 0 },
     { h: 12.5, top: "#3d84d6", mid: "#7db8ec", bot: "#cfe6f6", far: "#9cbbd2", hill: "#7ea88f", near: "#5f8c6c", cloud: "#ffffff", cloudA: 0.9, stars: 0 },
     { h: 16, top: "#4688d0", mid: "#94c0e6", bot: "#f0e6cf", far: "#aebfcc", hill: "#88a78e", near: "#66896a", cloud: "#fffaf0", cloudA: 0.88, stars: 0 },
     { h: 18, top: "#4a5a9e", mid: "#df917f", bot: "#ffb870", far: "#b8909e", hill: "#8b6b7c", near: "#5f4a5e", cloud: "#ffc2a0", cloudA: 0.8, stars: 0 },
-    { h: 19.6, top: "#322c5e", mid: "#7c4a74", bot: "#d87d62", far: "#7b5a80", hill: "#58446c", near: "#3e3158", cloud: "#c98d94", cloudA: 0.6, stars: 0.5 },
-    { h: 21.5, top: "#241f48", mid: "#47305f", bot: "#a9605f", far: "#51406a", hill: "#3d3055", near: "#2c2342", cloud: "#8e6a88", cloudA: 0.42, stars: 1 },
-    { h: 24, top: "#241f48", mid: "#47305f", bot: "#a9605f", far: "#51406a", hill: "#3d3055", near: "#2c2342", cloud: "#8e6a88", cloudA: 0.42, stars: 1 }
+    { h: 19.6, top: "#28336a", mid: "#52618f", bot: "#d88a66", far: "#66688e", hill: "#4a5476", near: "#34405f", cloud: "#c0948f", cloudA: 0.6, stars: 0.5 },
+    { h: 21.5, top: "#1b2650", mid: "#2d4373", bot: "#8a6b70", far: "#3b5078", hill: "#2f4363", near: "#222f4d", cloud: "#6f7fa0", cloudA: 0.42, stars: 1 },
+    { h: 24, top: "#1b2650", mid: "#2d4373", bot: "#8a6b70", far: "#3b5078", hill: "#2f4363", near: "#222f4d", cloud: "#6f7fa0", cloudA: 0.42, stars: 1 }
 ];
 
 const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -183,7 +183,7 @@ const LandscapeView: React.FC<{ hour: number }> = React.memo(({ hour }) => {
     const cp = useMemo(() => paletteAt(Math.round(hour * 4) / 4), [Math.round(hour * 4)]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const sunCol: RGB = mix([255, 150, 80], [255, 246, 214], Math.min(1, o.alt * 1.5));
-    const moonCol: RGB = [226, 232, 244]; // silver: the warm night sky around it keeps it from looking cold
+    const moonCol: RGB = [212, 224, 244]; // silver, a little cool: not yellow, whatever the warm horizon behind it does
     const orb = o.sun ? sunCol : moonCol;
     const glowA = o.sun ? 0.5 : 0.2;
     const coreR = o.sun ? 1.8 : 2.2; // % of the orb box
