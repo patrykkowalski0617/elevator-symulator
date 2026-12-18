@@ -1,18 +1,17 @@
 import React, { useContext } from "react";
 import {
     ShaftStyled,
-    Slabs,
     DoorLayer,
     DoorCell,
-    Wall,
     Leaf,
+    DoorFrame,
     Lamp,
     ShaftTint,
     ExpressMark,
     DemandBar,
     ExpressLabel
 } from "./ShaftStyled";
-import { FloorStyled, Room } from "../floor/FloorStyled";
+import { FloorStyled } from "../floor/FloorStyled";
 import { floorColor } from "../../style_mixin";
 import { ShaftContext, BuildingContext, GameApiContext } from "../../context";
 import Car from "../car/Car";
@@ -26,24 +25,6 @@ type ShaftProps = {
     carWidth: string;
     numberOfFloors: number;
 };
-
-// behind everything: the floors run through the shaft with a dark recess
-// that is the empty shaft. Never changes while the cars drive.
-const SlabStack = React.memo(({ numberOfFloors }: { numberOfFloors: number }) => {
-    const slabs: JSX.Element[] = [];
-    for (let i = 0; i < numberOfFloors; i++) {
-        const floorNumber = numberOfFloors - i - 1;
-        slabs.push(
-            <FloorStyled
-                key={i}
-                numberOfFloors={numberOfFloors}
-                floorColor="#555"
-            >
-            </FloorStyled>
-        );
-    }
-    return <>{slabs}</>;
-});
 
 // in front of the cabin: the doors are part of the floor, they never move,
 // they only slide open when the cabin stands behind them. Drawn again only
@@ -80,12 +61,9 @@ const DoorRow = React.memo(
                 data-stop={express && floorNumber > 0 ? floorNumber : undefined}
                 style={express && floorNumber > 0 ? { cursor: "pointer" } : undefined}
             >
-                <Wall part="top" color={color} />
-                <Wall part="left" color={color} />
-                <Wall part="right" color={color} />
+                <DoorFrame />
                 <Leaf data-glow left color={color} open={open} fast={fast} />
                 <Leaf data-glow color={color} open={open} fast={fast} />
-                <Room />
                 <ShaftTint />
                 <Lamp lit={lit} />
                 {flash > 0 ? (
@@ -182,9 +160,6 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                     }}
                     style={{ cursor: sim.cars[i] && sim.cars[i].oos && !sim.cars[i].asleep ? "pointer" : undefined }}
                 >
-                    <Slabs>
-                        <SlabStack numberOfFloors={numberOfFloors} />
-                    </Slabs>
                     <Car carId={i} numberOfFloors={numberOfFloors} />
                     <DoorLayer>{renderDoors(i)}</DoorLayer>
                     {newCar > 0 && i === numberOfCars - 1 ? (

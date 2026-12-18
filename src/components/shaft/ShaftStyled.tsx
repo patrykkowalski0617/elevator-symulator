@@ -3,7 +3,7 @@ import { FloorStyled } from "../floor/FloorStyled";
 import { DOOR_TOP } from "../cabin";
 
 export const ShaftStyled = styled.div<{ carWidth: string }>`
-    background-color: #555;
+    background-color: transparent;
     width: ${props => props.carWidth};
     position: relative;
     display: flex;
@@ -84,6 +84,21 @@ export const Wall = styled.div<{ color: string; part: "top" | "left" | "right" }
             : "right: 0; width: 4px; top: 0; bottom: 0;"}
 `;
 
+// the door frame: a steel jamb round the opening, the doors sit inside it
+export const DoorFrame = styled.div`
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(${DOOR_TOP} - 2px);
+    bottom: 0;
+    box-sizing: border-box;
+    border: solid rgba(88, 95, 103, 0.9);
+    border-width: 2px 2px 0 2px;
+    border-top-color: rgba(170, 177, 184, 0.95);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+`;
+
 // faster door operators: a metal trim on the doors, and they slide quicker
 const TRIM = ["", "#aab4be", "#dde3e8", "#ffd27a"];
 
@@ -91,12 +106,15 @@ export const Leaf = styled.div<{ color: string; left?: boolean; open: boolean; f
     position: absolute;
     top: ${DOOR_TOP};
     bottom: 0;
-    ${props => (props.left ? "left: 4px;" : "right: 4px;")}
-    width: ${props => (props.open ? "3px" : "calc(50% - 4px)")};
+    ${props => (props.left ? "left: 2px;" : "right: 2px;")}
+    width: ${props => (props.open ? "3px" : "calc(50% - 2px)")};
     transition: ${props => (1 - 0.2 * (props.fast || 0)).toFixed(2)}s 0.2s ease-in-out width;
-    ${props => solid(props.color)}
-    /* the doors are the colour of the floor: only a faint seam in the middle, no black lines */
-    border: 0 solid rgba(0, 0, 0, 0.07);
+    /* brushed steel: grey with a soft sheen, darkest at the outer edge; the seam where the leaves meet is a dark vertical line */
+    background: ${props =>
+        props.left
+            ? "linear-gradient(90deg, rgba(110, 118, 126, 0.5), rgba(190, 198, 206, 0.28) 55%, rgba(160, 168, 176, 0.36))"
+            : "linear-gradient(270deg, rgba(110, 118, 126, 0.5), rgba(190, 198, 206, 0.28) 55%, rgba(160, 168, 176, 0.36))"};
+    border: 0 solid rgba(20, 24, 30, 0.5);
     border-width: 0 ${props => (props.left ? "1px" : "0")} 0 ${props =>
     props.left ? "0" : "1px"};
     ${props =>
@@ -107,9 +125,9 @@ export const Leaf = styled.div<{ color: string; left?: boolean; open: boolean; f
 // so a gradient would repeat in every shaft
 export const ShaftTint = styled.div`
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
+    top: ${DOOR_TOP};
+    left: 2px;
+    right: 2px;
     bottom: 0;
     pointer-events: none;
     background: linear-gradient(
@@ -143,7 +161,7 @@ export const ExpressMark = styled.div<{ skip: boolean }>`
     pointer-events: none;
     ${props =>
         props.skip
-            ? `left: 4px; right: 4px; top: ${DOOR_TOP}; bottom: 0; background: repeating-linear-gradient(135deg, rgba(0,0,0,0.55) 0 3px, rgba(0,0,0,0.2) 3px 6px);`
+            ? `left: 2px; right: 2px; top: ${DOOR_TOP}; bottom: 0; background: repeating-linear-gradient(135deg, rgba(0,0,0,0.55) 0 3px, rgba(0,0,0,0.2) 3px 6px);`
             : `left: 50%; top: calc(${DOOR_TOP} - 8px); width: 4px; height: 3px; margin-left: 5px; border-radius: 2px; background: #ff3b30; box-shadow: 0 0 4px 1px #ff3b30;`}
 `;
 

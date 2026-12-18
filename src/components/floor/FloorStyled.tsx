@@ -657,45 +657,42 @@ const moonIn = keyframes`
     52%, 100% { opacity: 0; }
 `;
 // a dark tint at night with the warm glow of the ceiling lamps on top
-export const NightShade = styled.div`
+export const NightShade = styled.div<{ side?: "left" | "right" }>`
     &[data-dead] {
         animation: ${warmOut} 18s linear both;
     }
     position: absolute;
     top: 0;
-    left: 0;
-    right: 0;
     bottom: 0;
+    /* the light spills into the shaft: the layer is twice as wide as the lobby, towards the shaft */
+    left: ${props => (props.side === "right" ? "-100%" : "0")};
+    right: ${props => (props.side === "left" ? "-100%" : "0")};
     pointer-events: none;
-    /* soft and wide: a faint dimming and a gentle warm light from above */
+    /* soft and wide: a gentle warm light from the lamp above (the flat dimming of the night is in the backdrop) */
     background: radial-gradient(
-            ellipse 95% 120% at 50% 0%,
-            rgba(255, 214, 150, calc(var(--night, 0) * 0.14)),
-            rgba(255, 214, 150, 0) 100%
-        ),
-        linear-gradient(
-            rgba(8, 12, 44, calc(var(--night, 0) * 0.2)),
-            rgba(8, 12, 44, calc(var(--night, 0) * 0.2))
-        );
+        ellipse 47.5% 120% at ${props => (props.side === "right" ? "75%" : props.side === "left" ? "25%" : "50%")} 0%,
+        rgba(255, 214, 150, calc(var(--night, 0) * 0.14)),
+        rgba(255, 214, 150, 0) 100%
+    );
 `;
 
 // By day the lamps are off and the light comes in through the windows: a cool, bluish wash around each of them, falling softly
 // to the floor (the lamps at night are warm, this is cold: the two never mix, see --day and --night in BuildingSky)
-export const DayLight = styled.div<{ windows: number[]; dead?: boolean }>`
+export const DayLight = styled.div<{ windows: number[]; dead?: boolean; side?: "left" | "right" }>`
     ${props => (props.dead ? css`animation: ${moonIn} 18s linear both;` : "")}
     position: absolute;
     top: 0;
-    left: 0;
-    right: 0;
     bottom: 0;
+    /* the light of the windows spills into the shaft: the layer is twice as wide as the lobby, towards the shaft */
+    left: ${props => (props.side === "right" ? "-100%" : "0")};
+    right: ${props => (props.side === "left" ? "-100%" : "0")};
     pointer-events: none;
     background: ${props =>
         props.windows
             .map(
                 at =>
-                    `radial-gradient(ellipse 70% 170% at ${at}% 55%, rgba(150, 195, 255, calc(var(${props.dead ? "--night" : "--day"}, 0) * ${props.dead ? 0.07 : 0.1})), rgba(150, 195, 255, calc(var(${props.dead ? "--night" : "--day"}, 0) * 0.03)) 60%, rgba(150, 195, 255, 0) 100%)`
+                    `radial-gradient(ellipse ${props.side ? 35 : 70}% 170% at ${props.side === "left" ? at / 2 : props.side === "right" ? 50 + at / 2 : at}% 55%, rgba(150, 195, 255, calc(var(${props.dead ? "--night" : "--day"}, 0) * ${props.dead ? 0.07 : 0.1})), rgba(150, 195, 255, calc(var(${props.dead ? "--night" : "--day"}, 0) * 0.03)) 60%, rgba(150, 195, 255, 0) 100%)`
             )
-            .concat(`linear-gradient(rgba(150, 195, 255, calc(var(${props.dead ? "--night" : "--day"}, 0) * 0.025)), rgba(150, 195, 255, calc(var(${props.dead ? "--night" : "--day"}, 0) * 0.025)))`)
             .join(", ")};
 `;
 
@@ -806,56 +803,35 @@ export const HallLamp = styled.div<{ at: number }>`
     }
 `;
 
-// ---- the room: a dolls' house ---------------------------------------------
-// The wall of the floor is the back wall. Round it a ceiling (the lightest), side walls (lighter) and a floor (darker), all in the
-// colour of the floor, as thin wedges in the corners. Pure paint: nothing moves, people and cars stand on the floor wedge.
-export const Room = styled.div`
-    --c: min(13%, 9px);
-    --f: min(9%, 7px);
-    --d: min(14%, 10px);
+// ---- the backdrop: one wall behind the whole floor, lobbies and shaft alike ---
+// It carries the colour of the floor and the flat light of the hour; the lobbies and the shaft are transparent on top of it
+// (only the local glows of the windows and lamps are theirs), so the shaft can never be another colour than the floor.
+export const FloorBackdrop = styled.div`
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: -1;
+    background: #555;
+    pointer-events: none;
+`;
+export const FlatTint = styled.div`
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(rgba(8, 12, 44, calc(var(--night, 0) * 0.2)), rgba(8, 12, 44, calc(var(--night, 0) * 0.2))),
+        linear-gradient(rgba(150, 195, 255, calc(var(--day, 0) * 0.025)), rgba(150, 195, 255, calc(var(--day, 0) * 0.025)));
+`;
+
+// the depth of the floor: darker and more intense colour of the floor towards both side walls (one gradient across the whole floor)
+export const EdgeShade = styled.div`
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
     pointer-events: none;
-    z-index: 0;
-    &::before,
-    &::after {
-        content: "";
-        position: absolute;
-        left: 0;
-        right: 0;
-    }
-    /* ceiling */
-    &::before {
-        top: 0;
-        height: var(--c);
-        background: linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.12));
-        clip-path: polygon(0 0, 100% 0, calc(100% - var(--r, 0px)) 100%, var(--l, 0px) 100%);
-    }
-    /* floor */
-    &::after {
-        bottom: 0;
-        height: var(--f);
-        background: linear-gradient(rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0.36));
-        clip-path: polygon(var(--l, 0px) 0, calc(100% - var(--r, 0px)) 0, 100% 100%, 0 100%);
-    }
-    i {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        width: var(--d);
-        background: rgba(255, 255, 255, 0.09);
-    }
-    i.l {
-        left: 0;
-        background: linear-gradient(90deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
-        clip-path: polygon(0 0, 100% var(--c), 100% calc(100% - var(--f)), 0 100%);
-    }
-    i.r {
-        right: 0;
-        background: linear-gradient(270deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
-        clip-path: polygon(100% 0, 0 var(--c), 0 calc(100% - var(--f)), 100% 100%);
-    }
 `;

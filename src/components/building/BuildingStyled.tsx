@@ -17,6 +17,7 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number
     background: #222;
     color: ${INK};
     position: relative;
+    isolation: isolate;
     display: flex;
     flex-flow: row wrap;
     border-style: solid;

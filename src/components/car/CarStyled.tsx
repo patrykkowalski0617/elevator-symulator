@@ -16,7 +16,8 @@ export const CarStyled = styled.div<{ numberOfFloors: number }>`
     right: 1px;
     bottom: 0;
     height: ${CAB_H};
-    background-color: #6c6c74;
+    /* darker than the floor but see-through: the column keeps the colour of the floor behind it */
+    background-color: rgba(0, 0, 0, 0.3);
     border-style: solid;
     border-color: #222;
     border-width: 2px 1px;
@@ -37,6 +38,22 @@ export const CarStyled = styled.div<{ numberOfFloors: number }>`
     &::before {
         top: -4px;
     }
+`;
+
+// the cabin lamp: a small yellow rectangle under the ceiling, lights the inside a little
+export const CabLight = styled.div`
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 14px;
+    max-width: 40%;
+    height: 3px;
+    margin-left: -7px;
+    background: #ffe28a;
+    border-radius: 0 0 2px 2px;
+    box-shadow: 0 0 6px 2px rgba(255, 215, 110, 0.55), 0 4px 10px 2px rgba(255, 215, 110, 0.18);
+    pointer-events: none;
+    z-index: 1;
 `;
 
 export const Door = styled.div<{

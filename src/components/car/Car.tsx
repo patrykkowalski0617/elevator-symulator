@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useState } from "react";
 import styled, { keyframes } from "styled-components";
 import { CAR_CALL_EVENT, CAR_HERE_EVENT } from "../../game/uievents";
 import { stampSay, sayZ, sayEdge } from "../stickman/sayOrder";
-import { CarSlot, CarStyled, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express, ExpressTag, SpeedMarks, DoorMarks } from "./CarStyled";
+import { CarSlot, CarStyled, CabLight, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express, ExpressTag, SpeedMarks, DoorMarks } from "./CarStyled";
 import { Above, MoodBubble, Say } from "../stickman/StickManStyled";
 import { EXTRAS, useHeldSay } from "../stickman/StickMan";
 import { CAR_PAD, slot } from "../../layout";
@@ -180,6 +180,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
             }}
         >
         <CarStyled numberOfFloors={numberOfFloors}>
+            <CabLight />
             {hereFlash > 0 ? <HereGlow key={hereFlash} /> : null}
             {car.stinkMs > 0 ? <Stink style={{ opacity: Math.min(1, car.stinkMs / 3500) }}><i /><i /><i /></Stink> : null}
             <ButtonPanel title="Floor buttons" prank={pranked.length > 0}>
