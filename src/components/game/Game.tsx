@@ -538,7 +538,8 @@ const Game: React.FC = () => {
             {/* a grid of fixed shares: the catalog and the shop always half and half, whatever they say, and the pause */}
             <MiniRow style={{ marginTop: SP[2], display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto auto" }}>
                 <Btn small style={{ minWidth: 0, overflow: "hidden" }} aria-label="Catalog" onClick={() => openCatalog()}>
-                    <BookIcon /> Catalog <span style={{ color: T.muted, fontWeight: 500 }}>{catalogCount}</span>
+                    {/* on a phone only the book and the count: the word does not fit (the label is for screen readers) */}
+                    <BookIcon /> <span style={{ color: T.muted, fontWeight: 500 }}>{catalogCount}</span>
                 </Btn>
                 {/* left: what it is (the shop, and how many things you can buy now, on the cart); right: what you pay with (the coins,
                     and under them how fast they come) */}
