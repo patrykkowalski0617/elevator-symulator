@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
+import { play } from "../../game/sound";
 import {
     FloorStyled,
     FloorNumber,
@@ -163,7 +164,7 @@ const Floor = ({
     // the lamp hangs exactly in the middle of the lobby, on both sides
     // (the hall indicator hangs lower than the lamp: they never meet, even on a narrow lobby)
     const lampAt = 50;
-    const bulb = bulbOf(floorNumber);
+    const bulb = bulbOf(floorNumber, side);
     const scene = useFloorScene(floorNumber, side, winAt, lampAt, numberOfFloors, numberOfCars * carW() + 8, isDemo);
     // the lobby gets comfier with every coffee upgrade: seating and a coffee
     // corner on the ground floor first, then on more and more floors
@@ -174,6 +175,12 @@ const Floor = ({
     // the new concierge glows while he walks, on whichever floor he is: each floor takes the glow over from the time he appeared
     const conciergeRef = useRef<HTMLElement>(null);
     const conciergeHere = !!concierge;
+    const conciergeWaves = !!(concierge && concierge.waving);
+    useEffect(() => {
+        if (conciergeWaves) {
+            play("greet");
+        }
+    }, [conciergeWaves]);
     useEffect(() => {
         const age = Date.now() - (glowStamps.concierge || 0);
         if (!conciergeHere || !conciergeRef.current || !conciergeRef.current.animate || age >= GLOW_MS) {

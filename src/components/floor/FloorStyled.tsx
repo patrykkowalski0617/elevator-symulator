@@ -658,10 +658,18 @@ const moonIn = keyframes`
 `;
 // the light spills towards the shaft but the walls of the lift doors are painted over it: so it fades out before the lobby ends,
 // never a hard edge at the doors
-const fadeToShaft = (side?: "left" | "right") =>
-    side
-        ? `-webkit-mask-image: linear-gradient(${side === "left" ? 90 : 270}deg, #000 30%, transparent 50%); mask-image: linear-gradient(${side === "left" ? 90 : 270}deg, #000 30%, transparent 50%);`
-        : "";
+// the stops of a cosine ease from 1 to 0, so the light dies away smoothly (a straight ramp shows a seam where it starts)
+const FADE_STOPS = Array.from({ length: 9 }, (_, i) => {
+    const t = i / 8;
+    return `rgba(0, 0, 0, ${(0.5 * (1 + Math.cos(Math.PI * t))).toFixed(3)}) ${(10 + t * 40).toFixed(1)}%`;
+}).join(", ");
+const fadeToShaft = (side?: "left" | "right") => {
+    if (!side) {
+        return "";
+    }
+    const g = `linear-gradient(${side === "left" ? 90 : 270}deg, #000 0, ${FADE_STOPS}, transparent 50%)`;
+    return `-webkit-mask-image: ${g}; mask-image: ${g};`;
+};
 
 // a dark tint at night with the warm glow of the ceiling lamps on top
 export const NightShade = styled.div<{ side?: "left" | "right" }>`
