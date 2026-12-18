@@ -243,7 +243,8 @@ const Person = ({ f, idx }: { f: Figure; idx: number }) => (
 );
 
 /** `known` false: only the dark outline of the person ("not met yet") */
-export const Portrait: React.FC<{ id: string; known: boolean }> = ({ id, known }) => {
+/** `compact`: a small bare figure (a tile of the sounds tab), without the card behind it */
+export const Portrait: React.FC<{ id: string; known: boolean; compact?: boolean }> = ({ id, known, compact }) => {
     const people = FIGURES[id];
     if (!people) {
         return null;
@@ -252,21 +253,21 @@ export const Portrait: React.FC<{ id: string; known: boolean }> = ({ id, known }
         <div
             aria-hidden
             style={{
-                height: 112,
+                height: compact ? 58 : 112,
                 display: "flex",
                 alignItems: "flex-end",
                 justifyContent: "center",
-                padding: "0 0 6px",
-                marginBottom: 8,
+                padding: compact ? 0 : "0 0 6px",
+                marginBottom: compact ? 0 : 8,
                 borderRadius: 8,
-                background: "rgba(255, 255, 255, 0.035)",
-                borderBottom: "2px solid rgba(255, 255, 255, 0.08)",
+                background: compact ? "none" : "rgba(255, 255, 255, 0.035)",
+                borderBottom: compact ? "none" : "2px solid rgba(255, 255, 255, 0.08)",
                 color: INK,
                 filter: known ? "none" : "brightness(0) opacity(0.5)",
                 overflow: "hidden"
             }}
         >
-            <div style={{ display: "flex", alignItems: "flex-end", transform: `scale(${people.length > 2 ? 1.5 : 2})`, transformOrigin: "bottom center" }}>
+            <div style={{ display: "flex", alignItems: "flex-end", transform: `scale(${(people.length > 2 ? 1.5 : 2) * (compact ? 0.62 : 1)})`, transformOrigin: "bottom center" }}>
                 {people.map((f, i) => (
                     <Person key={i} f={f} idx={i} />
                 ))}

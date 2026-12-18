@@ -2,7 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { PIECES } from "../../game/muzak";
 import { SOUNDS, getPiece, getVolume, hasSample, isMuted, loadSamples, onSoundChange, play, setMusic, setMuted, setPiece, setVolume } from "../../game/sound";
 import { Btn, Small } from "./GameStyled";
-import { SpeakerIcon } from "./icons";
+import { BoltIcon, BookIcon, CartIcon, CoinIcon, LockIcon, MoonIcon, PauseIcon, PlayIcon, SpeakerIcon, StarIcon, SunIcon } from "./icons";
+import { DoorIcon } from "./DoorIcon";
+import { Portrait } from "./CatalogPortrait";
+import { FACES } from "../stickman/StickMan";
 import { VoiceDemo } from "./VoiceDemo";
 import { R, SP, T, FS } from "./theme";
 
@@ -37,6 +40,89 @@ const ICON: { [id: string]: string } = {
     jump: "🤸", dizzy: "😵", phone: "📱", rustle: "🛍️", roll: "🛞", steps: "👣", plug: "🔌", charge: "🔋",
     windowOpen: "🪟", windowClose: "🪟", bulb: "💡", plant: "🪴", balloon: "🎈", plane: "✈️", ufo: "🛸", bird: "🐦", flock: "🕊️", bat: "🦇", dawn: "🌅", dusk: "🌇"
 };
+// The picture of each sound: the figure that makes it in the building (the same drawings as the People tab of the catalog), the doors, the coin,
+// the star of the "send" button, the faces of the game, or a plain emoji where nothing in the game is more telling. All emoji are old ones
+// (newer ones are empty boxes on some systems).
+const Window: React.FC<{ open?: boolean }> = ({ open }) => (
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+        <rect x="4" y="3" width="16" height="18" rx="1" />
+        {open ? <path d="M4 3l6 2v14l-6 2z M10 5v14" fill="rgba(160,200,255,0.25)" /> : <path d="M12 3v18M4 12h16" />}
+    </svg>
+);
+const Lamp: React.FC<{ color: string }> = ({ color }) => (
+    <span style={{ width: 22, height: 22, borderRadius: "50%", background: color, boxShadow: `0 0 12px 2px ${color}`, display: "inline-block" }} />
+);
+const gold = { color: T.lamp };
+const SYMBOL: { [id: string]: React.ReactNode } = {
+    // the lifts
+    ding: <span style={{ fontSize: 28 }}>🔔</span>,
+    doorOpen: <DoorIcon size={44} trim={1} />,
+    doorClose: <DoorIcon size={44} />,
+    buzz: <Lamp color="#e5604f" />,
+    breakdown: <span style={{ fontSize: 28 }}>🔧</span>,
+    alarm: <span style={{ fontSize: 28 }}>🚨</span>,
+    powerCut: <span style={{ color: T.dim, fontSize: 30 }}><BoltIcon size={30} /></span>,
+    powerOn: <span style={{ ...gold, fontSize: 30 }}><BoltIcon size={30} /></span>,
+    repair: <Portrait id="tech" known compact />,
+    fixed: <Portrait id="tech" known compact />,
+    // your actions
+    send: <span style={gold}><StarIcon size={32} /></span>,
+    deny: <span style={{ color: T.dim }}><LockIcon size={30} /></span>,
+    cheer: <span style={{ fontSize: 28 }}>{FACES.cheered || "😊"}</span>,
+    lift: <span style={{ fontSize: 28 }}>☝️</span>,
+    drop: <span style={{ fontSize: 28 }}>{FACES.dizzy || "😵"}</span>,
+    engineer: <Portrait id="tech" known compact />,
+    toggle: <DoorIcon size={44} trim={2} />,
+    // shop and news
+    coin: <CoinIcon size={32} />,
+    buy: <span style={gold}><CartIcon size={32} /></span>,
+    good: <span style={{ fontSize: 28 }}>✅</span>,
+    bad: <span style={{ fontSize: 28 }}>❌</span>,
+    surge: <span style={{ fontSize: 28 }}>✨</span>,
+    face: <span style={{ color: T.info }}><BookIcon size={30} /></span>,
+    vip: <Portrait id="vip" known compact />,
+    newItem: <span style={{ color: T.good }}><CartIcon size={32} /></span>,
+    afford: <CoinIcon size={32} />,
+    grow: <span style={{ fontSize: 28 }}>🏗️</span>,
+    win: <span style={gold}><StarIcon size={34} /></span>,
+    lose: <span style={{ fontSize: 28 }}>😞</span>,
+    start: <span style={{ color: T.good }}><PlayIcon size={30} /></span>,
+    pause: <PauseIcon size={30} />,
+    resume: <span style={{ color: T.good }}><PlayIcon size={30} /></span>,
+    shopOpen: <span style={gold}><CartIcon size={32} /></span>,
+    shopClose: <span style={{ color: T.dim }}><CartIcon size={32} /></span>,
+    pickOk: <span style={{ fontSize: 28 }}>👍</span>,
+    tap: <span style={{ fontSize: 28 }}>👆</span>,
+    // the people
+    sneeze: <Portrait id="sniffle" known compact />,
+    gas: <Portrait id="gas" known compact />,
+    laugh: <Portrait id="kid" known compact />,
+    bark: <Portrait id="dogwalker" known compact />,
+    yawn: <Portrait id="nightshift" known compact />,
+    whistle: <span style={{ fontSize: 30 }}>😗</span>,
+    greet: <span style={{ fontSize: 28 }}>👋</span>,
+    jump: <Portrait id="railing" known compact />,
+    dizzy: <span style={{ fontSize: 30 }}>{FACES.dizzy || "😵"}</span>,
+    phone: <Portrait id="phone" known compact />,
+    rustle: <Portrait id="shopper" known compact />,
+    roll: <Portrait id="wheelchair" known compact />,
+    steps: <Portrait id="late" known compact />,
+    plug: <Portrait id="charger" known compact />,
+    charge: <Portrait id="charger" known compact />,
+    // the world
+    windowOpen: <Window open />,
+    windowClose: <Window />,
+    bulb: <span style={{ fontSize: 28 }}>💡</span>,
+    plant: <span style={{ fontSize: 28 }}>🌱</span>,
+    balloon: <span style={{ fontSize: 28 }}>🎈</span>,
+    plane: <span style={{ fontSize: 28 }}>✈️</span>,
+    ufo: <span style={{ fontSize: 28 }}>🛸</span>,
+    bird: <span style={{ fontSize: 28 }}>🐦</span>,
+    bat: <span style={{ fontSize: 28 }}>🦇</span>,
+    dawn: <span style={{ color: T.lamp }}><SunIcon size={32} /></span>,
+    dusk: <span style={{ color: T.info }}><MoonIcon size={32} /></span>
+};
+
 const GROUPS: Array<{ title: string; ids: string[] }> = [
     { title: "The lifts", ids: ["ding", "doorOpen", "doorClose", "buzz", "breakdown", "alarm", "powerCut", "powerOn", "repair", "fixed"] },
     { title: "Your actions", ids: ["send", "deny", "cheer", "lift", "drop", "engineer", "toggle"] },
@@ -158,7 +244,7 @@ export const SoundsPanel: React.FC = () => {
                         <div style={grid(104)}>
                             {ids.map(id => (
                                 <button key={id} title={synth(id) ? synth(id)!.use : nameOf(id)} style={tile(false, lit === id)} onClick={() => press(id)}>
-                                    <span style={{ fontSize: 26, lineHeight: 1 }}>{ICON[id] || "🔊"}</span>
+                                    <span style={{ height: 58, display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1, overflow: "hidden" }}>{SYMBOL[id] || <span style={{ fontSize: 28 }}>{ICON[id] || "🔊"}</span>}</span>
                                     <span style={{ fontSize: FS.sm, color: T.muted, lineHeight: 1.25 }}>{nameOf(id)}</span>
                                 </button>
                             ))}

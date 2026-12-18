@@ -877,27 +877,65 @@ const decode = (c: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> =>
 
 // recorded samples come at any loudness, so each one is levelled when it is loaded: its loudness (RMS of the parts that are not silence)
 // is brought to a quiet target, and never so far that it would clip
-const SAMPLE_RMS = 0.05;
+// ---- LEVELS (measured, not guessed) ------------------------------------------------------------------------------------------
+// Every sound was measured (loudest 0.3 s, or the peak less 11 dB for a click) and brought to a target by how often it is heard: the rarer
+// and bigger the event, the louder; the frequent, repeating and long ones are the quietest. The higher the sound, the quieter too (3 dB per
+// octave of its spectral centre above 500 Hz, down to -9 dB). Samples are levelled to the same targets when they load (levelOf); the
+// synthesised sounds carry a fixed correction in dB (SYNTH_FIX, from the same measurement). Unknown ids get LEVEL_DEFAULT.
+const LEVEL_DEFAULT = -38;
+const LEVEL_TARGET: { [id: string]: number } = {win: -30, lose: -30, powerCut: -30, powerOn: -31, breakdown: -32, alarm: -32, grow: -32, newItem: -33, ufo: -34, plane: -34, balloon: -34, vip: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -31, plant: -36, dizzy: -33, face: -34, fixed: -34, engineer: -34, repair: -36, surge: -36, sneeze: -35, gas: -35, bark: -36, phone: -38, jump: -36, windowOpen: -38, windowClose: -38, pickOk: -38, start: -36, pause: -40, resume: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, buzz: -42, steps: -44, roll: -44, rustle: -44, tap: -46, toggle: -44, greet: -40, laugh: -40, yawn: -40, whistle: -43, bird: -44};
+const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: -10, doorClose: 6, buzz: -3, coin: -3, buy: -3, deny: -2, cheer: -5, lift: 7, drop: -6, engineer: 9, win: 6, lose: 3, grow: 4, newItem: 4, afford: -2, repair: 7, fixed: 2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, windowClose: -7, phone: 5, rustle: 7, roll: 2, steps: -9, plane: 20, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, vip: 2, alarm: 9, powerCut: -6, powerOn: -2, sneeze: 8};
+
 const levels: { [id: string]: number } = {};
-const levelOf = (b: AudioBuffer): number => {
-    let sum = 0;
-    let n = 0;
+const levelOf = (b: AudioBuffer, id: string): number => {
+    const d = b.getChannelData(0);
+    const sr = b.sampleRate;
     let peak = 0;
-    for (let ch = 0; ch < b.numberOfChannels; ch++) {
-        const d = b.getChannelData(ch);
-        for (let i = 0; i < d.length; i++) {
-            const a = Math.abs(d[i]);
-            peak = Math.max(peak, a);
-            if (a > 0.01) {
-                sum += a * a;
-                n++;
-            }
-        }
+    for (let i = 0; i < d.length; i++) {
+        peak = Math.max(peak, Math.abs(d[i]));
     }
-    if (!n || !peak) {
+    if (!peak) {
         return 1;
     }
-    return Math.min(2, 0.9 / peak, SAMPLE_RMS / Math.sqrt(sum / n)) / 0.8;
+    // the loudest 0.3 s
+    const w = Math.round(sr * 0.3);
+    let best = 0;
+    let at = 0;
+    for (let s0 = 0; s0 + w <= d.length || s0 === 0; s0 += Math.round(w / 3)) {
+        let e = 0;
+        const end = Math.min(d.length, s0 + w);
+        for (let i = s0; i < end; i++) {
+            e += d[i] * d[i];
+        }
+        e = Math.sqrt(e / (end - s0));
+        if (e > best) {
+            best = e;
+            at = s0;
+        }
+        if (s0 + w >= d.length) {
+            break;
+        }
+    }
+    const now = Math.max(20 * Math.log10(best + 1e-9), 20 * Math.log10(peak) - 11);
+    // the centre of its spectrum, from the loudest stretch (a plain DFT over 512 points of a coarse grid is enough)
+    const N = 1024;
+    let sw = 0;
+    let sf = 0;
+    for (let k = 2; k < N / 2; k += 4) {
+        let re = 0;
+        let im = 0;
+        for (let i = 0; i < N; i++) {
+            const x = (d[at + i] || 0) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N));
+            re += x * Math.cos((2 * Math.PI * k * i) / N);
+            im -= x * Math.sin((2 * Math.PI * k * i) / N);
+        }
+        const p = re * re + im * im;
+        sw += p;
+        sf += (p * k * sr) / N;
+    }
+    const centre = sw ? sf / sw : 0;
+    const goal = (LEVEL_TARGET[id] !== undefined ? LEVEL_TARGET[id] : LEVEL_DEFAULT) - Math.min(9, 3 * Math.max(0, Math.log2(Math.max(centre, 500) / 500)));
+    return Math.min(0.9 / peak, Math.pow(10, (goal - now) / 20)) / 0.8;
 };
 
 const base = () => (process.env.PUBLIC_URL || "") + "/sounds/";
@@ -913,7 +951,7 @@ const loadOne = async (c: AudioContext, id: string, file?: string) => {
                 continue;
             }
             samples[id] = await decode(c, await res.arrayBuffer());
-            levels[id] = levelOf(samples[id]);
+            levels[id] = levelOf(samples[id], id);
             notify();
             return;
         } catch (e) {
@@ -1008,7 +1046,7 @@ const playBuffer = (c: AudioContext, buf: AudioBuffer, vol: number, loop = false
 
 /** play a sound (a recorded sample if there is one, else the synthesis); it does nothing until the player has touched the page */
 // a sample that is still too loud after levelling gets its own trim
-const SAMPLE_TRIM: { [id: string]: number } = { gas: 0.5, whistle: 0.35, greet: 0.5 };
+const SAMPLE_TRIM: { [id: string]: number } = {};
 /** the music that leaks from the headphones of the music lover: a kick and a hat, muffled by a filter (that is how music sounds out of somebody
  * else's headphones), `delay` seconds from now so that they fall on the nods of the head */
 export const headBeat = (kind: "kick" | "hat", delay = 0) => {
@@ -1019,18 +1057,18 @@ export const headBeat = (kind: "kick" | "hat", delay = 0) => {
     }
     const lp = c.createBiquadFilter();
     lp.type = "lowpass";
-    lp.frequency.value = 1400;
+    lp.frequency.value = 800;
     lp.Q.value = 0.6;
     const g = c.createGain();
-    g.gain.value = 0.9;
+    g.gain.value = 1.6;
     lp.connect(g);
     g.connect(master);
     const k: Kit = { c, out: lp, t: c.currentTime + Math.max(0, delay) };
     if (kind === "kick") {
-        tone(k, { f: 130, to: 55, d: 0.11, v: 0.11 });
-        noise(k, { f: 900, q: 1, d: 0.02, v: 0.03 });
+        tone(k, { f: 100, to: 45, d: 0.14, v: 0.16 });
+        noise(k, { f: 600, q: 1, d: 0.02, v: 0.04 });
     } else {
-        noise(k, { f: 4200, q: 0.8, d: 0.03, v: 0.06 });
+        noise(k, { f: 2600, q: 0.8, d: 0.035, v: 0.12 });
     }
 };
 
@@ -1051,11 +1089,16 @@ export const flyBy = (id: string, seconds: number): boolean => {
     const g = c.createGain();
     const v = 0.8 * (levels[id] || 1) * (SAMPLE_TRIM[id] || 1);
     const t = c.currentTime;
-    const fade = Math.max(0.4, seconds * 0.3);
+    // a bell over the whole flight (silent at both ends, loudest over the middle). The ear hears loudness on a curve, so the swell is
+    // squared: a plain linear ramp sounds like a jump at the edges
+    const curve = new Float32Array(64);
+    for (let i = 0; i < curve.length; i++) {
+        const x = i / (curve.length - 1);
+        const bell = Math.min(1, Math.sin(Math.PI * x) * 1.3);
+        curve[i] = Math.max(0.0001, v * bell * bell);
+    }
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(v, t + fade);
-    g.gain.setValueAtTime(v, t + Math.max(fade, seconds - fade));
-    g.gain.linearRampToValueAtTime(0.0001, t + seconds);
+    g.gain.setValueCurveAtTime(curve, t, seconds);
     src.connect(g);
     g.connect(master);
     src.start(t, lead);
@@ -1120,7 +1163,7 @@ export const play = (id: SoundId | string, force = false) => {
     }
     if (def) {
         const out = c.createGain();
-        out.gain.value = def.gain || 1;
+        out.gain.value = (def.gain || 1) * Math.pow(10, (SYNTH_FIX[id] || 0) / 20);
         out.connect(master);
         def.play({ c, out, t: now + 0.005 });
     }
