@@ -83,7 +83,7 @@ export const setEndlessPay = (n: number) => {
  * How fast the bar of satisfaction recovers: a good delivery warms the tenants by this much of what it used to (the harm of a
  * failure is never scaled). A bar that recovers too fast sits at the top for the whole run and there is no drama.
  */
-export const satTune = { gain: 1, burst: 0.15, dim: 1 }; // tuned with the bots (BALANCE_STUDY.md): the bar must be able to fall, and a wave of give-ups must not end the game in one blow
+export const satTune = { gain: 1, burst: 0.3, dim: 1 }; // tuned with the bots (BALANCE_STUDY.md): the bar must be able to fall, and a wave of give-ups must not end the game in one blow
 /** a good delivery warms a content tenant less than a cross one (satisfaction near the top is hard to raise): the bar settles where the gains and the losses meet */
 const warm = (x: number, sat: number): number => (x > 0 ? x * satTune.gain * (1 - (satTune.dim * sat) / 100) : x);
 

@@ -27,8 +27,8 @@ export const ERAS: Era[] = [
     { floors: 5, perFloor: 3.26, vip: 0, specials: ["wheelchair", "stroller"], kids: false, breakdowns: false, alarms: false },
     { floors: 7, perFloor: 3.85, vip: 60, specials: ["wheelchair", "stroller"], kids: false, breakdowns: true, alarms: false },
     { floors: 9, perFloor: 3.95, vip: 45, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: false },
-    { floors: 11, perFloor: 3.65, vip: 40, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true },
-    { floors: 13, perFloor: 3.1, vip: 35, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true }
+    { floors: 11, perFloor: 3.8, vip: 40, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true },
+    { floors: 13, perFloor: 3.35, vip: 35, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true }
 ];
 
 export const RUN_S = ERAS.length * ERA_S; // the whole run: thirty minutes
