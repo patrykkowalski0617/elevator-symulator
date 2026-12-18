@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
 import { Dude } from "./FloorStyled";
 import { PlantSpot, plantIn } from "../../game/plants";
+import { play } from "../../game/sound";
 import { StickManStyled, StickManHead, Hat, PaintKit, FlatCap, HeadGear, Gear, STAIR_X, stairW } from "../stickman/StickManStyled";
 
 // SMALL SCENES IN THE BUILDING. A few of the little surprises (game/curiosities.ts) happen in the building itself: a lamp burns out
@@ -71,6 +72,11 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
 
     useEffect(() => {
         const go = (id: string, at: number, to: number, atPx?: number, color?: string) => {
+            // the lamp burning out is a recorded sample (nothing without it), the window is synthesised
+            const heard = id === "window" ? "windowOpen" : id === "bulb" ? "bulb" : "";
+            if (heard) {
+                play(heard);
+            }
             busy.current = true;
             setActive({ id, key: ++key.current, at, to, atPx, cross: crossPx, color });
             later(() => {
@@ -167,6 +173,8 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                 // the gardener comes to the plant, waters it from the can, and goes
                 go("plant", Math.random() < 0.5 ? 3 : 93, plant.at);
                 later(() => setWatered(n => n + 1), DUR.plant * 0.42);
+                // the water is heard when it is poured
+                later(() => play("plant"), DUR.plant * 0.42 - 0.4);
             }
         };
         const close = (idx: number) => {
@@ -174,6 +182,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
             if (open.current !== idx) {
                 return;
             }
+            play("windowClose");
             busy.current = true;
             setActive({ id: "windowClose", key: ++key.current, at: 96, to: w[idx] ?? 50, cross: crossPx });
             later(() => setWinOpen(null), 3.2);

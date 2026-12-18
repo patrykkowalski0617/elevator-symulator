@@ -16,19 +16,33 @@ const SOUND_NAMES: { [id: string]: string } = {
     bark: "Dog bark",
     yawn: "Yawn",
     whistle: "Whistling",
-    greet: "Concierge: hello"
+    greet: "Concierge: hello",
+    bulb: "Lamp burns out",
+    plant: "Watering",
+    plug: "Plug in",
+    charge: "Charging",
+    bird: "Bird",
+    flock: "Flock of birds",
+    bat: "Bat",
+    dawn: "Dawn",
+    dusk: "Dusk",
+    dizzy: "Dizzy landing"
 };
 const ICON: { [id: string]: string } = {
     ding: "🔔", doorOpen: "🚪", doorClose: "🚪", buzz: "📟", breakdown: "🔧", alarm: "🚨", powerCut: "🔌", powerOn: "💡",
     send: "⬆️", deny: "⛔", cheer: "😊", lift: "☝️", drop: "👇", engineer: "🧰", toggle: "🔀",
     coin: "🪙", buy: "🛒", good: "✅", bad: "❌", surge: "✨", face: "🙂", vip: "🎩",
-    sneeze: "🤧", gas: "💨", laugh: "😄", bark: "🐕", yawn: "🥱", whistle: "😗", greet: "👋"
+    sneeze: "🤧", gas: "💨", laugh: "😄", bark: "🐕", yawn: "🥱", whistle: "😗", greet: "👋",
+    repair: "🔨", fixed: "🛠️", newItem: "🆕", afford: "💰", grow: "🏗️", win: "🏆", lose: "😞", start: "▶️", pause: "⏸️", resume: "⏯️", shopOpen: "🏪", shopClose: "🏪", pickOk: "👍", tap: "👆",
+    jump: "🤸", dizzy: "😵", phone: "📱", rustle: "🛍️", roll: "🛞", steps: "👣", plug: "🔌", charge: "🔋",
+    windowOpen: "🪟", windowClose: "🪟", bulb: "💡", plant: "🪴", balloon: "🎈", plane: "✈️", ufo: "🛸", bird: "🐦", flock: "🕊️", bat: "🦇", dawn: "🌅", dusk: "🌇"
 };
 const GROUPS: Array<{ title: string; ids: string[] }> = [
-    { title: "The lifts", ids: ["ding", "doorOpen", "doorClose", "buzz", "breakdown", "alarm", "powerCut", "powerOn"] },
+    { title: "The lifts", ids: ["ding", "doorOpen", "doorClose", "buzz", "breakdown", "alarm", "powerCut", "powerOn", "repair", "fixed"] },
     { title: "Your actions", ids: ["send", "deny", "cheer", "lift", "drop", "engineer", "toggle"] },
-    { title: "Shop and news", ids: ["coin", "buy", "good", "bad", "surge", "face", "vip"] },
-    { title: "The people", ids: ["sneeze", "gas", "laugh", "bark", "yawn", "whistle", "greet"] }
+    { title: "Shop and news", ids: ["coin", "buy", "good", "bad", "surge", "face", "vip", "newItem", "afford", "grow", "win", "lose", "start", "pause", "resume", "shopOpen", "shopClose", "pickOk", "tap"] },
+    { title: "The people", ids: ["sneeze", "gas", "laugh", "bark", "yawn", "whistle", "greet", "jump", "dizzy", "phone", "rustle", "roll", "steps", "plug", "charge"] },
+    { title: "The world", ids: ["windowOpen", "windowClose", "bulb", "plant", "balloon", "plane", "ufo", "bird", "bat", "dawn", "dusk"] }
 ];
 
 const heading: React.CSSProperties = { margin: `${SP[5]}px 0 ${SP[2]}px`, fontSize: FS.lg, fontWeight: 600, color: T.text };
@@ -82,7 +96,7 @@ export const SoundsPanel: React.FC = () => {
     const synth = (id: string) => SOUNDS.find(s => s.id === id);
     const nameOf = (id: string) => SOUND_NAMES[id] || (synth(id) ? synth(id)!.name.replace(/\s*\(stand-in\)/, "") : id);
     return (
-        <div>
+        <div data-silent="1">
             <div style={{ display: "flex", alignItems: "center", gap: SP[3], flexWrap: "wrap", marginTop: SP[3] }}>
                 <Btn small onClick={() => setMuted(!isMuted())}>
                     <SpeakerIcon off={isMuted()} /> {isMuted() ? "Unmute" : "Mute"}

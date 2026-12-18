@@ -25,6 +25,7 @@ import { rec, sample } from "../../game/telemetry";
 import { moodOf, spawn } from "../../simulation/engine";
 import { FACES } from "../stickman/StickMan";
 import { carLimit, starText, TICK_MS } from "./shared";
+import { play } from "../../game/sound";
 
 const SPECIAL_TOAST: { [k: string]: string } = {
     wheelchair: "A wheelchair user is waiting. No stairs for them, so be quick!",
@@ -112,6 +113,7 @@ const beat = (d: HeartbeatDeps) => {
     if (eraIndexAt(t) !== eraRef.current) {
         eraRef.current = eraIndexAt(t);
         setNumberOfFloors(lv.floors);
+        play("grow");
         toast(OWNER_LINES[Math.min(OWNER_LINES.length, eraRef.current) - 1].replace("{n}", String(lv.floors)), "surge");
         if (eraRef.current >= 2) {
             // the man in the bowler hat walks the new floors with his notebook
@@ -154,6 +156,7 @@ const beat = (d: HeartbeatDeps) => {
     run.current.lastT = t;
     if (fresh.length) {
         run.current.quietUntil = t + 15;
+        play("newItem");
         toast(`New in the shop: ${fresh.map(u => u.name).join(", ")}`, "surge");
     }
     const canBuy = UPGRADES.filter(up => {
@@ -168,6 +171,7 @@ const beat = (d: HeartbeatDeps) => {
         run.current.quietUntil = t + 15;
         progress.current.toldShop = true;
         saveProgress(progress.current);
+        play("afford");
         toast("You can afford an upgrade! Open the Shop.", "surge");
     }
     couldBuy.current = canBuy > 0;

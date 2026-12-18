@@ -28,7 +28,33 @@ export type SoundId =
     | "lift"
     | "drop"
     | "engineer"
-    | "toggle";
+    | "toggle"
+    | "win"
+    | "lose"
+    | "grow"
+    | "newItem"
+    | "afford"
+    | "repair"
+    | "fixed"
+    | "jump"
+    | "dizzy"
+    | "balloon"
+    | "windowOpen"
+    | "windowClose"
+    | "phone"
+    | "rustle"
+    | "roll"
+    | "steps"
+    | "plane"
+    | "ufo"
+    | "tap"
+    | "start"
+    | "pause"
+    | "resume"
+    | "shopOpen"
+    | "shopClose"
+    | "pickOk"
+    | "bat";
 
 export type Kit = { c: AudioContext; out: AudioNode; t: number };
 
@@ -95,8 +121,8 @@ export const tone = (k: Kit, o: ToneOpt) => {
         while (top * m < PHONE_HZ) {
             m *= 2;
         }
-        toneOne(k, { ...o, f: o.f * m, to: o.to ? o.to * m : undefined, type: "sine", v: o.v * 0.7 });
-        toneOne(k, { ...o, f: o.f * m * 2, to: o.to ? o.to * m * 2 : undefined, type: "sine", v: o.v * 0.3 });
+        toneOne(k, { ...o, f: o.f * m, to: o.to ? o.to * m : undefined, type: "sine", v: o.v * 0.35 });
+        toneOne(k, { ...o, f: o.f * m * 2, to: o.to ? o.to * m * 2 : undefined, type: "sine", v: o.v * 0.15 });
     }
 };
 
@@ -300,6 +326,298 @@ export const SOUNDS: Def[] = [
             tone(k, { f: hz(G4 - 24), type: "square", d: 0.03, v: 0.03 });
         }
     },
+    // ---- the rest of the game: results, building, engineer, jump, window, guests, sky, interface ----
+    // (all of them low and soft like the rest; the low notes carry their octaves for the phone speakers, see tone())
+    {
+        id: "win",
+        gain: 0.7,
+        name: "Day won",
+        use: "The result screen after a good run.",
+        group: "ui",
+        gap: 1,
+        play: k => {
+            [C4, E4, G4, C5].forEach((m, n) => tone(k, { f: hz(m - 12), type: "triangle", at: n * 0.17, d: 0.5, v: 0.07 }));
+            tone(k, { f: hz(G5 - 12), type: "sine", at: 0.7, d: 1.1, v: 0.06 });
+        }
+    },
+    {
+        id: "lose",
+        gain: 0.7,
+        name: "Day lost",
+        use: "The result screen after a bad run.",
+        group: "ui",
+        gap: 1,
+        play: k => {
+            [E4, D4, C4].forEach((m, n) => tone(k, { f: hz(m - 12), type: "triangle", at: n * 0.3, d: 0.55, v: 0.07 }));
+            tone(k, { f: hz(C4 - 24), type: "sine", at: 0.9, d: 1, v: 0.09 });
+        }
+    },
+    {
+        id: "grow",
+        gain: 0.7,
+        name: "The building grows",
+        use: "New floors are built on top (a new era of the building).",
+        group: "ui",
+        gap: 2,
+        play: k => {
+            // a low rumble of building and three notes climbing, like floors being added
+            noise(k, { f: 180, type: "lowpass", d: 0.8, v: 0.09 });
+            [C4, G4, C5].forEach((m, n) => tone(k, { f: hz(m - 12), type: "triangle", at: 0.2 + n * 0.22, d: 0.45, v: 0.07 }));
+        }
+    },
+    {
+        id: "newItem",
+        gain: 0.7,
+        name: "New in the shop",
+        use: "Something new appears in the shop.",
+        group: "ui",
+        gap: 0.8,
+        play: k => {
+            tone(k, { f: hz(G4 - 12), d: 0.3, v: 0.06 });
+            tone(k, { f: hz(C5 - 12), at: 0.1, d: 0.5, v: 0.06 });
+        }
+    },
+    {
+        id: "afford",
+        gain: 0.7,
+        name: "You can afford it",
+        use: "The coins are enough for an upgrade.",
+        group: "ui",
+        gap: 2,
+        play: k => {
+            tone(k, { f: hz(E4 - 12), type: "triangle", d: 0.12, v: 0.06 });
+            tone(k, { f: hz(A4 - 12), type: "triangle", at: 0.12, d: 0.3, v: 0.06 });
+        }
+    },
+    {
+        id: "repair",
+        name: "Repair",
+        use: "The engineer works at a broken car: a tap of metal.",
+        group: "tool",
+        gap: 0.25,
+        play: k => {
+            noise(k, { f: 1800, q: 7, d: 0.05, v: 0.08 });
+            tone(k, { f: hz(G4 - 24), type: "square", d: 0.04, v: 0.03 });
+        }
+    },
+    {
+        id: "fixed",
+        gain: 0.8,
+        name: "Fixed",
+        use: "The broken car works again.",
+        gap: 0.5,
+        play: k => {
+            [C4, G4, C5].forEach((m, n) => tone(k, { f: hz(m - 12), type: "triangle", at: n * 0.1, d: 0.2, v: 0.06 }));
+            noise(k, { f: 1200, q: 2, at: 0.3, d: 0.05, v: 0.05 });
+        }
+    },
+    {
+        id: "jump",
+        name: "Jump over the railing",
+        use: "A guest jumps over the stair railing.",
+        gap: 0.5,
+        play: k => {
+            tone(k, { f: hz(C4 - 24), to: hz(G4 - 12), type: "triangle", d: 0.28, v: 0.09 });
+            noise(k, { f: 600, to: 1500, q: 1, d: 0.22, v: 0.03 });
+        }
+    },
+    {
+        id: "dizzy",
+        name: "Dizzy (stand-in)",
+        use: "The guest lands dizzy after the jump. A recorded one is used when it is there.",
+        gap: 0.5,
+        play: k => {
+            [0, 0.3].forEach(at => tone(k, { f: hz(E4 - 12), to: hz(D4 - 12), type: "triangle", at, d: 0.25, v: 0.06 }));
+        }
+    },
+    {
+        id: "balloon",
+        name: "Balloon lets go",
+        use: "A kid gets out and the balloon flies away.",
+        gap: 1,
+        play: k => {
+            tone(k, { f: hz(E4 - 12), to: hz(A4 - 12), d: 0.5, v: 0.05 });
+            noise(k, { f: 2000, type: "highpass", at: 0.5, d: 0.03, v: 0.06 });
+        }
+    },
+    {
+        id: "windowOpen",
+        name: "Window opens",
+        use: "Somebody opens a window.",
+        gap: 1,
+        play: k => {
+            noise(k, { f: 400, to: 700, q: 3, d: 0.5, v: 0.06 });
+            noise(k, { f: 300, type: "lowpass", at: 0.3, a: 0.2, d: 0.9, v: 0.05 });
+        }
+    },
+    {
+        id: "windowClose",
+        name: "Window closes",
+        use: "The window is closed again.",
+        gap: 1,
+        play: k => {
+            noise(k, { f: 700, to: 400, q: 3, d: 0.35, v: 0.06 });
+            tone(k, { f: 90, to: 60, at: 0.36, d: 0.1, v: 0.1 });
+        }
+    },
+    {
+        id: "phone",
+        name: "Phone",
+        use: "A waiting guest takes the phone out.",
+        gap: 1,
+        play: k => {
+            [0, 0.3].forEach(g =>
+                [0, 0.07, 0.14].forEach(at => tone(k, { f: hz(E4 - 12), type: "square", at: g + at, d: 0.04, v: 0.025 }))
+            );
+        }
+    },
+    {
+        id: "rustle",
+        name: "Bags and parcels",
+        use: "A guest with bags or a parcel boards.",
+        gap: 1,
+        play: k => {
+            [0, 0.07, 0.15, 0.22].forEach(at => noise(k, { f: 1800, q: 0.8, at, d: 0.07, v: 0.045 }));
+        }
+    },
+    {
+        id: "roll",
+        name: "Wheels",
+        use: "A wheelchair, a pram or a trolley rolls in.",
+        gap: 1,
+        play: k => {
+            noise(k, { f: 220, type: "lowpass", a: 0.15, d: 0.7, v: 0.09 });
+            noise(k, { f: 700, q: 1, a: 0.15, d: 0.6, v: 0.02 });
+        }
+    },
+    {
+        id: "steps",
+        name: "Footsteps",
+        use: "Somebody takes the stairs.",
+        gap: 1.5,
+        play: k => {
+            [0, 0.28, 0.56, 0.84].forEach(at => {
+                noise(k, { f: 600, type: "lowpass", at, d: 0.05, v: 0.09 });
+                tone(k, { f: 120, to: 80, at, d: 0.05, v: 0.06 });
+            });
+        }
+    },
+    {
+        id: "plane",
+        gain: 0.8,
+        name: "Plane",
+        use: "A plane crosses the sky.",
+        gap: 5,
+        play: k => {
+            noise(k, { f: 380, to: 300, q: 1.5, a: 1.2, d: 2.2, v: 0.04 });
+        }
+    },
+    {
+        id: "ufo",
+        gain: 0.8,
+        name: "Flying saucer",
+        use: "A flying saucer crosses the sky.",
+        gap: 5,
+        play: k => {
+            [E4, A4, D4, G4].forEach((m, n) => tone(k, { f: hz(m - 12), to: hz(m - 7), at: n * 0.4, d: 0.45, v: 0.05 }));
+        }
+    },
+    {
+        id: "bat",
+        gain: 0.8,
+        name: "Bat",
+        use: "A bat crosses the night sky: a few high squeaks and a flutter. (The one sound that is high on purpose, and so it is very quiet.)",
+        gap: 4,
+        play: k => {
+            // short high chirps, each sliding down, in two little runs
+            [0, 0.11, 0.22, 0.6, 0.71].forEach((at, n) => {
+                const top = 3600 + (n % 3) * 500;
+                tone(k, { f: top, to: top * 0.62, at, a: 0.004, d: 0.05, v: 0.3 });
+            });
+            // the flutter of the wings
+            noise(k, { f: 500, q: 1.5, at: 0.05, d: 0.5, v: 0.03 });
+        }
+    },
+    {
+        id: "tap",
+        gain: 0.6,
+        name: "Button",
+        use: "A button or a tab is pressed.",
+        group: "tap",
+        gap: 0.04,
+        play: k => {
+            noise(k, { f: 1800, type: "highpass", d: 0.012, v: 0.05 });
+            tone(k, { f: hz(G4 - 12), d: 0.03, v: 0.03 });
+        }
+    },
+    {
+        id: "start",
+        gain: 0.7,
+        name: "Start",
+        use: "A new run begins.",
+        group: "ui",
+        gap: 1,
+        play: k => {
+            [C4, E4, G4].forEach((m, n) => tone(k, { f: hz(m - 12), type: "triangle", at: n * 0.1, d: 0.3, v: 0.07 }));
+        }
+    },
+    {
+        id: "pause",
+        gain: 0.6,
+        name: "Pause",
+        use: "The game is paused.",
+        group: "ui",
+        gap: 0.3,
+        play: k => {
+            tone(k, { f: hz(G4 - 12), type: "triangle", d: 0.12, v: 0.06 });
+            tone(k, { f: hz(D4 - 12), type: "triangle", at: 0.1, d: 0.2, v: 0.06 });
+        }
+    },
+    {
+        id: "resume",
+        gain: 0.6,
+        name: "Resume",
+        use: "The game goes on.",
+        group: "ui",
+        gap: 0.3,
+        play: k => {
+            tone(k, { f: hz(D4 - 12), type: "triangle", d: 0.12, v: 0.06 });
+            tone(k, { f: hz(G4 - 12), type: "triangle", at: 0.1, d: 0.2, v: 0.06 });
+        }
+    },
+    {
+        id: "shopOpen",
+        gain: 0.6,
+        name: "Shop opens",
+        use: "The shop is opened.",
+        group: "tap",
+        gap: 0.2,
+        play: k => {
+            noise(k, { f: 400, to: 1200, q: 1, d: 0.15, v: 0.04 });
+        }
+    },
+    {
+        id: "shopClose",
+        gain: 0.6,
+        name: "Shop closes",
+        use: "The shop is closed.",
+        group: "tap",
+        gap: 0.2,
+        play: k => {
+            noise(k, { f: 1200, to: 400, q: 1, d: 0.15, v: 0.04 });
+        }
+    },
+    {
+        id: "pickOk",
+        gain: 0.7,
+        name: "Chosen",
+        use: "The player picks one of the offered things.",
+        group: "ui",
+        gap: 0.5,
+        play: k => {
+            [C4, E4, A4].forEach((m, n) => tone(k, { f: hz(m - 12), at: n * 0.08, d: 0.25, v: 0.06 }));
+        }
+    },
     {
         id: "good",
         gain: 0.7,
@@ -450,6 +768,14 @@ export const WANTED: Wanted[] = [
     { id: "pop", name: "Balloon pop / fly away", what: "A balloon released with a little squeak, or a pop.", length: "0.5-1 s", loop: false, where: "The balloon flies away (not wired yet).", wired: false },
     { id: "greet", name: "Hello", what: "A cheerful \"Hello!\" (or a few different ones).", length: "1 s each", loop: false, where: "The concierge waves (his alone).", wired: true },
     { id: "whistle", name: "Whistling a tune", what: "Somebody whistling a quiet melody (a long recording: a piece of it is played).", length: "10 s or more", loop: false, where: "The cleaner and the railing painter whistle now and then, with pursed lips.", wired: true },
+    { id: "bulb1", name: "Lamp burns out: the fizz", what: "The bulb fizzing and burning out.", length: "2-3 s", loop: false, where: "The lamp that burns out in a lobby: played first.", wired: true },
+    { id: "bulb2", name: "Lamp burns out: the glass", what: "The glass cracking.", length: "1-2 s", loop: false, where: "Right after the fizz.", wired: true },
+    { id: "plant", name: "Watering", what: "Water poured from a can onto a plant.", length: "2-3 s", loop: false, where: "The gardener waters a plant.", wired: true },
+    { id: "plug", name: "Plug in", what: "A plug pushed into a wall socket, a little electric click.", length: "0.5-1 s", loop: false, where: "A guest plugs the phone charger into the wall socket.", wired: true },
+    { id: "charge", name: "Charging", what: "A soft electric hum, the phone charging.", length: "2-3 s", loop: false, where: "While the guest charges the phone.", wired: true },
+    { id: "bird", name: "Birds", what: "Birdsong and chirps (this one recording is used for a bird and for a flock).", length: "2-8 s", loop: false, where: "A bird or a flock crosses the sky.", wired: true },
+    { id: "dawn", name: "Dawn", what: "Birdsong at first light.", length: "4-6 s", loop: false, where: "Night turns into day.", wired: true },
+    { id: "dusk", name: "Dusk", what: "A calm evening sound: crickets or a distant dove.", length: "4-6 s", loop: false, where: "Day turns into night.", wired: true },
     { id: "yawn", name: "Yawn", what: "A long sleepy yawn.", length: "1-2 s", loop: false, where: "The night shift yawns (rarely heard: at most every 3 s).", wired: true }
 ];
 
@@ -493,7 +819,9 @@ export const onSoundChange = (l: () => void) => {
 
 export const isMuted = () => muted;
 export const getVolume = () => volume;
-export const hasSample = (id: string) => !!samples[id];
+// some sounds are two recordings one after the other: the lamp burning out is the fizz (bulb1) and then the glass cracking (bulb2)
+const CHAINS: { [id: string]: string[] } = { bulb: ["bulb1", "bulb2"] };
+export const hasSample = (id: string) => (CHAINS[id] ? CHAINS[id].every(p => !!samples[p]) : !!samples[id]);
 export const sampleCount = () => Object.keys(samples).length;
 
 const apply = () => {
@@ -666,7 +994,7 @@ export const sampleLead = (id: string): number => {
     return 0;
 };
 
-const playBuffer = (c: AudioContext, buf: AudioBuffer, vol: number, loop = false) => {
+const playBuffer = (c: AudioContext, buf: AudioBuffer, vol: number, loop = false, after = 0) => {
     const src = c.createBufferSource();
     src.buffer = buf;
     src.loop = loop;
@@ -674,13 +1002,67 @@ const playBuffer = (c: AudioContext, buf: AudioBuffer, vol: number, loop = false
     g.gain.value = vol;
     src.connect(g);
     g.connect(master!);
-    src.start(0, loop ? 0 : leadOf(buf));
+    src.start(after ? c.currentTime + after : 0, loop ? 0 : leadOf(buf));
     return { src, g };
 };
 
 /** play a sound (a recorded sample if there is one, else the synthesis); it does nothing until the player has touched the page */
 // a sample that is still too loud after levelling gets its own trim
 const SAMPLE_TRIM: { [id: string]: number } = { gas: 0.5, whistle: 0.35, greet: 0.5 };
+/** the music that leaks from the headphones of the music lover: a kick and a hat, muffled by a filter (that is how music sounds out of somebody
+ * else's headphones), `delay` seconds from now so that they fall on the nods of the head */
+export const headBeat = (kind: "kick" | "hat", delay = 0) => {
+    const c = running();
+    const st = stage();
+    if (!c || !master || !st) {
+        return;
+    }
+    const lp = c.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 1400;
+    lp.Q.value = 0.6;
+    const g = c.createGain();
+    g.gain.value = 0.9;
+    lp.connect(g);
+    g.connect(master);
+    const k: Kit = { c, out: lp, t: c.currentTime + Math.max(0, delay) };
+    if (kind === "kick") {
+        tone(k, { f: 130, to: 55, d: 0.11, v: 0.11 });
+        noise(k, { f: 900, q: 1, d: 0.02, v: 0.03 });
+    } else {
+        noise(k, { f: 4200, q: 0.8, d: 0.03, v: 0.06 });
+    }
+};
+
+/** something that flies across the sky: its recording goes round and round for as long as it flies, swelling as it comes into view and
+ * dying away as it leaves (a quarter of the flight each way). Nothing without the sample; returns whether it plays. */
+export const flyBy = (id: string, seconds: number): boolean => {
+    const c = running();
+    const buf = samples[id];
+    if (!c || !master || !buf) {
+        return false;
+    }
+    const lead = leadOf(buf);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    src.loopStart = lead;
+    src.loopEnd = buf.duration;
+    const g = c.createGain();
+    const v = 0.8 * (levels[id] || 1) * (SAMPLE_TRIM[id] || 1);
+    const t = c.currentTime;
+    const fade = Math.max(0.4, seconds * 0.3);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v, t + fade);
+    g.gain.setValueAtTime(v, t + Math.max(fade, seconds - fade));
+    g.gain.linearRampToValueAtTime(0.0001, t + seconds);
+    src.connect(g);
+    g.connect(master);
+    src.start(t, lead);
+    src.stop(t + seconds + 0.1);
+    return true;
+};
+
 /** a piece of the whistled tune (the sample is long: any part of it will do), faded in and out, very soft; nothing without the sample.
  * Returns false when there is no sample or one is whistling already. */
 let whistlingUntil = 0;
@@ -708,7 +1090,7 @@ export const whistle = (sec: number): boolean => {
     return true;
 };
 
-const SAMPLE_GAP: { [id: string]: number } = { greet: 1.6, yawn: 3, laugh: 1.4 };
+const SAMPLE_GAP: { [id: string]: number } = { greet: 1.6, yawn: 3, laugh: 1.4, bird: 4, flock: 8, bat: 4, dawn: 20, dusk: 20, bulb: 2, plug: 2, charge: 4, plant: 4 };
 export const play = (id: SoundId | string, force = false) => {
     const c = running();
     if (!c || !master) {
@@ -723,6 +1105,15 @@ export const play = (id: SoundId | string, force = false) => {
         return;
     }
     lastAt[key] = now;
+    if (CHAINS[id] && hasSample(id)) {
+        let at = 0;
+        CHAINS[id].forEach(part => {
+            const b = samples[part];
+            playBuffer(c, b, 0.8 * (levels[part] || 1) * (SAMPLE_TRIM[id] || 1), false, at);
+            at += b.duration - leadOf(b);
+        });
+        return;
+    }
     if (samples[id]) {
         playBuffer(c, samples[id], 0.8 * ((def && def.gain) || 1) * (levels[id] || 1) * (SAMPLE_TRIM[id] || 1));
         return;
@@ -780,7 +1171,7 @@ const loopOf = (id: string, make: (c: AudioContext) => Bed | null) => (c: AudioC
 export const setMotion = (n: number) =>
     setBed(
         "hum",
-        n <= 0 ? 0 : Math.min(0.2, 0.08 + 0.04 * n),
+        n <= 0 ? 0 : Math.min(0.12, 0.05 + 0.025 * n),
         loopOf("hum", c => {
             const src = c.createBufferSource();
             src.buffer = noiseOf(c);
@@ -798,7 +1189,7 @@ export const setMotion = (n: number) =>
             hi.frequency.value = 340;
             hi.Q.value = 0.8;
             const hiGain = c.createGain();
-            hiGain.gain.value = 0.55;
+            hiGain.gain.value = 0.3;
             src.connect(hi);
             hi.connect(hiGain);
             hiGain.connect(g);

@@ -103,6 +103,35 @@ const Game: React.FC = () => {
     // sound: the mute switch (shown to everybody); the sound catalog is a tab of the catalog (development only)
     const [muted, setMutedState] = useState(isMuted());
     useEffect(() => onSoundChange(() => setMutedState(isMuted())), []);
+    // the sounds of the screens: a run begins, pause and resume (the catalog pauses the game quietly), the shop opens and closes, every button ticks
+    const prevScreen = useRef(screen);
+    const quietScreen = useRef(false);
+    useEffect(() => {
+        const was = prevScreen.current;
+        prevScreen.current = screen;
+        if (was === screen) {
+            return;
+        }
+        if (quietScreen.current) {
+            quietScreen.current = false;
+        } else if (screen === "paused" && was === "playing") {
+            play("pause");
+        } else if (screen === "playing" && was === "paused") {
+            play("resume");
+        } else if (screen === "playing" && was === "briefing") {
+            play("start");
+        }
+    }, [screen]);
+    useEffect(() => {
+        const tick = (e: MouseEvent) => {
+            const el = e.target as HTMLElement | null;
+            if (el && el.closest && el.closest("button") && !el.closest("[data-silent]")) {
+                play("tap");
+            }
+        };
+        document.addEventListener("click", tick);
+        return () => document.removeEventListener("click", tick);
+    }, []);
     const learned = useRef(newLearned());
     // the lessons of the opening are for the very first run only
     const firstPlay = useRef(false);
@@ -113,6 +142,7 @@ const Game: React.FC = () => {
     const openCatalog = () => {
         rec("catalog", "open");
         resumeAfterCatalog.current = screen === "playing";
+        quietScreen.current = screen === "playing";
         if (screen === "playing") {
             setScreen("paused");
         }
@@ -123,10 +153,19 @@ const Game: React.FC = () => {
         setShowFaces(false);
         if (resumeAfterCatalog.current) {
             resumeAfterCatalog.current = false;
+            quietScreen.current = true;
             setScreen("playing");
         }
     };
     const [shopOpen, setShopOpen] = useState(false);
+    const shopWas = useRef(shopOpen);
+    useEffect(() => {
+        if (shopWas.current !== shopOpen) {
+            shopWas.current = shopOpen;
+            play(shopOpen ? "shopOpen" : "shopClose");
+        }
+    }, [shopOpen]);
+
     const [difficulty, setDifficultyState] = useState<Difficulty>(() => {
         const d = loadProgress().difficulty;
         return d === "easy" || d === "hard" ? d : "normal";
@@ -278,6 +317,7 @@ const Game: React.FC = () => {
             p.stars.long = Math.max(p.stars.long || 0, g.stars);
         }
         saveProgress(p);
+        play(g.stars > 0 ? "win" : "lose");
         setScreen("result");
     };
 
@@ -780,6 +820,7 @@ const Game: React.FC = () => {
                         game.current.picks.push(id);
                         api.setPerks(perksFor(game.current.bought, game.current.picks));
                         rec("pick", id);
+                        play("pickOk");
                         setScreen("playing");
                     }}
                 />

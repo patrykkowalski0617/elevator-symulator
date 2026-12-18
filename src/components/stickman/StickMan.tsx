@@ -581,7 +581,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                     }}
                 >
                     <StickManStyled color={color}>
-                        <StickManHead nod={data.look === "music"} laugh={mood === "laughing"} yawn={mood === "yawning"}>
+                        <StickManHead data-nod={data.look === "music" ? "1" : undefined} nod={data.look === "music"} laugh={mood === "laughing"} yawn={mood === "yawning"}>
                             <Attrs k={attrKey({ kind: data.kind, vip: data.vip, look: data.look, late: data.late })} />
                             {data.bags ? <ShoppingBags /> : null}
                             {data.paint ? <PaintKit /> : null}

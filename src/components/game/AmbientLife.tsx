@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
 import { maxFloorPx } from "../building/BuildingStyled";
+import { flyBy, play } from "../../game/sound";
 
 // Fillers of the sky: the empty space above a low building. They are no surprises (the surprise scheduler never draws them): the game
 // launches one on its own timer while the building is low (see fillerPlan in useHeartbeat), and every one of them flies above the roof,
@@ -144,6 +145,12 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
             const t: Thing = box
                 ? { id: ++id, kind, y: 6 + Math.random() * 14, x: 10 + Math.random() * 70, s: kind === "plane" || kind === "ufo" ? 7 : kind === "balloon" ? 11 : 5 }
                 : { id: ++id, kind, y: skyY(floorsNow.current), x: 0, s: kind === "plane" || kind === "ufo" ? 22 : kind === "balloon" ? 38 : 13 };
+            // the sky is heard: a plane, a saucer, the balloon letting go (synthesised), birds and a bat (recorded, when there are the samples)
+            if (kind === "bird" || kind === "flock") {
+                flyBy("bird", t.s);
+            } else {
+                play(kind);
+            }
             setThings(a => [...a.slice(-3), t]);
             window.setTimeout(() => setThings(a => a.filter(x => x.id !== t.id)), t.s * 1000 + 500);
         };
