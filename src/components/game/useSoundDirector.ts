@@ -7,7 +7,8 @@ import { isCalling, moodOf } from "../../simulation/engine";
 // What is heard in the tower: it watches the simulation ten times a second and plays what changed (a car arrives, the doors move,
 // the alarm rings, somebody sneezes) and keeps the beds running (motors, the murmur of the lobby, the elevator music).
 // It never changes the game, it only listens.
-export const useSoundDirector = (active: boolean, game: MutableRefObject<GameState>) => {
+// scene: a scene of the catalog (not the game): the people and the lifts are heard, with the hum of the motors, but not the murmur of the lobby and the music
+export const useSoundDirector = (active: boolean, game: MutableRefObject<GameState>, scene = false) => {
     const api = useContext(GameApiContext);
     useEffect(() => {
         if (!active) {
@@ -118,18 +119,26 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                     play("bark");
                 }
             });
-            setCrowd(waiting / 12);
+            if (!scene) {
+                setCrowd(waiting / 12);
+            }
             const g = game.current;
             if (g.delivered > delivered) {
                 play("coin");
             }
             delivered = g.delivered;
-            setMusic(sim.powerMs > 0 ? 0 : g.bought.music || 0); // no power, no speakers
+            if (!scene) {
+                setMusic(sim.powerMs > 0 ? 0 : g.bought.music || 0); // no power, no speakers
+            }
         };
         const timer = window.setInterval(beat, 100);
         return () => {
             window.clearInterval(timer);
-            hush();
+            if (scene) {
+                setMotion(0); // (the hum of the scene stops with it; the music of the Sounds tab goes on)
+            } else {
+                hush();
+            }
         };
-    }, [active, api, game]);
+    }, [active, api, game, scene]);
 };

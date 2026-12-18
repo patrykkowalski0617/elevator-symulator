@@ -64,7 +64,7 @@ const noiseOf = (c: AudioContext): AudioBuffer => {
 const ear = (f: number) => (f <= 250 ? 1 : Math.pow(250 / f, 0.9));
 
 type ToneOpt = { f: number; to?: number; type?: OscillatorType; at?: number; a?: number; d: number; v: number };
-export const tone = (k: Kit, o: ToneOpt) => {
+const toneOne = (k: Kit, o: ToneOpt) => {
     const t0 = k.t + (o.at || 0);
     const a = o.a || 0.008;
     const osc = k.c.createOscillator();
@@ -81,6 +81,23 @@ export const tone = (k: Kit, o: ToneOpt) => {
     g.connect(k.out);
     osc.start(t0);
     osc.stop(t0 + a + o.d + 0.05);
+};
+
+// The speaker of a phone does not play anything below about 300 Hz, so a low note would be silent there. Every low sine or triangle note
+// therefore carries its own octaves above (the same note, one and two octaves up, the first of them above 300 Hz): the phone plays those,
+// and the ear still hears the low note (the missing fundamental). The octaves keep the sound in the same key.
+const PHONE_HZ = 300;
+export const tone = (k: Kit, o: ToneOpt) => {
+    toneOne(k, o);
+    const top = Math.max(o.f, o.to || 0);
+    if (top < PHONE_HZ && (!o.type || o.type === "sine" || o.type === "triangle")) {
+        let m = 2;
+        while (top * m < PHONE_HZ) {
+            m *= 2;
+        }
+        toneOne(k, { ...o, f: o.f * m, to: o.to ? o.to * m : undefined, type: "sine", v: o.v * 0.7 });
+        toneOne(k, { ...o, f: o.f * m * 2, to: o.to ? o.to * m * 2 : undefined, type: "sine", v: o.v * 0.3 });
+    }
 };
 
 type NoiseOpt = { f: number; to?: number; q?: number; type?: BiquadFilterType; at?: number; a?: number; d: number; v: number };
@@ -775,6 +792,16 @@ export const setMotion = (n: number) =>
             g.gain.value = 0.0001;
             src.connect(lp);
             lp.connect(g);
+            // the low rumble alone is lost on a phone speaker: a band of the same noise higher up carries the hum there
+            const hi = c.createBiquadFilter();
+            hi.type = "bandpass";
+            hi.frequency.value = 340;
+            hi.Q.value = 0.8;
+            const hiGain = c.createGain();
+            hiGain.gain.value = 0.55;
+            src.connect(hi);
+            hi.connect(hiGain);
+            hiGain.connect(g);
             g.connect(master!);
             src.start();
             return { g, stop: () => src.stop() };

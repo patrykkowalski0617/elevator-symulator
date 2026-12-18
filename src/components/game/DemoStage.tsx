@@ -8,6 +8,7 @@ import { Demo } from "../../game/demos";
 import { Sim } from "../../simulation/engine";
 import AmbientLife from "./AmbientLife";
 import { SimClock } from "./Clock";
+import { useSoundDirector } from "./useSoundDirector";
 import { Btn, Small } from "./GameStyled";
 
 // The real building, small: the same components, the same engine. The scenario
@@ -50,6 +51,9 @@ const Scene = ({
     const { numberOfFloors, setNumberOfFloors, setNnmberOfCars, setBought, setPaused } = useContext(BuildingContext);
     const api = useContext(GameApiContext);
     const started = useRef(false);
+    // the scene is heard like the game: the smelly guest, the sneeze, the dog, the kid...
+    const heard = useRef({ delivered: 0, bought: {} } as any);
+    useSoundDirector(true, heard, true);
 
     useEffect(() => {
         const bought = demo.bought || {};
