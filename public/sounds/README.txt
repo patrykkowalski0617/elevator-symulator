@@ -1,0 +1,3 @@
+﻿Recorded samples for the game go here as <id>.mp3 (or .ogg / .wav): ding.mp3, music.mp3, hum.mp3 ...
+The ids, what to record and where each is played are listed in the development sound catalog (Sounds button next to Lab).
+A sample replaces the synthesised sound of the same id. For a build, list the files in index.json: {"files": ["ding.mp3"]}

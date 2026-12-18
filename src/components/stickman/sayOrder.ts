@@ -1,6 +1,9 @@
 // Who spoke last stands in front: every new speech bubble gets a layer above
 // all the earlier ones (the layers run in a small cycle, so they never climb
 // over the panels and messages of the game).
+import { hasSample, play } from "../../game/sound";
+import { Voice, speak } from "../../game/voice";
+
 const BASE = 12;
 const SPAN = 16;
 const LIVE_MS = 6000; // a bubble stays 5 s after the words
@@ -13,7 +16,7 @@ const stamps = new Map<number, { text: string; z: number; seen: number }>();
 const PRIORITY_SPAN = 6;
 let priorityCounter = 0;
 
-export const stampSay = (id: number, text: string | undefined, priority = false) => {
+export const stampSay = (id: number, text: string | undefined, priority = false, voice?: Voice) => {
     if (!text) {
         // silent: when this person speaks again it is a new bubble, and it goes to the front
         stamps.delete(id);
@@ -25,6 +28,15 @@ export const stampSay = (id: number, text: string | undefined, priority = false)
         counter = (counter % SPAN) + 1;
         priorityCounter = (priorityCounter % PRIORITY_SPAN) + 1;
         stamps.set(id, { text, z: priority ? BASE + SPAN + priorityCounter : BASE + counter, seen: now });
+        // a new bubble: the person babbles it (nothing is heard while the page is silent)
+        if (voice) {
+            // a recorded "hello" greets whoever walks in; everything else is babbled
+            if (voice.mood === "greeting" && hasSample("greet")) {
+                play("greet");
+            } else {
+                speak(text, { ...voice, id, priority });
+            }
+        }
     } else {
         s.seen = now;
     }

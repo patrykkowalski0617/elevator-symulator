@@ -91,7 +91,7 @@ const RiderSpeech = ({
     place: number;
 }) => {
     const talk = useHeldSay(mood, id);
-    stampSay(id, talk);
+    stampSay(id, talk, false, { mood });
     if (!talk && !EXTRAS[mood]) {
         return null;
     }

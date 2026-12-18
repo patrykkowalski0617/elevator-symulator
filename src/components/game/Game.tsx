@@ -47,7 +47,9 @@ import { CoinFloat } from "./CoinFloat";
 import { MAX_FLOOR_PX } from "../building/BuildingStyled";
 import { GameClock } from "./Clock";
 import SwipeSheet from "./SwipeSheet";
-import { BookIcon, CartIcon, CoinMark, CloseIcon, CoinIcon, FlaskIcon, PauseIcon, PlayIcon } from "./icons";
+import { BookIcon, CartIcon, CoinMark, CloseIcon, CoinIcon, FlaskIcon, PauseIcon, PlayIcon, SpeakerIcon } from "./icons";
+import { useSoundDirector } from "./useSoundDirector";
+import { isMuted, onSoundChange, play, setMuted } from "../../game/sound";
 import { FACE_HINTS } from "../../game/faces";
 import { loadProgress, saveProgress, Progress } from "../../game/storage";
 import { usePhone, forTouch, isTouch } from "../../screen";
@@ -98,6 +100,9 @@ const Game: React.FC = () => {
     const eraRef = useRef(0);
     const [showFaces, setShowFaces] = useState(false);
     const [showLab, setShowLab] = useState(false);
+    // sound: the mute switch (shown to everybody); the sound catalog is a tab of the catalog (development only)
+    const [muted, setMutedState] = useState(isMuted());
+    useEffect(() => onSoundChange(() => setMutedState(isMuted())), []);
     const learned = useRef(newLearned());
     // the lessons of the opening are for the very first run only
     const firstPlay = useRef(false);
@@ -180,6 +185,8 @@ const Game: React.FC = () => {
         }
     };
     const toast = useCallback((text: string, tone: string) => {
+        // every message has its little sound (the ones of one group do not pile up, see game/sound.ts)
+        play(tone === "good" || tone === "bad" || tone === "surge" || tone === "face" || tone === "vip" ? tone : "surge");
         const id = ++toastId.current;
         setToasts(list => [...list.slice(-3), { id, text, tone }]);
         window.setTimeout(() => dropToast(id), 4500);
@@ -303,6 +310,8 @@ const Game: React.FC = () => {
         redraw
     });
 
+    useSoundDirector(screen === "playing", game);
+
     // development: how the game feels right now, written into the play log together with
     // a few numbers about the building, so that it can be compared with the bots
     const feel = (kind: "boring" | "toomuch" | "fun") => {
@@ -373,6 +382,7 @@ const Game: React.FC = () => {
             api.setPerks(perksFor(g.bought, g.picks));
         }
         run.current.quietUntil = sim.time / 1000 + 12; // a purchase gets the eyes of the player: no little surprise right now
+        play("buy");
         rec("buy", { id: up.id, lvl: g.bought[up.id], coins: Math.round(g.coins) });
         toast(up.fee ? `Bought: ${up.name}. ${FEE_WORD[up.feeKind || "subscription"]}: ${perDay(up.fee[g.bought[up.id] - 1])} coins a day from now on.` : `Bought: ${up.name}`, "good");
         redraw();
@@ -526,7 +536,7 @@ const Game: React.FC = () => {
                 {clockH < 0 ? null : <GameClock hour={clockH} slim />}
             </MiniRow>
             {/* a grid of fixed shares: the catalog and the shop always half and half, whatever they say, and the pause */}
-            <MiniRow style={{ marginTop: SP[2], display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto" }}>
+            <MiniRow style={{ marginTop: SP[2], display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto auto" }}>
                 <Btn small style={{ minWidth: 0, overflow: "hidden" }} aria-label="Catalog" onClick={() => openCatalog()}>
                     <BookIcon /> Catalog <span style={{ color: T.muted, fontWeight: 500 }}>{catalogCount}</span>
                 </Btn>
@@ -567,6 +577,9 @@ const Game: React.FC = () => {
                     onClick={() => (shopOpen ? setShopOpen(false) : setScreen(screen === "paused" ? "playing" : "paused"))}
                 >
                     {paused ? <PlayIcon /> : <PauseIcon />}
+                </IconBtn>
+                <IconBtn aria-label={muted ? "Sound is off: turn it on" : "Sound is on: turn it off"} aria-pressed={muted} onClick={() => setMuted(!muted)}>
+                    <SpeakerIcon off={muted} />
                 </IconBtn>
             </MiniRow>
         </MiniBar>
@@ -655,6 +668,9 @@ const Game: React.FC = () => {
                             <FlaskIcon /> Lab
                         </Btn>
                     ) : null}
+                    <IconBtn aria-label={muted ? "Sound is off: turn it on" : "Sound is on: turn it off"} aria-pressed={muted} title={muted ? "Sound is off" : "Sound is on"} onClick={() => setMuted(!muted)}>
+                        <SpeakerIcon off={muted} />
+                    </IconBtn>
                     <Btn small onClick={() => setScreen(screen === "paused" ? "playing" : "paused")}>
                         {screen === "paused" ? <PlayIcon /> : <PauseIcon />}
                         {screen === "paused" ? "Resume" : "Pause"}

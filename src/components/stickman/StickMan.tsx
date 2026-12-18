@@ -1,4 +1,5 @@
 import { stampSay, sayZ, setSayOwner, sayEdge, lively } from "./sayOrder";
+import { play } from "../../game/sound";
 
 // people wear lively colours: the hue of their floor, but saturated (the colour of the wall itself is a dull one)
 const vivid = lively;
@@ -333,11 +334,23 @@ const StickMan = ({ data, index }: StickManProps) => {
                 ? "sleepy"
                 : "yawning"
             : simMood;
+    // a yawn is heard (a recorded one, when there is one) as it begins
+    useEffect(() => {
+        if (mood === "yawning") {
+            play("yawn");
+        }
+    }, [mood]);
     const said = useHeldSay(mood, id !== undefined ? id : index);
     // a role line when somebody walks in (only the characters: see GREETINGS)
     const greeting = useGreeting(lifeState === "wait-for-car", greetingOf(data, id !== undefined ? id : index));
     const talk = data.line || said || greeting;
-    stampSay(id !== undefined ? id : -1 - index, talk, mood === "arguing" || mood === "joking");
+    stampSay(id !== undefined ? id : -1 - index, talk, mood === "arguing" || mood === "joking", {
+        mood: data.line ? "talking" : said ? mood : "greeting",
+        kind: data.kind,
+        look: data.look,
+        vip: data.vip,
+        side
+    });
 
     // the engineer wears orange overalls
     // the people of the surprises have clothes of their own, so that they cannot be taken for ordinary guests

@@ -18,6 +18,8 @@ import { Portrait } from "./CatalogPortrait";
 import { Btn, Card, IconBtn, FaceCard, Faces, Overlay, Row, Small } from "./GameStyled";
 import { T, SP } from "./theme";
 import { IS_DEV } from "./shared";
+import { MusicPanel } from "./MusicPanel";
+import { SoundPanel } from "./SoundCatalog";
 
 const REVEAL_KEY = "lift-catalog-reveal-all";
 
@@ -36,7 +38,7 @@ export const catalogLabel = (progress: Progress): string => {
 };
 
 export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void }> = ({ progress, onClose }) => {
-    const [catTab, setCatTab] = useState<CatId>("people");
+    const [catTab, setCatTab] = useState<CatId | "sounds" | "music">("people");
     // development only: show every card as if it had been met (remembered between visits)
     const [revealAll, setRevealAllState] = useState<boolean>(() => IS_DEV && window.localStorage.getItem(REVEAL_KEY) === "1");
     const setRevealAll = (on: boolean) => {
@@ -119,9 +121,22 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                             {c.name}
                         </Btn>
                     ))}
+                    <Btn small primary={catTab === "music"} style={{ flex: "none" }} onClick={() => setCatTab("music")}>
+                        Music
+                    </Btn>
+                    {/* development only: the sounds of the game, with the samples that are still wanted */}
+                    {IS_DEV ? (
+                        <Btn small primary={catTab === "sounds"} style={{ flex: "none" }} onClick={() => setCatTab("sounds")}>
+                            Sounds
+                        </Btn>
+                    ) : null}
                 </Row>
                 </div>
-                {catTab === "faces" ? (
+                {catTab === "music" ? (
+                    <MusicPanel />
+                ) : IS_DEV && catTab === "sounds" ? (
+                    <SoundPanel />
+                ) : catTab === "faces" ? (
                     <>
                         <Small style={{ marginTop: SP[2] }}>
                             Faces you have seen: {seen.length}/{allFaces.length}. Every new
@@ -185,11 +200,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                 const word = ({ people: "People", events: "Events", upgrades: "Upgrades", actions: "Actions" } as { [cat: string]: string })[catTab] || "Entries";
                                 return `${word} you have seen: ${inTab.filter(knownEntry).length}/${inTab.length}. `;
                             })()}
-                            {catTab === "people" || catTab === "events" || catTab === "upgrades" || catTab === "actions"
-                                ? "What you have met in a run is written down here the moment you meet it. The cards with question marks are things you have not seen yet: they stay empty until you do."
-                                : catTab === "upgrades"
-                                ? "Everything you can buy, and what it changes in the building."
-                                : "Everything you can do with your hands."}
+                            What you have met in a run is written down here the moment you meet it. The cards with question marks are things you have not seen yet: they stay empty until you do.
                         </Small>
                         <Faces style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))" }}>
                             {/* what the player has seen first; the rest are empty cards with question marks, nothing is told about them */}

@@ -111,3 +111,11 @@ export const FlaskIcon: React.FC<P> = ({ size }) => (
         <path d="M7.5 15h9" />
     </Svg>
 );
+
+// a loudspeaker, with waves (sound on) or a slash (muted)
+export const SpeakerIcon: React.FC<P & { off?: boolean }> = ({ size, off }) => (
+    <Svg size={size}>
+        <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" />
+        {off ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />}
+    </Svg>
+);

@@ -1,0 +1,781 @@
+// Sound of the lift tower. Everything is SYNTHESISED with the Web Audio API (no files to ship), and any sound can be replaced by
+// a recorded sample: drop `public/sounds/<id>.mp3` (or .ogg / .wav) and it is used instead of the synthesis. The development
+// sound catalog (components/game/SoundCatalog.tsx) lists the synthesised sounds and the samples that are still wanted.
+// The game never imports a component: it only calls play(), setMotion(), setCrowd(), setMusic().
+
+import { NoteOut, PieceId, isPieceId, pieceBars, pieceBeatSec, pieceNotes, pieceStepSec, pieceSteps } from "./muzak";
+
+export type SoundId =
+    | "ding"
+    | "doorOpen"
+    | "doorClose"
+    | "buzz"
+    | "coin"
+    | "buy"
+    | "good"
+    | "bad"
+    | "surge"
+    | "face"
+    | "vip"
+    | "alarm"
+    | "breakdown"
+    | "powerCut"
+    | "powerOn"
+    | "sneeze";
+
+export type Kit = { c: AudioContext; out: AudioNode; t: number };
+
+interface Def {
+    id: SoundId;
+    name: string;
+    /** what makes the game play it */
+    use: string;
+    /** sounds of one group do not pile up: only one of them in `gap` seconds (the first wins) */
+    group?: string;
+    gap?: number;
+    gain?: number;
+    play: (k: Kit) => void;
+}
+
+// ---- the little synthesiser --------------------------------------------------------------------------------------------------
+
+let noiseBuf: AudioBuffer | null = null;
+const noiseOf = (c: AudioContext): AudioBuffer => {
+    if (!noiseBuf || noiseBuf.sampleRate !== c.sampleRate) {
+        noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) {
+            d[i] = Math.random() * 2 - 1;
+        }
+    }
+    return noiseBuf;
+};
+
+// The ear hears a high pitch as louder (it is most sensitive between 2 and 5 kHz), so the higher a tone, the quieter it is made:
+// up to 250 Hz as it is, then falling with the pitch (about half as loud for every octave: at 500 Hz 54%, at 1 kHz 29%, at 2 kHz 16%).
+// The sounds of the game keep low and quiet: the higher, the quieter.
+const ear = (f: number) => (f <= 250 ? 1 : Math.pow(250 / f, 0.9));
+
+type ToneOpt = { f: number; to?: number; type?: OscillatorType; at?: number; a?: number; d: number; v: number };
+export const tone = (k: Kit, o: ToneOpt) => {
+    const t0 = k.t + (o.at || 0);
+    const a = o.a || 0.008;
+    const osc = k.c.createOscillator();
+    const g = k.c.createGain();
+    osc.type = o.type || "sine";
+    osc.frequency.setValueAtTime(o.f, t0);
+    if (o.to) {
+        osc.frequency.exponentialRampToValueAtTime(o.to, t0 + a + o.d);
+    }
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(o.v * ear(Math.max(o.f, o.to || 0)), t0 + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + o.d);
+    osc.connect(g);
+    g.connect(k.out);
+    osc.start(t0);
+    osc.stop(t0 + a + o.d + 0.05);
+};
+
+type NoiseOpt = { f: number; to?: number; q?: number; type?: BiquadFilterType; at?: number; a?: number; d: number; v: number };
+export const noise = (k: Kit, o: NoiseOpt) => {
+    const t0 = k.t + (o.at || 0);
+    const a = o.a || 0.01;
+    const src = k.c.createBufferSource();
+    src.buffer = noiseOf(k.c);
+    src.loop = true;
+    const filt = k.c.createBiquadFilter();
+    filt.type = o.type || "bandpass";
+    filt.Q.value = o.q || 1;
+    filt.frequency.setValueAtTime(o.f, t0);
+    if (o.to) {
+        filt.frequency.exponentialRampToValueAtTime(o.to, t0 + a + o.d);
+    }
+    const g = k.c.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    // a low-pass band is all low sound, whatever its corner; a band or a high-pass is as high as its centre
+    g.gain.exponentialRampToValueAtTime(o.v * (o.type === "lowpass" ? 1 : ear(Math.max(o.f, o.to || 0))), t0 + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + o.d);
+    src.connect(filt);
+    filt.connect(g);
+    g.connect(k.out);
+    src.start(t0, Math.random());
+    src.stop(t0 + a + o.d + 0.05);
+};
+
+// ---- one key for all of it ----
+// Every pitch of every sound is a note of C major (the beeps and bells use its pentatonic scale: C D E G A, which has no clash in it,
+// whatever sounds together), and the elevator music is in C major too, so that the bell, the coins, the music and the alarm
+// always sit well together. Pitches are written as MIDI note numbers (60 = middle C).
+const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
+const [C4, D4, E4, G4, A4] = [60, 62, 64, 67, 69];
+const [C5, D5, E5, G5, A5] = [72, 74, 76, 79, 81];
+
+// ---- the synthesised sounds --------------------------------------------------------------------------------------------------
+
+export const SOUNDS: Def[] = [
+    {
+        id: "ding",
+        name: "Arrival bell",
+        use: "A car arrives at a floor (it stops and the doors begin to open).",
+        gap: 0.12,
+        // it rings at every stop of every car, so it stays well under everything else
+        gain: 0.35,
+        play: k => {
+            tone(k, { f: hz(E5 - 12), d: 1.1, v: 0.2 });
+            tone(k, { f: hz(E5), d: 0.45, v: 0.04 });
+            tone(k, { f: hz(E4 - 12), d: 0.8, v: 0.05 });
+        }
+    },
+    {
+        id: "doorOpen",
+        name: "Doors open",
+        use: "The doors of a car start to open.",
+        gap: 0.15,
+        play: k => {
+            noise(k, { f: 500, to: 1500, q: 1.1, d: 0.5, v: 0.08 });
+            tone(k, { f: hz(C4 - 24), to: hz(G4 - 36), d: 0.14, v: 0.1 });
+        }
+    },
+    {
+        id: "doorClose",
+        name: "Doors close",
+        use: "The doors of a car start to close.",
+        gap: 0.15,
+        play: k => {
+            noise(k, { f: 1300, to: 450, q: 1.1, d: 0.42, v: 0.07 });
+        }
+    },
+    {
+        id: "buzz",
+        gain: 0.7,
+        name: "Overload buzzer",
+        use: "Somebody tries to squeeze into a full car.",
+        gap: 0.5,
+        play: k => {
+            [0, 0.17, 0.34].forEach(at => tone(k, { f: hz(D4 - 12), type: "square", at, d: 0.12, v: 0.06 }));
+        }
+    },
+    {
+        id: "coin",
+        gain: 0.7,
+        name: "Coin",
+        use: "A passenger is delivered and pays.",
+        group: "coin",
+        gap: 0.3,
+        play: k => {
+            tone(k, { f: hz(E5 - 12), type: "triangle", d: 0.09, v: 0.07 });
+            tone(k, { f: hz(A5 - 12), type: "triangle", at: 0.07, d: 0.16, v: 0.07 });
+        }
+    },
+    {
+        id: "buy",
+        gain: 0.7,
+        name: "Purchase",
+        use: "The player buys something in the shop.",
+        group: "ui",
+        gap: 0.4,
+        play: k => {
+            noise(k, { f: 2000, type: "highpass", d: 0.03, v: 0.08 });
+            tone(k, { f: hz(C5 - 12), d: 0.5, v: 0.08 });
+            tone(k, { f: hz(G5 - 12), at: 0.08, d: 0.6, v: 0.07 });
+        }
+    },
+    {
+        id: "good",
+        gain: 0.7,
+        name: "Good news",
+        use: "A good message: all clear, a purchase made, a calm queue.",
+        group: "ui",
+        gap: 0.4,
+        play: k => {
+            [G4, C5, E5].forEach((m, n) => tone(k, { f: hz(m - 12), type: "triangle", at: n * 0.09, d: 0.25, v: 0.07 }));
+        }
+    },
+    {
+        id: "bad",
+        gain: 0.7,
+        name: "Bad news",
+        use: "A bad message: two cars down, a complaint.",
+        group: "ui",
+        gap: 0.4,
+        play: k => {
+            tone(k, { f: hz(D4 - 12), to: hz(A4 - 12), type: "triangle", d: 0.3, v: 0.1 });
+            tone(k, { f: hz(A4 - 12), to: hz(E4 - 12), type: "triangle", at: 0.2, d: 0.4, v: 0.1 });
+        }
+    },
+    {
+        id: "surge",
+        gain: 0.7,
+        name: "Something is up",
+        use: "A little surprise or news that is neither good nor bad.",
+        group: "ui",
+        gap: 0.4,
+        play: k => {
+            tone(k, { f: hz(A4 - 12), to: hz(E5 - 12), d: 0.14, v: 0.06 });
+        }
+    },
+    {
+        id: "face",
+        gain: 0.7,
+        name: "New face",
+        use: "A new face is written into the catalog.",
+        group: "ui",
+        gap: 0.4,
+        play: k => {
+            tone(k, { f: hz(E5 - 12), type: "square", d: 0.04, v: 0.025 });
+            tone(k, { f: hz(G5 - 12), type: "square", at: 0.07, d: 0.05, v: 0.025 });
+        }
+    },
+    {
+        id: "vip",
+        gain: 0.7,
+        name: "VIP arrives",
+        use: "An important guest has arrived.",
+        group: "ui",
+        gap: 0.4,
+        play: k => {
+            [G4, C5, E5].forEach((m, n) => tone(k, { f: hz(m - 12), type: "triangle", at: n * 0.1, d: 0.2, v: 0.07 }));
+            tone(k, { f: hz(G5 - 12), type: "triangle", at: 0.3, d: 0.6, v: 0.08 });
+        }
+    },
+    {
+        id: "alarm",
+        gain: 0.7,
+        name: "Fire alarm",
+        use: "The fire alarm rings (repeats every few seconds while it lasts).",
+        gap: 1,
+        play: k => {
+            [0, 0.3, 0.6, 0.9].forEach((at, n) => tone(k, { f: n % 2 ? hz(D5 - 12) : hz(A4 - 12), type: "square", at, a: 0.01, d: 0.26, v: 0.045 }));
+        }
+    },
+    {
+        id: "breakdown",
+        name: "Breakdown",
+        use: "A car breaks down.",
+        gap: 0.5,
+        play: k => {
+            tone(k, { f: hz(A4 - 12), to: hz(A4 - 36), type: "sawtooth", d: 0.7, v: 0.07 });
+            noise(k, { f: 1800, q: 3, d: 0.25, v: 0.07 });
+            noise(k, { f: 1400, q: 3, at: 0.3, d: 0.15, v: 0.05 });
+        }
+    },
+    {
+        id: "powerCut",
+        name: "Power cut",
+        use: "The power goes out: the cars stop.",
+        gap: 1,
+        play: k => {
+            tone(k, { f: hz(D4 - 12), to: hz(C4 - 36), d: 1.4, v: 0.16 });
+            noise(k, { f: 220, type: "lowpass", d: 1, v: 0.05 });
+        }
+    },
+    {
+        id: "powerOn",
+        name: "Power is back",
+        use: "The power comes back.",
+        gap: 1,
+        play: k => {
+            tone(k, { f: hz(E4 - 36), to: hz(G4 - 12), d: 0.7, v: 0.12 });
+            tone(k, { f: hz(E5 - 12), type: "triangle", at: 0.7, d: 0.3, v: 0.05 });
+        }
+    },
+    {
+        id: "sneeze",
+        name: "Sneeze (stand-in)",
+        use: "The sniffler sneezes. A recorded sneeze is wanted, this is only a stand-in.",
+        gap: 0.5,
+        gain: 0.55,
+        play: k => {
+            tone(k, { f: hz(E4 - 12), to: hz(C5 - 12), d: 0.16, v: 0.04 });
+            noise(k, { f: 1600, q: 0.8, at: 0.2, d: 0.14, v: 0.1 });
+            tone(k, { f: hz(G4 - 12), to: hz(C4 - 12), at: 0.2, d: 0.12, v: 0.04 });
+        }
+    }
+];
+
+// ---- samples that are wanted -------------------------------------------------------------------------------------------------
+
+export interface Wanted {
+    id: string;
+    name: string;
+    /** what to record or find */
+    what: string;
+    /** how long, and whether it must loop without a seam */
+    length: string;
+    loop: boolean;
+    /** where the game plays it, and whether that is already wired in */
+    where: string;
+    wired: boolean;
+}
+
+export const WANTED: Wanted[] = [
+    { id: "music", name: "Elevator music", what: "Soft lounge / bossa muzak, no drums that stand out, a bit tinny like a ceiling speaker.", length: "40-90 s", loop: true, where: "Plays while the Elevator music upgrade is bought (replaces the synthesised muzak).", wired: true },
+    { id: "hum", name: "Shaft and motor hum", what: "A low steady motor hum with a little cable whine, as heard standing in a lobby.", length: "4-8 s", loop: true, where: "Under everything while any car moves (louder with more cars moving).", wired: true },
+    { id: "crowd", name: "Lobby murmur", what: "Quiet crowd in a hall: low talk, a cough, shoes. No readable words.", length: "15-30 s", loop: true, where: "Gets louder as more people wait for cars.", wired: true },
+    { id: "ding", name: "Real arrival bell", what: "A single soft lift bell, a little reverb. Replaces the synthesised one.", length: "0.8-1.5 s", loop: false, where: "A car arrives at a floor.", wired: true },
+    { id: "doorOpen", name: "Real doors opening", what: "Metal sliding doors with a gentle clunk at the start.", length: "0.6-1 s", loop: false, where: "Doors of a car open.", wired: true },
+    { id: "doorClose", name: "Real doors closing", what: "Metal sliding doors ending with a soft bump.", length: "0.6-1 s", loop: false, where: "Doors of a car close.", wired: true },
+    { id: "alarm", name: "Real fire bell", what: "A building fire bell ringing, dry (no big reverb).", length: "2-3 s", loop: false, where: "Fire alarm (repeats while it lasts).", wired: true },
+    { id: "sneeze", name: "Sneeze", what: "A man's sneeze, short and a bit embarrassed.", length: "0.5-1 s", loop: false, where: "The sniffler sneezes.", wired: true },
+    { id: "bark", name: "Dog bark", what: "A small dog, two or three barks.", length: "0.5-1.5 s", loop: false, where: "The dog walker's dog barks (every few seconds while it is not calmed).", wired: true },
+    { id: "cough", name: "Cough", what: "A polite cough.", length: "0.5 s", loop: false, where: "Queue ambience (not wired yet).", wired: false },
+    { id: "gas", name: "Cheeky gas", what: "A short comic one, not too crude.", length: "0.5-1 s", loop: false, where: "The guest who lets one go as he leaves a car.", wired: true },
+    { id: "steps", name: "Footsteps on stairs", what: "A few steps on a concrete staircase.", length: "2-3 s", loop: false, where: "People taking the stairs (not wired yet).", wired: false },
+    { id: "thud", name: "Landing thud", what: "Somebody lands from a vault over a railing: shoes on a hard floor.", length: "0.4 s", loop: false, where: "The railing jumper (not wired yet).", wired: false },
+    { id: "mop", name: "Mop and bucket", what: "A mop swishing in a bucket, then on a wet floor.", length: "2-3 s", loop: false, where: "The cleaner's scene (not wired yet).", wired: false },
+    { id: "spray", name: "Paint roller", what: "A paint roller on a wall.", length: "2 s", loop: false, where: "The painter of the stair railings (not wired yet).", wired: false },
+    { id: "coffee", name: "Espresso machine", what: "A short espresso machine hiss and gurgle.", length: "2-4 s", loop: false, where: "The coffee corner (not wired yet).", wired: false },
+    { id: "phone", name: "Phone ring", what: "An old office telephone ring, two bursts.", length: "2 s", loop: false, where: "The dispatcher's console / a guest on the phone (not wired yet).", wired: false },
+    { id: "laugh", name: "Child laugh", what: "A small kid's giggle.", length: "1 s", loop: false, where: "A kid laughs, jumps for joy or is cheered up.", wired: true },
+    { id: "pop", name: "Balloon pop / fly away", what: "A balloon released with a little squeak, or a pop.", length: "0.5-1 s", loop: false, where: "The balloon flies away (not wired yet).", wired: false },
+    { id: "greet", name: "Hello", what: "A cheerful \"Hello!\" (or a few different ones).", length: "1 s each", loop: false, where: "The concierge waves, and the characters say hello as they walk in.", wired: true },
+    { id: "yawn", name: "Yawn", what: "A long sleepy yawn.", length: "1-2 s", loop: false, where: "The night shift yawns (rarely heard: at most every 3 s).", wired: true }
+];
+
+// ---- the engine --------------------------------------------------------------------------------------------------------------
+
+const MUTE_KEY = "lift-sound-muted";
+const VOL_KEY = "lift-sound-volume";
+const EXTS = ["mp3", "ogg", "wav"];
+
+const store = (): Storage | null => {
+    try {
+        return window.localStorage;
+    } catch (e) {
+        return null;
+    }
+};
+
+let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
+let muted = (store() && store()!.getItem(MUTE_KEY) === "1") || false;
+let volume = (() => {
+    const v = parseFloat((store() && store()!.getItem(VOL_KEY)) || "");
+    return isNaN(v) ? 0.4 : Math.min(1, Math.max(0, v));
+})();
+const samples: { [id: string]: AudioBuffer } = {};
+const listeners: Array<() => void> = [];
+const lastAt: { [key: string]: number } = {};
+let samplesTried = false;
+
+const notify = () => listeners.forEach(l => l());
+/** the sound catalog and the mute button listen for changes (a loaded sample, the mute switch) */
+export const onSoundChange = (l: () => void) => {
+    listeners.push(l);
+    return () => {
+        const i = listeners.indexOf(l);
+        if (i >= 0) {
+            listeners.splice(i, 1);
+        }
+    };
+};
+
+export const isMuted = () => muted;
+export const getVolume = () => volume;
+export const hasSample = (id: string) => !!samples[id];
+export const sampleCount = () => Object.keys(samples).length;
+
+const apply = () => {
+    if (master && ctx) {
+        master.gain.setTargetAtTime(muted ? 0 : volume, ctx.currentTime, 0.03);
+    }
+};
+export const setMuted = (m: boolean) => {
+    muted = m;
+    const s = store();
+    if (s) {
+        s.setItem(MUTE_KEY, m ? "1" : "0");
+    }
+    apply();
+    notify();
+};
+export const setVolume = (v: number) => {
+    volume = Math.min(1, Math.max(0, v));
+    const s = store();
+    if (s) {
+        s.setItem(VOL_KEY, String(volume));
+    }
+    apply();
+    notify();
+};
+
+const ensure = (): AudioContext | null => {
+    if (!ctx) {
+        const AC: typeof AudioContext | undefined = typeof window === "undefined" ? undefined : window.AudioContext || (window as any).webkitAudioContext;
+        if (!AC) {
+            return null;
+        }
+        ctx = new AC();
+        master = ctx.createGain();
+        master.gain.value = muted ? 0 : volume;
+        master.connect(ctx.destination);
+    }
+    return ctx;
+};
+
+const running = (): AudioContext | null => {
+    const c = ensure();
+    return c && c.state === "running" ? c : null;
+};
+
+const decode = (c: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> =>
+    new Promise((ok, no) => {
+        const p = c.decodeAudioData(data, ok, no);
+        if (p && (p as any).catch) {
+            (p as any).catch(no);
+        }
+    });
+
+// recorded samples come at any loudness, so each one is levelled when it is loaded: its loudness (RMS of the parts that are not silence)
+// is brought to a quiet target, and never so far that it would clip
+const SAMPLE_RMS = 0.05;
+const levels: { [id: string]: number } = {};
+const levelOf = (b: AudioBuffer): number => {
+    let sum = 0;
+    let n = 0;
+    let peak = 0;
+    for (let ch = 0; ch < b.numberOfChannels; ch++) {
+        const d = b.getChannelData(ch);
+        for (let i = 0; i < d.length; i++) {
+            const a = Math.abs(d[i]);
+            peak = Math.max(peak, a);
+            if (a > 0.01) {
+                sum += a * a;
+                n++;
+            }
+        }
+    }
+    if (!n || !peak) {
+        return 1;
+    }
+    return Math.min(2, 0.9 / peak, SAMPLE_RMS / Math.sqrt(sum / n)) / 0.8;
+};
+
+const base = () => (process.env.PUBLIC_URL || "") + "/sounds/";
+
+const loadOne = async (c: AudioContext, id: string, file?: string) => {
+    const names = file ? [file] : EXTS.map(e => id + "." + e);
+    for (const name of names) {
+        try {
+            const res = await fetch(base() + name);
+            const type = res.headers.get("content-type") || "";
+            // the development server answers a missing file with the page itself
+            if (!res.ok || type.indexOf("text/html") >= 0) {
+                continue;
+            }
+            samples[id] = await decode(c, await res.arrayBuffer());
+            levels[id] = levelOf(samples[id]);
+            notify();
+            return;
+        } catch (e) {
+            // not a sound: try the next one
+        }
+    }
+};
+
+/** look for recorded samples: in development by trying every id, in a build by the list in public/sounds/index.json ({"files": ["ding.mp3"]}) */
+export const loadSamples = async (force = false) => {
+    const c = ensure();
+    if (!c || (samplesTried && !force)) {
+        return;
+    }
+    samplesTried = true;
+    const ids = SOUNDS.map(s => s.id as string).concat(WANTED.map(w => w.id));
+    if (process.env.NODE_ENV === "development") {
+        await Promise.all(ids.map(id => loadOne(c, id)));
+        return;
+    }
+    try {
+        const res = await fetch(base() + "index.json");
+        if (!res.ok) {
+            return;
+        }
+        const list: { files?: string[] } = await res.json();
+        await Promise.all((list.files || []).map(f => loadOne(c, f.replace(/\.[^.]+$/, ""), f)));
+    } catch (e) {
+        // no samples: the synthesis does it all
+    }
+};
+
+const unlock = () => {
+    const c = ensure();
+    if (c && c.state === "suspended") {
+        c.resume();
+    }
+    loadSamples();
+};
+if (typeof window !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
+}
+
+const playBuffer = (c: AudioContext, buf: AudioBuffer, vol: number, loop = false) => {
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.loop = loop;
+    const g = c.createGain();
+    g.gain.value = vol;
+    src.connect(g);
+    g.connect(master!);
+    src.start();
+    return { src, g };
+};
+
+/** play a sound (a recorded sample if there is one, else the synthesis); it does nothing until the player has touched the page */
+const SAMPLE_GAP: { [id: string]: number } = { greet: 1.6, yawn: 3 };
+export const play = (id: SoundId | string, force = false) => {
+    const c = running();
+    if (!c || !master) {
+        return;
+    }
+    const def = SOUNDS.find(s => s.id === id);
+    const key = (def && def.group) || id;
+    // recorded voices are not let pile up: a crowd that greets or yawns together is heard once
+    const gap = (def && def.gap) || SAMPLE_GAP[id] || 0.05;
+    const now = c.currentTime;
+    if (!force && lastAt[key] !== undefined && now - lastAt[key] < gap) {
+        return;
+    }
+    lastAt[key] = now;
+    if (samples[id]) {
+        playBuffer(c, samples[id], 0.8 * ((def && def.gain) || 1) * (levels[id] || 1));
+        return;
+    }
+    if (def) {
+        const out = c.createGain();
+        out.gain.value = def.gain || 1;
+        out.connect(master);
+        def.play({ c, out, t: now + 0.005 });
+    }
+};
+
+// ---- the beds: motor hum, the murmur of the lobby, elevator music (they run while the game plays) -----------------------------
+
+type Bed = { g: GainNode; stop: () => void };
+const beds: { [name: string]: Bed } = {};
+
+const bedOf = (name: string, make: (c: AudioContext) => Bed | null): Bed | null => {
+    const c = running();
+    if (!c || !master) {
+        return null;
+    }
+    if (!beds[name]) {
+        const b = make(c);
+        if (b) {
+            beds[name] = b;
+        }
+    }
+    return beds[name] || null;
+};
+
+const setBed = (name: string, level: number, make: (c: AudioContext) => Bed | null) => {
+    const c = running();
+    if (!c) {
+        return;
+    }
+    if (level <= 0.001 && !beds[name]) {
+        return;
+    }
+    const b = bedOf(name, make);
+    if (b) {
+        b.g.gain.setTargetAtTime(level, c.currentTime, 0.4);
+    }
+};
+
+const loopOf = (id: string, make: (c: AudioContext) => Bed | null) => (c: AudioContext): Bed | null => {
+    if (samples[id]) {
+        const p = playBuffer(c, samples[id], 0.0001, true);
+        return { g: p.g, stop: () => p.src.stop() };
+    }
+    return make(c);
+};
+
+/** the hum of the motors: n cars on the move (0: silence) */
+export const setMotion = (n: number) =>
+    setBed(
+        "hum",
+        n <= 0 ? 0 : Math.min(0.2, 0.08 + 0.04 * n),
+        loopOf("hum", c => {
+            const src = c.createBufferSource();
+            src.buffer = noiseOf(c);
+            src.loop = true;
+            const lp = c.createBiquadFilter();
+            lp.type = "lowpass";
+            lp.frequency.value = 130;
+            const g = c.createGain();
+            g.gain.value = 0.0001;
+            src.connect(lp);
+            lp.connect(g);
+            g.connect(master!);
+            src.start();
+            return { g, stop: () => src.stop() };
+        })
+    );
+
+/** the murmur of waiting people: 0..1 (there is only a murmur when a recorded sample exists) */
+export const setCrowd = (level: number) => {
+    if (!samples.crowd && !beds.crowd) {
+        return;
+    }
+    setBed(
+        "crowd",
+        level <= 0 ? 0 : 0.1 + 0.5 * Math.min(1, level),
+        loopOf("crowd", () => null)
+    );
+};
+
+// ---- the elevator music: the piece itself is in muzak.ts; here it is played ----
+// which piece plays (chosen in the dev sound catalog; the game plays the one that is saved)
+const PIECE_KEY = "lift-music-piece";
+const savedPiece = store() && store()!.getItem(PIECE_KEY);
+let piece: PieceId = isPieceId(savedPiece) ? savedPiece : "satie";
+export const getPiece = (): PieceId => piece;
+let muzakTimer = 0;
+let muzakLevel = 0;
+let muzakBar = 0;
+let muzakStep = 0;
+let muzakNext = 0;
+let muzakOut: GainNode | null = null; // the dry bus: it goes straight to the speakers
+let muzakEcho: GainNode | null = null; // the bus whose notes also go through the echo
+
+const muzakStop = () => {
+    if (muzakTimer) {
+        window.clearInterval(muzakTimer);
+        muzakTimer = 0;
+    }
+    if (muzakOut && ctx) {
+        // the last notes ring out and the whole thing fades
+        muzakOut.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
+    }
+    if (muzakEcho && ctx) {
+        muzakEcho.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
+    }
+    muzakOut = null;
+    muzakEcho = null;
+    muzakLevel = 0;
+};
+
+/** a soft electric piano: the tone and a quiet octave above it; the bass a plain soft triangle */
+const muzakNote = (c: AudioContext, out: AudioNode, t0: number, n: NoteOut) => {
+    const k: Kit = { c, out, t: t0 + n.at };
+    const f = hz(n.midi);
+    if (n.bass) {
+        tone(k, { f, type: "triangle", a: 0.04, d: n.d, v: n.v });
+        return;
+    }
+    tone(k, { f, type: "sine", a: 0.012, d: n.d, v: n.v });
+    tone(k, { f: f * 2, type: "sine", a: 0.012, d: n.d * 0.35, v: n.v * 0.3 });
+};
+
+const muzakPump = (c: AudioContext) => {
+    const steps = pieceSteps(piece, muzakLevel);
+    const stepLen = pieceStepSec(piece, muzakLevel);
+    // schedule everything that begins within the next second
+    while (muzakNext < c.currentTime + 1 && muzakOut) {
+        pieceNotes(piece, muzakLevel, muzakBar, muzakStep, 0).forEach(n => muzakNote(c, n.echo && muzakEcho ? muzakEcho : muzakOut!, muzakNext, n));
+        muzakNext += stepLen;
+        muzakStep++;
+        if (muzakStep >= steps) {
+            muzakStep = 0;
+            muzakBar = (muzakBar + 1) % pieceBars(piece);
+        }
+    }
+};
+
+/**
+ * Elevator music, by the level of the upgrade: 0 is off, 1 the first level, 2 a calmer one, 3 and more the calmest. Call it as
+ * often as you like: it only does something when the level changes.
+ */
+export const setMusic = (level: number) => {
+    if (samples.music) {
+        setBed("music", level > 0 ? 0.5 / Math.min(3, level) : 0, loopOf("music", () => null));
+        return;
+    }
+    const c = running();
+    if (!c || !master) {
+        return;
+    }
+    if (level === muzakLevel) {
+        return;
+    }
+    muzakStop();
+    if (level <= 0) {
+        return;
+    }
+    muzakLevel = level;
+    // a pause (or another level) does not send the piece back to its first bar: it goes on where it was, from the beginning of that bar
+    muzakStep = 0;
+    // a little echo (a delay with a dull repeat), in time with the beat, makes it a room and not a beep; only the notes that ask for it go
+    // through it (in the Satie piece the left hand, in the arpeggio everything)
+    const out = c.createGain();
+    out.gain.value = 0.7; // the whole music a little softer
+    out.connect(master);
+    const echo = c.createGain();
+    echo.gain.value = 1;
+    const delay = c.createDelay(2);
+    // the echo comes back exactly one beat later, so it falls in the rhythm of the piece
+    delay.delayTime.value = pieceBeatSec(piece, level);
+    const fb = c.createGain();
+    fb.gain.value = 0.32;
+    const dull = c.createBiquadFilter();
+    dull.type = "lowpass";
+    dull.frequency.value = 1800;
+    echo.connect(out);
+    echo.connect(delay);
+    delay.connect(dull);
+    dull.connect(fb);
+    fb.connect(delay);
+    const wet = c.createGain();
+    wet.gain.value = 0.7;
+    dull.connect(wet);
+    wet.connect(master);
+    muzakOut = out;
+    muzakEcho = echo;
+    muzakNext = c.currentTime + 0.1;
+    muzakPump(c);
+    muzakTimer = window.setInterval(() => muzakPump(c), 250);
+};
+
+/** choose the piece of the elevator music (it begins again from its first bar) */
+export const setPiece = (p: PieceId) => {
+    const was = muzakLevel;
+    muzakStop();
+    piece = p;
+    muzakBar = 0;
+    muzakStep = 0;
+    const st = store();
+    if (st) {
+        st.setItem(PIECE_KEY, p);
+    }
+    notify();
+    if (was > 0) {
+        setMusic(was);
+    }
+};
+
+/** the game stops (pause, menu): every bed goes quiet */
+export const hush = () => {
+    ["hum", "crowd", "music"].forEach(n => beds[n] && setBed(n, 0, () => null));
+    setMusic(0);
+};
+
+// ---- for the voices (voice.ts): the running audio context, and a gate that keeps sounds from piling up -------------------------
+
+/** the audio context and the speakers' input, or nothing while the page is silent (nobody has touched it yet) */
+export const stage = (): { c: AudioContext; out: AudioNode; noise: AudioBuffer } | null => {
+    const c = running();
+    return c && master ? { c, out: master, noise: noiseOf(c) } : null;
+};
+
+/** true if a sound of this key may play now (at least `gap` seconds since the last one); it marks the time */
+export const gate = (key: string, gap: number): boolean => {
+    const c = running();
+    if (!c) {
+        return false;
+    }
+    const now = c.currentTime;
+    if (lastAt[key] !== undefined && now - lastAt[key] < gap) {
+        return false;
+    }
+    lastAt[key] = now;
+    return true;
+};
