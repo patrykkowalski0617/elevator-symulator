@@ -23,8 +23,9 @@ import { floorNumberColor } from "../../style_mixin";
 import { coffeeAt } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
 import { usePhone } from "../../screen";
+import { WallWear, bulbOf } from "./WallWear";
 import { Burst, useRise, glowStamps, GLOW, GLOW_MS } from "./Burst";
-import { StickManStyled, StickManHead, Hat, Socket, STAIR_X, stairW } from "../stickman/StickManStyled";
+import { StickManStyled, StickManHead, Hat, ConciergeHat, Socket, STAIR_X, stairW } from "../stickman/StickManStyled";
 
 export type PersonItem = {
     id: number;
@@ -162,6 +163,7 @@ const Floor = ({
     // the lamp hangs exactly in the middle of the lobby, on both sides
     // (the hall indicator hangs lower than the lamp: they never meet, even on a narrow lobby)
     const lampAt = 50;
+    const bulb = bulbOf(floorNumber);
     const scene = useFloorScene(floorNumber, side, winAt, lampAt, numberOfFloors, numberOfCars * carW() + 8, isDemo);
     // the lobby gets comfier with every coffee upgrade: seating and a coffee
     // corner on the ground floor first, then on more and more floors
@@ -198,6 +200,15 @@ const Floor = ({
             numberOfFloors={numberOfFloors}
             floorColor="transparent"
             sendable
+            style={
+                isDemo
+                    ? undefined
+                    : ({
+                          ["--lamp-k" as any]: bulb.k,
+                          ["--lamp-rgb" as any]: bulb.rgb,
+                          ["--lamp-hue" as any]: bulb.hue + "deg"
+                      } as React.CSSProperties)
+            }
             title="Right-click (on a phone: press and hold): send a car here"
             onTouchStart={startHold}
             onTouchMove={stopHold}
@@ -209,6 +220,7 @@ const Floor = ({
                 prioritize(floorNumber);
             }}
         >
+            {isDemo ? null : <WallWear floor={floorNumber} side={side} width={dim.w} height={dim.h} windows={winAt} alarm={alarm} />}
             <NightShade side={side} data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? "n" + scene.active.key : "night"} />
             <DayLight windows={winAt} side={side} />
             {scene.active && scene.active.id === "bulb" ? <DayLight windows={winAt} side={side} dead key={"m" + scene.active.key} /> : null}
@@ -220,7 +232,11 @@ const Floor = ({
             ))}
             <LobbyScene scene={scene.active} />
             {scene.signAt !== null ? <WetSign s={0} style={{ left: scene.signAt + "%" }} title="Wet floor" /> : null}
-            {scene.plantAt !== null ? <Plant style={{ left: scene.plantAt + "%" }} title="A plant somebody has brought" /> : null}
+            {scene.plant ? (
+                <Plant key={scene.watered} model={scene.plant.model} watered={scene.watered} style={{ left: scene.plant.at + "%" }} title="A plant">
+                    {scene.watered ? <i /> : null}
+                </Plant>
+            ) : null}
             {prio && side === "left" ? <PriorityMark title="A car is on its way, sent by you">★</PriorityMark> : null}
             {alarm ? (
                 <>
@@ -320,7 +336,10 @@ const Floor = ({
                                 {concierge.waving ? <b>👋</b> : null}
                                 <Dude kind="suit" style={{ position: "absolute", left: -3, bottom: 0 }}>
                                     <StickManStyled color="#2a2d36">
-                                        <StickManHead>{concierge.waving ? "😄" : "🙂"}</StickManHead>
+                                        <StickManHead>
+                                            {bought.concierge > 1 ? <ConciergeHat /> : null}
+                                            {concierge.waving ? "😄" : "🙂"}
+                                        </StickManHead>
                                     </StickManStyled>
                                     <s />
                                 </Dude>

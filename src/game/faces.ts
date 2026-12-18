@@ -1,10 +1,10 @@
 // How to see each face: shown in the collection, so the game teaches the
 // player everything the people can do.
 export const FACE_HINTS: { [mood: string]: { name: string; hint: string } } = {
-    calm: { name: "Calm", hint: "Somebody who has just arrived." },
+    calm: { name: "Calm", hint: "Somebody who has just arrived, or who walks out of a car with nothing special on their mind." },
     bored: { name: "Bored", hint: "Make somebody wait for a bit." },
     impatient: { name: "Impatient", hint: "Keep somebody waiting for a good while." },
-    annoyed: { name: "Annoyed", hint: "Make somebody wait even longer." },
+    annoyed: { name: "Annoyed", hint: "Make somebody wait even longer, or watch somebody get out who was kept waiting or poked on the way." },
     angry: { name: "Angry", hint: "Let somebody wait far too long." },
     hopeful: { name: "Hopeful", hint: "A car is about to open for them." },
     chatting: { name: "Chatting", hint: "Friends waiting together." },
@@ -15,7 +15,7 @@ export const FACE_HINTS: { [mood: string]: { name: string; hint: string } } = {
     relieved: { name: "Relieved", hint: "Somebody arrives after a long wait." },
     squeezed: { name: "Squeezed", hint: "Ride in a completely full car." },
     sleepy: { name: "Sleepy", hint: "A very long ride." },
-    tired: { name: "Out of breath", hint: "Somebody climbs many floors of stairs." },
+    tired: { name: "Out of breath", hint: "Somebody climbs many floors of stairs, or gets out after a very long ride." },
     quitting: { name: "Giving up", hint: "Somebody loses patience and takes the stairs." },
     stormoff: { name: "Storming off", hint: "Somebody gives up in a fury." },
     lifted: { name: "Lifted", hint: "Press and drag a person to pick them up." },
@@ -47,9 +47,9 @@ export const FACE_HINTS: { [mood: string]: { name: string; hint: string } } = {
     glaring: { name: "Glaring", hint: "In a quarrel, the one who is not speaking." },
     makeup: { name: "Making up", hint: "Wait for the end of a quarrel (they hug)." },
     worried: { name: "Worried", hint: "Keep somebody waiting a little: half of them only worry at first (the rest look impatient)." },
-    yawning: { name: "Yawning", hint: "A long ride (only now and then does somebody really fall asleep)." },
+    yawning: { name: "Yawning", hint: "A long ride, also on getting out (only now and then does somebody really fall asleep)." },
     crying: { name: "Crying", hint: "Be there when the power goes out with people in a car: some of them burst into tears." },
-    cool: { name: "Just made it", hint: "A latecomer jumps into a car just before it leaves." },
+    cool: { name: "Just made it", hint: "A latecomer jumps into a car just before it leaves, and gets out of it with the same face." },
     yum: { name: "Yum", hint: "Buy the lobby coffee, then let somebody lose patience near a coffee corner: some of them enjoy it." },
     joking: { name: "Joking", hint: "Two strangers in a queue: sooner or later one tells the other a joke." },
     laughing: { name: "Laughing", hint: "Wait for the punchline of a joke told in a queue." },

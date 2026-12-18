@@ -677,6 +677,8 @@ export const StickManHead = styled.div<{ nod?: boolean; laugh?: boolean }>`
     line-height: 12px;
     text-align: center;
     white-space: nowrap;
+    /* the emoji is wider than the box and sticks out to the right: pulling it 1px back centres the face under the hat, which is centred on the box */
+    text-indent: -1px;
     user-select: none;
 `;
 
@@ -1196,9 +1198,9 @@ export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
 // the ones who argue wear a flat cap (one red, one blue); the one who jumps over the railing a red headband
 export const FlatCap = styled.i<{ tone: number; big?: boolean }>`
     position: absolute;
-    left: ${props => (props.big ? 0.5 : 0)}px;
+    left: ${props => (props.big ? 1 : 1.5)}px;
     top: ${props => (props.big ? -3 : -2)}px;
-    width: ${props => (props.big ? 15 : 14)}px;
+    width: ${props => (props.big ? 13 : 11)}px;
     height: ${props => (props.big ? 5 : 4)}px;
     border-radius: 6px 6px 0 0;
     background: ${props => ["#c0392b", "#2e86c1", "#f2b705", "#e8eef2", "#8d6e3f"][props.tone] || "#c0392b"};
@@ -1206,9 +1208,9 @@ export const FlatCap = styled.i<{ tone: number; big?: boolean }>`
     &::after {
         content: "";
         position: absolute;
-        left: ${props => (props.big ? 7 : 6)}px;
+        left: ${props => (props.big ? 6 : 5)}px;
         top: ${props => (props.big ? 4 : 3)}px;
-        width: 10px;
+        width: 8px;
         height: 2px;
         border-radius: 0 2px 2px 0;
         background: ${props => ["#8e281d", "#1b5a85", "#a37c00", "#aeb9c1", "#5d4627"][props.tone] || "#8e281d"};
@@ -1239,16 +1241,16 @@ export const ParcelBox = styled.i`
 // the guests of the office party: a striped cone with a pompom on the head, and a colourful bow tie
 export const PartyHat = styled.i`
     position: absolute;
-    left: 0;
+    left: 1px;
     top: -4px;
-    width: 14px;
+    width: 12px;
     height: 9px;
     background: radial-gradient(circle at 50% 1.5px, #4fc3f7 1.5px, transparent 2px);
     pointer-events: none;
     &::before {
         content: "";
         position: absolute;
-        left: 4px;
+        left: 3px;
         top: 1.5px;
         width: 6px;
         height: 7px;
@@ -1298,14 +1300,37 @@ export const CleanerKit = styled.i`
 // the engineer's hard hat
 export const Hat = styled.i`
     position: absolute;
-    left: 1px;
+    left: 1.5px;
     top: -2px;
-    width: 12px;
+    width: 11px;
     height: 5px;
     border-radius: 6px 6px 0 0;
     background: #ffd21f;
     border-bottom: 1px solid #b38f00;
     pointer-events: none;
+`;
+
+// the concierge's hat from level 2: black and low, a short cylinder with a narrow brim (sits low: the patience bar stays visible)
+export const ConciergeHat = styled.i`
+    position: absolute;
+    left: 2px;
+    top: 0;
+    width: 10px;
+    height: 2px;
+    border-radius: 1px;
+    background: #111;
+    pointer-events: none;
+    &::before {
+        content: "";
+        position: absolute;
+        left: 1.5px;
+        top: -4px;
+        width: 7px;
+        height: 5px;
+        border-radius: 1px 1px 0 0;
+        background: #1a1a1a;
+        border-bottom: 1px solid #555;
+    }
 `;
 
 // Headgear of the people of the surprises: each role has its own, so that nobody is taken for an ordinary guest.
@@ -1318,9 +1343,9 @@ export const HeadGear = styled.i<{ gear: Gear }>`
         switch (props.gear) {
             case "sun": // wide straw brim with a red ribbon
                 return css`
-                    left: -2px;
+                    left: -0.5px;
                     top: 1px;
-                    width: 18px;
+                    width: 15px;
                     height: 2px;
                     border-radius: 50%;
                     background: #e3c16f;
@@ -1328,9 +1353,9 @@ export const HeadGear = styled.i<{ gear: Gear }>`
                     &::before {
                         content: "";
                         position: absolute;
-                        left: 5px;
+                        left: 4.5px;
                         top: -4px;
-                        width: 8px;
+                        width: 6px;
                         height: 5px;
                         border-radius: 5px 5px 0 0;
                         background: #ecd08a;
@@ -1339,18 +1364,18 @@ export const HeadGear = styled.i<{ gear: Gear }>`
                 `;
             case "bucket": // a khaki fisherman's hat with a floppy brim
                 return css`
-                    left: -1px;
+                    left: 0.5px;
                     top: 1px;
-                    width: 16px;
+                    width: 13px;
                     height: 3px;
                     border-radius: 0 0 8px 8px;
                     background: #a8996a;
                     &::before {
                         content: "";
                         position: absolute;
-                        left: 3px;
+                        left: 2.5px;
                         top: -3px;
-                        width: 10px;
+                        width: 8px;
                         height: 4px;
                         border-radius: 6px 6px 0 0;
                         background: #c2b27d;
@@ -1359,17 +1384,17 @@ export const HeadGear = styled.i<{ gear: Gear }>`
                 `;
             case "bowler": // a dark round hat with a narrow brim
                 return css`
-                    left: 0;
+                    left: 1px;
                     top: 2px;
-                    width: 14px;
+                    width: 12px;
                     height: 2px;
                     background: #262626;
                     &::before {
                         content: "";
                         position: absolute;
-                        left: 2.5px;
+                        left: 2px;
                         top: -5px;
-                        width: 9px;
+                        width: 8px;
                         height: 6px;
                         border-radius: 5px 5px 0 0;
                         background: #262626;
@@ -1377,17 +1402,17 @@ export const HeadGear = styled.i<{ gear: Gear }>`
                 `;
             case "top": // a tall top hat
                 return css`
-                    left: 0;
+                    left: 1px;
                     top: 2px;
-                    width: 14px;
+                    width: 12px;
                     height: 2px;
                     background: #151515;
                     &::before {
                         content: "";
                         position: absolute;
-                        left: 3px;
+                        left: 2.5px;
                         top: -6px;
-                        width: 8px;
+                        width: 7px;
                         height: 7px;
                         background: #151515;
                         border-bottom: 2px solid #b71c1c;
@@ -1395,16 +1420,16 @@ export const HeadGear = styled.i<{ gear: Gear }>`
                 `;
             case "beanie": // a woolly hat with a bobble
                 return css`
-                    left: 1px;
+                    left: 1.5px;
                     top: -1px;
-                    width: 12px;
+                    width: 11px;
                     height: 5px;
                     border-radius: 6px 6px 1px 1px;
                     background: #c8502a;
                     &::after {
                         content: "";
                         position: absolute;
-                        left: 4px;
+                        left: 3.5px;
                         top: -2px;
                         width: 4px;
                         height: 4px;
@@ -1414,18 +1439,18 @@ export const HeadGear = styled.i<{ gear: Gear }>`
                 `;
             case "paper": // a hat folded from a newspaper
                 return css`
-                    left: 1px;
+                    left: 2px;
                     top: -3px;
-                    width: 12px;
+                    width: 10px;
                     height: 6px;
                     background: repeating-linear-gradient(0deg, #f2f2ee 0 1.5px, #bdbdb5 1.5px 2.2px);
                     clip-path: polygon(0 100%, 12% 25%, 50% 0, 88% 25%, 100% 100%);
                 `;
             default: // a tall white chef's hat
                 return css`
-                    left: 1.5px;
+                    left: 2px;
                     top: -4px;
-                    width: 11px;
+                    width: 10px;
                     height: 7px;
                     border-radius: 6px 6px 1px 1px;
                     background: #fafafa;
@@ -1526,9 +1551,9 @@ export const DogPet = styled.i<{ barking?: boolean }>`
 // the music lover: big over-ear headphones, a band over the head and a cup on each ear (kept low: the patience bar is above)
 export const Headphones = styled.i`
     position: absolute;
-    left: -1px;
+    left: 0;
     top: -1px;
-    width: 16px;
+    width: 14px;
     height: 9px;
     box-sizing: border-box;
     border: 2px solid #1d1d24;
@@ -1593,16 +1618,16 @@ export const MusicNotes = styled.i`
 // the night shift: a lamp on the forehead (lit), and a thermos in the hand
 export const Headlamp = styled.i`
     position: absolute;
-    left: 0;
+    left: 1px;
     top: 1px;
-    width: 14px;
+    width: 12px;
     height: 2px;
     background: #1f2933;
     pointer-events: none;
     &::after {
         content: "";
         position: absolute;
-        left: 5px;
+        left: 4px;
         top: -3px;
         width: 4px;
         height: 4px;

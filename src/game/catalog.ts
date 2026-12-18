@@ -297,7 +297,7 @@ export const CATALOG: Entry[] = [
         id: "concierge",
         cat: "upgrades",
         name: "Concierge",
-        text: "A man in a suit walks the stairs to the floor where kind words are needed most (VIPs first, then the longest waits), waves at two people and cheers them up, then moves on. With nobody to cheer he waits in the lobby. Level 2: almost twice as fast, four people a stop. His kind words use up theirs, just like yours. He is on the payroll: a salary of 8 coins a day, 16 on level 2.",
+        text: "A man in a suit walks the stairs to the floor where kind words are needed most (VIPs first, then the longest waits), waves at two people and cheers them up, then moves on. With nobody to cheer he waits in the lobby. Level 2: almost twice as fast, four people a stop, and he dresses up: a low black hat. His kind words use up theirs, just like yours. He is on the payroll: a salary of 8 coins a day, 16 on level 2.",
         where: "Shop",
         hint: "A suit with a kind word."
     },
@@ -522,10 +522,10 @@ export const CATALOG: Entry[] = [
         id: "plant",
         cat: "events",
         name: "The plant",
-        text: "Somebody in a straw hat brings a potted plant, sets it down in a lobby and waters it. It stays for the rest of the run: the building gets a little greener every time.",
+        text: "Some lobbies have a potted plant from the start, in random places and in four kinds: a leafy bush, a tall ficus, a cactus, flowers. Now and then the gardener in a straw hat comes with his watering can, picks one of them and waters it: it perks up for a moment.",
         where: "A lobby, by day",
         chance: "A rare surprise: a few times in a long run.",
-        hint: "The tower gets greener."
+        hint: "The flowers get their drink."
     },
     {
         id: "phone",

@@ -238,7 +238,7 @@ export const DEMOS: { [id: string]: Demo } = {
         }
     },
     mop: sceneDemo("mop", 0, "left", "The caretaker mops every lobby, left and right, with the bucket on the floor beside him, then climbs the stairs to the next floor. At the top he rides down in the lift.", 75),
-    plant: sceneDemo("plant", 1, "right", "Somebody brings a plant, puts it down and waters it. It stays.", 18),
+    plant: sceneDemo("plant", 1, "right", "The gardener comes with his watering can to the plant that stands in this lobby, waters it, and the plant perks up.", 18),
     courier: {
         floors: 4,
         cars: 1,

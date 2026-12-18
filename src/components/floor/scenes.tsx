@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
 import { Dude } from "./FloorStyled";
+import { PlantSpot, plantIn } from "../../game/plants";
 import { StickManStyled, StickManHead, Hat, PaintKit, FlatCap, HeadGear, Gear, STAIR_X, stairW } from "../stickman/StickManStyled";
 
 // SMALL SCENES IN THE BUILDING. A few of the little surprises (game/curiosities.ts) happen in the building itself: a lamp burns out
@@ -47,7 +48,8 @@ export interface FloorScene {
     paintColor: string | null; // the colour of the railing of this flight (null: bare)
     signAt: number | null; // the "wet floor" sign of the cleaner (percent of the lobby)
     wet: boolean; // the sign "Wet paint" is up (while the painter works and for a while after)
-    plantAt: number | null; // where the plant that somebody has brought stands (percent of the lobby)
+    plant: PlantSpot | null; // the plant of this lobby (it stands there all run)
+    watered: number; // counts up every time the gardener has just watered it
 }
 
 /** a floor listens for the scenes meant for it; `windows` are the middles of its windows (percent of the lobby) */
@@ -55,7 +57,8 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
     const [active, setActive] = useState<FloorScene["active"]>(null);
     const [winOpen, setWinOpen] = useState<number | null>(null);
     const [paintColor, setPaintColor] = useState<string | null>(inDemo ? null : coat);
-    const [plantAt, setPlantAt] = useState<number | null>(null);
+    const plant = plantIn(floorNumber, side, inDemo);
+    const [watered, setWatered] = useState(0);
     const [wet, setWet] = useState(false);
     const [signAt, setSignAt] = useState<number | null>(null);
     const busy = useRef(false);
@@ -63,8 +66,8 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
     const timers = useRef<number[]>([]);
     const key = useRef(0);
     const later = (fn: () => void, s: number) => timers.current.push(window.setTimeout(fn, s * 1000));
-    const stateRef = useRef<{ windows: number[]; plantAt: number | null }>({ windows, plantAt: null });
-    stateRef.current = { windows, plantAt };
+    const stateRef = useRef<{ windows: number[] }>({ windows });
+    stateRef.current = { windows };
 
     useEffect(() => {
         const go = (id: string, at: number, to: number, atPx?: number, color?: string) => {
@@ -158,13 +161,12 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                     }, dur);
                 }
             } else if (c.id === "plant") {
-                if (stateRef.current.plantAt !== null && !c.force) {
-                    return; // there is one already
+                if (!plant) {
+                    return; // no plant in this lobby
                 }
-                const at = 36 + Math.random() * 24;
-                go("plant", Math.random() < 0.5 ? 3 : 93, at);
-                // the plant is put down when he arrives, and stays for the rest of the run
-                later(() => setPlantAt(at), DUR.plant * 0.3);
+                // the gardener comes to the plant, waters it from the can, and goes
+                go("plant", Math.random() < 0.5 ? 3 : 93, plant.at);
+                later(() => setWatered(n => n + 1), DUR.plant * 0.42);
             }
         };
         const close = (idx: number) => {
@@ -190,7 +192,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [floorNumber, side]);
 
-    return { active, winOpen, paintColor, plantAt, wet, signAt };
+    return { active, winOpen, paintColor, plant, watered, wet, signAt };
 };
 
 // ---- the pieces --------------------------------------------------------------------------------------------------------------
@@ -525,33 +527,129 @@ export const WetPaint = styled.div`
     }
 `;
 
-export const Plant = styled.div`
+const perk = keyframes`
+    0% { transform: scale(1); filter: none; }
+    35% { transform: scale(1.12, 1.18); filter: brightness(1.25) saturate(1.3); }
+    100% { transform: scale(1); filter: none; }
+`;
+const drops = keyframes`
+    0% { opacity: 0; transform: translateY(-10px); }
+    30% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(3px); }
+`;
+// the potted plants of the building: four models (see game/plants.ts); every one has the pot in ::before and the plant in ::after
+const plantLook = (model: number) => {
+    switch (model) {
+        case 1: // a tall ficus: a thin trunk with a round crown, in a white pot
+            return css`
+                height: 27px;
+                &::before {
+                    left: 3px;
+                    width: 8px;
+                    height: 7px;
+                    background: #e8e2d6;
+                    border: 1px solid #b9b2a2;
+                    box-sizing: border-box;
+                }
+                &::after {
+                    left: 0;
+                    bottom: 6px;
+                    width: 14px;
+                    height: 21px;
+                    background: radial-gradient(circle at 50% 24%, #2e7d32 0 5px, transparent 5.5px), radial-gradient(circle at 24% 40%, #43a047 0 4px, transparent 4.5px),
+                        radial-gradient(circle at 76% 40%, #388e3c 0 4px, transparent 4.5px), linear-gradient(#6d4c41, #6d4c41) 50% 100% / 2px 13px no-repeat;
+                }
+            `;
+        case 2: // a cactus with two arms and a pink flower, in a small clay pot
+            return css`
+                height: 21px;
+                &::before {
+                    left: 2px;
+                    width: 8px;
+                    height: 5px;
+                }
+                &::after {
+                    left: 1px;
+                    bottom: 4px;
+                    width: 10px;
+                    height: 17px;
+                    background: radial-gradient(circle, #ff6f91 0 2px, transparent 2.5px) 50% 0 / 5px 5px no-repeat, linear-gradient(#4e9f55, #4e9f55) 50% 100% / 4px 13px no-repeat,
+                        linear-gradient(#4e9f55, #4e9f55) 0 10px / 5px 2px no-repeat, linear-gradient(#4e9f55, #4e9f55) 0 6px / 2px 6px no-repeat,
+                        linear-gradient(#4e9f55, #4e9f55) 100% 8px / 5px 2px no-repeat, linear-gradient(#4e9f55, #4e9f55) 100% 4px / 2px 6px no-repeat;
+                }
+            `;
+        case 3: // flowers: red, yellow and pink blossoms on green stems, in a blue pot
+            return css`
+                height: 20px;
+                &::before {
+                    left: 2px;
+                    width: 8px;
+                    height: 6px;
+                    background: #5d7fb5;
+                }
+                &::after {
+                    left: 0;
+                    bottom: 5px;
+                    width: 12px;
+                    height: 15px;
+                    background: radial-gradient(circle at 20% 22%, #e53935 0 2.5px, transparent 3px), radial-gradient(circle at 52% 10%, #ffd54f 0 2.5px, transparent 3px),
+                        radial-gradient(circle at 82% 28%, #f06292 0 2.5px, transparent 3px), linear-gradient(#43a047, #43a047) 20% 100% / 1px 11px no-repeat,
+                        linear-gradient(#43a047, #43a047) 52% 100% / 1px 13px no-repeat, linear-gradient(#43a047, #43a047) 82% 100% / 1px 10px no-repeat,
+                        radial-gradient(ellipse at 50% 100%, #2e7d32 0 5px, transparent 5.5px);
+                }
+            `;
+        default: // a leafy bush in a clay pot
+            return css`
+                &::before {
+                    left: 2px;
+                    width: 8px;
+                    height: 7px;
+                }
+                &::after {
+                    left: 0;
+                    bottom: 6px;
+                    width: 12px;
+                    height: 11px;
+                    background: radial-gradient(circle at 25% 60%, #4caf50 38%, transparent 41%), radial-gradient(circle at 75% 55%, #388e3c 38%, transparent 41%),
+                        radial-gradient(circle at 50% 25%, #66bb6a 40%, transparent 43%);
+                }
+            `;
+    }
+};
+export const Plant = styled.div<{ model: number; watered: number }>`
     position: absolute;
     bottom: 0;
-    width: 12px;
+    width: 14px;
     height: 17px;
-    margin-left: -6px;
+    margin-left: -7px;
     pointer-events: none;
     z-index: 1;
+    transform-origin: 50% 100%;
+    ${props => (props.watered ? css`animation: ${perk} 1.8s ease-out;` : "")}
     &::before {
         content: "";
         position: absolute;
-        left: 2px;
         bottom: 0;
-        width: 8px;
-        height: 7px;
         background: #c2603a;
         border-radius: 0 0 2px 2px;
     }
     &::after {
         content: "";
         position: absolute;
-        left: 0;
-        bottom: 6px;
-        width: 12px;
-        height: 11px;
-        background: radial-gradient(circle at 25% 60%, #4caf50 38%, transparent 41%), radial-gradient(circle at 75% 55%, #388e3c 38%, transparent 41%),
-            radial-gradient(circle at 50% 25%, #66bb6a 40%, transparent 43%);
+    }
+    ${props => plantLook(props.model)}
+    /* the drops of the watering can */
+    i {
+        position: absolute;
+        left: 3px;
+        top: -4px;
+        width: 2px;
+        height: 4px;
+        border-radius: 50%;
+        background: #6fb6e8;
+        box-shadow: 4px 2px 0 #6fb6e8, 8px -1px 0 #6fb6e8;
+        opacity: 0;
+        animation: ${drops} 1.4s ease-in 2;
     }
 `;
 
@@ -624,8 +722,8 @@ export const LobbyScene: React.FC<{ scene: FloorScene["active"] }> = ({ scene })
             );
         case "plant":
             return (
-                <Walker key={scene.key} s={s} mode="errand" p1="30%" p2="72%" style={vars}>
-                    <Figure color="#6a8f3a" gear="sun" pot={s} can={s} />
+                <Walker key={scene.key} s={s} mode="errand" p1="30%" p2="72%" style={{ ...vars, "--b": `calc(${scene.to}% - 12px)` } as React.CSSProperties}>
+                    <Figure color="#6a8f3a" gear="sun" can={s} />
                 </Walker>
             );
         case "window":

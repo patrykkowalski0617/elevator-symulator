@@ -2314,9 +2314,26 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
             if (p.viaStairs) {
                 return p.stairFloors >= 4 ? "tired" : "relieved";
             }
-            return p.waitedMs > 30000 || p.rideMs > 25000
-                ? "relieved"
-                : "happy";
+            {
+                // getting out shows what the trip was like; every fifth person just walks off with a plain face
+                const r = p.id % 5;
+                if (r === 0) {
+                    return "calm";
+                }
+                if (p.late) {
+                    return "cool"; // the latecomer who made it
+                }
+                if (p.snubs >= 2 || p.tease >= 3) {
+                    return "annoyed";
+                }
+                if (p.rideMs > 25000) {
+                    return r % 2 ? "yawning" : "tired";
+                }
+                if (p.waitedMs > 30000) {
+                    return r === 1 ? "relieved" : "annoyed";
+                }
+                return r <= 2 ? "calm" : "happy";
+            }
         case "riding": {
             const car = sim.cars[p.carId === null ? -1 : p.carId];
             if (p.kind === "kid" && car && car.extra.length > 0) {

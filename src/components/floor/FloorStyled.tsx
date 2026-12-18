@@ -656,6 +656,13 @@ const moonIn = keyframes`
     16%, 46% { opacity: 1; }
     52%, 100% { opacity: 0; }
 `;
+// the light spills towards the shaft but the walls of the lift doors are painted over it: so it fades out before the lobby ends,
+// never a hard edge at the doors
+const fadeToShaft = (side?: "left" | "right") =>
+    side
+        ? `-webkit-mask-image: linear-gradient(${side === "left" ? 90 : 270}deg, #000 30%, transparent 50%); mask-image: linear-gradient(${side === "left" ? 90 : 270}deg, #000 30%, transparent 50%);`
+        : "";
+
 // a dark tint at night with the warm glow of the ceiling lamps on top
 export const NightShade = styled.div<{ side?: "left" | "right" }>`
     &[data-dead] {
@@ -668,10 +675,11 @@ export const NightShade = styled.div<{ side?: "left" | "right" }>`
     left: ${props => (props.side === "right" ? "-100%" : "0")};
     right: ${props => (props.side === "left" ? "-100%" : "0")};
     pointer-events: none;
+    ${props => fadeToShaft(props.side)}
     /* soft and wide: a gentle warm light from the lamp above (the flat dimming of the night is in the backdrop) */
     background: radial-gradient(
         ellipse 47.5% 120% at ${props => (props.side === "right" ? "75%" : props.side === "left" ? "25%" : "50%")} 0%,
-        rgba(255, 190, 105, calc(var(--night, 0) * 0.17)),
+        rgba(var(--lamp-rgb, 255, 190, 105), calc(var(--night, 0) * 0.17 * var(--lamp-k, 1))),
         rgba(255, 190, 105, 0) 100%
     );
 `;
@@ -687,6 +695,7 @@ export const DayLight = styled.div<{ windows: number[]; dead?: boolean; side?: "
     left: ${props => (props.side === "right" ? "-100%" : "0")};
     right: ${props => (props.side === "left" ? "-100%" : "0")};
     pointer-events: none;
+    ${props => fadeToShaft(props.side)}
     background: ${props =>
         props.windows
             .map(
@@ -790,6 +799,8 @@ export const HallLamp = styled.div<{ at: number }>`
     border-radius: 0 0 6px 6px;
     background: var(--lamp-bg, #3d3d46);
     box-shadow: var(--lamp-glow, none);
+    /* every floor has its own bulb: weaker or stronger, and a shade of its own (see bulbOf) */
+    filter: hue-rotate(var(--lamp-hue, 0deg)) brightness(var(--lamp-k, 1));
     pointer-events: none;
     &::before {
         content: "";

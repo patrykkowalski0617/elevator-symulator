@@ -1,3 +1,4 @@
+import { plantLobbies } from "./plants";
 import { BOOST_BELOW, HOLD_ABOVE } from "./pacing";
 import { CHARGE_MS, QUARREL_MS, Sim } from "../simulation/engine";
 import { jokeTotalMs, JOKES } from "./jokes";
@@ -352,6 +353,13 @@ export const isScene = (id: string) => (CURIOSITIES.find(c => c.id === id) || { 
 
 /** where a scene happens: the painter on the stairs side, the lamp and the rest on either lobby */
 export const sceneTarget = (id: string, floors: number, rnd: () => number): { floor: number; side: "left" | "right" } => {
+    if (id === "plant") {
+        // the gardener goes to a lobby that has a plant
+        const spots = plantLobbies(floors);
+        if (spots.length) {
+            return spots[Math.floor(rnd() * spots.length)];
+        }
+    }
     // the painter always starts at the bottom and works his way up through every flight
     return { floor: id === "painter" || id === "mop" ? 0 : Math.floor(rnd() * Math.max(1, floors)), side: id === "painter" || id === "mop" ? "left" : rnd() < 0.5 ? "left" : "right" };
 };

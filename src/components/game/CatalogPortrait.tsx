@@ -1,4 +1,5 @@
 import React from "react";
+import styled, { css, keyframes } from "styled-components";
 import { FACES, EXTRAS } from "../stickman/StickMan";
 import { INK } from "../../layout";
 import { Attrs } from "../stickman/Attrs";
@@ -8,42 +9,132 @@ import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, Pat
 // character recognisable (hat, glasses, flag, lollipop, ...) comes from the same table as in the building (stickman/Attrs.tsx): the portrait,
 // the animation next to it and the game cannot differ.
 
-type Figure = { cloud?: boolean; color: string; face: string; gear?: string; attr?: string; phone?: boolean; charging?: boolean; small?: boolean; bar?: boolean; mood?: string; head?: React.ReactNode };
+type Figure = { cloud?: boolean; color: string; face: string; gear?: string; attr?: string; phone?: boolean; nod?: boolean; laugh?: boolean; mirror?: boolean; sneezy?: boolean; move?: string; charging?: boolean; small?: boolean; bar?: boolean; mood?: string; head?: React.ReactNode };
+
+// every portrait moves a little, in a way of its own (the whole figure; the head has its own nodding and laughing in StickManStyled)
+const kfSway = keyframes`
+    0%, 100% { transform: rotate(-3deg); }
+    50% { transform: rotate(3deg); }
+`;
+const kfHop = keyframes`
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+`;
+const kfRun = keyframes`
+    0%, 100% { transform: translateY(0) rotate(4deg); }
+    50% { transform: translateY(-2px) rotate(-1deg); }
+`;
+const kfRoll = keyframes`
+    0%, 100% { transform: translateX(-3px); }
+    50% { transform: translateX(3px); }
+`;
+const kfShake = keyframes`
+    0%, 100% { transform: translateX(-1px) rotate(-2deg); }
+    50% { transform: translateX(1px) rotate(2deg); }
+`;
+const kfWobble = keyframes`
+    0%, 100% { transform: rotate(-9deg); }
+    50% { transform: rotate(9deg); }
+`;
+const kfSneeze = keyframes`
+    0%, 62%, 100% { transform: rotate(0); }
+    70% { transform: rotate(-6deg); }
+    80% { transform: rotate(10deg) translateY(1px); }
+    90% { transform: rotate(2deg); }
+`;
+const kfSlump = keyframes`
+    0%, 100% { transform: rotate(0) translateY(0); }
+    50% { transform: rotate(5deg) translateY(1px); }
+`;
+const kfDance = keyframes`
+    0%, 100% { transform: translateY(0) rotate(-6deg); }
+    50% { transform: translateY(-3px) rotate(6deg); }
+`;
+const kfPush = keyframes`
+    0%, 100% { transform: translateX(0) rotate(0); }
+    50% { transform: translateX(1.5px) rotate(2deg); }
+`;
+// the sniffler: a normal face, then the sneeze, then the normal face again (in step with the head jerk of kfSneeze)
+const kfFaceCalm = keyframes`
+    0%, 66%, 94%, 100% { opacity: 1; }
+    68%, 92% { opacity: 0; }
+`;
+const kfFaceSneeze = keyframes`
+    0%, 66%, 94%, 100% { opacity: 0; }
+    68%, 92% { opacity: 1; }
+`;
+const SneezeFace = styled.span`
+    position: relative;
+    display: inline-block;
+    i {
+        font-style: normal;
+        animation: ${kfFaceCalm} 3s ease-in-out infinite;
+    }
+    b {
+        font-weight: normal;
+        position: absolute;
+        left: 0;
+        top: 0;
+        animation: ${kfFaceSneeze} 3s ease-in-out infinite;
+    }
+`;
+const MOVES: { [k: string]: ReturnType<typeof css> } = {
+    push: css`animation: ${kfPush} 1.8s ease-in-out infinite;`,
+    sway: css`animation: ${kfSway} 2.4s ease-in-out infinite;`,
+    slow: css`animation: ${kfSway} 3.6s ease-in-out infinite;`,
+    hop: css`animation: ${kfHop} 0.55s ease-in-out infinite;`,
+    run: css`animation: ${kfRun} 0.26s ease-in-out infinite;`,
+    roll: css`animation: ${kfRoll} 2.6s ease-in-out infinite;`,
+    shake: css`animation: ${kfShake} 0.22s ease-in-out infinite;`,
+    wobble: css`animation: ${kfWobble} 1.1s ease-in-out infinite;`,
+    sneeze: css`animation: ${kfSneeze} 3s ease-in-out infinite;`,
+    slump: css`animation: ${kfSlump} 2.8s ease-in-out infinite;`,
+    dance: css`animation: ${kfDance} 0.6s ease-in-out infinite;`
+};
+// seconds of one cycle per move: a group never moves in step (every figure gets its own multiple of it)
+const MOVE_BASE: { [k: string]: number } = { sway: 2.4, slow: 3.6, hop: 0.55, run: 0.26, roll: 2.6, shake: 0.22, push: 1.8, wobble: 1.1, sneeze: 3, slump: 2.8, dance: 0.6, "": 1 };
+const Mover = styled.div<{ mv?: string }>`
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-origin: bottom center;
+    ${props => (props.mv ? MOVES[props.mv] : "")}
+`;
 
 const GUEST = "#3f7fb7";
 const FIGURES: { [id: string]: Figure[] } = {
-    guest: [{ color: GUEST, face: FACES.calm, bar: true }],
-    vip: [{ color: "#3d4352", face: FACES.calm, attr: "vip" }],
-    late: [{ color: GUEST, face: FACES.rushing, mood: "rushing", attr: "late" }],
-    wheelchair: [{ color: GUEST, face: FACES.calm, gear: "wheelchair" }],
+    guest: [{ move: "sway", color: GUEST, face: FACES.calm, bar: true }],
+    vip: [{ move: "slow", color: "#3d4352", face: FACES.calm, attr: "vip" }],
+    late: [{ move: "run", color: GUEST, face: FACES.rushing, mood: "rushing", attr: "late" }],
+    wheelchair: [{ move: "slow", color: GUEST, face: FACES.calm, gear: "wheelchair" }],
     stroller: [{ color: "#b0587a", face: FACES.calm, gear: "stroller" }],
-    cart: [{ color: "#5d8a4a", face: FACES.working, gear: "cart" }],
-    kid: [{ color: "#d4793a", face: FACES.playful, small: true, gear: "kid", attr: "kid" }],
-    tech: [{ color: "#e8791c", face: FACES.calm, gear: "tech", attr: "tech" }],
-    elder: [{ color: "#7b6a8f", face: FACES.calm, gear: "elder", attr: "elder" }],
+    cart: [{ move: "push", color: "#5d8a4a", face: FACES.working, gear: "cart" }],
+    kid: [{ move: "hop", color: "#d4793a", face: FACES.playful, small: true, gear: "kid", attr: "kid" }],
+    tech: [{ move: "sway", color: "#e8791c", face: FACES.calm, gear: "tech", attr: "tech" }],
+    elder: [{ move: "slump", color: "#7b6a8f", face: FACES.calm, gear: "elder", attr: "elder" }],
     tour: [
-        { color: "#2f8f9d", face: FACES.chatting, attr: "tourlead" },
-        { color: "#2f8f9d", face: FACES.chatting, attr: "tour" },
-        { color: "#2f8f9d", face: FACES.chatting, attr: "tour" },
-        { color: "#2f8f9d", face: FACES.chatting, attr: "tour" }
+        { move: "slow", color: "#2f8f9d", face: FACES.chatting, attr: "tourlead" },
+        { move: "sway", color: "#2f8f9d", face: FACES.chatting, attr: "tour" },
+        { move: "hop", color: "#2f8f9d", face: FACES.chatting, attr: "tour" },
+        { move: "slump", color: "#2f8f9d", face: FACES.chatting, attr: "tour" }
     ],
-    phone: [{ color: GUEST, face: FACES.phone, phone: true }],
+    phone: [{ move: "sway", color: GUEST, face: FACES.phone, phone: true }],
     // the phone hangs on its cable from the wall socket: not somebody on the phone, somebody whose battery is flat
     charger: [{ color: GUEST, face: FACES.calm, charging: true }],
-    delegation: [0, 1, 2].map(() => ({ color: "#3d4352", face: FACES.calm, attr: "vip" })),
-    bowler: [{ color: "#2b2b30", face: FACES.unamused, attr: "inspector", head: <HeadGear gear="bowler" /> }],
+    delegation: ["slow", "sway", "slump"].map(mv => ({ move: mv, color: "#3d4352", face: FACES.calm, attr: "vip" })),
+    bowler: [{ move: "slow", color: "#2b2b30", face: FACES.unamused, attr: "inspector", head: <HeadGear gear="bowler" /> }],
     // the face after the jump, with the stars over the head (the best-known moment of the jumper)
-    railing: [{ color: "#3a3a44", face: FACES.dizzy, mood: "dizzy", attr: "hop" }],
+    railing: [{ move: "wobble", color: "#3a3a44", face: FACES.dizzy, mood: "dizzy", attr: "hop" }],
     // the guests of the little surprises: dressed as in the building (stickman/StickMan.tsx)
     // the two who argue (a top hat and a woolly hat), and the guests of the house-warming
     quarrel: [
-        { color: "#b3262b", face: FACES.arguing, mood: "arguing", head: <HeadGear gear="top" /> },
-        { color: "#243b73", face: FACES.arguing, mood: "arguing", head: <HeadGear gear="beanie" /> }
+        { move: "shake", color: "#b3262b", face: FACES.arguing, mood: "arguing", head: <HeadGear gear="top" /> },
+        { move: "wobble", color: "#243b73", face: FACES.arguing, mood: "arguing", head: <HeadGear gear="beanie" /> }
     ],
-    party: [0, 1, 2].map(() => ({ color: "#d81b8a", face: FACES.chatting, head: <PartyHat /> })),
+    party: ["dance", "hop", "sway"].map(mv => ({ move: mv, color: "#d81b8a", face: FACES.chatting, head: <PartyHat /> })),
     dogwalker: [
         {
-            color: "#7a8f3b",
+            move: "sway", color: "#7a8f3b",
             face: FACES.calm,
             head: (
                 <>
@@ -59,13 +150,13 @@ const FIGURES: { [id: string]: Figure[] } = {
     // the moment he lets one go: the face 😳 and the green cloud behind him, as in the building
     // the two who are telling each other a joke (the end of it: both laugh)
     joke: [
-        { color: "#d4793a", face: FACES.laughing },
-        { color: GUEST, face: FACES.laughing }
+        { move: "sway", color: "#d4793a", face: FACES.laughing },
+        { move: "slump", color: GUEST, face: FACES.laughing, mirror: true }
     ],
     // the guest with a cold: nothing but the face (the sneeze) says it
-    sniffle: [{ color: "#6f8fa8", face: FACES.sneezing }],
+    sniffle: [{ move: "sneeze", color: "#6f8fa8", face: FACES.sneezing, sneezy: true }],
     gas: [{ color: "#7d7b5a", face: FACES.toot, cloud: true }],
-    headphones: [{ color: "#6b3fa0", face: FACES.calm, head: (
+    headphones: [{ move: "sway", color: "#6b3fa0", face: FACES.calm, nod: true, head: (
         <>
             <Headphones />
             <MusicNotes>
@@ -74,19 +165,19 @@ const FIGURES: { [id: string]: Figure[] } = {
             </MusicNotes>
         </>
     ) }],
-    nightshift: [{ color: "#2c4f86", face: FACES.calm, head: (
+    nightshift: [{ move: "slump", color: "#2c4f86", face: FACES.calm, head: (
         <>
             <Headlamp />
             <Thermos />
         </>
     ) }],
-    shopper: [{ color: "#c98a2b", face: FACES.calm, head: (
+    shopper: [{ move: "sway", color: "#c98a2b", face: FACES.calm, head: (
         <>
             <ShoppingBags />
             <HeadGear gear="sun" />
         </>
     ) }],
-    courier: [{ color: "#7a4b24", face: FACES.calm, head: (
+    courier: [{ move: "run", color: "#7a4b24", face: FACES.calm, head: (
         <>
             <ParcelBox />
             <FlatCap tone={2} />
@@ -96,7 +187,7 @@ const FIGURES: { [id: string]: Figure[] } = {
 
 export const hasPortrait = (id: string): boolean => !!FIGURES[id];
 
-const Person = ({ f }: { f: Figure }) => (
+const Person = ({ f, idx }: { f: Figure; idx: number }) => (
     <div
         style={{
             position: "relative",
@@ -108,8 +199,9 @@ const Person = ({ f }: { f: Figure }) => (
             transformOrigin: "bottom center"
         }}
     >
+        <Mover mv={f.move} style={{ animationDelay: `${-0.37 * idx}s`, animationDuration: `${[1, 1.31, 0.83, 1.17][idx % 4] * MOVE_BASE[f.move || ""]}s` }}>
         {f.gear ? <Gear kind={f.gear} /> : null}
-        {f.cloud ? <FartCloud still><b /><b /><b /></FartCloud> : null}
+        {f.cloud ? <FartCloud loop><b /><b /><b /></FartCloud> : null}
         {f.charging ? (
             <>
                 <ChargePhone>
@@ -128,7 +220,7 @@ const Person = ({ f }: { f: Figure }) => (
         ) : null}
         {f.mood && EXTRAS[f.mood] ? <span style={{ position: "absolute", top: -15, left: 1, fontSize: 11, lineHeight: 1 }}>{EXTRAS[f.mood]}</span> : null}
         <StickManStyled color={f.color}>
-            <StickManHead>
+            <StickManHead nod={f.nod} laugh={f.face === FACES.laughing}>
                 <Attrs k={f.attr} />
                 {f.head}
                 {f.phone ? (
@@ -137,10 +229,11 @@ const Person = ({ f }: { f: Figure }) => (
                         <PhoneHeld left={false} />
                     </>
                 ) : (
-                    f.face
+                    f.sneezy ? <SneezeFace><i>{FACES.calm}</i><b>{f.face}</b></SneezeFace> : f.mirror ? <span style={{ display: "inline-block", transform: "scaleX(-1)" }}>{f.face}</span> : f.face
                 )}
             </StickManHead>
         </StickManStyled>
+        </Mover>
     </div>
 );
 
@@ -170,7 +263,7 @@ export const Portrait: React.FC<{ id: string; known: boolean }> = ({ id, known }
         >
             <div style={{ display: "flex", alignItems: "flex-end", transform: `scale(${people.length > 2 ? 1.5 : 2})`, transformOrigin: "bottom center" }}>
                 {people.map((f, i) => (
-                    <Person key={i} f={f} />
+                    <Person key={i} f={f} idx={i} />
                 ))}
             </div>
         </div>

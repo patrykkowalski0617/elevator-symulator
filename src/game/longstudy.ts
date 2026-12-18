@@ -40,6 +40,9 @@ export interface LongResult {
 
 export const LONG_CAP_S = 2400;
 
+/** the studies hang a watcher here (the faces of the people, tick by tick); the game itself never sets it */
+export const studyHooks: { mood?: (id: number, mood: string, t: number) => void; curiosity?: (id: string, t: number, done: boolean) => void } = {};
+
 export const playLong = (diff: Difficulty, profile: Profile, seed: number): LongResult => {
     const rnd = seeded(seed * 7919 + 4242);
     const first = levelAt(0);
@@ -156,7 +159,10 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         });
         const cid = planCuriosity(cur, t, isNight(hourAt(t)), rnd, paceLoad(pace, t), id => canApplyCuriosity(sim, id));
         if (cid) {
-            applyCuriosity(sim, cid);
+            const done = applyCuriosity(sim, cid);
+            if (studyHooks.curiosity) {
+                studyHooks.curiosity(cid, t, done);
+            }
             ev("curiosity");
             noted(pace, "curiosity", t);
         }
@@ -373,6 +379,9 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         affordable = canBuy;
         sim.passengers.forEach(p => {
             const m = moodOf(sim, p);
+            if (studyHooks.mood) {
+                studyHooks.mood(p.id, m, t);
+            }
             if (!moodsSeen.has(m)) {
                 moodsSeen.add(m);
                 if (moodsSeen.size > 3) {
