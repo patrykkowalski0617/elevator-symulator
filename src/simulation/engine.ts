@@ -17,7 +17,7 @@
  *        -> closing -> idle / moving ...
  */
 
-import { jokeStage } from "../game/jokes";
+import { isChat, jokeStage } from "../game/jokes";
 
 export const CAR_CAPACITY = 4;
 export const MAX_WAITING_PER_FLOOR = 8;
@@ -169,7 +169,7 @@ export interface Passenger {
     quarrelRole: number; // 0 or 1: who speaks first
     jokeMs: number; // time left of a joke told to the person next to them in the queue (0: none)
     jokeTotal: number; // how long the whole joke takes (the lines, then the laughter)
-    jokeIdx: number; // which joke (game/jokes.ts)
+    jokeIdx: number; // which joke, or past the jokes which ordinary talk (game/jokes.ts)
     jokeRole: number; // 0 tells it (the even lines), 1 listens (the odd lines)
     sneezeMs: number; // the sniffler: time until the next sneeze
     sneezeFx: number; // the sniffler: time left of the sneeze and the embarrassment after it
@@ -2424,7 +2424,8 @@ export const moodOf = (sim: Sim, p: Passenger): Mood => {
     if (p.jokeMs > 0) {
         const e = p.jokeTotal - p.jokeMs;
         const stage = jokeStage(p.jokeIdx, e);
-        return stage.laugh ? "laughing" : stage.k % 2 === p.jokeRole ? "joking" : "calm";
+        const talk = isChat(p.jokeIdx); // an ordinary talk: a friendly face for the one who speaks, nobody laughs at the end
+        return stage.laugh ? (talk ? "calm" : "laughing") : stage.k % 2 === p.jokeRole ? (talk ? "chatting" : "joking") : "calm";
     }
 
     // looking at the phone while waiting

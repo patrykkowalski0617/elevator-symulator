@@ -447,6 +447,15 @@ export const CATALOG: Entry[] = [
         hint: "Did you hear the one about..."
     },
     {
+        id: "chat",
+        cat: "people",
+        name: "Small talk",
+        text: "Two neighbours side by side in a queue: \"Hello, neighbour!\", a compliment, a word about the weather, a few short lines said in turns. One of twenty little talks. No laughing and no shouting, then they go back to waiting. Just for the eyes.",
+        where: "Any queue",
+        chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
+        hint: "Good to see you!"
+    },
+    {
         id: "shopper",
         cat: "people",
         name: "Shopping",

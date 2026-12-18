@@ -153,6 +153,11 @@ const FIGURES: { [id: string]: Figure[] } = {
         { move: "sway", color: "#d4793a", face: FACES.laughing },
         { move: "slump", color: GUEST, face: FACES.laughing, mirror: true }
     ],
+    // the two neighbours who are having a little talk: friendly faces, no laughing
+    chat: [
+        { move: "sway", color: "#5a8f6a", face: FACES.chatting },
+        { move: "slump", color: GUEST, face: FACES.chatting, mirror: true }
+    ],
     // the guest with a cold: nothing but the face (the sneeze) says it
     sniffle: [{ move: "sneeze", color: "#6f8fa8", face: FACES.sneezing, sneezy: true }],
     gas: [{ color: "#7d7b5a", face: FACES.toot, cloud: true }],

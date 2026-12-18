@@ -209,6 +209,24 @@ export const DEMOS: { [id: string]: Demo } = {
             applyCuriosity(sim, "joke");
         }
     },
+    chat: {
+        floors: 4,
+        cars: 1,
+        lengthS: 18,
+        look: "Two neighbours next to each other in the queue say hello and exchange a few ordinary words, then go on waiting.",
+        setup: sim => {
+            still(sim);
+            guest(sim, 1, 0);
+            guest(sim, 1, 0);
+            sim.passengers.forEach(p => {
+                p.arriveMs = 0;
+                p.patienceMs = 90000;
+                p.side = "right";
+                p.phoneAt = -1;
+            });
+            applyCuriosity(sim, "chat");
+        }
+    },
     sniffle: {
         floors: 4,
         cars: 1,

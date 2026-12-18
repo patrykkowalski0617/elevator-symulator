@@ -108,12 +108,42 @@ export const JOKES: string[][] = [
     ["Knock knock!", "Who's there?", "Hatch.", "Hatch who?", "Bless you!"]
 ];
 
-/** how long the whole joke takes: every line has its time, then they laugh */
-export const jokeTotalMs = (idx: number): number => JOKES[idx % JOKES.length].reduce((t, l) => t + jokeLineMs(l), 0) + JOKE_LAUGH_MS;
+// 20 ordinary little talks for neighbours in the queue (the surprise "chat"): "hello, neighbour", a compliment, the weather. Short, a few lines said
+// in turns like a joke (the even lines are the first one's, the odd ones the other's), and no laughing at the end: they just nod and go on waiting.
+export const CHATS: string[][] = [
+    ["Hello, neighbour!", "Oh, hello! How are you?", "Can't complain. And you?", "Same here, thanks."],
+    ["Good to see you!", "You too! It's been ages."],
+    ["Is the lift always this slow?", "Always. You get used to it.", "I'd rather not."],
+    ["Nice coat!", "Thank you, it's new.", "It suits you."],
+    ["How is the family?", "All well, thanks!", "Say hello from me."],
+    ["Is this the queue for the lift?", "It is.", "Good, I thought so."],
+    ["Did you hear the noise last night?", "Upstairs again?", "Who else."],
+    ["Lovely weather today.", "Yes, finally!"],
+    ["Which floor are you on?", "The fourth. And you?", "The second. So we are neighbours!", "Small world."],
+    ["Have a nice day!", "You too, take care!"],
+    ["Is that your dog I hear at night?", "Sorry, he sings when I am out.", "Honestly, he has a nice voice."],
+    ["Did you get my parcel by mistake?", "A big brown box? Yes!", "I'll come by later."],
+    ["Are you moving out?", "No, just a new sofa.", "Ah, the stairs will be fun."],
+    ["Cold today, isn't it?", "Freezing. Tea weather.", "Tea weather, exactly."],
+    ["Your plants look great!", "Thanks, I talk to them.", "Maybe I should too."],
+    ["Long day?", "Endless. And you?", "Same. Almost home, though."],
+    ["Is it Monday already?", "Feels like it every day.", "Don't say that."],
+    ["Are you going to the meeting about the roof?", "Of course not.", "Me neither. See you there."],
+    ["Smells good from your flat!", "Soup. Come by on Sunday!", "I will, thank you!"],
+    ["Mind the step, it's wet.", "Thanks, I almost slipped!", "Happens to everybody."]
+];
+
+/** the dialogs of the queue: the jokes first, then the ordinary talks (an index past the jokes is a talk) */
+export const dialog = (idx: number): string[] => (idx < JOKES.length ? JOKES[idx] : CHATS[(idx - JOKES.length) % CHATS.length]);
+export const isChat = (idx: number): boolean => idx >= JOKES.length;
+export const CHAT_END_MS = 1500; // after the last word of a talk: a moment of silence, and they go back to waiting
+
+/** how long the whole dialog takes: every line has its time, then the laughter (a joke) or a moment of silence (a talk) */
+export const jokeTotalMs = (idx: number): number => dialog(idx).reduce((t, l) => t + jokeLineMs(l), 0) + (isChat(idx) ? CHAT_END_MS : JOKE_LAUGH_MS);
 
 /** where the joke is after `elapsed` ms: which line is being said (k), or the laughter at the end */
 export const jokeStage = (idx: number, elapsed: number): { k: number; laugh: boolean } => {
-    const lines = JOKES[idx % JOKES.length];
+    const lines = dialog(idx);
     let t = 0;
     for (let k = 0; k < lines.length; k++) {
         t += jokeLineMs(lines[k]);
@@ -130,5 +160,5 @@ export const jokeLine = (p: { jokeMs: number; jokeTotal: number; jokeIdx: number
         return undefined;
     }
     const { k, laugh } = jokeStage(p.jokeIdx, p.jokeTotal - p.jokeMs);
-    return !laugh && k % 2 === p.jokeRole ? JOKES[p.jokeIdx % JOKES.length][k] : undefined;
+    return !laugh && k % 2 === p.jokeRole ? dialog(p.jokeIdx)[k] : undefined;
 };
