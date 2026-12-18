@@ -324,7 +324,7 @@ export const CATALOG: Entry[] = [
         id: "growth",
         cat: "events",
         name: "The tower grows",
-        text: "The owner adds one floor at a time, from 5 up to 11, and every new floor lets you choose one of three perks. The first floor comes after 4 minutes, then the gaps grow longer, up to 5 minutes. New tenants move in, and new trouble moves in with them: VIPs and breakdowns after 6 minutes; kids, furniture trolleys and double breakdowns after 12; fire alarms after 12. Salaries, subscriptions and the electricity of the cars rise 18% with every floor above five. A new shelf opens in the shop half a minute after every new floor, and the next level of an upgrade opens 90 seconds after the one before. The first minute and a half is always calm.",
+        text: "The owner adds one floor at a time, from 5 up to 11, and every new floor lets you choose one of three perks. The first floor comes after 4 minutes, then the gaps grow longer, up to 5 minutes. New tenants move in, and new trouble moves in with them: VIPs and breakdowns after 6 minutes; kids, furniture trolleys and double breakdowns after 12; fire alarms after 12. Salaries, subscriptions and the electricity of the cars rise 18% with every floor above five. A new shelf opens in the shop five seconds after every new floor, and the next level of an upgrade opens 90 seconds after the one before. The first minute and a half is always calm.",
         where: "After 4, 8, 12.5, 17, 22 and 27 minutes of play",
         chance: "Six times a run; then the tower is complete.",
         hint: "Up, and up."

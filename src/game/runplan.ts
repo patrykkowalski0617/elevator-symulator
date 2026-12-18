@@ -8,7 +8,7 @@ import { hourAt } from "./clock";
 
 export const OPENING = 90; // seconds that are never touched by the plan
 /** the seconds of the run when the tower grows by one floor (the director builds the floors from it): a new shelf of the shop opens at every one of them */
-export const SHELF_AFTER_S = 30; // the new shelf appears this long after the new floor
+export const SHELF_AFTER_S = 5; // the new shelf appears this long after the new floor
 export const GROWTH_AT = [240, 492, 756, 1032, 1320, 1620];
 const ERA = 360; // the same as ERA_S of the director (it imports this file, not the other way round)
 
@@ -122,7 +122,7 @@ export interface RunPlan {
 
 export const makeRunPlan = (seed: number): RunPlan => {
     const rnd = rngFor(seed * 7919 + 13);
-    // The shelves of the shop: every new floor brings something new to the cart (one shelf opens half a minute AFTER the tower grows, never together with the perk choice), and the
+    // The shelves of the shop: every new floor brings something new to the cart (one shelf opens a few seconds AFTER the tower grows, never in the same second as the growth), and the
     // slots between them are filled too. The maintenance contract and the engineer come early (breakdowns start with the second era). The express
     // car, the fast drives, the dispatcher and the service lift need money and cars: they come in the last four slots, never at the start.
     const unlock: { [id: string]: number } = {};
@@ -131,7 +131,7 @@ export const makeRunPlan = (seed: number): RunPlan => {
     const heavy = ["express", "speed", "dispatcher", "service"];
     const light = shuffled(LATER.filter(id => !heavy.includes(id) && id !== "maintenance" && id !== "engineer"), rnd);
     const heavyOrder = shuffled(heavy, rnd);
-    const [g0, g1, g2, g3, g4, g5] = GROWTH_AT.map(at => at + SHELF_AFTER_S + jitter() / 2);
+    const [g0, g1, g2, g3, g4, g5] = GROWTH_AT.map(at => at + SHELF_AFTER_S + Math.round(rnd() * 3));
     const slots = [120 + jitter(), g0, g1, g2, 890 + jitter(), g3, 1170 + jitter(), g4, g5]; // nine: the light ones first, then the heavy
     light.concat(heavyOrder).forEach((id, n) => (unlock[id] = slots[n]));
     unlock.maintenance = Math.round((g0 + g1) / 2) + jitter(); // 6:00 or so

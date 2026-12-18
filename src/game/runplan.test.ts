@@ -42,12 +42,12 @@ test("every shop item is on a shelf in the plan, and the whole shop is open befo
     }
 });
 
-test("every new floor brings a new shelf to the shop, half a minute after the floor and not together with the perk", () => {
+test("every new floor brings a new shelf to the shop, five seconds after the floor, never in the same second", () => {
     for (let seed = 1; seed <= 40; seed++) {
         const plan = makeRunPlan(seed);
         const times = Object.keys(plan.unlock).map(id => plan.unlock[id]);
         GROWTH_AT.forEach(at => {
-            expect(times.some(x => x >= at + SHELF_AFTER_S && x <= at + SHELF_AFTER_S + 12)).toBe(true);
+            expect(times.some(x => x >= at + SHELF_AFTER_S && x <= at + SHELF_AFTER_S + 3)).toBe(true);
             expect(times.some(x => x >= at - 5 && x < at + SHELF_AFTER_S)).toBe(false); // nothing opens together with the growth
         });
     }

@@ -294,7 +294,7 @@ visits at the shop (36-38 per run, the longest stretch without one about 190-210
 From the user's play on Normal (8 floors): nothing to do at times, too crowded most of the time, too much cash (everything bought, the express car all four levels at once).
 Added and measured (Normal 1.0 / 0.55 / 1.3 / 1.0, Easy 0.8 / 0.7 / 0.9 / 1.0, Hard 1.25 / 0.6 / 1.3 / 1.0):
 the run is a week (weekend: no morning rush, a steady midday, a softer evening; Friday evening heavier), waves of 53 and 97 s on the crowd (depth 1.4, QUIET 0.7, RUSH 1.8),
-a new shelf of the shop 30-45 s after every new floor (the four heavy items in the last slots), the next level of an upgrade only 90 s after the one before,
+a new shelf of the shop 5-8 s after every new floor (the four heavy items in the last slots), the next level of an upgrade only 90 s after the one before,
 salaries, subscriptions and the electricity +18% per floor above five (it replaced the coin factor as the lever for the coins left),
 the quiet help `mercyAt` (patience of new guests +12% when the bar is under 30, -5% above 85; Easy x1.5, Hard x0.5), the green push of the tension director builds up over 7 minutes,
 the alarm from the third era, and the bored boost (VIPs, breakdowns, alarms up to 2.5x when the attention is under BORED_BELOW).
