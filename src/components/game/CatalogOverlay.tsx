@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { CATALOG, CATEGORIES, CatId, isSeen, stageOf } from "../../game/catalog";
 import { DEMOS } from "../../game/demos";
+import { DoorIcon } from "./DoorIcon";
 import { FACE_HINTS } from "../../game/faces";
 import { Progress } from "../../game/storage";
 import { FEE_WORD, perDay, UPGRADES } from "../../game/game";
@@ -220,6 +221,13 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                         }}
                                     >
                                         {e.cat === "people" ? <Portrait id={e.id} known={known} /> : null}
+                                        {e.id === "doors" && known ? (
+                                            <div style={{ display: "flex", gap: SP[2], marginBottom: SP[1] }}>
+                                                {[1, 2, 3].map(n => (
+                                                    <DoorIcon key={n} size={44} trim={n} />
+                                                ))}
+                                            </div>
+                                        ) : null}
                                         <b>{known ? shown(e).name : "???"}</b>
                                         <div style={{ margin: `${SP[1]}px 0` }}>
                                             {known ? forTouch(shown(e).text) : e.hint ? <i>{forTouch(e.hint)}</i> : `${UNSEEN[e.cat] || "Something"} you have not seen yet.`}

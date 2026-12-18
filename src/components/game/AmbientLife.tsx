@@ -121,6 +121,12 @@ const look = (t: Thing, left: boolean) => {
 // the sky above the roof of the building as it is now (see BuildingStyled: it stands on the ground, 95% of the window high at most)
 const skyY = (floors: number): number => {
     const h = window.innerHeight;
+    if (window.innerWidth <= 820) {
+        // the phone: the building stands at the bottom of the space between the bars (see BuildingStyled), the sky is what is left above it
+        const room = h - 146;
+        const free = room - Math.min(room, floors * maxFloorPx(floors) + 12);
+        return 110 + Math.random() * Math.max(10, free - 40);
+    }
     const roof = 0.95 * h - Math.min(0.95 * h - 40, floors * maxFloorPx(floors) + 12);
     return 16 + Math.random() * Math.max(14, roof - 70);
 };

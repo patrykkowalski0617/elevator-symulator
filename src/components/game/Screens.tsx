@@ -1,4 +1,5 @@
 import React from "react";
+import { DoorIcon } from "./DoorIcon";
 import styled from "styled-components";
 import { DIFFICULTIES, Difficulty, GameState } from "../../game/game";
 import { Level } from "../../game/levels";
@@ -195,7 +196,7 @@ export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id
                 const p = PICKS.find(x => x.id === id)!;
                 return (
                     <LevelCard key={id} locked={false} onClick={() => armed && onPick(id)} style={{ margin: `${SP[2]}px 0`, width: "100%", display: "flex", gap: SP[3], alignItems: "center" }}>
-                        <span style={{ fontSize: FS.h2, width: 34, textAlign: "center" }}>{p.icon}</span>
+                        <span style={{ fontSize: FS.h2, width: 34, textAlign: "center" }}>{p.id === "doors" ? <DoorIcon size={30} trim={1} /> : p.icon}</span>
                         <span>
                             <b>{p.name}</b>
                             <Small>{p.desc}</Small>

@@ -39,17 +39,20 @@ export const LONG_PAY = 0.85;
 // the difficulties of the long game (tuned with the bots, see BALANCE_STUDY.md): Hard is what Normal used to be,
 // Normal is a little kinder (a first-time player has to be able to get through the first floors)
 export const LONG_NORMAL = { crowd: 1.3, patience: 0.94, loss: 1.12, coins: 1 };
+export const LONG_EASY = { crowd: 0.92, patience: 1.15, loss: 0.9, coins: 1.05 }; // Easy is for discovering, but the bar must be able to turn yellow now and then
 export const LONG_HARD = { crowd: 1.5, patience: 0.9, loss: 1.2, coins: 0.95 };
 
 const PAY_ORIGINAL = ENDLESS_PAY;
 const HARD_ORIGINAL = { ...DIFFICULTIES.hard };
 const NORMAL_ORIGINAL = { ...DIFFICULTIES.normal };
+const EASY_ORIGINAL = { ...DIFFICULTIES.easy };
 
 /** the long game has its own pay and its own Hard; the old levels get theirs back */
 export const setLongRules = (on: boolean) => {
     setEndlessPay(on ? LONG_PAY : PAY_ORIGINAL);
     Object.assign(DIFFICULTIES.hard, on ? LONG_HARD : HARD_ORIGINAL);
     Object.assign(DIFFICULTIES.normal, on ? LONG_NORMAL : NORMAL_ORIGINAL);
+    Object.assign(DIFFICULTIES.easy, on ? LONG_EASY : EASY_ORIGINAL);
 };
 
 // the test lab can set the number of floors by hand (null: the building grows by itself as always)

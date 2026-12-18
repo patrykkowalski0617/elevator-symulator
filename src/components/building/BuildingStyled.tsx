@@ -32,10 +32,13 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number
         height: 400px;
         /* the biggest building reaches down to the bottom: the bar on top (98 + 4 of air) + the roof (36) + 8 of air */
         height: calc(100vh - 146px - env(safe-area-inset-bottom, 0px));
-        height: calc(100dvh - 146px - env(safe-area-inset-bottom, 0px));
-        min-height: 300px;
+        /* a low building (the first levels) does not stretch over the screen: it stands on the ground and the sky stays above it */
+        --phone-room: calc(100dvh - 146px - env(safe-area-inset-bottom, 0px));
+        --phone-h: min(var(--phone-room), ${props => props.numberOfFloors * maxFloorPx(props.numberOfFloors) + 12}px);
+        height: var(--phone-h);
+        min-height: min(300px, var(--phone-h));
         min-width: 0;
-        margin: 36px 6px 0;
+        margin: calc(36px + var(--phone-room) - var(--phone-h)) 6px 0;
         max-width: none;
     }
     /* a small copy of the same building, for the catalog: a fixed height */
