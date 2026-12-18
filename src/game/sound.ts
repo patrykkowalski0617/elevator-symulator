@@ -21,7 +21,14 @@ export type SoundId =
     | "breakdown"
     | "powerCut"
     | "powerOn"
-    | "sneeze";
+    | "sneeze"
+    | "send"
+    | "deny"
+    | "cheer"
+    | "lift"
+    | "drop"
+    | "engineer"
+    | "toggle";
 
 export type Kit = { c: AudioContext; out: AudioNode; t: number };
 
@@ -178,6 +185,102 @@ export const SOUNDS: Def[] = [
             noise(k, { f: 2000, type: "highpass", d: 0.03, v: 0.08 });
             tone(k, { f: hz(C5 - 12), d: 0.5, v: 0.08 });
             tone(k, { f: hz(G5 - 12), at: 0.08, d: 0.6, v: 0.07 });
+        }
+    },
+    // the actions of the player: each has a timbre of its own, so that none of them is taken for a bell, a coin or another action. All are low,
+    // soft and short (the bells and coins are sines, these are triangles, squares and bursts of noise).
+    {
+        id: "send",
+        gain: 0.7,
+        name: "Send a car",
+        use: "The player sends a car to a floor.",
+        group: "act",
+        gap: 0.2,
+        play: k => {
+            // a soft dispatch: a rising breath and two low square beeps, a step up
+            noise(k, { f: 500, to: 1400, q: 1.2, d: 0.22, v: 0.05 });
+            tone(k, { f: hz(C4 - 24), type: "square", d: 0.09, v: 0.05 });
+            tone(k, { f: hz(G4 - 24), type: "square", at: 0.1, d: 0.16, v: 0.05 });
+        }
+    },
+    {
+        id: "deny",
+        gain: 0.7,
+        name: "Not now",
+        use: "The player asks for the car while the skill is still recharging or in use.",
+        group: "act",
+        gap: 0.4,
+        play: k => {
+            tone(k, { f: hz(D4 - 24), to: hz(D4 - 36), type: "triangle", d: 0.2, v: 0.07 });
+        }
+    },
+    {
+        id: "cheer",
+        gain: 0.7,
+        name: "Cheer up",
+        use: "The player cheers a waiting guest up (a click on them).",
+        group: "act",
+        gap: 0.12,
+        play: k => {
+            // a little pop with a warm two-note blip, a step up
+            noise(k, { f: 900, q: 2, d: 0.04, v: 0.07 });
+            tone(k, { f: hz(E4 - 12), type: "triangle", d: 0.1, v: 0.08 });
+            tone(k, { f: hz(G4 - 12), type: "triangle", at: 0.07, d: 0.14, v: 0.08 });
+        }
+    },
+    {
+        id: "lift",
+        gain: 0.7,
+        name: "Pick up",
+        use: "The player picks a guest up.",
+        group: "act",
+        gap: 0.15,
+        play: k => {
+            // a swoop up
+            tone(k, { f: hz(C4 - 24), to: hz(G4 - 12), type: "sawtooth", d: 0.18, v: 0.03 });
+            noise(k, { f: 700, to: 1800, q: 1, d: 0.18, v: 0.03 });
+        }
+    },
+    {
+        id: "drop",
+        gain: 0.7,
+        name: "Put down",
+        use: "The player puts the guest down.",
+        group: "act",
+        gap: 0.15,
+        play: k => {
+            // a swoop down and a soft thud
+            tone(k, { f: hz(G4 - 12), to: hz(C4 - 24), type: "sawtooth", d: 0.14, v: 0.03 });
+            tone(k, { f: 90, to: 55, at: 0.14, d: 0.12, v: 0.1 });
+        }
+    },
+    {
+        id: "engineer",
+        gain: 0.7,
+        name: "Call the engineer",
+        use: "The player calls the engineer to a broken car.",
+        group: "act",
+        gap: 0.5,
+        play: k => {
+            // two metal knocks and a low note: a spanner on a pipe
+            [0, 0.16].forEach(at => {
+                noise(k, { f: 1500, q: 6, at, d: 0.07, v: 0.09 });
+                tone(k, { f: hz(D4 - 24), type: "square", at, d: 0.06, v: 0.04 });
+            });
+        }
+    },
+    {
+        id: "toggle",
+        gain: 0.7,
+        name: "Express stop switch",
+        use: "The player switches a stop of the express car on or off.",
+        group: "act",
+        gap: 0.12,
+        play: k => {
+            // a relay: two dry clicks
+            noise(k, { f: 2400, type: "highpass", d: 0.012, v: 0.07 });
+            noise(k, { f: 1800, type: "highpass", at: 0.05, d: 0.012, v: 0.05 });
+            tone(k, { f: hz(G4 - 24), type: "square", d: 0.03, v: 0.03 });
         }
     },
     {

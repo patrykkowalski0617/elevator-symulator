@@ -18,6 +18,7 @@ import Car from "../car/Car";
 import { Burst, useRise } from "../floor/Burst";
 import { DOOR_TOP } from "../cabin";
 import { CAR_CALL_EVENT } from "../../game/uievents";
+import { play } from "../../game/sound";
 import { expressLineOf, expressStops, expressDemand, toggleExpressStop } from "../../simulation/engine";
 
 type ShaftProps = {
@@ -156,6 +157,7 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                         } else if (door && expressLineOf(live, i) > 0) {
                             // the doors of the express car: switch that stop on or off
                             toggleExpressStop(live, Number(door.getAttribute("data-stop")), expressLineOf(live, i));
+                            play("toggle");
                         }
                     }}
                     style={{ cursor: sim.cars[i] && sim.cars[i].oos && !sim.cars[i].asleep ? "pointer" : undefined }}

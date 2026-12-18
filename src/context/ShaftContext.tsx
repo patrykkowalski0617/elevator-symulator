@@ -1,3 +1,4 @@
+import { play } from "../game/sound";
 import { CAR_HERE_EVENT, SKILL_WAIT_EVENT } from "../game/uievents";
 import { rec as realRec } from "../game/telemetry";
 import React, {
@@ -129,6 +130,9 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
         const before = p ? Math.round(patienceLeft(p, sim) * 100) / 100 : 0;
         const mood = poke(sim, id, action);
         if (p && (action !== "click" || p.state === "waiting")) {
+            play(action === "click" ? "cheer" : action === "lift" ? "lift" : "drop");
+        }
+        if (p && (action !== "click" || p.state === "waiting")) {
             rec("poke", [action, p.id, p.from, p.kind, before, p.cheers, mood]);
         }
     }, []);
@@ -161,6 +165,9 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
                     return false;
                 }
                 const ok = callEngineer(simRef.current, carId);
+                if (ok) {
+                    play("engineer");
+                }
                 rec("engineer", [carId, ok ? 1 : 0, c ? Math.round(c.pos * 10) / 10 : null]);
                 return ok;
             },
@@ -233,6 +240,7 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
                 } else if (!ok && (simRef.current.priorityCd > 0 || simRef.current.priority)) {
                     window.dispatchEvent(new CustomEvent(SKILL_WAIT_EVENT)); // already used or still recharging: tell the player
                 }
+                play(ok ? "send" : "deny");
                 rec("send", [floor, ok ? 1 : 0]);
                 return ok;
             }
