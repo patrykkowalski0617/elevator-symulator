@@ -18,7 +18,7 @@ import { BriefingScreen, MenuScreen, PausedScreen, PickScreen, ResultScreen } fr
 import { Chips, ShopPanel, TestLab } from "./Panels";
 import { IS_DEV, carLimit, fmt } from "./shared";
 import { RunRef, useHeartbeat } from "./useHeartbeat";
-import { VERSION } from "../../version";
+import { GAME_NAME, VERSION } from "../../version";
 import { isOpen, makeRunPlan, newSeed, parseSeed } from "../../game/runplan";
 import { newAutoMemory } from "../../game/runevents";
 import { rec, startRun, endRun, abandonRun, setClock } from "../../game/telemetry";
@@ -52,12 +52,14 @@ import { setSayFrozen } from "../stickman/sayOrder";
 import { BookIcon, CartIcon, CoinMark, CloseIcon, CoinIcon, FlaskIcon, PauseIcon, PlayIcon, SpeakerIcon } from "./icons";
 import { useSoundDirector } from "./useSoundDirector";
 import { isMuted, onSoundChange, play, setMuted, setSoundFrozen } from "../../game/sound";
+import { LAB_TOAST_EVENT } from "../../game/uievents";
 import { loadProgress, saveProgress, Progress } from "../../game/storage";
 import { usePhone, forTouch, isTouch } from "../../screen";
 import { coachText, newLearned } from "../../game/coach";
 import {
     CoachStrip,
     LabeledMeter,
+    LabDock,
     Display,
     IconBtn,
     Pill,
@@ -253,6 +255,18 @@ const Game: React.FC = () => {
         setToasts(list => [...list.slice(-3), { id, text, tone }]);
         window.setTimeout(() => dropToast(id), 4500);
     }, [dropToast]);
+
+    // the test lab says something when what it asked for has come about (the power cut waits for a moving car with riders)
+    useEffect(() => {
+        const on = (e: Event) => {
+            const d = (e as CustomEvent).detail as { text: string; tone: string };
+            if (d) {
+                toast(d.text, d.tone);
+            }
+        };
+        window.addEventListener(LAB_TOAST_EVENT, on);
+        return () => window.removeEventListener(LAB_TOAST_EVENT, on);
+    }, [toast]);
 
     // the game starts at the menu
     useEffect(() => {
@@ -458,7 +472,7 @@ const Game: React.FC = () => {
         redraw();
     };
 
-    // the painter has done every flight: now he rides down in the lift like everybody else, bucket and brush in hand
+    // the painter has done every flight: now he rides down in the elevator like everybody else, bucket and brush in hand
     useEffect(() => {
         const onDone = (e: Event) => {
             const sim = api.getSim();
@@ -529,7 +543,7 @@ const Game: React.FC = () => {
             }
             setNnmberOfCars(cars);
         } else if ((up.id === "service" || up.id === "express") && delta > 0 && sim.cars.length < carsNeeded(g.bought, up.id)) {
-            toast(`${up.id === "service" ? "The service lift" : have < 2 ? "The express car" : "The second express car"} needs ${carsNeeded(g.bought, up.id)} or more cars (one ordinary car must stay).`, "surge");
+            toast(`${up.id === "service" ? "The service elevator" : have < 2 ? "The express car" : "The second express car"} needs ${carsNeeded(g.bought, up.id)} or more cars (one ordinary car must stay).`, "surge");
             return;
         }
         g.bought[up.id] = next;
@@ -588,7 +602,52 @@ const Game: React.FC = () => {
     }
     // the phone's bar on top: the gauges (satisfaction, the send skill) and the clock; then the buttons: the catalog, the shop (with the
     // coins: they are what the shop is about) and the pause. Readouts look like readouts, only buttons look like buttons.
+    const shopFace = (
+        <>
+        {/* in this order: a green banknote, the coins with their rate right next to them; then, at the far edge, the number of
+            things that can be bought now and the cart (plain digits in the color of the text) */}
+        <span style={{ display: "inline-flex", alignItems: "center", gap: SP[1], minWidth: 0 }}>
+            <CoinMark size={28} />
+            <span style={{ display: "inline-flex", alignItems: "baseline", gap: 3 }}>
+                <b style={{ fontSize: FS.lg, fontWeight: 700 }}>
+                    {Math.floor(g.coins)}
+                    {/* the notes of gained and spent coins come out of the number */}
+                    <CoinFloat coins={g.coins} perMin={perMin} onGold />
+                </b>
+                <small style={{ fontSize: FS.xs, fontWeight: 500, opacity: 0.75, whiteSpace: "nowrap" }}>
+                    {perMin >= 0 ? "+" : ""}
+                    {perDay(perMin)}/day
+                </small>
+            </span>
+        </span>
+        <CartPing key={cartPings} ping={cartPings > 0}>
+            {affordableCount ? <b style={{ fontSize: FS.md, fontWeight: 700 }}>{affordableCount}</b> : null}
+            <CartIcon size={17} />
+        </CartPing>
+        </>
+    );
     const paused = screen === "paused" || shopOpen;
+    const catalogBtn = (
+    <Btn small style={{ minWidth: 0, overflow: "hidden", ...(phone ? {} : { padding: `0 ${SP[3]}px`, height: "auto" }) }} aria-label="Catalog" onClick={() => openCatalog()}>
+        {/* on a phone only the book and the count: the word does not fit (the label is for screen readers) */}
+        <BookIcon /> {phone ? null : "Catalog "}<span style={{ color: T.muted, fontWeight: 500 }}>{catalogCount}</span>
+    </Btn>
+    );
+    const pauseBtn = (
+    <IconBtn
+        aria-label={paused ? "Resume" : "Pause"}
+        aria-pressed={paused}
+        style={{ ...(phone ? {} : { height: "auto" }), ...(paused ? { background: T.lamp, color: T.lampInk, borderColor: "#ffc878" } : {}) }}
+        onClick={() => (shopOpen ? setShopOpen(false) : setScreen(screen === "paused" ? "playing" : "paused"))}
+    >
+        {paused ? <PlayIcon /> : <PauseIcon />}
+    </IconBtn>
+    );
+    const soundBtn = (
+    <IconBtn aria-label={muted ? "Sound is off: turn it on" : "Sound is on: turn it off"} aria-pressed={muted} style={phone ? undefined : { height: "auto" }} onClick={() => setMuted(!muted)}>
+        <SpeakerIcon off={muted} />
+    </IconBtn>
+    );
     const miniBar = (
         <MiniBar>
             {/* the thin strip on top: the difficulty of this run */}
@@ -609,10 +668,38 @@ const Game: React.FC = () => {
                     justifyContent: "space-between"
                 }}
             >
-                <span>{DIFFICULTIES[difficulty].name}</span>
-                <span title="The version of the game" style={{ color: T.muted, fontWeight: 400 }}>v{VERSION}</span>
+                <span>
+                    <span style={{ color: T.muted, fontWeight: 400 }}>Difficulty:</span>{" "}
+                    {DIFFICULTIES[difficulty].name}
+                </span>
+                <span title="The name and the version of the game" style={{ color: T.muted, fontWeight: 400 }}>
+                    {GAME_NAME} v{VERSION}
+                </span>
             </div>
-            <MiniRow>
+            {phone ? null : (
+                /* a computer: on the left a column (the satisfaction over the send skill and the clock), on the right the buttons */
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: SP[4] }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: SP[2], flex: "1 1 auto", minWidth: 0 }}>
+                        <LabeledMeter style={{ flex: "none", width: "100%" }}>
+                            <span className="label">
+                                <span>Satisfaction</span>
+                                <span>{Math.round(g.satisfaction)}%</span>
+                            </span>
+                            <MeterFill pct={g.satisfaction} color={satColor} />
+                        </LabeledMeter>
+                        <MiniRow>
+                            {barChips}
+                            {clockH < 0 ? null : <GameClock hour={clockH} slim />}
+                        </MiniRow>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "stretch", gap: SP[2], flex: "none" }}>
+                        {catalogBtn}
+                        {pauseBtn}
+                        {soundBtn}
+                    </div>
+                </div>
+            )}
+            {phone ? <MiniRow>
                 <LabeledMeter>
                     <span className="label">
                         <span>Satisfaction</span>
@@ -622,15 +709,13 @@ const Game: React.FC = () => {
                 </LabeledMeter>
                 {barChips}
                 {clockH < 0 ? null : <GameClock hour={clockH} slim />}
-            </MiniRow>
+            </MiniRow> : null}
             {/* a grid of fixed shares: the shop is wider than the catalog (it carries the coins and the cart), always the same shares whatever they say, and the pause */}
-            <MiniRow style={{ marginTop: SP[2], display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.7fr) auto auto" }}>
-                <Btn small style={{ minWidth: 0, overflow: "hidden" }} aria-label="Catalog" onClick={() => openCatalog()}>
-                    {/* on a phone only the book and the count: the word does not fit (the label is for screen readers) */}
-                    <BookIcon /> <span style={{ color: T.muted, fontWeight: 500 }}>{catalogCount}</span>
-                </Btn>
+            {phone ? <MiniRow style={{ marginTop: SP[2], display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.7fr) auto auto" }}>
+                {catalogBtn}
                 {/* left: what it is (the shop, and how many things you can buy now, on the cart); right: what you pay with (the coins,
                     and under them how fast they come) */}
+                {phone ? (
                 <ShopBtn
                     small
                     style={{ minWidth: 0, justifyContent: "space-between", padding: `0 ${SP[3]}px` }}
@@ -638,39 +723,12 @@ const Game: React.FC = () => {
                     aria-label="Shop"
                     onClick={() => (phone ? setShopOpen(true) : shopRef.current?.scrollTo({ top: 0, behavior: "smooth" }))}
                 >
-                    {/* in this order: a green banknote, the coins with their rate right next to them; then, at the far edge, the number of
-                        things that can be bought now and the cart (plain digits in the colour of the text) */}
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: SP[1] + 2, minWidth: 0 }}>
-                        <CoinMark size={18} />
-                        <span style={{ display: "inline-flex", alignItems: "baseline", gap: 3 }}>
-                            <b style={{ fontSize: FS.lg, fontWeight: 700 }}>
-                                {Math.floor(g.coins)}
-                                {/* the notes of gained and spent coins come out of the number */}
-                                <CoinFloat coins={g.coins} perMin={perMin} onGold />
-                            </b>
-                            <small style={{ fontSize: FS.xs, fontWeight: 500, opacity: 0.75, whiteSpace: "nowrap" }}>
-                                {perMin >= 0 ? "+" : ""}
-                                {perDay(perMin)}/day
-                            </small>
-                        </span>
-                    </span>
-                    <CartPing key={cartPings} ping={cartPings > 0}>
-                        {affordableCount ? <b style={{ fontSize: FS.md, fontWeight: 700 }}>{affordableCount}</b> : null}
-                        <CartIcon size={17} />
-                    </CartPing>
+                    {shopFace}
                 </ShopBtn>
-                <IconBtn
-                    aria-label={paused ? "Resume" : "Pause"}
-                    aria-pressed={paused}
-                    style={paused ? { background: T.lamp, color: T.lampInk, borderColor: "#ffc878" } : undefined}
-                    onClick={() => (shopOpen ? setShopOpen(false) : setScreen(screen === "paused" ? "playing" : "paused"))}
-                >
-                    {paused ? <PlayIcon /> : <PauseIcon />}
-                </IconBtn>
-                <IconBtn aria-label={muted ? "Sound is off: turn it on" : "Sound is on: turn it off"} aria-pressed={muted} onClick={() => setMuted(!muted)}>
-                    <SpeakerIcon off={muted} />
-                </IconBtn>
-            </MiniRow>
+                ) : null}
+                {pauseBtn}
+                {soundBtn}
+            </MiniRow> : null}
         </MiniBar>
     );
     const lesson = screen === "playing" && firstPlay.current ? coachText(sim, g, t, learned.current, isTouch()) : null;
@@ -684,7 +742,9 @@ const Game: React.FC = () => {
                     title="Shop"
                     left={
                         <Display>
-                            <CoinIcon size={14} /> {Math.floor(g.coins)}<CoinFloat coins={g.coins} perMin={perMin} />
+                            <CoinIcon size={20} gap={6} />
+                            <span style={{ textBox: "trim-both cap alphabetic" } as React.CSSProperties}>{Math.floor(g.coins)}</span>
+                            <CoinFloat coins={g.coins} perMin={perMin} />
                         </Display>
                     }
                     right={
@@ -712,23 +772,29 @@ const Game: React.FC = () => {
                 {/* the head of the shop, as on the phone: the coins, the title, the lab */}
                 <div style={{ position: "sticky", top: -SP[3], zIndex: 2, margin: `-${SP[3]}px -${SP[3]}px ${SP[2]}px`, padding: `${SP[2]}px ${SP[3]}px`, background: "rgba(24, 27, 33, 0.99)", borderBottom: `1px solid ${T.line}`, borderRadius: `${R.lg}px ${R.lg}px 0 0` }}>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", minHeight: 32 }}>
-                        <div style={{ justifySelf: "start" }}>
-                            <Display>
-                                <CoinIcon size={14} /> {Math.floor(g.coins)}
-                                <CoinFloat coins={g.coins} perMin={perMin} />
-                            </Display>
-                        </div>
+                        <div />
                         <b style={{ fontSize: FS.lg, letterSpacing: "0.04em" }}>Shop</b>
-                        <div style={{ justifySelf: "end", display: "flex", gap: SP[2] }}>
-                            {labUnlocked ? (
-                                <Btn small style={{ height: 30 }} onClick={() => setShowLab(v => !v)}>
-                                    <FlaskIcon />
-                                </Btn>
-                            ) : null}
-                        </div>
+                        <div />
+                    </div>
+                    {/* under the title: what the shop is paid with (the coins and how fast they come) and how many things can be bought now */}
+                    <div
+                        aria-label="Coins"
+                        style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            minHeight: H.control,
+                            marginTop: SP[1],
+                            padding: `0 ${SP[3]}px`,
+                            borderRadius: R.md,
+                            border: `1px solid ${T.line}`,
+                            background: "transparent",
+                            color: T.lamp
+                        }}
+                    >
+                        {shopFace}
                     </div>
                 </div>
-                {labUnlocked && showLab ? <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} floors={sim.floors} onFloors={labSetFloors} onSurprise={labSurprise} /> : null}
                 {shopList}
                 <Small style={{ marginTop: SP[3] }}>
                     Click a broken car to call the engineer.
@@ -736,19 +802,6 @@ const Game: React.FC = () => {
                     Delivered {g.delivered} · score {g.score} · stairs taken {g.gaveUp}
                     {g.delivered ? ` · average wait ${avgWait.toFixed(0)} s` : ""}
                 </Small>
-                {IS_DEV ? (
-                    <Row>
-                        <Btn small title="Dev: nothing to do right now (key B)" onClick={() => feel("boring")}>
-                            Boring
-                        </Btn>
-                        <Btn small title="Dev: too many things at once (key T)" onClick={() => feel("toomuch")}>
-                            Too much
-                        </Btn>
-                        <Btn small title="Dev: this is fun (key F)" onClick={() => feel("fun")}>
-                            Fun
-                        </Btn>
-                    </Row>
-                ) : null}
                 {lesson ? <Tip>{forTouch(lesson)}</Tip> : firstPlay.current && t < 10 ? <Tip>{forTouch(level.tip)}</Tip> : null}
             </SidePanel>
         </>
@@ -760,6 +813,12 @@ const Game: React.FC = () => {
         <>
             <ShopFlag on={hudShown} />
             {hudShown ? hud : null}
+            {/* development: the test lab is always open, to the left of the building (on a computer; on a phone it is in the shop) */}
+            {labUnlocked && !phone && (screen === "playing" || screen === "paused") ? (
+                <LabDock>
+                    <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} floors={sim.floors} onFloors={labSetFloors} onSurprise={labSurprise} />
+                </LabDock>
+            ) : null}
             {screen === "playing" && api.getSim().alarmMs > 0 ? (
                 <AlarmBanner>
                     Fire alarm: the cars are returning to the ground floor. Everybody out by the stairs!

@@ -2,15 +2,17 @@ import React from "react";
 import styled, { css, keyframes } from "styled-components";
 import { FACES, EXTRAS } from "../stickman/StickMan";
 import { INK } from "../../layout";
+import { floorColor } from "../../style_mixin";
+import { lively } from "../stickman/sayOrder";
 import { Attrs } from "../stickman/Attrs";
-import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers, FartCloud, PartyHat, HeadGear, DogPet, Woof, Headlamp, Headphones, MusicNotes, Thermos, ShoppingBags, ParcelBox, FlatCap, PaintKit, Hat } from "../stickman/StickManStyled";
+import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers, FartCloud, PartyHat, HeadGear, DogPet, Woof, Headphones, MusicNotes, Thermos, ThermosHolder, ShoppingBags, ParcelBox, FlatCap, PaintKit, Hat } from "../stickman/StickManStyled";
 import { BucketHand, CanKit, MopKit } from "../floor/scenes";
 
 // A still portrait of a kind of guest for the catalog card. The body, the face and the gear are the building's own pieces, and what makes the
 // character recognisable (hat, glasses, flag, lollipop, ...) comes from the same table as in the building (stickman/Attrs.tsx): the portrait,
 // the animation next to it and the game cannot differ.
 
-type Figure = { cloud?: boolean; color: string; face: string; gear?: string; attr?: string; phone?: boolean; nod?: boolean; laugh?: boolean; mirror?: boolean; sneezy?: boolean; yawny?: boolean; move?: string; charging?: boolean; small?: boolean; bar?: boolean; mood?: string; head?: React.ReactNode };
+type Figure = { cloud?: boolean; color: string; face: string; gear?: string; attr?: string; phone?: boolean; nod?: boolean; laugh?: boolean; mirror?: boolean; sneezy?: boolean; yawny?: boolean; move?: string; charging?: boolean; small?: boolean; bar?: boolean; mood?: string; head?: React.ReactNode; body?: React.ReactNode };
 
 // every portrait moves a little, in a way of its own (the whole figure; the head has its own nodding and laughing in StickManStyled)
 const kfSway = keyframes`
@@ -82,7 +84,7 @@ const SneezeFace = styled.span`
 // the head of the sniffler on the same 3 s cycle as the face: it swells until the face changes (68 %), then shrinks, bounces and settles
 const kfHeadSneezeCycle = keyframes`
     0%, 40% { transform: scale(1); }
-    66%, 68% { transform: scale(1.5); }
+    66%, 68% { transform: scale(1.8); }
     74% { transform: scale(0.78); }
     82% { transform: scale(1.15); }
     92%, 100% { transform: scale(1); }
@@ -121,6 +123,8 @@ const StillCan = styled(CanKit)`
 `;
 
 const GUEST = "#3f7fb7";
+// the behaviours are done by ordinary guests: the body keeps the color of a floor, never a color of its own
+const OTHER = lively(floorColor({ numberOfFloors: 7, floorNumber: 3 }));
 const FIGURES: { [id: string]: Figure[] } = {
     guest: [{ move: "sway", color: GUEST, face: FACES.calm, bar: true }],
     vip: [{ move: "slow", color: "#3d4352", face: FACES.calm, attr: "vip" }],
@@ -138,17 +142,17 @@ const FIGURES: { [id: string]: Figure[] } = {
         { move: "slump", color: "#2f8f9d", face: FACES.chatting, attr: "tour" }
     ],
     phone: [{ move: "sway", color: GUEST, face: FACES.phone, phone: true }],
-    // the phone hangs on its cable from the wall socket: not somebody on the phone, somebody whose battery is flat
+    // the phone hangs on its cable from the wall outlet: not somebody on the phone, somebody whose battery is flat
     charger: [{ color: GUEST, face: FACES.calm, charging: true }],
     delegation: ["slow", "sway", "slump"].map(mv => ({ move: mv, color: "#3d4352", face: FACES.calm, attr: "vip" })),
     bowler: [{ move: "slow", color: "#2b2b30", face: FACES.unamused, attr: "inspector", head: <HeadGear gear="bowler" /> }],
     // the face after the jump, with the stars over the head (the best-known moment of the jumper)
-    railing: [{ move: "wobble", color: "#3a3a44", face: FACES.dizzy, mood: "dizzy", attr: "hop" }],
+    railing: [{ move: "wobble", color: lively(floorColor({ numberOfFloors: 7, floorNumber: 1 })), face: FACES.dizzy, mood: "dizzy", attr: "hop" }],
     // the guests of the little surprises: dressed as in the building (stickman/StickMan.tsx)
-    // the two who argue (a top hat and a woolly hat), and the guests of the house-warming
+    // the two who argue (a top hat and a knit hat), and the guests of the house-warming
     quarrel: [
-        { move: "shake", color: "#b3262b", face: FACES.arguing, mood: "arguing", head: <HeadGear gear="top" /> },
-        { move: "wobble", color: "#243b73", face: FACES.arguing, mood: "arguing", head: <HeadGear gear="beanie" /> }
+        { move: "shake", color: GUEST, face: FACES.arguing, mood: "arguing", head: <HeadGear gear="top" /> },
+        { move: "wobble", color: OTHER, face: FACES.arguing, mood: "arguing", head: <HeadGear gear="beanie" /> }
     ],
     party: ["dance", "hop", "sway"].map(mv => ({ move: mv, color: "#d81b8a", face: FACES.chatting, head: <PartyHat /> })),
     dogwalker: [
@@ -169,18 +173,18 @@ const FIGURES: { [id: string]: Figure[] } = {
     // the moment he lets one go: the face 😳 and the green cloud behind him, as in the building
     // the two who are telling each other a joke (the end of it: both laugh)
     joke: [
-        { move: "sway", color: "#d4793a", face: FACES.laughing },
+        { move: "sway", color: OTHER, face: FACES.laughing },
         { move: "slump", color: GUEST, face: FACES.laughing, mirror: true }
     ],
-    // the two neighbours who are having a little talk: friendly faces, no laughing
+    // the two neighbors who are having a little talk: friendly faces, no laughing
     chat: [
-        { move: "sway", color: "#5a8f6a", face: FACES.chatting },
+        { move: "sway", color: OTHER, face: FACES.chatting },
         { move: "slump", color: GUEST, face: FACES.chatting, mirror: true }
     ],
     // the guest with a cold: nothing but the face (the sneeze) says it
-    sniffle: [{ move: "sneeze", color: "#6f8fa8", face: FACES.sneezing, sneezy: true }],
-    gas: [{ color: "#7d7b5a", face: FACES.toot, cloud: true }],
-    headphones: [{ move: "sway", color: "#6b3fa0", face: FACES.calm, nod: true, head: (
+    sniffle: [{ move: "sneeze", color: GUEST, face: FACES.sneezing, sneezy: true }],
+    gas: [{ color: GUEST, face: FACES.toot, cloud: true }],
+    headphones: [{ move: "sway", color: GUEST, face: FACES.calm, nod: true, head: (
         <>
             <Headphones />
             <MusicNotes>
@@ -190,9 +194,8 @@ const FIGURES: { [id: string]: Figure[] } = {
         </>
     ) }],
     // the people of the little scenes of the building: the same pieces as in the lobby (floor/scenes.tsx)
-    bulb: [{ move: "sway", color: "#2f8f9d", face: FACES.calm, head: <Hat /> }],
     window: [
-        { move: "sway", color: "#7d5ba6", face: FACES.calm },
+        { move: "sway", color: GUEST, face: FACES.calm },
         { move: "slow", color: "#2b2b30", face: FACES.unamused, head: <HeadGear gear="bowler" /> }
     ],
     painter: [{ move: "sway", color: "#f2f2f2", face: FACES.calm, head: (
@@ -214,12 +217,7 @@ const FIGURES: { [id: string]: Figure[] } = {
             <StillCan s={0} />
         </>
     ) }],
-    nightshift: [{ move: "slump", color: "#2c4f86", face: FACES.yawning, yawny: true, head: (
-        <>
-            <Headlamp />
-            <Thermos />
-        </>
-    ) }],
+    nightshift: [{ move: "slump", color: "#2c4f86", face: FACES.yawning, yawny: true, body: <ThermosHolder><Thermos /></ThermosHolder> }],
     shopper: [{ move: "sway", color: "#c98a2b", face: FACES.calm, head: (
         <>
             <ShoppingBags />
@@ -287,6 +285,7 @@ const Person = ({ f, idx, still }: { f: Figure; idx: number; still?: boolean }) 
                     f.sneezy ? <SneezeFace><i>{FACES.calm}</i><b>{f.face}</b></SneezeFace> : f.mirror ? <span style={{ display: "inline-block", transform: "scaleX(-1)" }}>{f.face}</span> : f.face
                 )}
             </HeadTag>
+            {f.body}
         </StickManStyled>
         </Mover>
     </div>

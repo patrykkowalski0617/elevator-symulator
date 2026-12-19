@@ -6,8 +6,10 @@ import Shaft from "../shaft/Shaft";
 import { carW } from "../../layout";
 import BuildingSky from "./BuildingSky";
 import Roof from "../roof/Roof";
+import BuildingWeather from "./BuildingWeather";
+import { useXmas, XmasRoof, XmasWalls } from "../xmas/Xmas";
 import { FloorStyled, FloorBackdrop, FlatTint, EdgeShade } from "../floor/FloorStyled";
-import { floorColor } from "../../style_mixin";
+import { floorColor, floorEdgeColor } from "../../style_mixin";
 
 /**
  * TO DO
@@ -16,6 +18,7 @@ import { floorColor } from "../../style_mixin";
 /** the building itself; the catalog shows small copies of it (demo = pixel height) */
 export const BuildingView: React.FC<{ demo?: number }> = ({ demo }) => {
     const { numberOfFloors } = useContext(BuildingContext);
+    const xmas = useXmas();
     // cars that are being taken out of service still stand in their shaft
     const numberOfCars = useContext(CarCountContext);
 
@@ -26,9 +29,11 @@ export const BuildingView: React.FC<{ demo?: number }> = ({ demo }) => {
     // the catalog's small buildings get the light of their own hour too (windows and hall lamps need it)
     const Sky = BuildingSky;
     return (
-        <BuildingStyled numberOfFloors={numberOfFloors} demo={demo}>
+        <BuildingStyled data-building="1" numberOfFloors={numberOfFloors} demo={demo}>
             {demo ? null : <Roof />}
             <Sky>
+                {xmas ? <XmasWalls numberOfFloors={numberOfFloors} /> : null}
+                {xmas && !demo ? <XmasRoof /> : null}
                 <FloorBackdrop>
                     {Array.from({ length: numberOfFloors }, (_, i) => {
                         const floorNumber = numberOfFloors - i - 1;
@@ -37,7 +42,7 @@ export const BuildingView: React.FC<{ demo?: number }> = ({ demo }) => {
                                 <EdgeShade
                                     style={{
                                         background: (edge => `linear-gradient(0deg, rgba(0, 0, 0, 0.16), transparent min(14%, 9px)), radial-gradient(ellipse 75% 120% at 50% 50%, transparent 45%, ${edge} 100%)`)(
-                                            floorColor({ numberOfFloors, floorNumber }).replace("30%, 30%, 0.7", "65%, 11%, 0.9")
+                                            floorEdgeColor({ numberOfFloors, floorNumber })
                                         )
                                     }}
                                 />
@@ -60,6 +65,7 @@ export const BuildingView: React.FC<{ demo?: number }> = ({ demo }) => {
                     floorWidth={floorWidth}
                 ></FloorsStack>
             </Sky>
+            {demo ? null : <BuildingWeather />}
         </BuildingStyled>
     );
 };

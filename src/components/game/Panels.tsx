@@ -11,6 +11,8 @@ import { RunPlan, isOpen, isUnlocked } from "../../game/runplan";
 import { Btn, CarChip, SendStatus, LabBox, Payroll, LabChips, LabStep, Locked, Row, Shop, ShopItem, Small, Title } from "./GameStyled";
 import { CoinIcon, LockIcon, SendIcon } from "./icons";
 import { carLimit } from "./shared";
+import { SEASONS, WEATHERS } from "../../game/weather";
+import { setWeatherLab, useWeatherLab } from "../../game/weatherStore";
 
 type Api = React.ContextType<typeof GameApiContext>;
 export type ToastFn = (text: string, tone: string) => void;
@@ -165,12 +167,15 @@ export const LAB_GUEST_CHIPS: string[][] = [
     ["late", "Latecomer"],
     ["tech", "Engineer"],
     ["overload", "Overload"],
-    ["rush", "Crowd"],
+    ["rush", "Rush hour"],
     ["breakdown", "Breakdown"],
-    ["tour", "Flat viewing"],
+    ["tour", "The real estate agent"],
     ["delegation", "Delegation"],
     ["heat", "Heat wave"]
 ];
+
+/** the name without its article, for the alphabetical order of the lab ("The gardener" under G) */
+const plainName = (n: string): string => n.replace(/^(the|a|an)\s+/i, "");
 
 export const TestLab: React.FC<{
     api: Api;
@@ -197,7 +202,8 @@ export const TestLab: React.FC<{
         setDone(next);
         window.localStorage.setItem(LAB_DONE_KEY, JSON.stringify(next));
     };
-    const chipIds = [...LAB_GUEST_CHIPS.map(c => c[0]), ...CURIOSITIES.map(c => c.id)];
+    const wxLab = useWeatherLab();
+    const chipIds = [...LAB_GUEST_CHIPS.map(c => c[0]), ...CURIOSITIES.map(c => c.id), ...WEATHERS.map(w => "wx-" + w.id)];
     const chip = (id: string, label: React.ReactNode, onClick: () => void, title?: string) => (
         <span key={id} data-done={done[id] ? "1" : undefined}>
             <Btn small title={done[id] ? "Checked: click to untick" : "Tick when you have looked at it"} aria-label={"Tick " + id} onClick={() => tick(id)}>
@@ -221,6 +227,37 @@ export const TestLab: React.FC<{
             <LabChips>
                 {LAB_GUEST_CHIPS.map(([id, label]) => chip(id, label, () => launch(id)))}
             </LabChips>
+            <h3>Weather</h3>
+            <Small style={{ marginBottom: SP[2] }}>
+                Any weather in any season, at once (the plan of the run is off while one is picked). ☐ ticks what you have looked at.
+            </Small>
+            <LabChips>
+                <Btn small primary={!wxLab.season} onClick={() => setWeatherLab({ season: null })}>
+                    Season: by plan
+                </Btn>
+                {SEASONS.map(s => (
+                    <Btn key={s.id} small primary={wxLab.season === s.id} onClick={() => setWeatherLab({ season: s.id })}>
+                        {s.icon} {s.name}
+                    </Btn>
+                ))}
+            </LabChips>
+            <LabChips>
+                <Btn small primary={!wxLab.weather} onClick={() => setWeatherLab({ weather: null })}>
+                    Weather: by plan
+                </Btn>
+                {WEATHERS.map(w => chip("wx-" + w.id, (wxLab.weather === w.id ? "● " : "") + w.icon + " " + w.name, () => setWeatherLab({ weather: w.id })))}
+            </LabChips>
+            <LabChips>
+                <Btn small primary={!wxLab.windDir} onClick={() => setWeatherLab({ windDir: null })}>
+                    Wind: by plan
+                </Btn>
+                <Btn small primary={wxLab.windDir === -1} onClick={() => setWeatherLab({ windDir: -1 })}>
+                    ← to the left
+                </Btn>
+                <Btn small primary={wxLab.windDir === 1} onClick={() => setWeatherLab({ windDir: 1 })}>
+                    to the right →
+                </Btn>
+            </LabChips>
             <h3>Floors</h3>
             <LabChips>
                 {[5, 7, 9, 11, 13].map(n => (
@@ -232,10 +269,20 @@ export const TestLab: React.FC<{
             <h3>Surprises</h3>
             <Small style={{ marginBottom: SP[2] }}>
                 {CURIOSITIES.length} in the catalog. ★ rare, ★★ very rare. ☐ ticks what you have looked at ({chipIds.filter(id => done[id]).length}/{chipIds.length} so far).{" "}
-                <Btn small onClick={() => { setDone({}); window.localStorage.removeItem(LAB_DONE_KEY); }}>Clear the ticks</Btn>
+                <Btn
+                    small
+                    onClick={() => {
+                        if (window.confirm("Clear ALL the ticks? This cannot be undone.")) {
+                            setDone({});
+                            window.localStorage.removeItem(LAB_DONE_KEY);
+                        }
+                    }}
+                >
+                    Clear all ticks
+                </Btn>
             </Small>
-            <LabChips>
-                {CURIOSITIES.map(c =>
+            <LabChips style={{ flexDirection: "column", flexWrap: "nowrap", gap: 2 }}>
+                {[...CURIOSITIES].sort((a, b) => plainName(a.name).localeCompare(plainName(b.name))).map(c =>
                     chip(
                         c.id,
                         <>

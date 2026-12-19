@@ -338,7 +338,7 @@ test("a bored guest who waits alone takes out the phone: the waiting counts less
     expect(moodOf(sim, p)).not.toBe("phone");
 });
 
-test("the wall socket: the guest walks off to charge, the waiting stands still, and nobody is calmed afterwards", () => {
+test("the wall outlet: the guest walks off to charge, the waiting stands still, and nobody is calmed afterwards", () => {
     const sim = world(5, 1);
     sim.cars[0].oos = true;
     spawn(sim, 2, 0, 1);
@@ -346,7 +346,7 @@ test("the wall socket: the guest walks off to charge, the waiting stands still, 
     p.arriveMs = 0;
     p.patienceMs = 100000;
     p.hopper = false;
-    p.phoned = true; // the battery ran flat on the phone
+    p.phoned = true; // the battery ran dead on the phone
     run(sim, 2000);
     expect(applyCuriosity(sim, "charger")).toBe(true);
     const waited = p.waitedMs;
@@ -425,4 +425,19 @@ test("the next level of an upgrade comes to the shop a minute after the one befo
     expect(isOpen(plan, up, 2, at + 2 * LEVEL_STEP_S - 1)).toBe(false);
     expect(isOpen(plan, up, 3, at + 2 * LEVEL_STEP_S)).toBe(true); // maxed out: "Complete" stays on the shelf
     expect(isOpen(plan, { id: "car", prices: [10, 20] }, 1, plan.unlock.car)).toBe(true);
+});
+
+test("the shop order makes sense in every run: the VIP key with the first VIPs, group control and the concierge after it, the dispatcher last, the drives early", () => {
+    for (let seed = 1; seed <= 200; seed++) {
+        const u = makeRunPlan(seed).unlock;
+        expect(u.vipkey).toBeLessThan(500);
+        expect(u.parking).toBeGreaterThanOrEqual(GROWTH_AT[1]);
+        expect(u.concierge).toBeGreaterThanOrEqual(GROWTH_AT[2]);
+        const heavy = ["express", "speed", "service"].map(id => u[id]);
+        expect(Math.max(...heavy)).toBeLessThan(u.dispatcher);
+        expect(u.speed).toBeLessThan(u.express);
+        expect(u.dispatcher).toBeLessThan(1800); // the one-level item of the last slot
+        expect(u.speed + 3 * LEVEL_STEP_S).toBeLessThan(1800); // the last level of the drives opens before the end of the run
+        expect(u.express + 2 * LEVEL_STEP_S).toBeLessThan(1800);
+    }
 });

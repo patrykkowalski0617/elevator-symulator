@@ -5,7 +5,7 @@ import { Btn, Small } from "./GameStyled";
 import { PlayIcon } from "./icons";
 import { SP, T } from "./theme";
 
-// The babble of the people: every press plays another conversation (a joke or a chat from the queue) between two voices, one on each side.
+// The babble of the people: every press plays another conversation (a joke or a chat from the line) between two voices, one on each side.
 const ALL = [...JOKES, ...CHATS];
 
 export const VoiceDemo: React.FC = () => {

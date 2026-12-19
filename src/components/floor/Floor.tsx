@@ -17,14 +17,15 @@ import {
     SkyWindow,
     Utility,
     PriorityMark, ConciergeWalk, Dude } from "./FloorStyled";
-import { LobbyScene, Plant, Puddle, WetSign, StairScene, useFloorScene } from "./scenes";
+import { useXmas, XmasTree } from "../xmas/Xmas";
+import { LobbyScene, Plant, Puddle, WetSign, StairScene, useFloorScene, DUR_WINDOW } from "./scenes";
 import { BuildingContext, CarCountContext, GameApiContext } from "../../context";
 import { carW, socketSide } from "../../layout";
 import { floorNumberColor } from "../../style_mixin";
 import { coffeeAt } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
 import { usePhone } from "../../screen";
-import { WallWear, bulbOf } from "./WallWear";
+import { WallWear, bulbOf, windowOf, windowVars, socketOf } from "./WallWear";
 import { Burst, useRise, glowStamps, GLOW, GLOW_MS } from "./Burst";
 import { StickManStyled, StickManHead, Hat, ConciergeHat, Socket, STAIR_X, stairW } from "../stickman/StickManStyled";
 
@@ -49,7 +50,7 @@ export type PersonItem = {
     parcel?: boolean;
     barking?: boolean;
     sneezeWind?: boolean;
-    line?: string; // a joke told in the queue: what this person says now
+    line?: string; // a joke told in line: what this person says now
     look?: string;
     mood: string;
     lifeState: string;
@@ -59,6 +60,7 @@ export type PersonItem = {
     row?: number;
     depth?: number;
     fromCar?: number; // the engineer who rode up in a free car: where he steps out (he walks from there to the broken one)
+    errand?: { to: number; s: number }; // a guest of the queue goes to the window (percent of the lobby) and back to his place, in s seconds
 };
 
 // everything one floor has to draw, built once per frame by FloorsStack
@@ -132,6 +134,7 @@ const Floor = ({
             }
         }, 550);
     };
+    const xmas = useXmas();
     const { onFloor, exiting, onStairs, display, alarm, leds, prio, lamp, concierge } = view;
     const [flare] = useState(fresh);
     // the height of one floor in pixels, for the people who fall from the floor above (see the jump in StickManStyled)
@@ -173,7 +176,22 @@ const Floor = ({
     // (the hall indicator hangs lower than the lamp: they never meet, even on a narrow lobby)
     const lampAt = 50;
     const bulb = bulbOf(floorNumber, side);
-    const scene = useFloorScene(floorNumber, side, winAt, lampAt, numberOfFloors, numberOfCars * carW() + 8, isDemo);
+    // who of the queue may open a window: an ordinary guest who stands in line (the same rule as the engine's: no one with a look of his own);
+    // `at` is where he stands, in percent of the lobby (see waitForCarCass in StickManStyled)
+    const waiters = onFloor
+        .map((p, i) => {
+            const off = Math.min(15 * i, dim.w * 0.5) + Math.min(i, 60) * 0.4;
+            return { p, at: ((side === "right" ? 10 + off : dim.w - 24 - off) / Math.max(1, dim.w)) * 100 };
+        })
+        .filter(({ p }) => p.id !== undefined && p.lifeState === "wait-for-car" && p.patience !== undefined && p.kind === "person" && !p.vip && !p.look && !p.bags && !p.parcel)
+        .map(({ p, at }) => ({ id: p.id as number, at }));
+    const scene = useFloorScene(floorNumber, side, winAt, lampAt, numberOfFloors, numberOfCars * carW() + 8, isDemo, waiters);
+    // the guest who has gone to the window walks as himself (the same body and color); the others stand where they stood
+    const guestAt = scene.active && scene.active.id === "window" && scene.active.guest !== undefined ? scene.active.guest : undefined;
+    const people =
+        guestAt === undefined
+            ? onFloor
+            : onFloor.map(p => (p.id === guestAt && p.lifeState === "wait-for-car" ? { ...p, errand: { to: scene.active!.to, s: DUR_WINDOW } } : p));
     // the lobby gets comfier with every coffee upgrade: seating and a coffee
     // corner on the ground floor first, then on more and more floors
     const coffee = bought.coffee || 0;
@@ -243,6 +261,16 @@ const Floor = ({
                 prioritize(floorNumber);
             }}
         >
+            {/* the number is stenciled first, so that cobwebs, stains and cracks of the wear layer lie over its digits */}
+            {side === "right" ? (
+                <FloorNumber
+                    style={narrow ? ({ ["--floor-font" as any]: `${Math.round((dim.h - 4) * 0.2)}px` } as React.CSSProperties) : undefined}
+                    numberOfFloors={numberOfFloors}
+                    color={floorNumberColor({ numberOfFloors, floorNumber })}
+                >
+                    {floorNumber}
+                </FloorNumber>
+            ) : null}
             {isDemo ? null : <WallWear floor={floorNumber} side={side} width={dim.w} height={dim.h} windows={winAt} alarm={alarm} />}
             <NightShade side={side} data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? "n" + scene.active.key : "night"} />
             <DayLight windows={winAt} side={side} />
@@ -251,16 +279,17 @@ const Floor = ({
             <HallLamp at={lampAt} data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? scene.active.key : "lamp"} />
             {/* a phone has narrow lobbies: one window each */}
             {winAt.map((at, n) => (
-                <SkyWindow key={n} at={at} data-open={scene.winOpen === n ? "" : undefined} style={{ transform: `scale(${winScale})`, transformOrigin: "50% 100%", bottom: winBottom }} />
+                <SkyWindow key={n} at={at} data-open={scene.winOpen === n ? "" : undefined} style={{ ...windowVars(windowOf(floorNumber, side, n)), transform: `scale(${winScale})`, transformOrigin: "50% 100%", bottom: winBottom }} />
             ))}
             <LobbyScene scene={scene.active} pursed={scene.pursed} />
-            {scene.puddleAt !== null ? <Puddle style={{ left: scene.puddleAt + "%" }} /> : null}
+            {scene.puddleAt !== null ? <Puddle data-v={scene.puddleV} style={{ left: scene.puddleAt + "%" }} /> : null}
             {scene.signAt !== null ? <WetSign s={0} style={{ left: scene.signAt + "%" }} title="Wet floor" /> : null}
-            {scene.plant ? (
-                <Plant key={scene.watered} model={scene.plant.model} watered={scene.watered} style={{ left: scene.plant.at + "%" }} title="A plant">
-                    {scene.watered ? <i /> : null}
+            {scene.plants.map((pl, i) => (
+                <Plant key={i + "-" + (scene.watered[i] || 0)} model={pl.model} watered={scene.watered[i] || 0} style={{ left: pl.at + "%" }} title="A plant">
+                    {scene.watered[i] ? <i /> : null}
                 </Plant>
-            ) : null}
+            ))}
+            {xmas && floorNumber === 0 && side === "left" ? <XmasTree style={{ left: STAIR_X + stairW() + 3 }} /> : null}
             {prio && side === "left" ? <PriorityMark title="A car is on its way, sent by you">★</PriorityMark> : null}
             {alarm ? (
                 <>
@@ -269,17 +298,11 @@ const Floor = ({
                 </>
             ) : null}
             {side === (roomy ? "right" : "left") ? (
-                <Socket title="Wall socket" style={{ transform: `scale(${socketScale})`, transformOrigin: roomy ? "100% 100%" : "0% 100%" }} />
+                <Socket title="Wall socket" data-v={socketOf(floorNumber)} style={{ transform: `scale(${socketScale})`, transformOrigin: roomy ? "100% 100%" : "0% 100%" }} />
             ) : null}
             {side === "right" ? (
                 <>
-                    <FloorNumber
-                        style={narrow ? ({ ["--floor-font" as any]: `${Math.round((dim.h - 4) * 0.5)}px` } as React.CSSProperties) : undefined}
-                        numberOfFloors={numberOfFloors}
-                        color={floorNumberColor({ numberOfFloors, floorNumber })}
-                    >
-                        {floorNumber}
-                    </FloorNumber>
+
                     {comfy ? (
                         <Decor title="Lobby seating and coffee">
                             <span>
@@ -416,7 +439,7 @@ const Floor = ({
                 </>
             )}
             <StickManSet
-                data={onFloor}
+                data={people}
             />
             <StickManSet
                 data={onStairs}

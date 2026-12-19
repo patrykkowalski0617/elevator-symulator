@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
+import { emojiSrc } from "../../emoji";
 import styled, { css, keyframes } from "styled-components";
 import { maxFloorPx } from "../building/BuildingStyled";
-import { flyBy, play } from "../../game/sound";
+import { flyBy, panOfFlyer, play, playAt, setUfoTune, UFO_NOTES, UFO_PAUSE_S, UFO_STEP, UFO_TUNE_SIZE } from "../../game/sound";
 import { DESK_TOP } from "../../layout";
+import { currentWeather } from "../../game/weatherStore";
 import { BAR, SP } from "./theme";
 
 // Fillers of the sky: the empty space above a low building. They are no surprises (the surprise scheduler never draws them): the game
@@ -80,7 +82,7 @@ export const AMBIENT_KINDS: Array<[string, string]> = [
     ["ufo", "🛸 UFO"]
 ];
 
-type Thing = { id: number; kind: "bird" | "flock" | "plane" | "balloon" | "bat" | "ufo"; y: number; x: number; s: number };
+type Thing = { id: number; kind: "bird" | "flock" | "plane" | "balloon" | "bat" | "ufo"; y: number; x: number; s: number; left?: boolean };
 
 export const pickAmbient = (night: boolean, r: number): Thing["kind"] => {
     // everything flies by day and by night except the birds (day only) and the bat (night only)
@@ -90,11 +92,11 @@ export const pickAmbient = (night: boolean, r: number): Thing["kind"] => {
     return r < 0.14 ? "bird" : r < 0.24 ? "flock" : r < 0.6 ? "plane" : r < 0.96 ? "balloon" : "ufo";
 };
 
-// flying left (reverse) or right; the birds' emoji look left, the plane looks up-right (turned along its slightly rising path)
+// flying left (reverse) or right; our own bird (public/emoji/own/bird.svg, seen from above with the wings spread) looks right, the plane looks up-right (turned along its slightly rising path)
 const look = (t: Thing, left: boolean) => {
     const bird = (n: number) => (
-        <b key={n} style={{ transform: left ? undefined : "scaleX(-1)" }}>
-            <u className="flap" style={{ animationDelay: n * 60 + "ms" }}>🐦</u>
+        <b key={n} style={{ transform: left ? "scaleX(-1)" : undefined }}>
+            <u className="flap" style={{ animationDelay: n * 60 + "ms" }}><img className="emo" src={emojiSrc("own-bird")} alt="bird" draggable={false} /></u>
         </b>
     );
     switch (t.kind) {
@@ -126,28 +128,66 @@ const look = (t: Thing, left: boolean) => {
 const TOAST_H = 34; // a one-line message, with its border
 const SPRITE_H = 22 + 6 + 6; // the emoji, and the bob of the living ones, up and down
 /** the band (px from the top of the window) in which the top of a thing may fly, for a window of this size and a building of this many floors */
-export const skyRange = (floors: number, w: number, h: number, plane = false): { min: number; max: number } => {
+export const skyRange = (floors: number, w: number, h: number, plane = false): { min: number; max: number; room: boolean } => {
     if (w <= 820) {
         // the phone: the building stands at the bottom of the space between the bars (see BuildingStyled), the sky is what is left above it;
         // the messages are right under the top bar: the things fly below them
-        const min = BAR.top + SP[1] + 2 + TOAST_H + 10;
+        // (a plane climbs 8% of the height on its way: its top must not reach the bar)
+        const min = BAR.top + SP[1] + 2 + TOAST_H + 10 + (plane ? 0.08 * h : 0);
         const room = h - 146;
         const free = room - Math.min(room, floors * maxFloorPx(floors) + 12);
-        return { min, max: Math.max(min + 10, 110 + free - 40 - (plane ? 0.06 * h : 0)) };
+        const top = 110 + free - 40 - (plane ? 0.06 * h : 0);
+        return { min, max: Math.max(min + 10, top), room: top >= min };
     }
     // the messages stand on the roof (see --roof-top in Game.tsx): the things fly well above them (the plane starts 6% of the height lower)
     const roof = 0.95 * h - Math.min(0.95 * h - DESK_TOP, floors * maxFloorPx(floors) + 12) - 20 + 3;
-    return { min: 16, max: Math.max(30, roof - 14 - SPRITE_H - (plane ? 0.06 * h : 0)) };
+    // nothing flies behind the top bar (the HUD, BAR.top high): the sky starts under it, and where there is no sky left (a tall building) nothing flies
+    const min = BAR.top + 8 + (plane ? 0.08 * h : 0);
+    const top = roof - 14 - SPRITE_H - (plane ? 0.06 * h : 0);
+    return { min, max: Math.max(min + 10, top), room: top >= min };
 };
-const skyY = (floors: number, plane = false): number => {
+/** where a thing may fly (px from the top), or null when the building leaves no sky free of the top bar and the messages */
+const skyY = (floors: number, plane = false): number | null => {
     const r = skyRange(floors, window.innerWidth, window.innerHeight, plane);
-    return r.min + Math.random() * (r.max - r.min);
+    return r.room ? pickSkyY(r.min, r.max, Math.random()) : null;
+};
+/** a height inside the band [min, max] for a roll in 0..1: where there is room, the outer quarters of the band (right under the top bar, right over the roof) are avoided; a narrow band leaves no choice, so it is used whole */
+export const pickSkyY = (min: number, max: number, roll: number): number => {
+    const band = max - min;
+    const inset = band > 80 ? band * 0.25 : 0;
+    return min + inset + roll * (band - 2 * inset);
 };
 
+/** the saucer beeps: with every note of its tune (the same one that is heard, see setUfoTune) it flashes in a color of its own for every pitch (the shape and the place never change: it does not hop or squash) */
+const Beeper: React.FC<{ tune: number[] }> = ({ tune, children }) => {
+    const ref = useRef<HTMLSpanElement>(null);
+    useEffect(() => {
+        const el = ref.current;
+        if (!el || !el.animate) {
+            return;
+        }
+        const frames: Keyframe[] = [{ offset: 0, filter: "none" }];
+        tune.forEach((idx, i) => {
+            const on = (i * UFO_STEP) / (UFO_NOTES * UFO_STEP);
+            const off = ((i + 0.75) * UFO_STEP) / (UFO_NOTES * UFO_STEP);
+            const hue = Math.round((idx / UFO_TUNE_SIZE) * 330);
+            frames.push({ offset: on, filter: `hue-rotate(${hue}deg) saturate(2.6) brightness(2.2) drop-shadow(0 0 9px hsl(${(hue + 150) % 360}, 100%, 65%)) drop-shadow(0 0 3px #fff)` });
+            frames.push({ offset: Math.min(0.999, off), filter: "none" });
+        });
+        frames.push({ offset: 1, filter: "none" });
+        const a = el.animate(frames, { duration: UFO_NOTES * UFO_STEP * 1000, easing: "linear" });
+        return () => a.cancel();
+    }, [tune]);
+    return <span ref={ref} style={{ display: "inline-block" }}>{children}</span>;
+};
+
+const NO_TUNE: number[] = [];
 const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boolean; floors?: number }> = ({ active, isNight, box, floors = 5 }) => {
     const [things, setThings] = useState<Thing[]>([]);
+    const [beeps, setBeeps] = useState<{ [id: number]: number[] }>({});
     const floorsNow = useRef(floors);
     floorsNow.current = floors;
+    const flying = useRef<number[]>([]); // crossing times of the things now in the sky
     useEffect(() => {
         if (!active) {
             return;
@@ -155,16 +195,64 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
         let id = 0;
         const timers: number[] = [];
         const launch = (kind: Thing["kind"]) => {
+            const fly = box ? 0 : skyY(floorsNow.current, kind === "plane");
+            if (fly === null) {
+                return; // no free sky: better nothing than a bird behind the top bar
+            }
+            // every thing flies at its own random speed (its crossing time is drawn from a range for its kind, +-35%);
+            // no two things in the sky share a speed: a new one differs from every flying one by at least 6% of the base time
+            const base = box
+                ? (kind === "plane" || kind === "ufo" ? 7 : kind === "balloon" ? 11 : 5)
+                : (kind === "plane" || kind === "ufo" ? 22 : kind === "balloon" ? 38 : 13);
+            const gap = base * 0.06;
+            let s = base;
+            for (let tries = 0; tries < 50; tries++) {
+                s = Math.round(base * (0.65 + Math.random() * 0.7) * 100) / 100;
+                if (flying.current.every(o => Math.abs(o - s) >= gap)) {
+                    break;
+                }
+            }
+            // the wind carries what is light: a balloon always drifts the way the wind blows, and quicker the stronger it is; in a strong wind the birds fly with it too
+            // (in the catalog's little sky there is no weather: they fly as they always did)
+            const sky = box ? null : currentWeather();
+            const windy = sky ? sky.fx.wind : 0;
+            let left: boolean | undefined;
+            if (sky && (kind === "balloon" || ((kind === "bird" || kind === "flock") && windy > 0.5))) {
+                left = sky.windDir < 0;
+                if (kind === "balloon") {
+                    s = Math.round(s * (1 - 0.45 * windy) * 100) / 100;
+                }
+            }
+            flying.current.push(s);
+            window.setTimeout(() => {
+                const i = flying.current.indexOf(s);
+                if (i >= 0) {
+                    flying.current.splice(i, 1);
+                }
+            }, s * 1000 + 500);
             const t: Thing = box
-                ? { id: ++id, kind, y: 6 + Math.random() * 14, x: 10 + Math.random() * 70, s: kind === "plane" || kind === "ufo" ? 7 : kind === "balloon" ? 11 : 5 }
-                : { id: ++id, kind, y: skyY(floorsNow.current, kind === "plane"), x: 0, s: kind === "plane" || kind === "ufo" ? 22 : kind === "balloon" ? 38 : 13 };
-            // the sky is heard: a plane, a saucer, the balloon letting go (synthesised), birds and a bat (recorded, when there are the samples)
+                ? { id: ++id, kind, y: 6 + Math.random() * 14, x: 10 + Math.random() * 70, s }
+                : { id: ++id, kind, y: fly as number, x: 0, s, left };
+            // the sky is heard: a plane, a saucer, the balloon letting go (synthesized), birds and a bat (recorded, when there are the samples)
             if (kind === "bird" || kind === "flock") {
-                flyBy("bird", t.s);
+                flyBy("bird", t.s, () => panOfFlyer(t.id));
+            } else if (kind === "ufo") {
+                // the saucer plays its tune again and again on its way, with a short pause (UFO_PAUSE_S) between two tunes: the tune is chosen here, heard and shown
+                const beep = () => {
+                    const tune = Array.from({ length: UFO_NOTES }, () => Math.floor(Math.random() * UFO_TUNE_SIZE));
+                    setUfoTune(tune);
+                    playAt("ufo", panOfFlyer(t.id));
+                    setUfoTune(null);
+                    setBeeps(b => ({ ...b, [t.id]: tune }));
+                };
+                const period = UFO_NOTES * UFO_STEP + UFO_PAUSE_S;
+                for (let at = 0; at + UFO_NOTES * UFO_STEP <= t.s; at += period) {
+                    timers.push(window.setTimeout(beep, at * 1000));
+                }
             } else if (kind !== "plane") {
-                // a single sound (the saucer, the balloon, the bat) is heard three times while it crosses the sky: at the start, a third and two thirds of the way
-                play(kind); // (the plane is silent)
-                [1, 2].forEach(i => timers.push(window.setTimeout(() => play(kind), (t.s * 1000 * i) / 3)));
+                // a single sound (the balloon, the bat) is heard three times while it crosses the sky: at the start, a third and two thirds of the way
+                // (the plane is silent) each time at the place where the thing is just then (the first a moment later: it has to be on the screen)
+                [0.05, t.s / 3, (t.s * 2) / 3].forEach(sec => timers.push(window.setTimeout(() => playAt(kind, panOfFlyer(t.id)), sec * 1000)));
             }
             setThings(a => [...a.slice(-3), t]);
             window.setTimeout(() => setThings(a => a.filter(x => x.id !== t.id)), t.s * 1000 + 500);
@@ -184,8 +272,8 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
         <>
             {things.map(t =>
                 (
-                    <Mover key={t.id} s={t.s} y={t.y} box={box} reverse={t.id % 2 === 0} plane={t.kind === "plane"} machine={t.kind === "plane" || t.kind === "ufo" || t.kind === "balloon"}>
-                        <span>{look(t, t.id % 2 === 0)}</span>
+                    <Mover key={t.id} data-fly={t.id} s={t.s} y={t.y} box={box} reverse={t.left === undefined ? t.id % 2 === 0 : t.left} plane={t.kind === "plane"} machine={t.kind === "plane" || t.kind === "ufo" || t.kind === "balloon"}>
+                        <span>{t.kind === "ufo" ? <Beeper tune={beeps[t.id] || NO_TUNE}>{look(t, t.id % 2 === 0)}</Beeper> : look(t, t.left === undefined ? t.id % 2 === 0 : t.left)}</span>
                     </Mover>
                 )
             )}

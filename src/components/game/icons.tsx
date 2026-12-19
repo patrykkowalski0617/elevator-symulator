@@ -1,6 +1,6 @@
 import React from "react";
 
-// small line icons, one family, drawn with the colour of the text around them
+// small line icons, one family, drawn with the color of the text around them
 const Svg: React.FC<{ size?: number; fill?: boolean; children: React.ReactNode }> = ({ size = 16, fill, children }) => (
     <svg
         width={size}
@@ -18,23 +18,15 @@ const Svg: React.FC<{ size?: number; fill?: boolean; children: React.ReactNode }
     </svg>
 );
 
-type P = { size?: number };
+type P = { size?: number; gap?: number };
 
-/** a green banknote, standing upright (it takes little width): for the gold shop button, where the yellow money bag would vanish */
-export const CoinMark: React.FC<P> = ({ size = 16 }) => (
-    <svg width={size * 0.7} height={size} viewBox="0 0 16 23" aria-hidden="true" style={{ flex: "none", display: "inline-block" }}>
-        <rect x="1" y="1" width="14" height="21" rx="2.2" fill="#2e8b57" stroke="#14532d" strokeWidth="1.4" />
-        <rect x="3.2" y="3.4" width="9.6" height="16.2" rx="1.4" fill="none" stroke="#a8e6bf" strokeWidth="0.9" opacity="0.7" />
-        <circle cx="8" cy="11.5" r="3.4" fill="#a8e6bf" stroke="#14532d" strokeWidth="0.9" />
-        <circle cx="8" cy="5.6" r="0.9" fill="#a8e6bf" />
-        <circle cx="8" cy="17.4" r="0.9" fill="#a8e6bf" />
-    </svg>
-);
+/** the money mark: the same green dollar banknote as everywhere in the game (OpenMoji, see src/emoji.tsx) */
+export const CoinMark: React.FC<P> = ({ size = 16 }) => <CoinIcon size={size} />;
 
-// the money bag stays an emoji: the players liked it
-export const CoinIcon: React.FC<P> = ({ size = 16 }) => (
-    <span aria-hidden="true" style={{ fontSize: size, lineHeight: 1, display: "inline-block", flex: "none" }}>
-        💰
+// money is always the green dollar banknote emoji, in every place of the game (CoinMark is the same)
+export const CoinIcon: React.FC<P> = ({ size = 16, gap = 0 }) => (
+    <span aria-hidden="true" style={{ fontSize: size, lineHeight: 1, display: "inline-flex", alignItems: "center", flex: "none", marginRight: gap }}>
+        💵
     </span>
 );
 export const PauseIcon: React.FC<P> = ({ size }) => (

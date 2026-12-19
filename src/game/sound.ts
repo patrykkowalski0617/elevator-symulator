@@ -1,6 +1,6 @@
-// Sound of the lift tower. Everything is SYNTHESISED with the Web Audio API (no files to ship), and any sound can be replaced by
+// Sound of the elevator tower. Everything is SYNTHESISED with the Web Audio API (no files to ship), and any sound can be replaced by
 // a recorded sample: drop `public/sounds/<id>.mp3` (or .ogg / .wav) and it is used instead of the synthesis. The development
-// sound catalog (components/game/SoundCatalog.tsx) lists the synthesised sounds and the samples that are still wanted.
+// sound catalog (components/game/SoundCatalog.tsx) lists the synthesized sounds and the samples that are still wanted.
 // The game never imports a component: it only calls play(), setMotion(), setCrowd(), setMusic().
 
 import { NoteOut, PieceId, isPieceId, pieceBars, pieceBeatSec, pieceNotes, pieceStepSec, pieceSteps } from "./muzak";
@@ -58,6 +58,18 @@ interface Def {
 }
 
 // ---- the little synthesiser --------------------------------------------------------------------------------------------------
+
+/** the tune of the flying saucer: 18 notes, one every 85 ms, each an index into the 10 notes of the scale; the interface sets the tune before it plays the sound
+ *  and moves the saucer on every note (null: a random one each time) */
+export const UFO_NOTES = 18;
+export const UFO_STEP = 0.085;
+export const UFO_TUNE_SIZE = 10;
+/** the pause between two tunes of the saucer (seconds): a third of a second (the user: a tune, a short pause, the tune again) */
+export const UFO_PAUSE_S = 0.33;
+let ufoTune: number[] | null = null;
+export const setUfoTune = (tune: number[] | null) => {
+    ufoTune = tune;
+};
 
 let noiseBuf: AudioBuffer | null = null;
 const noiseOf = (c: AudioContext): AudioBuffer => {
@@ -147,7 +159,7 @@ export const noise = (k: Kit, o: NoiseOpt) => {
     }
     const g = k.c.createGain();
     g.gain.setValueAtTime(0.0001, t0);
-    // a low-pass band is all low sound, whatever its corner; a band or a high-pass is as high as its centre
+    // a low-pass band is all low sound, whatever its corner; a band or a high-pass is as high as its center
     g.gain.exponentialRampToValueAtTime(o.v * (o.type === "lowpass" ? 1 : ear(Math.max(o.f, o.to || 0))), t0 + a);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + o.d);
     src.connect(filt);
@@ -165,7 +177,7 @@ const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 const [C4, D4, E4, G4, A4] = [60, 62, 64, 67, 69];
 const [C5, D5, E5, G5, A5] = [72, 74, 76, 79, 81];
 
-// ---- the synthesised sounds --------------------------------------------------------------------------------------------------
+// ---- the synthesized sounds --------------------------------------------------------------------------------------------------
 
 // The doors, opening and closing: a hiss for as long as the leaves move, ending in the crack as they stop. How long they move is told
 // by the director (doorsFor: the faster door operators open and close them quicker).
@@ -344,10 +356,11 @@ export const SOUNDS: Def[] = [
         group: "act",
         gap: 0.12,
         play: k => {
-            // a relay: two dry clicks
-            noise(k, { f: 2400, type: "highpass", d: 0.012, v: 0.07 });
-            noise(k, { f: 1800, type: "highpass", at: 0.05, d: 0.012, v: 0.05 });
-            tone(k, { f: hz(G4 - 24), type: "square", d: 0.03, v: 0.03 });
+            // a soft switch: a tiny click and two clean sine pips, a fourth apart (G5, C6), "tik-tok";
+            // all above 700 Hz so a phone speaker plays it whole, no square wave or low note that would crackle there
+            noise(k, { f: 1400, q: 2, d: 0.01, v: 0.06 });
+            tone(k, { f: hz(79), type: "sine", a: 0.004, d: 0.05, v: 0.2 });
+            tone(k, { f: hz(84), type: "sine", at: 0.065, a: 0.004, d: 0.09, v: 0.2 });
         }
     },
     // ---- the rest of the game: results, building, engineer, jump, window, guests, sky, interface ----
@@ -435,14 +448,15 @@ export const SOUNDS: Def[] = [
         id: "ufo",
         gain: 0.8,
         name: "Flying saucer",
-        use: "A flying saucer crosses the sky.",
-        gap: 5,
+        use: "A flying saucer crosses the sky: it plays its tune again and again, with a third of a second of silence between two tunes.",
+        gap: 0.2,
         play: k => {
             // a quick arpeggio of random pitches (notes of the pentatonic scale over two octaves, so it is always in the key): the alien computer
+            // (the picture plays the same tune: the interface chooses it beforehand, UFO_TUNE_*, and the saucer lights up and hops with every note)
             const scale = [C4, D4, E4, G4, A4, C5, D5, E5, G5, A5];
-            for (let n = 0; n < 18; n++) {
-                const m = scale[Math.floor(Math.random() * scale.length)];
-                tone(k, { f: hz(m), type: "triangle", at: n * 0.085, a: 0.006, d: 0.07, v: 0.09 });
+            for (let n = 0; n < UFO_NOTES; n++) {
+                const idx = ufoTune ? ufoTune[n] : Math.floor(Math.random() * scale.length);
+                tone(k, { f: hz(scale[idx]), type: "triangle", at: n * UFO_STEP, a: 0.006, d: 0.07, v: 0.09 });
             }
         }
     },
@@ -534,7 +548,7 @@ export const SOUNDS: Def[] = [
         id: "good",
         gain: 0.7,
         name: "Good message",
-        use: "A good message: all clear, a purchase made, a calm queue.",
+        use: "A good message: all clear, a purchase made, a calm line.",
         group: "ui",
         gap: 0.4,
         play: k => {
@@ -638,7 +652,8 @@ export const SOUNDS: Def[] = [
         gap: 0.25,
         // only 20% louder than the talk of the people (their syllables peak at about 0.13, the scream at 0.5 x 0.85 before this: about 3.5 times
         // as loud): 0.5 x 0.85 x 0.33 = 0.14 = 1.2 x 0.13 x 0.88 (the scream's formant filters pass a little more than the voices')
-        gain: 0.33,
+        // then 30% quieter on request: 0.33 x 0.7 = 0.23
+        gain: 0.23,
         play: k => {
             // a scream: a rough, buzzing voice that throws itself up, holds a shaking "aaah" and tears away; formants of an open mouth
             const { c, out } = k;
@@ -713,12 +728,12 @@ export interface Wanted {
 }
 
 export const WANTED: Wanted[] = [
-    { id: "music", name: "Elevator music", what: "Soft lounge / bossa muzak, no drums that stand out, a bit tinny like a ceiling speaker.", length: "40-90 s", loop: true, where: "Plays while the Elevator music upgrade is bought (replaces the synthesised muzak).", wired: true },
+    { id: "music", name: "Elevator music", what: "Soft lounge / bossa muzak, no drums that stand out, a bit tinny like a ceiling speaker.", length: "40-90 s", loop: true, where: "Plays while the Elevator music upgrade is bought (replaces the synthesized muzak).", wired: true },
     { id: "hum", name: "Shaft and motor hum", what: "A low steady motor hum with a little cable whine, as heard standing in a lobby.", length: "4-8 s", loop: true, where: "Under everything while any car moves (louder with more cars moving).", wired: true },
     { id: "crowd", name: "Lobby murmur", what: "Quiet crowd in a hall: low talk, a cough, shoes. No readable words.", length: "15-30 s", loop: true, where: "Gets louder as more people wait for cars.", wired: true },
-    { id: "ding", name: "Real arrival bell", what: "A single soft lift bell, a little reverb. Replaces the synthesised one.", length: "0.8-1.5 s", loop: false, where: "A car arrives at a floor.", wired: true },
+    { id: "ding", name: "Real arrival bell", what: "A single soft elevator bell, a little reverb. Replaces the synthesized one.", length: "0.8-1.5 s", loop: false, where: "A car arrives at a floor.", wired: true },
     { id: "doorOpen", name: "Real doors opening", what: "Metal sliding doors with a gentle clunk at the start.", length: "0.6-1 s", loop: false, where: "Doors of a car open.", wired: true },
-    { id: "repair", name: "Repair", what: "The engineer repairing a lift: metal tools at work.", length: "5 s", loop: false, where: "The engineer works at a broken car.", wired: true },
+    { id: "repair", name: "Repair", what: "The engineer repairing an elevator: metal tools at work.", length: "5 s", loop: false, where: "The engineer works at a broken car.", wired: true },
     { id: "windowClose", name: "Window closes", what: "A sash window sliding shut.", length: "1-2 s", loop: false, where: "Somebody closes the lobby window (its end falls on the end of the animation).", wired: true },
     { id: "doorClose", name: "Real doors closing", what: "Metal sliding doors ending with a soft bump.", length: "0.6-1 s", loop: false, where: "Doors of a car close.", wired: true },
     { id: "alarm", name: "Real fire bell", what: "A building fire bell ringing, dry (no big reverb).", length: "2-3 s", loop: false, where: "Fire alarm (repeats while it lasts).", wired: true },
@@ -739,10 +754,10 @@ export const WANTED: Wanted[] = [
     { id: "bulb1", name: "Lamp burns out: the fizz", what: "The bulb fizzing and burning out.", length: "2-3 s", loop: false, where: "The lamp that burns out in a lobby: played first.", wired: true },
     { id: "bulb2", name: "Lamp burns out: the glass", what: "The glass cracking.", length: "1-2 s", loop: false, where: "Right after the fizz.", wired: true },
     { id: "plant", name: "Watering", what: "Water poured from a can onto a plant.", length: "2-3 s", loop: false, where: "The gardener waters a plant.", wired: true },
-    { id: "plug", name: "Plug in", what: "A plug pushed into a wall socket, a little electric click.", length: "0.5-1 s", loop: false, where: "A guest plugs the phone charger into the wall socket.", wired: true },
+    { id: "plug", name: "Plug in", what: "A plug pushed into a wall outlet, a little electric click.", length: "0.5-1 s", loop: false, where: "A guest plugs the phone charger into the wall outlet.", wired: true },
     { id: "charge", name: "Charging", what: "A soft electric hum, the phone charging.", length: "2-3 s", loop: false, where: "While the guest charges the phone.", wired: true },
     { id: "bird", name: "Birds", what: "Birdsong and chirps (this one recording is used for a bird and for a flock).", length: "2-8 s", loop: false, where: "A bird or a flock crosses the sky.", wired: true },
-    { id: "scream", name: "Scream", what: "A frightened scream of a person shut in a lift: short, a few different voices if possible.", length: "1-2 s", loop: false, where: "Power cut: the riders stuck in the dead cars scream, one after another.", wired: true },
+    { id: "scream", name: "Scream", what: "A frightened scream of a person shut in an elevator: short, a few different voices if possible.", length: "1-2 s", loop: false, where: "Power cut: the riders stuck in the dead cars scream, one after another.", wired: true },
     { id: "yawn", name: "Yawn", what: "A long sleepy yawn.", length: "1-2 s", loop: false, where: "The night shift yawns (rarely heard: at most every 3 s).", wired: true }
 ];
 
@@ -791,6 +806,25 @@ export const isMuted = () => muted;
 export const getVolume = () => volume;
 // some sounds are two recordings one after the other: the lamp burning out is the fizz (bulb1) and then the glass cracking (bulb2)
 const CHAINS: { [id: string]: string[] } = { bulb: ["bulb1", "bulb2"] };
+// The lamp burning out is placed on the clock of its picture (deadLamp in FloorStyled: the 30 s of the scene, the last white flash and the burst of the glass
+// at 7.5% = 2.25 s): the fizz (about a second long) is started so that it ends as that flash begins, and the glass cracks on the flash itself.
+const CHAIN_AT: { [id: string]: number[] } = { bulb: [1.15, 2.25] };
+// the recording of the glass is short and thin (and the sounds of the game are kept quiet in the highs): it gets a boost and a synthesized shatter on top
+const PART_GAIN: { [id: string]: number } = { bulb2: 2.4 };
+/** the glass of a bulb bursting `after` seconds from now: a sharp crack and a few little pieces falling after it (together with the recording, which is thin) */
+const glassBurst = (c: AudioContext, after: number) => {
+    if (!master) {
+        return;
+    }
+    const out = c.createGain();
+    out.gain.value = 1.6;
+    out.connect(master);
+    const k: Kit = { c, out, t: c.currentTime + after };
+    noise(k, { f: 5200, q: 0.7, d: 0.06, v: 0.22 });
+    noise({ ...k, t: k.t + 0.015 }, { f: 2600, q: 0.9, d: 0.09, v: 0.16 });
+    [0.07, 0.12, 0.19, 0.27, 0.36].forEach((dt, i) => tone(k, { f: 3400 + ((i * 1237) % 2300), type: "triangle", at: dt, d: 0.05, v: 0.12 }));
+    window.setTimeout(() => out.disconnect(), (after + 1) * 1000);
+};
 export const hasSample = (id: string) => (CHAINS[id] ? CHAINS[id].every(p => !!samples[p]) : !!samples[id]);
 export const sampleCount = () => Object.keys(samples).length;
 
@@ -850,11 +884,11 @@ const decode = (c: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> =>
 // ---- LEVELS (measured, not guessed) ------------------------------------------------------------------------------------------
 // Every sound was measured (loudest 0.3 s, or the peak less 11 dB for a click) and brought to a target by how often it is heard: the rarer
 // and bigger the event, the louder; the frequent, repeating and long ones are the quietest. The higher the sound, the quieter too (3 dB per
-// octave of its spectral centre above 500 Hz, down to -9 dB). Samples are levelled to the same targets when they load (levelOf); the
-// synthesised sounds carry a fixed correction in dB (SYNTH_FIX, from the same measurement). Unknown ids get LEVEL_DEFAULT.
+// octave of its spectral center above 500 Hz, down to -9 dB). Samples are levelled to the same targets when they load (levelOf); the
+// synthesized sounds carry a fixed correction in dB (SYNTH_FIX, from the same measurement). Unknown ids get LEVEL_DEFAULT.
 const LEVEL_DEFAULT = -38;
-const LEVEL_TARGET: { [id: string]: number } = {repair: -30, windowOpen: -38, windowClose: -38, powerCut: -26, powerOn: -27, scream: -30, alarm: -32, grow: -32, newItem: -33, ufo: -34, balloon: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -31, plant: -36, dizzy: -33, face: -34, engineer: -34, surge: -36, sneeze: -35, gas: -35, bark: -36, jump: -36, pickOk: -38, start: -36, pause: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, tap: -46, toggle: -44, greet: -40, laugh: -40, yawn: -40, whistle: -43, bird: -44};
-const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: 6, doorClose: 6, coin: -3, buy: -3, deny: -2, cheer: 1, lift: 0, drop: 0, toggle: 6, engineer: 9, grow: 4, newItem: 4, afford: -2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, alarm: 9, powerCut: 2.6, powerOn: 2.6, scream: -1.4, sneeze: 8};
+const LEVEL_TARGET: { [id: string]: number } = {repair: -30, windowOpen: -38, windowClose: -38, powerCut: -26, powerOn: -27, scream: -30, alarm: -36.2, grow: -32, newItem: -33, ufo: -34, balloon: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -37.2, plant: -36, dizzy: -33, face: -34, engineer: -34, surge: -36, sneeze: -35, gas: -35, bark: -36, jump: -36, pickOk: -38, start: -36, pause: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, tap: -46, toggle: -44, greet: -40, laugh: -38.3, yawn: -40, whistle: -43, bird: -44};
+const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: 6, doorClose: 6, coin: -3, buy: -3, deny: -2, cheer: 1, lift: 0, drop: 0, toggle: 6, engineer: 9, grow: 4, newItem: 4, afford: -2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, alarm: 4.8, powerCut: 2.6, powerOn: 2.6, scream: -1.4, sneeze: 8};
 
 const levels: { [id: string]: number } = {};
 const levelOf = (b: AudioBuffer, id: string): number => {
@@ -887,7 +921,7 @@ const levelOf = (b: AudioBuffer, id: string): number => {
         }
     }
     const now = Math.max(20 * Math.log10(best + 1e-9), 20 * Math.log10(peak) - 11);
-    // the centre of its spectrum, from the loudest stretch (a plain DFT over 512 points of a coarse grid is enough)
+    // the center of its spectrum, from the loudest stretch (a plain DFT over 512 points of a coarse grid is enough)
     const N = 1024;
     let sw = 0;
     let sf = 0;
@@ -903,8 +937,8 @@ const levelOf = (b: AudioBuffer, id: string): number => {
         sw += p;
         sf += (p * k * sr) / N;
     }
-    const centre = sw ? sf / sw : 0;
-    const goal = (LEVEL_TARGET[id] !== undefined ? LEVEL_TARGET[id] : LEVEL_DEFAULT) - Math.min(9, 3 * Math.max(0, Math.log2(Math.max(centre, 500) / 500)));
+    const center = sw ? sf / sw : 0;
+    const goal = (LEVEL_TARGET[id] !== undefined ? LEVEL_TARGET[id] : LEVEL_DEFAULT) - Math.min(9, 3 * Math.max(0, Math.log2(Math.max(center, 500) / 500)));
     return Math.min(0.9 / peak, Math.pow(10, (goal - now) / 20)) / 0.8;
 };
 
@@ -1027,15 +1061,28 @@ export const sampleLead = (id: string): number => {
     return 0;
 };
 
-const playBuffer = (c: AudioContext, buf: AudioBuffer, vol: number, loop = false, after = 0) => {
+/** recordings that begin with their sound at once (the glass cracking of the bulb starts with a quiet crack that the silence detector would cut away) */
+const FROM_START: { [id: string]: boolean } = { bulb2: true };
+/** where in the stereo picture the sound being started now sits: -1 left ... 1 right (0: centre, the cars and the building as a whole) */
+let curPan = 0;
+const sink = (c: AudioContext): AudioNode => {
+    if (!curPan || !(c as any).createStereoPanner) {
+        return master!;
+    }
+    const sp = (c as any).createStereoPanner() as StereoPannerNode;
+    sp.pan.value = curPan;
+    sp.connect(master!);
+    return sp;
+};
+const playBuffer = (c: AudioContext, buf: AudioBuffer, vol: number, loop = false, after = 0, fromStart = false) => {
     const src = c.createBufferSource();
     src.buffer = buf;
     src.loop = loop;
     const g = c.createGain();
     g.gain.value = vol;
     src.connect(g);
-    g.connect(master!);
-    src.start(after ? c.currentTime + after : 0, loop ? 0 : leadOf(buf));
+    g.connect(sink(c));
+    src.start(after ? c.currentTime + after : 0, loop || fromStart ? 0 : leadOf(buf));
     return { src, g };
 };
 
@@ -1050,7 +1097,7 @@ export const soundLength = (id: string): number => {
 const SAMPLE_TRIM: { [id: string]: number } = {};
 /** the music that leaks from the headphones of the music lover: a kick and a hat, muffled by a filter (that is how music sounds out of somebody
  * else's headphones), `delay` seconds from now so that they fall on the nods of the head */
-export const headBeat = (kind: "kick" | "hat", delay = 0) => {
+export const headBeat = (kind: "kick" | "clap" | "hat", delay = 0) => {
     const c = running();
     const st = stage();
     if (!c || !master || !st) {
@@ -1059,16 +1106,22 @@ export const headBeat = (kind: "kick" | "hat", delay = 0) => {
     // each has its own filter: the kick is shut in more (only the thump gets through), the hat is left open (its air and its sizzle)
     const lp = c.createBiquadFilter();
     lp.type = "lowpass";
-    lp.frequency.value = kind === "kick" ? 280 : 7000;
+    lp.frequency.value = kind === "kick" ? 380 : kind === "clap" ? 3200 : 7000;
     lp.Q.value = 0.6;
     const g = c.createGain();
-    g.gain.value = kind === "kick" ? 2 : 1.4;
+    g.gain.value = kind === "kick" ? 2 : kind === "clap" ? 1.5 : 1.4;
     lp.connect(g);
     g.connect(master);
     const k: Kit = { c, out: lp, t: c.currentTime + Math.max(0, delay) };
     if (kind === "kick") {
-        tone(k, { f: 100, to: 45, d: 0.14, v: 0.16 });
-        noise(k, { f: 600, q: 1, d: 0.02, v: 0.04 });
+        // a dry kick: a short, barely-pitched thud (a small drop, no ring) under a body of low noise and a tiny click
+        tone(k, { f: 70, to: 52, d: 0.05, v: 0.06 });
+        noise(k, { f: 140, q: 0.7, d: 0.07, v: 0.2 });
+        noise(k, { f: 800, q: 0.8, d: 0.015, v: 0.07 });
+    } else if (kind === "clap") {
+        // the backbeat: a short burst of band-passed noise (twice, a hair apart: a clap, not a click)
+        noise(k, { f: 1800, q: 0.8, d: 0.07, v: 0.11 });
+        noise({ ...k, t: k.t + 0.012 }, { f: 2200, q: 0.8, d: 0.06, v: 0.08 });
     } else {
         noise(k, { f: 4200, q: 0.6, d: 0.05, v: 0.12 });
     }
@@ -1076,7 +1129,7 @@ export const headBeat = (kind: "kick" | "hat", delay = 0) => {
 
 /** something that flies across the sky: its recording goes round and round for as long as it flies, swelling as it comes into view and
  * dying away as it leaves (a quarter of the flight each way). Nothing without the sample; returns whether it plays. */
-export const flyBy = (id: string, seconds: number): boolean => {
+export const flyBy = (id: string, seconds: number, panNow?: () => number): boolean => {
     const c = running();
     const buf = samples[id];
     if (!c || !master || !buf) {
@@ -1103,7 +1156,23 @@ export const flyBy = (id: string, seconds: number): boolean => {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.setValueCurveAtTime(curve, t, seconds);
     src.connect(g);
-    g.connect(master);
+    // the pan follows the flyer across the screen: refreshed four times a second (a ramp between, so that it glides)
+    if (panNow && (c as any).createStereoPanner) {
+        const sp = (c as any).createStereoPanner() as StereoPannerNode;
+        sp.pan.value = panNow();
+        g.connect(sp);
+        sp.connect(master);
+        const tick = window.setInterval(() => {
+            try {
+                sp.pan.setTargetAtTime(panNow(), c.currentTime, 0.12);
+            } catch (e) {
+                // the context is gone
+            }
+        }, 250);
+        window.setTimeout(() => window.clearInterval(tick), seconds * 1000 + 200);
+    } else {
+        g.connect(master);
+    }
     src.start(t, lead);
     src.stop(t + seconds + 0.1);
     return true;
@@ -1132,7 +1201,7 @@ export const whistle = (sec: number): boolean => {
     g.gain.linearRampToValueAtTime(0.0001, t + len);
     src.connect(g);
     g.connect(master);
-    track(c, g, src);
+    track(c, g, src, "whistle");
     src.start(t, from, len);
     whistlingUntil = t + len + 1;
     return true;
@@ -1236,6 +1305,55 @@ export const setSoundFrozen = (frozen: boolean) => {
     soundFrozen = frozen;
 };
 
+/** the stereo place of an event: the left half of the building 40% to the left, the right half 40% to the right, the middle (cars, shafts) in the centre */
+export const PAN_SIDE = 0.4;
+export const panOf = (side?: string | null): number => (side === "left" ? -PAN_SIDE : side === "right" ? PAN_SIDE : 0);
+
+/**
+ * Where a person is heard right now: the pan follows the place on the screen, from -PAN_SIDE at the left wall of the building through 0 at the
+ * shafts to +PAN_SIDE at the right wall (people walk, so it changes). null: the person is not on the screen (the caller falls back to a side).
+ */
+export const panOfPerson = (pid: number | undefined | null): number | null => {
+    if (pid === undefined || pid === null || typeof document === "undefined") {
+        return null;
+    }
+    const el = document.querySelector(`[data-pid="${pid}"]`) as HTMLElement | null;
+    const room = document.querySelector("[data-building]") as HTMLElement | null;
+    if (!el || !room) {
+        return null;
+    }
+    if (el.dataset.incar) {
+        return 0; // in a cabin: the elevators are in the centre
+    }
+    const a = el.getBoundingClientRect();
+    const b = room.getBoundingClientRect();
+    if (!b.width) {
+        return null;
+    }
+    const x = (a.left + a.width / 2 - (b.left + b.width / 2)) / (b.width / 2);
+    return Math.max(-1, Math.min(1, x)) * PAN_SIDE;
+};
+
+/** where a thing in the sky is heard now: from -PAN_SIDE at the left edge of the window to +PAN_SIDE at the right one (0 when it is not on the screen) */
+export const panOfFlyer = (fid: number): number => {
+    const el = typeof document === "undefined" ? null : (document.querySelector(`[data-fly="${fid}"]`) as HTMLElement | null);
+    if (!el || !window.innerWidth) {
+        return 0;
+    }
+    const a = el.getBoundingClientRect();
+    return Math.max(-1, Math.min(1, ((a.left + a.width / 2) / window.innerWidth) * 2 - 1)) * PAN_SIDE;
+};
+
+/** play(), placed on a side of the building ("left" / "right"; anything else: the centre), or at an exact pan (-1..1) */
+export const playAt = (id: SoundId | string, side?: string | number | null, force = false) => {
+    curPan = typeof side === "number" ? side : panOf(side);
+    try {
+        play(id, force);
+    } finally {
+        curPan = 0;
+    }
+};
+
 export const play = (id: SoundId | string, force = false) => {
     const c = running();
     if (!c || !master) {
@@ -1255,21 +1373,26 @@ export const play = (id: SoundId | string, force = false) => {
         let at = 0;
         CHAINS[id].forEach(part => {
             const b = samples[part];
-            const v = playBuffer(c, b, 0.8 * (levels[part] || 1) * (SAMPLE_TRIM[id] || 1), false, at);
+            // a chain with its own timetable (CHAIN_AT) is placed on the clock of the picture; the others follow one another
+            const when = CHAIN_AT[id] ? CHAIN_AT[id][CHAINS[id].indexOf(part)] : at;
+            const v = playBuffer(c, b, 0.8 * (levels[part] || 1) * (SAMPLE_TRIM[id] || 1) * (PART_GAIN[part] || 1), false, when, !!FROM_START[part]);
             track(c, v.g, v.src);
             at += Math.max(0.1, tailOf(b) - leadOf(b));
         });
+        if (id === "bulb") {
+            glassBurst(c, CHAIN_AT.bulb[1]);
+        }
         return;
     }
     if (samples[id]) {
-        const v = playBuffer(c, samples[id], 0.8 * ((def && def.gain) || 1) * (levels[id] || 1) * (SAMPLE_TRIM[id] || 1));
+        const v = playBuffer(c, samples[id], 0.8 * ((def && def.gain) || 1) * (levels[id] || 1) * (SAMPLE_TRIM[id] || 1), false, 0, !!FROM_START[id]);
         track(c, v.g, v.src);
         return;
     }
     if (def) {
         const out = c.createGain();
         out.gain.value = (def.gain || 1) * Math.pow(10, (SYNTH_FIX[id] || 0) / 20);
-        out.connect(master);
+        out.connect(sink(c));
         track(c, out, undefined, id);
         def.play({ c, out, t: now + 0.005 });
     }
@@ -1353,6 +1476,174 @@ export const setMotion = (n: number) =>
         0.07 // and it is gone as the car stops (the car stops at once on the screen; a long tail of hum after it was audible)
     );
 
+// ---- the weather: the sound of rain, of the wind and of snow, and the thunder -------------------------------------------------------
+// Beds like the hum of the motors (they follow the sky: see useSoundDirector), made of noise. They are not in the Sounds tab of the catalog (they are
+// not sounds to look at one by one), and they are not played on a phone (the director does not call them there).
+
+/** the weather is heard at half of the loudness it was first made at (the other sounds of the game stay as they were) */
+const WEATHER_VOLUME = 0.5;
+
+/** the rain on the roof and the street: a wide hiss, rounder in a light rain and sharper in a heavy one. 0..1 */
+export const setRain = (level: number) =>
+    setBed(
+        "rain",
+        level <= 0.02 ? 0 : WEATHER_VOLUME * (0.02 + 0.16 * Math.min(1, level) ** 1.2),
+        loopOf("rain", c => {
+            const src = c.createBufferSource();
+            src.buffer = noiseOf(c);
+            src.loop = true;
+            src.playbackRate.value = 0.9;
+            const hp = c.createBiquadFilter();
+            hp.type = "highpass";
+            hp.frequency.value = 1100;
+            const lp = c.createBiquadFilter();
+            lp.type = "lowpass";
+            lp.frequency.value = 7500;
+            const body = c.createBiquadFilter(); // the drops on a hard surface: a band that gives the hiss its color
+            body.type = "peaking";
+            body.frequency.value = 3800;
+            body.gain.value = 5;
+            body.Q.value = 0.7;
+            const g = c.createGain();
+            g.gain.value = 0.0001;
+            src.connect(hp);
+            hp.connect(lp);
+            lp.connect(body);
+            body.connect(g);
+            g.connect(master!);
+            src.start();
+            return { g, stop: () => src.stop() };
+        }),
+        1.2,
+        1.2
+    );
+
+/** the wind: a low, breathing roar that rises and falls in gusts. 0..1 */
+export const setWind = (level: number) =>
+    setBed(
+        "wind",
+        level <= 0.05 ? 0 : WEATHER_VOLUME * (0.015 + 0.14 * Math.min(1, level)),
+        loopOf("wind", c => {
+            const src = c.createBufferSource();
+            src.buffer = noiseOf(c);
+            src.loop = true;
+            src.playbackRate.value = 0.7;
+            const bp = c.createBiquadFilter();
+            bp.type = "bandpass";
+            bp.frequency.value = 420;
+            bp.Q.value = 0.9;
+            const gust = c.createGain(); // the gusts: the loudness swells and sinks, and the pitch of the roar goes up and down with it
+            gust.gain.value = 0.6;
+            const g = c.createGain();
+            g.gain.value = 0.0001;
+            const lfo = c.createOscillator();
+            lfo.frequency.value = 0.13;
+            const depth = c.createGain();
+            depth.gain.value = 0.4;
+            lfo.connect(depth);
+            depth.connect(gust.gain);
+            const lfo2 = c.createOscillator();
+            lfo2.frequency.value = 0.31;
+            const sweep = c.createGain();
+            sweep.gain.value = 170;
+            lfo2.connect(sweep);
+            sweep.connect(bp.frequency);
+            src.connect(bp);
+            bp.connect(gust);
+            gust.connect(g);
+            g.connect(master!);
+            src.start();
+            lfo.start();
+            lfo2.start();
+            return {
+                g,
+                stop: () => {
+                    src.stop();
+                    lfo.stop();
+                    lfo2.stop();
+                }
+            };
+        }),
+        1.5,
+        1.5
+    );
+
+/** snow: hardly a sound, a soft hush that muffles everything. 0..1 */
+export const setSnowHush = (level: number) =>
+    setBed(
+        "snowhush",
+        level <= 0.05 ? 0 : WEATHER_VOLUME * (0.012 + 0.03 * Math.min(1, level)),
+        loopOf("snowhush", c => {
+            const src = c.createBufferSource();
+            src.buffer = noiseOf(c);
+            src.loop = true;
+            src.playbackRate.value = 0.5;
+            const lp = c.createBiquadFilter();
+            lp.type = "lowpass";
+            lp.frequency.value = 520;
+            const g = c.createGain();
+            g.gain.value = 0.0001;
+            src.connect(lp);
+            lp.connect(g);
+            g.connect(master!);
+            src.start();
+            return { g, stop: () => src.stop() };
+        }),
+        2,
+        2
+    );
+
+/**
+ * A roll of thunder, `km` kilometers from the flash it belongs to (the caller waits the time the sound needs: about 3 seconds a kilometer, see Landscape).
+ * Near: a sharp crack and a loud, deep roll. Far: only a low, long grumble, quieter.
+ */
+export const thunder = (km = 3) => {
+    const c = running();
+    if (!c || !master || !gate("thunder", 2)) {
+        return;
+    }
+    const now = c.currentTime;
+    const near = Math.max(0, 1 - km / 3.5);
+    const peak = WEATHER_VOLUME * (0.14 + 0.2 / (1 + km * 0.5));
+    const len = Math.min(6.5, 2.8 + km * 0.55);
+    const src = c.createBufferSource();
+    src.buffer = noiseOf(c);
+    src.loop = true;
+    src.playbackRate.value = 0.6;
+    const lp = c.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(620 / (1 + km * 0.28), now);
+    lp.frequency.exponentialRampToValueAtTime(60, now + len);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(peak, now + 0.3 + km * 0.05);
+    g.gain.linearRampToValueAtTime(peak * 0.5, now + len * 0.3);
+    g.gain.linearRampToValueAtTime(peak * 0.8, now + len * 0.42); // the second roll
+    g.gain.exponentialRampToValueAtTime(0.0001, now + len);
+    src.connect(lp);
+    lp.connect(g);
+    g.connect(master);
+    src.start(now);
+    src.stop(now + len + 0.2);
+    if (near > 0.05) {
+        // a close strike has a crack in front of the roll
+        const cr = c.createBufferSource();
+        cr.buffer = noiseOf(c);
+        cr.loop = true;
+        const hp = c.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.value = 1400;
+        const cg = c.createGain();
+        cg.gain.setValueAtTime(peak * 1.4 * near, now);
+        cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+        cr.connect(hp);
+        hp.connect(cg);
+        cg.connect(master);
+        cr.start(now);
+        cr.stop(now + 0.3);
+    }
+};
+
 /** the murmur of waiting people: 0..1 (there is only a murmur when a recorded sample exists) */
 export const setCrowd = (level: number) => {
     if (!samples.crowd && !beds.crowd) {
@@ -1397,7 +1688,29 @@ const muzakStop = () => {
 };
 
 /** a soft electric piano: the tone and a quiet octave above it; the bass a plain soft triangle */
-const muzakNote = (c: AudioContext, out: AudioNode, t0: number, n: NoteOut) => {
+// the left hand (the bass line, it plays low) stays in the centre and is doubled an octave higher, 20% to the left; the right hand (the melody)
+// is 20% to the right (a piece without hands: the notes below middle C count as the left hand)
+const HAND_PAN = 0.2;
+const OCTAVE_V = 0.5; // how loud the octave above is, next to the note itself
+const muzakNote = (c: AudioContext, bus: AudioNode, t0: number, n: NoteOut) => {
+    const right = n.hand !== undefined ? n.hand === 1 : n.midi >= 60;
+    const placed = (pan: number): AudioNode => {
+        if (!pan || !(c as any).createStereoPanner) {
+            return bus;
+        }
+        const sp = (c as any).createStereoPanner() as StereoPannerNode;
+        sp.pan.value = pan;
+        sp.connect(bus);
+        return sp;
+    };
+    if (right) {
+        muzakVoice(c, placed(HAND_PAN), t0, n);
+    } else {
+        muzakVoice(c, bus, t0, n);
+        muzakVoice(c, placed(-HAND_PAN), t0, { ...n, midi: n.midi + 12, v: n.v * OCTAVE_V });
+    }
+};
+const muzakVoice = (c: AudioContext, out: AudioNode, t0: number, n: NoteOut) => {
     const k: Kit = { c, out, t: t0 + n.at };
     const f = hz(n.midi);
     if (n.bass) {
@@ -1429,7 +1742,7 @@ const muzakPump = (c: AudioContext) => {
  */
 export const setMusic = (level: number) => {
     if (samples.music) {
-        setBed("music", level > 0 ? 0.5 / Math.min(3, level) : 0, loopOf("music", () => null));
+        setBed("music", level > 0 ? 0.4 / Math.min(3, level) : 0, loopOf("music", () => null));
         return;
     }
     const c = running();
@@ -1449,7 +1762,7 @@ export const setMusic = (level: number) => {
     // a little echo (a delay with a dull repeat), in time with the beat, makes it a room and not a beep; only the notes that ask for it go
     // through it (in the Satie piece the left hand, in the arpeggio everything)
     const out = c.createGain();
-    out.gain.value = 0.7; // the whole music a little softer
+    out.gain.value = 0.56; // the whole music a little softer (0.7 less 20%)
     out.connect(master);
     const echo = c.createGain();
     echo.gain.value = 1;
@@ -1467,7 +1780,7 @@ export const setMusic = (level: number) => {
     dull.connect(fb);
     fb.connect(delay);
     const wet = c.createGain();
-    wet.gain.value = 0.7;
+    wet.gain.value = 0.56;
     dull.connect(wet);
     wet.connect(master);
     muzakOut = out;
@@ -1496,7 +1809,7 @@ export const setPiece = (p: PieceId) => {
 
 /** the game stops (pause, menu): every bed goes quiet (the elevator music may go on: it is the one thing the shop drawer does not pause) */
 export const hush = (keepMusic = false) => {
-    ["hum", "crowd", "music"].forEach(n => (keepMusic && n === "music") || (beds[n] && setBed(n, 0, () => null)));
+    ["hum", "crowd", "music", "rain", "wind", "snowhush"].forEach(n => (keepMusic && n === "music") || (beds[n] && setBed(n, 0, () => null)));
     if (!keepMusic) {
         setMusic(0);
     }

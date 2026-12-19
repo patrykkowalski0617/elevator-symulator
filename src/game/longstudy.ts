@@ -4,10 +4,10 @@ import {
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
 import { newGame, applyEvent, perksFor, priceOf, UPGRADES, hourAt, isNight, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
-import { ERA_S, ERAS, RUN_S, eraIndexAt, growthAt, levelAt, latecomerChance, mercyAt, planTick } from "./director";
+import { ERA_S, ERAS, RUN_S, eraIndexAt, growthAt, levelAt, latecomerChance, mercyAt, senseAt, SCRUTINY_S, barBite, barLift, planTick, deferGrowth, resetGrowth, nearGrowth, tensionAt, crowdValve, earlyEase } from "./director";
 import { makeRunPlan, isUnlocked, isOpen } from "./runplan";
 import { AttentionEvent, AttentionSummary, loadAt, makeNovelty, summarize } from "./attention";
-import { runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
+import { callOldMan, runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
 import { seeded, Profile } from "./study";
 import { newPace, noted, paceLoad } from "./pacing";
 import { applyCuriosity, canApplyCuriosity, curiosityTune, newCuriosities, planCuriosity } from "./curiosities";
@@ -36,7 +36,7 @@ export interface LongResult {
     crowd: { mean: number[]; max: number[]; perFloor: number[]; stuck: number; byHour: number[] }; // people waiting in the lobbies: per era mean and peak, per floor mean, and % of the last era above 2 per floor
     trail: number[]; // satisfaction, those who gave up and deliveries at 2, 5 and 8 minutes
     helped: number; // what the automatic helpers did
-    fun: { emptyPct: number; packedPct: number; swing: number; surprises: number; surGapMax: number; shopVisits: number; shopGapMax: number; firstShop: number; shopByEra: number[] }; // the things the player meets: surprises, the longest quiet stretch, visits to the shop
+    fun: { emptyPct: number; packedPct: number; swing: number; surprises: number; surGapMax: number; shopVisits: number; shopGapMax: number; firstShop: number; shopByEra: number[]; hiddenPct: number }; // the things the player meets: surprises, the longest quiet stretch, visits to the shop
     service: { vipOk: number; vipLost: number; complaints: number; downS: number; breakdowns: number }; // VIPs delivered and lost, complaints of people on wheels, seconds with a broken car, how many times a car broke
 }
 
@@ -52,6 +52,9 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     sim.patienceScale = LEVELS[LEVELS.length - 1].patienceScale * DIFFICULTIES[diff].patience;
     sim.collect = true;
     const g: GameState = newGame(LEVELS[LEVELS.length - 1], diff);
+    let scrutinyUntil = 0;
+    let biteAt = -9999;
+    let liftAt = -9999;
     const plan0 = makeRunPlan(seed);
     const mem = newAutoMemory();
     let eventIdx = 0;
@@ -64,11 +67,12 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     const waitLog: { t: number; n: number; floors: number }[] = [];
     const forced = process.env.LONG_PICK;
     sim.perks = perksFor(g.bought, g.picks);
-    const queue = profile.order.slice();
+    const line = profile.order.slice();
     const TICK = 250;
     let spent = 0;
     let minSat = 100;
     let lastCheer = -9999;
+    resetGrowth();
     let lastAlarm = -9999;
     let wasAlarm = false;
     let downSince = -1;
@@ -110,6 +114,8 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     let affordable = false;
     let ticks = 0;
     let overTicks = 0;
+    // DETECTABILITY: how much the invisible levers (the thermostat of the tension, the valve of the crowd, the kinder start) bend the game, a mean share by day
+    const hid = { sum: 0, n: 0 };
     const funLog = { sur: [] as number[], shop: [] as number[] }; // seconds of the surprises, and of every purchase or pick of a perk
     const service = { vipOk: 0, vipLost: 0, complaints: 0, downS: 0, breakdowns: 0 };
     const wasDown = new Set<number>();
@@ -127,6 +133,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         if (profile.apm) {
             tokens = Math.min(3, tokens + (profile.apm * TICK) / 60000);
         }
+        deferGrowth(t, sim.alarmMs > 0 || sim.regroupMs > 0 || sim.powerMs > 0 || sim.cars.some(c => c.oos) || sim.passengers.some(p => p.quarrelMs > 0 || p.jokeMs > 0), era);
         if (growthAt(t) !== era) {
             era = growthAt(t);
             resize(sim, level.floors, sim.cars.length);
@@ -167,16 +174,32 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             }
         });
         curiosityTune.gap = diff === "easy" ? 29 : 0;
+        if (barBite(g.satisfaction, t, biteAt, TICK, rnd) && canApplyCuriosity(sim, "dogwalker")) {
+            biteAt = t;
+            applyCuriosity(sim, "dogwalker");
+        }
+        if (barLift(g.satisfaction, t, liftAt, TICK, rnd) && callOldMan(sim, rnd) > 0) {
+            liftAt = t;
+        }
         sim.mercy = mercyAt(g.satisfaction, diff, t);
-        const cid = planCuriosity(cur, t, isNight(hourAt(t)), rnd, paceLoad(pace, t), id => canApplyCuriosity(sim, id));
+        g.sense = senseAt(t, scrutinyUntil);
+        const cid = planCuriosity(cur, t, isNight(hourAt(t)), rnd, paceLoad(pace, t), id => canApplyCuriosity(sim, id) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), () => false, g.satisfaction);
         if (cid) {
             const done = applyCuriosity(sim, cid);
+            if (done && cid === "inspector") {
+                scrutinyUntil = t + SCRUTINY_S;
+            }
             if (studyHooks.curiosity) {
                 studyHooks.curiosity(cid, t, done);
             }
             ev("curiosity");
             funLog.sur.push(t);
             noted(pace, "curiosity", t);
+        }
+        if (t > 120 && !isNight(hourAt(t))) {
+            const arrivals = tensionAt(g.satisfaction, t) * crowdValve(sim.passengers.filter(p => p.state === "waiting").length, DIFFICULTIES[diff].crowd);
+            hid.sum += Math.abs(1 - arrivals) + (earlyEase(t) - 1);
+            hid.n++;
         }
         const plan = planTick(
             {
@@ -204,7 +227,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         }
         g.coins = Math.max(0, g.coins + (netPerSecond(g, sim.cars.length, sim.floors) * TICK) / 1000);
         sim.cars.forEach((c, i) => {
-            if (c.phase === "open" && prev[i] !== "open" && rnd() < latecomerChance(t)) {
+            if (c.phase === "open" && prev[i] !== "open" && rnd() < latecomerChance(t, g.satisfaction)) {
                 spawnLatecomer(sim, rnd);
             }
             prev[i] = c.phase;
@@ -255,19 +278,19 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
 
         // the player
         if (profile.buy) {
-            while (queue.length) {
+            while (line.length) {
                 // what is not on the shelf yet, or cannot be bought yet (it needs something else), is skipped for now
                 let at = -1;
                 let price: number | null = null;
-                for (let i = 0; i < queue.length; i++) {
-                    const u = UPGRADES.find(x => x.id === queue[i])!;
+                for (let i = 0; i < line.length; i++) {
+                    const u = UPGRADES.find(x => x.id === line[i])!;
                     if (!isOpen(plan0, u, g.bought[u.id] || 0, t)) {
                         continue;
                     }
                     const p = priceOf(g, u, sim.cars.length, 6);
                     if (p === null) {
                         if ((g.bought[u.id] || 0) >= u.prices.length || (u.id === "car" && sim.cars.length >= 6)) {
-                            queue.splice(i, 1);
+                            line.splice(i, 1);
                             i--;
                         }
                         continue;
@@ -279,7 +302,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 if (at < 0 || price === null) {
                     break;
                 }
-                const up = UPGRADES.find(u => u.id === queue[at])!;
+                const up = UPGRADES.find(u => u.id === line[at])!;
                 if (g.coins >= price && act()) {
                     g.coins -= price;
                     spent += price;
@@ -290,7 +313,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                     if (up.id === "car") {
                         resize(sim, level.floors, sim.cars.length + 1);
                     }
-                    queue.splice(at, 1);
+                    line.splice(at, 1);
                     continue;
                 }
                 break;
@@ -575,7 +598,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             const sd = Math.sqrt(day.reduce((a, b) => a + (b - mean) * (b - mean), 0) / Math.max(1, day.length));
             const emptyPct = Math.round((100 * day.filter(x => x < 0.6).length) / Math.max(1, day.length));
             const packedPct = Math.round((100 * day.filter(x => x > 3).length) / Math.max(1, day.length));
-            return { emptyPct, packedPct, swing: Math.round((100 * sd) / Math.max(0.1, mean)), surprises: sur.length, surGapMax: Math.round(gaps(sur)), shopVisits: shop.length, shopGapMax: Math.round(gaps(shop.concat([RUN_S]))), firstShop: shop.length ? Math.round(shop[0]) : -1, shopByEra: ERAS.map((_, i) => shop.filter(x => x >= i * ERA_S && x < (i + 1) * ERA_S).length) };
+            return { hiddenPct: Math.round((100 * hid.sum) / Math.max(1, hid.n)), emptyPct, packedPct, swing: Math.round((100 * sd) / Math.max(0.1, mean)), surprises: sur.length, surGapMax: Math.round(gaps(sur)), shopVisits: shop.length, shopGapMax: Math.round(gaps(shop.concat([RUN_S]))), firstShop: shop.length ? Math.round(shop[0]) : -1, shopByEra: ERAS.map((_, i) => shop.filter(x => x >= i * ERA_S && x < (i + 1) * ERA_S).length) };
         })(),
         trail,
         helped

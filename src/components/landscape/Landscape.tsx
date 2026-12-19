@@ -1,12 +1,23 @@
-import React, { useContext, useMemo } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
-import { ShaftContext } from "../../context";
+import { BuildingContext, ShaftContext } from "../../context";
+import { DESK_BW, DESK_TOP } from "../../layout";
+import { maxFloorPx } from "../building/BuildingStyled";
 import { hourAt } from "../../game/clock";
+import { Fx, Resolved, SeasonId, skyHour, snowCover } from "../../game/weather";
+import { Strike, emitStrike, nextStrike, publishWeather, rollWeatherSeed, useWeather, useWeatherSettings } from "../../game/weatherStore";
+import { Deck, StrikeLayer, WeatherFront, heatTremble } from "./WeatherLayers";
+import { isTouch } from "../../screen";
+import { thunder } from "../../game/sound";
 
 /**
  * The landscape behind the building: a soft, blurred sky with the sun or the moon, drifting clouds and layers of hills.
  * It follows the clock of the game (sim.clockH) and is meant to be pretty, not to be read: nothing in it has a hard edge.
  * Day: blue sky and white clouds. Night: a deep blue with a warm glow on the horizon, a silver moon and a few sleepy stars.
+ * The season colors the hills (fresh green, deep green, red and gold, snow, lush, ochre) and the weather changes the sky (see game/weather.ts):
+ * the clear, sunny sky of the summer is the base that everything else is a change of.
+ * Sizes are not in vw and vh but in --vw, --vh and --vmin (and the blur in --bz): in the window they are 1vw, 1vh, 1vmin and 1, and the small
+ * sky of the catalog sets them for its own box, so that the same landscape fits both.
  */
 
 type RGB = [number, number, number];
@@ -27,7 +38,7 @@ interface Key {
     stars: number;
 }
 
-// the colours of the hours (the game clock: 0..24); the last key repeats the first one so the day wraps round smoothly
+// the colors of the hours (the game clock: 0..24); the last key repeats the first one so the day wraps round smoothly
 const KEYS: Key[] = [
     { h: 0, top: "#1b2650", mid: "#2d4373", bot: "#8a6b70", far: "#3b5078", hill: "#2f4363", near: "#222f4d", cloud: "#6f7fa0", cloudA: 0.42, stars: 1 },
     { h: 4.5, top: "#243060", mid: "#4a5c8c", bot: "#cf8a72", far: "#56688c", hill: "#3f4f70", near: "#2b3957", cloud: "#9aa0b8", cloudA: 0.5, stars: 0.7 },
@@ -69,17 +80,17 @@ export const paletteAt = (hour: number) => {
 };
 
 /** the sun climbs from 6 to 18, the moon from 18 to 6: 0 at the horizon on the left, 1 at the horizon on the right */
-const arc = (hour: number) => {
+const arc = (hour: number, peak = 1) => {
     const h = ((hour % 24) + 24) % 24;
     const sun = h >= 6 && h < 18;
     const t = sun ? (h - 6) / 12 : ((h >= 18 ? h - 18 : h + 6) / 12);
-    const alt = Math.sin(Math.PI * t);
+    const alt = Math.sin(Math.PI * t) * peak;
     return { sun, x: 12 + t * 76, y: 60 - alt * 46, alt, fade: Math.min(1, Math.sqrt(alt) * 1.6) };
 };
 
 const drift = keyframes`
-    from { transform: translate3d(-60vw, 0, 0); }
-    to { transform: translate3d(135vw, 0, 0); }
+    from { transform: translate3d(calc(-60 * var(--vw)), 0, 0); }
+    to { transform: translate3d(calc(135 * var(--vw)), 0, 0); }
 `;
 const breathe = keyframes`
     0%, 100% { transform: scale(1, 1); }
@@ -103,11 +114,11 @@ const Sky = styled.div`
 `;
 const Orb = styled.div`
     position: absolute;
-    width: 110vmin;
-    height: 110vmin;
-    margin: -55vmin 0 0 -55vmin;
+    width: calc(110 * var(--vmin));
+    height: calc(110 * var(--vmin));
+    margin: calc(-55 * var(--vmin)) 0 0 calc(-55 * var(--vmin));
     transition: left 0.8s linear, top 0.8s linear, opacity 0.8s linear;
-    filter: blur(5px);
+    filter: blur(calc(5px * var(--bz)));
 `;
 const Star = styled.i`
     position: absolute;
@@ -123,7 +134,7 @@ const Cloud = styled.div`
     animation: ${drift} linear infinite;
     @media (prefers-reduced-motion: reduce) {
         animation: none;
-        transform: translate3d(30vw, 0, 0);
+        transform: translate3d(calc(30 * var(--vw)), 0, 0);
     }
 `;
 const CloudBody = styled.div`
@@ -134,12 +145,13 @@ const CloudBody = styled.div`
         animation: none;
     }
 `;
-const Hills = styled.svg`
+const Hills = styled.svg<{ trembling: boolean }>`
     position: absolute;
     left: -3%;
     width: 106%;
     bottom: -2%;
     overflow: visible;
+    ${p => (p.trembling ? heatTremble : "")}
 `;
 
 // ---- clouds: each one a few overlapping soft blobs, blurred. Far ones are small, high, slow and faint; near ones big and quicker.
@@ -176,60 +188,277 @@ const HILL_FAR = "M0,150 C120,96 250,128 380,104 S620,70 760,112 S940,96 1000,84
 const HILL_MID = "M0,196 C140,150 260,206 420,168 S690,138 820,176 S960,168 1000,160 L1000,300 L0,300 Z";
 const HILL_NEAR = "M0,240 C160,214 300,258 470,232 S760,206 880,236 S970,238 1000,232 L1000,300 L0,300 Z";
 
-const LandscapeView: React.FC<{ hour: number }> = React.memo(({ hour }) => {
-    const p = useMemo(() => paletteAt(hour), [hour]);
-    const o = arc(hour);
-    // the clouds are tinted in coarser steps than the sky (they are blurred layers: repainting them is the dearest thing here)
-    const cp = useMemo(() => paletteAt(Math.round(hour * 4) / 4), [Math.round(hour * 4)]); // eslint-disable-line react-hooks/exhaustive-deps
+// ---- the weather and the season on the colors -----------------------------------------------------------------------------
 
+const luma = (c: RGB): number => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+const clamp = (c: RGB): RGB => [Math.min(255, Math.max(0, c[0])), Math.min(255, Math.max(0, c[1])), Math.min(255, Math.max(0, c[2]))];
+/** nothing in the sky goes gray: a cloudy sky turns pearly (lighter, a little cool and lilac), never a dull neutral */
+const grayOf = (c: RGB, k: number): RGB => {
+    const l = luma(c);
+    return mix(c, clamp([l * 0.96 + 26 * Math.min(1, l / 150), l * 1.0 + 30 * Math.min(1, l / 150), l * 1.1 + 40 * Math.min(1, l / 150)]), k);
+};
+/** a color toward a tint, keeping its own light (the night stays dark whatever the tint is) */
+const toward = (c: RGB, tint: RGB, k: number): RGB => {
+    if (k <= 0) {
+        return c;
+    }
+    const f = Math.min(1.5, luma(c) / Math.max(1, luma(tint)));
+    return mix(c, clamp([tint[0] * f, tint[1] * f, tint[2] * f]), k);
+};
+/** the colors of the sky under this weather */
+const skyUnder = (c: RGB, f: Fx): RGB => {
+    let o = grayOf(c, f.gray);
+    // the dark of a storm is indigo, not black
+    o = mix(o, [o[0] * 0.66, o[1] * 0.68, o[2] * 0.86], f.dark);
+    o = toward(o, [200, 222, 255], f.cold * 0.4);
+    o = toward(o, [255, 236, 200], f.haze * 0.45);
+    o = toward(o, [232, 190, 118], f.dust * 0.5);
+    return o;
+};
+/** the hills in a season: the green of summer is the base. Red and gold, snow, lush, ochre; `near` is 0 for the far hills and 1 for the near ones */
+const hillsIn = (c: RGB, season: SeasonId, near: number): RGB => {
+    const l = luma(c);
+    switch (season) {
+        case "spring":
+            return clamp(mix(c, [c[0] * 0.95, c[1] * 1.14, c[2] * 0.86], 0.85));
+        case "autumn":
+            return clamp(mix(c, [c[0] * 1.5 + 8, c[1] * 0.92, c[2] * 0.5], 0.85));
+        case "winter":
+            return clamp(mix(c, [l * 1.2 + 16, l * 1.22 + 18, l * 1.34 + 26], 0.62 + 0.25 * near));
+        case "wet":
+            return clamp(mix(c, [c[0] * 0.82, c[1] * 1.16, c[2] * 0.82], 0.9));
+        case "dry":
+            return clamp(mix(c, [c[0] * 1.45 + 14, c[1] * 1.14 + 6, c[2] * 0.6], 0.9));
+        default:
+            return c;
+    }
+};
+
+/** the weather layers repaint only when something visible changed: the numbers in coarse steps (a change of weather is 15 seconds: 20 steps are plenty) */
+const quantized = (f: Fx): Fx => {
+    const q = (v: number) => Math.round(v * 20) / 20;
+    return { deck: q(f.deck), dark: q(f.dark), gray: q(f.gray), rain: q(f.rain), snow: q(f.snow), fog: q(f.fog), wind: q(f.wind), bolt: q(f.bolt), haze: q(f.haze), cold: q(f.cold), dust: q(f.dust) };
+};
+
+/** a phone or a weak machine gets the light weather (fewer layers); the player can force either in the catalog */
+const weakDevice = (): boolean => {
+    try {
+        return window.innerWidth <= 820 || ((navigator as any).hardwareConcurrency || 8) <= 4 || !!(navigator as any).connection?.saveData;
+    } catch (e) {
+        return false;
+    }
+};
+const WEAK = weakDevice();
+
+// ---- the ground -----------------------------------------------------------------------------------------------------------
+// The tower stands IN the ground: it rises beside the building up to where the first floor begins (the height of the lobby above the foot of the tower).
+// It is solid land, not sky: no rain, snow, fog or leaves in the air are drawn over it (see the clip round WeatherFront), it has the colors of the season,
+// and the weather lies on it (snow, wet, frost).
+const GROUND_BACK = "M0,16 C90,6 180,18 300,12 S520,2 640,10 S880,16 1000,8 L1000,100 L0,100 Z";
+const GROUND_FRONT = "M0,28 C120,20 230,30 380,24 S640,16 780,24 S940,26 1000,20 L1000,100 L0,100 Z";
+const GROUND_SEASON: { [s in SeasonId]: RGB } = {
+    spring: [124, 196, 92],
+    summer: [88, 164, 76],
+    autumn: [184, 130, 62],
+    winter: [238, 246, 253],
+    wet: [60, 172, 88],
+    dry: [210, 178, 102]
+};
+/** the height of the ground: from the bottom of the window up to the top of the lobby (the 5% the tower stands above the bottom, and the height of one floor of it) */
+export const groundHeight = (floors: number): string =>
+    `calc(5 * var(--vh) + 6px * var(--bz) + min(95 * var(--vh) - ${DESK_TOP}px * var(--bz), ${floors * maxFloorPx(floors) + 12}px * var(--bz)) / ${Math.max(1, floors)})`;
+
+const groundColors = (wx: Resolved, f: Fx, lum: number): { back: RGB; front: RGB; rim: RGB } => {
+    const base = wx.sblend > 0.01 ? mix(GROUND_SEASON[wx.season], GROUND_SEASON[wx.next], wx.sblend) : GROUND_SEASON[wx.season];
+    let c = base;
+    const snow = snowCover(wx.season, f);
+    if (snow > 0 && wx.season !== "winter") {
+        c = mix(c, [240, 247, 254], Math.min(1, snow * 1.2)); // it snows on the grass (the lab): it turns white
+    }
+    c = mix(c, [c[0] * 0.82, c[1] * 0.86, c[2] * 0.9], Math.min(1, f.rain)); // wet earth is darker
+    c = mix(c, [228, 208, 124], f.haze * 0.35); // the heat bleaches it
+    c = mix(c, [226, 238, 252], f.cold * 0.3); // frost
+    c = mix(c, [214, 176, 112], f.dust * 0.3);
+    const shade = 0.3 + 0.7 * lum;
+    const night = mix([c[0] * shade, c[1] * shade, c[2] * shade], [22, 34, 66], (1 - lum) * 0.3);
+    return { back: clamp([night[0] * 1.06, night[1] * 1.06, night[2] * 1.04]), front: clamp([night[0] * 0.93, night[1] * 0.95, night[2] * 0.95]), rim: clamp([night[0] * 1.2 + 10, night[1] * 1.2 + 10, night[2] * 1.18 + 10]) };
+};
+
+/**
+ * The lightning of a storm: a stroke every 5 to 14 seconds. The whole picture flashes at once, and the thunder is heard later by the distance of the
+ * stroke (about 3 seconds a kilometer, as in the real thing), near strokes with a crack. `global`: the strokes of the game's own sky (the tower flashes with
+ * them, and they are heard when there is a sound: not in the menu, not on a phone); the small sky of the catalog has strokes of its own, silent.
+ */
+const useStorm = (stormy: boolean, global: boolean, hears: boolean): Strike | null => {
+    const [strike, setStrike] = useState<Strike | null>(null);
+    const hearsRef = useRef(hears);
+    hearsRef.current = hears;
+    useEffect(() => {
+        if (!stormy) {
+            return;
+        }
+        const timers: number[] = [];
+        let next = 0;
+        const fire = () => {
+            // not while the game is frozen (paused, a menu on top)
+            if (!document.documentElement.hasAttribute("data-frozen")) {
+                const s = nextStrike();
+                setStrike(s);
+                if (global) {
+                    emitStrike(s);
+                }
+                if (hearsRef.current && !isTouch() && window.innerWidth > 820) {
+                    timers.push(window.setTimeout(() => thunder(s.km), Math.min(14, s.km * 2.94) * 1000));
+                }
+            }
+            next = window.setTimeout(fire, (5 + Math.random() * 9) * 1000);
+        };
+        next = window.setTimeout(fire, 1200 + Math.random() * 3000);
+        return () => {
+            window.clearTimeout(next);
+            timers.forEach(window.clearTimeout);
+        };
+    }, [stormy, global]);
+    return stormy ? strike : null;
+};
+
+// ---- the shadow of the tower --------------------------------------------------------------------------------------------------
+// By day the tower casts a shadow on the ground beside it, away from the sun: long in the morning and the evening when the sun is low (and in the
+// winter, when it never climbs high), short at noon (when it falls on both sides: it lies right under the house). No sun, no shadow: it fades with
+// the clouds and the fog, and there is none at night. One soft shape per side that is only scaled and faded.
+const SHADOW_COL = "rgba(10, 22, 48,";
+const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
+
+interface ViewProps {
+    hour: number;
+    /** the stroke of lightning that is flashing now */
+    strike?: Strike | null;
+    /** the floors of the tower (the ground rises to the first of them) */
+    floors?: number;
+    wx: Resolved;
+    /** the size in px of the box the landscape is drawn in (the catalog's small sky); without it the landscape is the window */
+    box?: { w: number; h: number };
+}
+
+export const LandscapeView: React.FC<ViewProps> = React.memo(({ hour, wx, box, floors = 6, strike = null }) => {
+    const f = wx.fx;
+    const quality = useWeatherSettings().quality;
+    const lite = quality === "light" || (quality !== "full" && WEAK);
+    // the sky has its own hour: the sun rises and sets by the length of the day of the season (the clock of the game is the same all the year)
+    const sh = skyHour(hour, wx.dayH);
+    const p = useMemo(() => paletteAt(sh), [sh]);
+    // the sun stands lower in the winter
+    const o = arc(sh, 0.62 + 0.38 * Math.min(1, Math.max(0, (wx.dayH - 8) / 8)));
+    // the clouds are tinted in coarser steps than the sky (they are blurred layers: repainting them is the dearest thing here)
+    const cp = useMemo(() => paletteAt(Math.round(sh * 4) / 4), [Math.round(sh * 4)]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const top = skyUnder(p.top, f);
+    const mid = skyUnder(p.mid, f);
+    const bot = skyUnder(p.bot, f);
+    // the fog takes the far hills first
+    const fogCol = toward(p.bot, [255, 244, 228], 0.55); // a milky, warm white (a golden mist by day, a deep blue one at night)
+    const hz = (c: RGB, depth: number): RGB => (f.fog > 0.01 ? mix(c, fogCol, f.fog * depth) : c);
+    // in the game's seasons the hills melt from one season into the next
+    const hills = (c: RGB, near: number): RGB => (wx.sblend > 0.01 ? mix(hillsIn(c, wx.season, near), hillsIn(c, wx.next, near), wx.sblend) : hillsIn(c, wx.season, near));
+    const far = hz(skyUnder(hills(p.far, 0), f), 0.85);
+    const mid2 = hz(skyUnder(hills(p.hill, 0.5), f), 0.6);
+    const near = hz(skyUnder(hills(p.near, 1), f), 0.35);
+    const cloudCol = skyUnder(cp.cloud, { ...f, gray: f.gray * 0.8, cold: 0, haze: 0, dust: 0 });
+    const deckCol = mix(grayOf(mid, 1), [luma(mid) * 0.7, luma(mid) * 0.72, luma(mid) * 0.9], f.dark * 0.7);
+    const lum = Math.min(1, luma(p.mid) / 190);
+
+    // what is in the sky is hidden by the overcast, the fog and the dust
+    const hidden = Math.min(1, f.deck * 1.05 + f.fog * 0.6 + f.dust * 0.45);
     const sunCol: RGB = mix([255, 150, 80], [255, 246, 214], Math.min(1, o.alt * 1.5));
     const moonCol: RGB = [212, 224, 244]; // silver, a little cool: not yellow, whatever the warm horizon behind it does
     const orb = o.sun ? sunCol : moonCol;
-    const glowA = o.sun ? 0.5 : 0.2;
-    const coreR = o.sun ? 1.8 : 2.2; // % of the orb box
+    const glowA = (o.sun ? 0.5 : 0.2) + (o.sun ? f.haze * 0.3 : 0);
+    const coreR = (o.sun ? 1.8 : 2.2) + (o.sun ? f.haze * 1.2 : 0); // % of the orb box
     const orbBg = !o.sun
         ? // the moon: a clear silver disc with a thin cold halo
           `radial-gradient(circle, ${css([250, 252, 255], 1)} 0, ${css([232, 237, 248], 1)} 2.1%, ${css([196, 206, 226], 1)} 2.3%, ${css(orb, 0.3)} 2.9%, ${css(orb, 0.11)} 6%, ${css(orb, 0.03)} 15%, ${css(orb, 0)} 30%)`
         : `radial-gradient(circle, ${css([255, 255, 240], 0.98)} 0, ${css(orb, 0.85)} ${coreR}%, ${css(orb, glowA)} ${coreR * 2.6}%, ${css(orb, glowA * 0.4)} ${coreR * 7}%, ${css(orb, glowA * 0.12)} 30%, ${css(orb, 0)} 50%)`;
+    const stars = p.stars * (1 - Math.min(1, f.deck + f.fog * 0.7 + f.dust * 0.5));
+
+    const unit: React.CSSProperties = box
+        ? ({ position: "absolute", zIndex: 0, ["--vw" as any]: `${box.w / 100}px`, ["--vh" as any]: `${box.h / 100}px`, ["--vmin" as any]: `${Math.min(box.w, box.h) / 100}px`, ["--bz" as any]: box.w / 1200 } as React.CSSProperties)
+        : ({ ["--vw" as any]: "1vw", ["--vh" as any]: "1vh", ["--vmin" as any]: "1vmin", ["--bz" as any]: 1 } as React.CSSProperties);
+
+    const gh = groundHeight(floors);
+    const gc = groundColors(wx, f, lum);
+
+    // the shadow: how far the sun is up decides its length, the side of the sky the sun is on decides where it falls
+    const W = box ? box.w : window.innerWidth;
+    const H = box ? box.h : window.innerHeight;
+    const phone = !box && W <= 820; // the tower fills the width of a phone: there is no ground beside it for a shadow
+    const towerH = box ? 0.52 * H : Math.min(0.95 * H - DESK_TOP, floors * maxFloorPx(floors) + 12) + 30;
+    const sunUp = (wx.dayH - 8) / 8; // 0 in the depth of winter .. 1 at midsummer: how high the sun climbs
+    const elevation = Math.max(9, o.alt * (22 + 43 * clamp01(sunUp))); // degrees over the horizon
+    const shadowLen = Math.min(0.5 * W, (towerH / Math.tan((elevation * Math.PI) / 180)) * 0.8);
+    const sunStrength = o.sun && !phone ? o.fade * (1 - hidden) * (1 - 0.5 * f.fog) * (1 - 0.6 * Math.min(1, f.rain)) : 0;
+    const progress = (sh - 6) / 12; // 0 at sunrise (the sun is on the left), 1 at sunset
+    const rightK = clamp01((0.56 - progress) / 0.12); // the shadow falls to the right while the sun is in the left of the sky
+    const shadowScale = Math.round((shadowLen / (0.4 * W)) * 50) / 50;
+    const bx = box ? "22%" : "var(--desk-x)";
+    const bw = box ? "36%" : DESK_BW;
+    const shadow = (right: boolean, k: number) =>
+        k * sunStrength > 0.02 ? (
+            <div
+                key={right ? "r" : "l"}
+                style={{
+                    position: "absolute",
+                    bottom: "calc(1 * var(--vh))",
+                    height: `calc(${gh} * 0.92 - 1 * var(--vh))`,
+                    width: "calc(40 * var(--vw))",
+                    ...(right ? { left: `calc(${bx} + ${bw} - 3px)`, transformOrigin: "0 50%" } : { right: `calc(100% - ${bx} + 3px)`, transformOrigin: "100% 50%" }),
+                    transform: `scaleX(${shadowScale})`,
+                    opacity: Math.round(k * sunStrength * 0.85 * 50) / 50,
+                    background: `linear-gradient(${right ? 90 : 270}deg, ${SHADOW_COL} 0.55) 0, ${SHADOW_COL} 0.32) 45%, ${SHADOW_COL} 0) 100%)`,
+                    clipPath: right ? "polygon(0 0, 100% 28%, 100% 100%, 0 100%)" : "polygon(100% 0, 0 28%, 0 100%, 100% 100%)",
+                    filter: "blur(calc(4px * var(--bz)))"
+                }}
+            />
+        ) : null;
 
     return (
-        <Root aria-hidden="true">
-            <Sky style={{ background: `linear-gradient(180deg, ${css(p.top)} 0%, ${css(p.mid)} 52%, ${css(p.bot)} 82%)` }} />
-            {p.stars > 0.02 ? (
-                <div style={{ position: "absolute", inset: 0, opacity: p.stars * 0.85 }}>
+        <Root aria-hidden="true" style={unit}>
+            <Sky style={{ background: `linear-gradient(180deg, ${css(top)} 0%, ${css(mid)} 52%, ${css(bot)} 82%)` }} />
+            {stars > 0.02 ? (
+                <div style={{ position: "absolute", inset: 0, opacity: stars * 0.85 }}>
                     {STARS.map((s, i) => (
                         <Star key={i} style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s, height: s.s, opacity: s.o, animationDelay: `-${s.d}s`, animationDuration: `${5 + s.d}s` }} />
                     ))}
                 </div>
             ) : null}
-            <Orb style={{ filter: o.sun ? undefined : "blur(0.6px)", left: `${o.x}vw`, top: `${o.y}vh`, opacity: o.fade, background: orbBg }} />
-            <div style={{ position: "absolute", inset: 0 }}>
+            <Orb style={{ filter: o.sun ? undefined : "blur(calc(0.6px * var(--bz)))", left: `${o.x}%`, top: `${o.y}%`, opacity: o.fade * (1 - hidden), background: orbBg }} />
+            {f.deck > 0.02 ? <Deck deck={f.deck} col={deckCol} /> : null}
+            <div style={{ position: "absolute", inset: 0, transform: wx.windDir < 0 ? "scaleX(-1)" : undefined }}>
                 {CLOUDS.map((c, i) => (
                     <Cloud
                         key={i}
                         style={{
                             top: `${c.top}%`,
-                            width: `${c.w}vw`,
-                            height: `${c.h}vh`,
+                            width: `calc(${c.w} * var(--vw))`,
+                            height: `calc(${c.h} * var(--vh))`,
                             animationDuration: `${c.secs}s`,
                             animationDelay: `-${c.at * c.secs}s`,
-                            opacity: Math.min(1, cp.cloudA * (0.55 + c.k * 0.6)),
-                            filter: `blur(${c.blur}px)`
+                            opacity: Math.min(1, cp.cloudA * (0.55 + c.k * 0.6)) * (1 - 0.55 * f.fog),
+                            filter: `blur(calc(${c.blur}px * var(--bz)))`
                         }}
                     >
                         <CloudBody
                             style={{
                                 animationDuration: `${50 + i * 13}s`,
                                 background: c.blobs
-                                    .map(([x, y, rx, ry]) => `radial-gradient(ellipse ${rx}% ${ry}% at ${x}% ${y}%, ${css(cp.cloud, 0.95)} 0, ${css(cp.cloud, 0.55)} 55%, ${css(cp.cloud, 0)} 100%)`)
+                                    .map(([x, y, rx, ry]) => `radial-gradient(ellipse ${rx}% ${ry}% at ${x}% ${y}%, ${css(cloudCol, 0.95)} 0, ${css(cloudCol, 0.55)} 55%, ${css(cloudCol, 0)} 100%)`)
                                     .join(", ")
                             }}
                         />
                     </Cloud>
                 ))}
             </div>
-            {/* the hills: blurred, the farther the blurrier and the hazier */}
-            <Hills viewBox="0 0 1000 300" preserveAspectRatio="none" style={{ height: "46vh" }}>
+            {/* the hills: blurred, the farther the blurrier and the hazier (in a heat wave they tremble a little) */}
+            <Hills viewBox="0 0 1000 300" preserveAspectRatio="none" trembling={f.haze > 0.5} style={{ height: "calc(46 * var(--vh))" }}>
                 <defs>
                     <filter id="ls-b1" x="-5%" y="-30%" width="110%" height="160%">
                         <feGaussianBlur stdDeviation="9" />
@@ -241,21 +470,75 @@ const LandscapeView: React.FC<{ hour: number }> = React.memo(({ hour }) => {
                         <feGaussianBlur stdDeviation="2.5" />
                     </filter>
                 </defs>
-                <path d={HILL_FAR} fill={css(p.far)} filter="url(#ls-b1)" />
-                <path d={HILL_MID} fill={css(p.hill)} filter="url(#ls-b2)" />
-                <path d={HILL_NEAR} fill={css(p.near)} filter="url(#ls-b3)" />
+                <path d={HILL_FAR} fill={css(far)} filter="url(#ls-b1)" />
+                <path d={HILL_MID} fill={css(mid2)} filter="url(#ls-b2)" />
+                <path d={HILL_NEAR} fill={css(near)} filter="url(#ls-b3)" />
             </Hills>
+            {/* the weather is only in the sky: it ends where the ground begins */}
+            <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: gh, overflow: "hidden" }}>
+                <WeatherFront fx={quantized(f)} season={wx.season} lum={Math.round(lum * 8) / 8} fogCol={fogCol.map(Math.round)} lite={lite} dir={wx.windDir} />
+            </div>
+            <svg viewBox="0 0 1000 100" preserveAspectRatio="none" style={{ position: "absolute", left: 0, bottom: 0, width: "100%", height: `calc(${gh} * 1.2)`, overflow: "visible" }}>
+                <path d={GROUND_BACK} fill={css(gc.back)} />
+                <path d={GROUND_FRONT} fill={css(gc.front)} />
+                <path d={GROUND_FRONT} fill="none" stroke={css(gc.rim, 0.55)} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+            </svg>
+            {box ? (
+                // the catalog's sky has no tower: a small plain one stands in the ground, so that its shadow is seen
+                <div style={{ position: "absolute", left: bx, width: bw, bottom: "calc(5 * var(--vh))", height: "calc(52 * var(--vh))", borderRadius: "2px 2px 0 0", background: "repeating-linear-gradient(90deg, transparent 0 12%, rgba(255, 226, 150, 0.4) 12% 18%), linear-gradient(#454b59, #2a2e38)" }} />
+            ) : null}
+            {shadow(true, rightK)}
+            {shadow(false, 1 - rightK)}
+            <StrikeLayer strike={strike} />
         </Root>
     );
 });
 
+/** a small sky in a box (the catalog): the same landscape, sized to its box */
+export const LandscapePreview: React.FC<{ hour: number; wx: Resolved; floors?: number }> = ({ hour, wx, floors }) => {
+    const ref = useRef<HTMLDivElement>(null);
+    const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+    useEffect(() => {
+        const el = ref.current;
+        if (!el) {
+            return;
+        }
+        const on = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+        on();
+        window.addEventListener("resize", on);
+        return () => window.removeEventListener("resize", on);
+    }, []);
+    const strike = useStorm(wx.fx.bolt > 0.5, false, false);
+    return (
+        <div ref={ref} style={{ position: "relative", overflow: "hidden", width: "100%", height: 0, paddingBottom: "56.25%", borderRadius: 10, isolation: "isolate" }}>
+            {size ? <LandscapeView hour={hour} wx={wx} box={size} floors={floors} strike={strike} /> : null}
+        </div>
+    );
+};
+
 const Landscape: React.FC = () => {
     const { sim } = useContext(ShaftContext);
+    const { numberOfFloors } = useContext(BuildingContext);
     // no clock yet (the menu): the hour the game starts at, so pressing play does not make the sky jump. Quantized, so it repaints about twice a second at most
-    // ?skyhour=19.5 in the address shows the landscape at that hour (to look at it)
+    // ?skyhour=19.5 in the address shows the landscape at that hour (to look at it); ?skyweather=rain&skyseason=winter shows that weather
     const forced = parseFloat(new URLSearchParams(window.location.search).get("skyhour") || "");
     const h = !isNaN(forced) ? forced : sim.clockH < 0 ? hourAt(0) : Math.round(sim.clockH * 20) / 20;
-    return <LandscapeView hour={h} />;
+    // the weather is a plan over the time of the run; the menu shows the beginning of it (the same sky the run starts with)
+    const wx = useWeather(sim.timeS);
+    publishWeather(wx);
+    // a new run has a new sky: the dice are rolled when the game is back at the menu
+    const played = useRef(false);
+    const inRun = sim.timeS >= 0;
+    useEffect(() => {
+        if (inRun) {
+            played.current = true;
+        } else if (played.current) {
+            played.current = false;
+            rollWeatherSeed();
+        }
+    }, [inRun]);
+    const strike = useStorm(wx.fx.bolt > 0.5, true, inRun);
+    return <LandscapeView hour={h} wx={wx} floors={numberOfFloors} strike={strike} />;
 };
 
 export default Landscape;

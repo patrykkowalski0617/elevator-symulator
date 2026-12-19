@@ -319,3 +319,12 @@ The user (Easy, 8 floors, 14:50): about ten people on every floor, scenes lost i
 - Patience Normal 0.40 -> 0.34, Hard 0.45 -> 0.42 to bring the wins back: Normal 64 %, Hard 44 % (both in the target).
 - Removed on the user's request: "Two cars down" (a breakdown now always takes one car).
 - Still outside the target: yellow bar 44/52 %, the worst 20 s fall 37/39, the first era 63-65, give-ups in 10 s 11, decisions overload 29/33 %.
+
+## Iterations 26-33 (the tools of the story, tools.ts)
+The hidden cheats (mercy, sensitivity of the bar) were replaced by characters that act both ways (dents: dog, latecomer, gas, quarrel, sniffle,
+the bowler hat; lifts: the old man "no rush", the joke, the chat, headphones; relief: the fire alarm). Every tool has a gap with a random extra
+(tools.ts), the game picks the group from the bar. New measures in score.js: detectability (hidden levers, aim <= 15%), the mean gap between
+surprises (aim about 30 s), the passive player (Normal loses at about 5 min, Hard at 5, Easy at 6-9: Easy still too early). Changes that mattered:
+the thermostat of the tension at 35% of its push, the Easy valve 16, a softer wave of give-ups (window 20 s, floor 0.15), a kinder start (+80%
+patience at the start), the new floor waits up to 45 s for an alarm, a power cut, a broken car, a quarrel or the lamp. Open: the win rate (Normal 91-98%,
+aim 65%) does not follow patience, loss or warmth; worst fall 30-34 (aim 26); give-ups in 10 s 11-14 (aim 9); overload 31-37 (aim 24).

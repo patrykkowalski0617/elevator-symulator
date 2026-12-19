@@ -59,3 +59,15 @@ body {
 @media (prefers-reduced-motion: reduce) {
     [style*="taskPulse"] { animation: none !important; }
 }
+
+/* every emoji of the game (see src/emoji.tsx): OpenMoji, warmed up to an egg-yolk yellow by the filter (the SVG files are not changed) */
+img.emo {
+    display: inline-block;
+    width: 1.2em;
+    height: 1.2em;
+    vertical-align: -0.25em;
+    filter: hue-rotate(-24deg) sepia(0.2) saturate(1.6) brightness(0.98);
+    pointer-events: none;
+    -webkit-user-drag: none;
+    user-select: none;
+}

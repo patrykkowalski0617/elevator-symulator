@@ -1,6 +1,6 @@
 import styled, { createGlobalStyle, css, keyframes } from "styled-components";
 import { BAR, BODY, DISPLAY, FS, H, R as RAD, SP, T } from "./theme";
-import { BUILDING_MAX_W, DESK_BAR, DESK_BW, DESK_GAP, DESK_GROUP, DESK_PANEL_W, DESK_X, DESK_X_ALONE, DESK_X_SHOP } from "../../layout";
+import { BUILDING_MAX_W, DESK_BAR, DESK_BW, DESK_GAP_CSS, DESK_GROUP, DESK_PANEL_W, DESK_X, DESK_X_ALONE, DESK_X_SHOP } from "../../layout";
 
 const fadeIn = keyframes`
     from { opacity: 0; }
@@ -25,7 +25,7 @@ const uiFont = css`
     }
 `;
 
-// numbers and titles: the narrow face of lift panels
+// numbers and titles: the narrow face of elevator panels
 const display = css`
     &&& {
         font-family: ${DISPLAY};
@@ -97,11 +97,11 @@ export const DeskVars = createGlobalStyle`
     :root[data-shop="1"] { --desk-x: ${DESK_X_SHOP}; }
 `;
 
-// the shop: a panel beside the building (centred up and down in the room under the bar), set apart from the building
+// the shop: a panel beside the building (centered up and down in the room under the bar), set apart from the building
 export const SidePanel = styled.div`
     ${panelCss}
     position: fixed;
-    left: calc(${DESK_X} + ${DESK_BW} + ${DESK_GAP}px);
+    left: calc(${DESK_X} + ${DESK_BW} + ${DESK_GAP_CSS});
     top: calc(${DESK_BAR}px + (100vh - ${DESK_BAR}px) / 2);
     transform: translateY(-50%);
     width: ${DESK_PANEL_W}px;
@@ -309,7 +309,7 @@ export const Tile = styled.div`
     }
     .sub {
         font-size: ${FS.xs}px;
-        color: ${T.lamp}; /* the income is coins: the colour of the coins */
+        color: ${T.lamp}; /* the income is coins: the color of the coins */
         white-space: nowrap;
     }
     .sub.neg {
@@ -871,6 +871,8 @@ export const MiniBar = styled.div`
             margin-left: calc(-1 * ${DESK_X}) !important;
             margin-right: calc(-1 * max(${SP[3]}px, calc(100vw - ${DESK_X} - ${DESK_BW}))) !important;
             padding-left: ${DESK_X} !important;
+            /* the text keeps to the same max width as the bar below: the version sits at its right edge */
+            padding-right: max(${SP[3]}px, calc(100vw - ${DESK_X} - ${DESK_BW})) !important;
         }
     }
 `;
@@ -1034,7 +1036,7 @@ export const AlarmBanner = styled.div`
     }
 `;
 
-// a power cut: a grey strip at the top (the darkness itself is in the building: see Blackout; the rest of the screen stays as it is)
+// a power cut: a gray strip at the top (the darkness itself is in the building: see Blackout; the rest of the screen stays as it is)
 export const PowerDim = styled.div`
     ${uiFont}
     position: fixed;
@@ -1082,6 +1084,25 @@ export const LabBox = styled.div`
     }
     h3:first-child {
         margin-top: 0;
+    }
+`;
+
+// the test lab, always open in development: a column to the left of the building (under the top bar), with its own scroll
+export const LabDock = styled.div`
+    position: fixed;
+    left: 0;
+    top: ${BAR.top}px;
+    bottom: 0;
+    width: 236px;
+    overflow-y: auto;
+    z-index: 40;
+    padding: ${SP[2]}px ${SP[3]}px ${SP[4]}px;
+    background: rgba(18, 20, 26, 0.93);
+    border-right: 1px solid ${T.line};
+    & > div {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
     }
 `;
 

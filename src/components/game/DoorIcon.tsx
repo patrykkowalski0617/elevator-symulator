@@ -1,7 +1,7 @@
 import React from "react";
 
-// The lift doors of the game as an icon: the steel jamb round the opening and two leaves of brushed steel with the seam between
-// them, drawn with the same colours as ShaftStyled (DoorFrame, Leaf). `trim` is the metal trim of the faster door operators
+// The elevator doors of the game as an icon: the steel jamb round the opening and two leaves of brushed steel with the seam between
+// them, drawn with the same colors as ShaftStyled (DoorFrame, Leaf). `trim` is the metal trim of the faster door operators
 // (0 none, 1 silver, 2 bright, 3 gold), the same as on the doors of the building.
 const TRIM = ["", "#aab4be", "#dde3e8", "#ffd27a"];
 

@@ -2,7 +2,7 @@ export const JOKE_LAUGH_MS = 3200; // how long they laugh at the end
 /** how long a line stays on: a long one is read for longer */
 export const jokeLineMs = (text: string): number => Math.max(2400, 1800 + 65 * text.length);
 
-// 100 short jokes for the guests who tell one another a joke in the queue (the surprise "joke"). Each joke is a list of lines said in turns:
+// 100 short jokes for the guests who tell one another a joke in line (the surprise "joke"). Each joke is a list of lines said in turns:
 // the even lines (0, 2, 4) are the teller's, the odd ones (1, 3) the listener's. A question joke is: setup, "Go on...", punchline;
 // a knock-knock joke goes on for five lines. Collected from the open "official joke API" joke collection.
 export const JOKES: string[][] = [
@@ -108,18 +108,18 @@ export const JOKES: string[][] = [
     ["Knock knock!", "Who's there?", "Hatch.", "Hatch who?", "Bless you!"]
 ];
 
-// 20 ordinary little talks for neighbours in the queue (the surprise "chat"): "hello, neighbour", a compliment, the weather. Short, a few lines said
+// 20 ordinary little talks for neighbors in line (the surprise "chat"): "hello, neighbor", a compliment, the weather. Short, a few lines said
 // in turns like a joke (the even lines are the first one's, the odd ones the other's), and no laughing at the end: they just nod and go on waiting.
 export const CHATS: string[][] = [
-    ["Hello, neighbour!", "Oh, hello! How are you?", "Can't complain. And you?", "Same here, thanks."],
+    ["Hello, neighbor!", "Oh, hello! How are you?", "Can't complain. And you?", "Same here, thanks."],
     ["Good to see you!", "You too! It's been ages."],
-    ["Is the lift always this slow?", "Always. You get used to it.", "I'd rather not."],
+    ["Is the elevator always this slow?", "Always. You get used to it.", "I'd rather not."],
     ["Nice coat!", "Thank you, it's new.", "It suits you."],
     ["How is the family?", "All well, thanks!", "Say hello from me."],
-    ["Is this the queue for the lift?", "It is.", "Good, I thought so."],
+    ["Is this the line for the elevator?", "It is.", "Good, I thought so."],
     ["Did you hear the noise last night?", "Upstairs again?", "Who else."],
     ["Lovely weather today.", "Yes, finally!"],
-    ["Which floor are you on?", "The fourth. And you?", "The second. So we are neighbours!", "Small world."],
+    ["Which floor are you on?", "The fourth. And you?", "The second. So we are neighbors!", "Small world."],
     ["Have a nice day!", "You too, take care!"],
     ["Is that your dog I hear at night?", "Sorry, he sings when I am out.", "Honestly, he has a nice voice."],
     ["Did you get my parcel by mistake?", "A big brown box? Yes!", "I'll come by later."],
@@ -133,7 +133,7 @@ export const CHATS: string[][] = [
     ["Mind the step, it's wet.", "Thanks, I almost slipped!", "Happens to everybody."]
 ];
 
-/** the dialogs of the queue: the jokes first, then the ordinary talks (an index past the jokes is a talk) */
+/** the dialogs of the line: the jokes first, then the ordinary talks (an index past the jokes is a talk) */
 export const dialog = (idx: number): string[] => (idx < JOKES.length ? JOKES[idx] : CHATS[(idx - JOKES.length) % CHATS.length]);
 export const isChat = (idx: number): boolean => idx >= JOKES.length;
 export const CHAT_END_MS = 1500; // after the last word of a talk: a moment of silence, and they go back to waiting

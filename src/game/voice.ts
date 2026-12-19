@@ -1,7 +1,7 @@
-import { Kit, gate, noise, stage, tone } from "./sound";
+import { Kit, gate, noise, panOfPerson, stage, tone } from "./sound";
 
 // The people do not talk, but their speech bubbles babble: a little run of syllables, like the blips of a game character. The syllables
-// follow the TEXT (one for every syllable of the words, the vowel of each decides its colour, s, t, k and h give it a bit of noise in front),
+// follow the TEXT (one for every syllable of the words, the vowel of each decides its color, s, t, k and h give it a bit of noise in front),
 // the MELODY follows the punctuation (a question rises, an exclamation begins with a stress, three dots fall away), and the
 // way of speaking follows the MOOD (the angry one is low, short and harsh; the crying one slow, soft and trembling; the one in a panic high,
 // quick and shaky; the one who is cool flat). Who speaks decides the register (a kid is high, an elder low and quavering, the VIP deep and
@@ -14,7 +14,7 @@ export interface Voice {
     kind?: string;
     look?: string;
     vip?: boolean;
-    /** the mood the words are said in, or "greeting" (a role line when somebody walks in), or "talking" (a joke or a chat in the queue) */
+    /** the mood the words are said in, or "greeting" (a role line when somebody walks in), or "talking" (a joke or a chat in line) */
     mood?: string;
     side?: string;
     /** a quarrel: it is heard even over somebody else's words */
@@ -394,7 +394,9 @@ export const speak = (text: string, voice: Voice) => {
     busyUntil = now + p.total;
     const c = st.c;
     const t0 = now + 0.02;
-    const pan = voice.side === "left" ? -0.4 : voice.side === "right" ? 0.4 : 0;
+    // the pan follows where the speaker stands on the screen (the side of the floor is the fallback)
+    const where = panOfPerson(voice.id);
+    const pan = where !== null ? where : voice.side === "left" ? -0.4 : voice.side === "right" ? 0.4 : 0;
     let out: AudioNode = st.out;
     if (pan && (c as any).createStereoPanner) {
         const sp = (c as any).createStereoPanner();

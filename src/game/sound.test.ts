@@ -8,9 +8,9 @@ const fake: any = new Proxy(function() {}, {
 });
 
 describe("sound", () => {
-    it("has unique ids, and every synthesised sound can be played", () => {
+    it("has unique ids, and every synthesized sound can be played", () => {
         const ids = SOUNDS.map(s => s.id as string).concat(WANTED.map(w => w.id));
-        // a wanted sample may replace a synthesised sound (same id), but each list has its own ids once
+        // a wanted sample may replace a synthesized sound (same id), but each list has its own ids once
         expect(new Set(SOUNDS.map(s => s.id)).size).toBe(SOUNDS.length);
         expect(new Set(WANTED.map(w => w.id)).size).toBe(WANTED.length);
         expect(ids.length).toBeGreaterThan(SOUNDS.length);

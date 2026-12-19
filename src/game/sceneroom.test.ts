@@ -1,6 +1,6 @@
 import { createSim, spawn } from "../simulation/engine";
 import { sceneTarget } from "./curiosities";
-import { EXEMPT, SEEKING_HARD_AFTER_S, THIN_PLAYING, THIN_SEEKING, THIN_SEEKING_HARD, lobbyCrowd, newSceneRoom, roomBlocks, roomThin } from "./sceneroom";
+import { EXEMPT, SEEKING_HARD_AFTER_S, THIN_PLAYING, THIN_SEEKING, THIN_SEEKING_HARD, lobbyCrowd, windowCrowd, newSceneRoom, roomBlocks, roomThin } from "./sceneroom";
 
 
 test("a scene chooses an empty lobby when there is one, on every floor and both sides", () => {
@@ -54,4 +54,20 @@ test("while a scene looks for its place or plays, fewer people come and nobody c
     expect(roomThin(r, 10 + SEEKING_HARD_AFTER_S + 1)).toBe(THIN_SEEKING_HARD);
     // the lamp, the window and the gardener need room; the painter and the cleaner are the only exceptions
     expect(EXEMPT).toEqual(["painter", "mop"]);
+});
+
+test("the window needs one or two people in the lobby, one of them an ordinary guest waiting in line (he is the one who opens it)", () => {
+    const s = createSim(4, 1);
+    expect(windowCrowd(s, 1, "left")).toBeGreaterThan(0); // an empty lobby has nobody to open it
+    spawn(s, 1, 0, 1);
+    const p = s.passengers[s.passengers.length - 1];
+    p.side = "left";
+    p.arriveMs = 0;
+    expect(windowCrowd(s, 1, "left")).toBe(0);
+    p.role = "gas"; // a guest with a look of his own is not the one
+    expect(windowCrowd(s, 1, "left")).toBeGreaterThan(0);
+    p.role = "";
+    spawn(s, 1, 0, 2);
+    s.passengers.slice(-2).forEach(q => ((q.side = "left"), (q.arriveMs = 0)));
+    expect(windowCrowd(s, 1, "left")).toBeGreaterThan(0); // three people: a crowd
 });

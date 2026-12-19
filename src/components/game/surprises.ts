@@ -11,6 +11,17 @@ export const launchSurprise = (sim: Sim, id: string, rnd: () => number, force = 
     }
     if (isScene(id)) {
         const place = at || sceneTarget(id, sim.floors, rnd);
+        if (id === "window" && force) {
+            // the test lab makes the occasion: the window is opened by a guest of the queue, so a lone guest is already waiting in that lobby
+            spawn(sim, place.floor, place.floor === 0 ? 1 : 0, 1);
+            const g = sim.passengers[sim.passengers.length - 1];
+            g.side = place.side;
+            g.arriveMs = 0;
+            g.waitedMs = 0;
+            g.soothedMs = 0;
+            g.patienceMs = Math.max(g.patienceMs, 30000);
+            g.hopper = false;
+        }
         playScene({ id: id as SceneId, floor: place.floor, side: place.side, force });
         return true;
     }

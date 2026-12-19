@@ -1,0 +1,6 @@
+Emoji in this game: OpenMoji (https://openmoji.org), by the OpenMoji contributors, licensed CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/). Full text: LICENSE-CC-BY-SA-4.0.txt in this folder.
+Changes: the files are unchanged; the game shows them through a CSS filter (warmer, more saturated colours, see src/index.css).
+Any file here that is edited in the future must stay under CC BY-SA 4.0 and say so.
+
+own/bird.svg: drawn for this game (not OpenMoji), a bird seen from above with the wings spread.

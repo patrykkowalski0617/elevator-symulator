@@ -160,12 +160,14 @@ test("the run is a week: a weekend morning is quiet, Friday evening is heavier t
 });
 
 test("the valve of the building: nothing changes while the lobbies are not full, then the arrivals thin out and stop", () => {
-    expect(crowdValve(0, 0.8)).toBe(1);
-    expect(crowdValve(20, 0.8)).toBe(1);
-    expect(crowdValve(30, 0.8)).toBeCloseTo(0.5, 5);
-    expect(crowdValve(40, 0.8)).toBe(0);
-    expect(crowdValve(80, 0.8)).toBe(0);
+    expect(crowdValve(0, 1.0)).toBe(1);
+    expect(crowdValve(24, 1.0)).toBe(1);
+    expect(crowdValve(36, 1.0)).toBeCloseTo(0.5, 5);
+    expect(crowdValve(48, 1.0)).toBe(0);
+    expect(crowdValve(80, 1.0)).toBe(0);
+    expect(crowdValve(12, 0.7)).toBe(1); // Easy: the valve closes much earlier
+    expect(crowdValve(32, 0.7)).toBe(0);
     // the harder the level, the fuller the building may be
-    expect(crowdValve(28, 1.2)).toBe(1);
-    expect(crowdValve(28, 0.8)).toBeLessThan(1);
+    expect(crowdValve(28, 1.25)).toBe(1);
+    expect(crowdValve(28, 1.0)).toBeLessThan(1);
 });

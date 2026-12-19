@@ -47,7 +47,7 @@ test("a wheelchair takes two places and does not fit next to three people", () =
 test("nobody on wheels takes the stairs: they stay and complain once", () => {
     const sim = createSim(5, 1);
     sim.collect = true;
-    sim.cars = []; // no lift comes
+    sim.cars = []; // no elevator comes
     spawn(sim, 2, 0, 1, false, "wheelchair");
     run(sim, 200000);
     const chair = sim.passengers[0];
@@ -118,7 +118,7 @@ test("a fire alarm sends the cars down; afterwards everybody goes on to their de
     // nobody gave up, and nobody has been delivered yet
     expect(sim.gaveUp).toBe(0);
     expect(sim.log.filter(e => e.kind === "delivered").length).toBe(0);
-    // the alarm is over: they come back to the lobby and want the lift again
+    // the alarm is over: they come back to the lobby and want the elevator again
     run(sim, 3000);
     expect(
         sim.passengers.filter(p => p.state === "waiting" || p.state === "boarding" || p.state === "riding").length
@@ -182,7 +182,7 @@ test("a broken car never drives down in a fire alarm", () => {
     expect(Math.round(sim.cars[0].pos)).toBe(0);
 });
 
-test("when the alarm ends, somebody halfway down the stairs goes to the lift on the floor they are on", () => {
+test("when the alarm ends, somebody halfway down the stairs goes to the elevator on the floor they are on", () => {
     const sim = createSim(12, 2);
     sim.collect = true;
     spawn(sim, 10, 9, 1);
@@ -193,7 +193,7 @@ test("when the alarm ends, somebody halfway down the stairs goes to the lift on 
     run(sim, 13900);
     expect(p.state).toBe("stairs");
     run(sim, 300);
-    // the alarm is over: they wait for a lift on whatever floor they reached
+    // the alarm is over: they wait for an elevator on whatever floor they reached
     expect(p.state).toBe("waiting");
     expect(p.from).toBeLessThan(10);
     expect(p.from).toBeGreaterThan(0);
@@ -632,7 +632,7 @@ test("group control does not send the cars away from the lobby while the alarm c
     expect(sim.cars.map(c => Math.round(c.pos))).toEqual([0, 0, 0]);
 });
 
-test("a trolley that does not fit next to two riders does not make the car open and close its doors for ever", () => {
+test("a cart that does not fit next to two riders does not make the car open and close its doors for ever", () => {
     const sim = createSim(10, 1);
     spawn(sim, 0, 9, 2); // two riders to the top
     run(sim, 3000);
@@ -647,7 +647,7 @@ test("a trolley that does not fit next to two riders does not make the car open 
         was = c.phase;
     });
     expect(opens4).toBeLessThan(4);
-    // everybody got where they wanted, the trolley too
+    // everybody got where they wanted, the cart too
     expect(sim.passengers.filter(p => p.state === "waiting" || p.state === "riding" || p.state === "boarding").length).toBe(0);
 });
 

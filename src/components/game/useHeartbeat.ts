@@ -14,24 +14,26 @@ import {
     UPGRADES
 } from "../../game/game";
 import { weekdayAt } from "../../game/clock";
-import { RUN_S, growthAt, latecomerChance, mercyAt, levelAt, planTick } from "../../game/director";
+import { RUN_S, growthAt, latecomerChance, mercyAt, senseAt, SCRUTINY_S, barBite, barLift, levelAt, planTick, deferGrowth, nearGrowth, resetGrowth } from "../../game/director";
 import { Progress, saveProgress } from "../../game/storage";
 import { RunPlan, isOpen, LEVEL_STEP_S } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
 import { CuriosityState, canApplyCuriosity, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget } from "../../game/curiosities";
 import { launchSurprise } from "./surprises";
-import { SceneRoom, newSceneRoom, lobbyCrowd, roomBlocks, roomThin, SCENE_ROOM_S, EXEMPT } from "../../game/sceneroom";
-import { AutoMemory, Story, newStory, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
+import { SceneRoom, newSceneRoom, lobbyCrowd, windowCrowd, roomBlocks, roomThin, SCENE_ROOM_S, EXEMPT } from "../../game/sceneroom";
+import { AutoMemory, Story, newStory, callOldMan, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
 import { AMBIENT_EVENT, pickAmbient } from "./AmbientLife";
+import { flies } from "../../game/weather";
+import { currentWeather } from "../../game/weatherStore";
 import { rec, sample } from "../../game/telemetry";
-import { moodOf, spawn } from "../../simulation/engine";
+import { moodOf, powerReady, spawn } from "../../simulation/engine";
 import { carLimit, starText, TICK_MS } from "./shared";
 import { play } from "../../game/sound";
 
 const SPECIAL_TOAST: { [k: string]: string } = {
     wheelchair: "A wheelchair user is waiting. No stairs for them, so be quick!",
-    stroller: "A parent with a pram: two places, and first in the queue.",
-    cart: "A mover with a furniture trolley: three places!"
+    stroller: "A parent with a stroller: two places, and first in line.",
+    cart: "A mover with a furniture cart: three places!"
 };
 
 export interface RunRef {
@@ -39,6 +41,9 @@ export interface RunRef {
     eventIdx: number; // the planned events that have been handed out
     mem: AutoMemory; // what the automatic helpers remember
     lastT: number; // the time of the previous beat (for the new shelves of the shop)
+    scrutinyUntil?: number; // the man in the bowler hat is about until then: the complaints weigh more
+    liftAt?: number; // when the old man last said "no rush"
+    biteAt?: number; // when the dog walker last came to dent a bar that was too green
     quietUntil?: number; // no little surprises until then: the player is deciding what to buy
     done: boolean; // the thirty minutes are behind us (the game goes on)
     pace?: PaceState; // what the pacer has handed out (pacing.ts)
@@ -117,6 +122,21 @@ const beat = (d: HeartbeatDeps) => {
     const sim = api.getSim();
     const t = sim.time / 1000;
     const lv = levelAt(t);
+    if (t < 0.5) {
+        resetGrowth();
+    }
+    // the floor waits for what must be finished (see deferGrowth)
+    const rm = run.current.room;
+    deferGrowth(
+        t,
+        sim.alarmMs > 0 ||
+            sim.regroupMs > 0 ||
+            sim.powerMs > 0 ||
+            sim.cars.some(c => c.oos) ||
+            sim.passengers.some(p => p.quarrelMs > 0 || p.jokeMs > 0) ||
+            (!!rm && ((!!rm.seeking && (rm.seeking.id === "bulb" || rm.seeking.id === "window")) || (t < rm.until && (rm.playId === "bulb" || rm.playId === "window")))),
+        eraRef.current
+    );
     if (growthAt(t) !== eraRef.current) {
         // eraRef counts the floors the tower has grown by (one floor at a time, see GROWTH_AT)
         eraRef.current = growthAt(t);
@@ -150,6 +170,18 @@ const beat = (d: HeartbeatDeps) => {
 
     // the first things a player meets: the guests, the day, and everything the shop shows
     ["guest", "flow"].forEach(markSeen);
+    // the behaviours are written down the moment a guest does them, however they came about (everyday phone use, the elevator group's headphones, a lab guest)
+    sim.passengers.forEach(p => {
+        if (p.phoneMs > 0) {
+            markSeen("phone");
+        }
+        if (p.charging && p.coffeeMs > 0) {
+            markSeen("charger");
+        }
+        if (p.role === "music" || p.role === "sniffle" || p.role === "gas") {
+            markSeen(p.role === "music" ? "headphones" : p.role);
+        }
+    });
     UPGRADES.forEach(up => {
         if (isOpen(run.current.plan, up, g.bought[up.id] || 0, t)) {
             markSeen(up.id);
@@ -223,6 +255,7 @@ const beat = (d: HeartbeatDeps) => {
             maintenance: g.bought.maintenance || 0,
             plan: run.current.plan,
             eventIdx: run.current.eventIdx,
+            powerReady: powerReady(sim),
             pace: run.current.pace || (run.current.pace = newPace())
         },
         Math.random
@@ -232,8 +265,25 @@ const beat = (d: HeartbeatDeps) => {
     const cur = run.current.cur || (run.current.cur = newCuriosities());
     curiosityTune.gap = g.diff === "easy" ? EASY_SURPRISE_GAP : 0;
     sim.mercy = mercyAt(g.satisfaction, g.diff, t);
+    g.sense = senseAt(t, run.current.scrutinyUntil || 0);
     const seenBefore = (id: string) => !!(progress.current.seen || {})["cur:" + id];
-    const curId = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isNight(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id), seenBefore);
+    const curId = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isNight(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), seenBefore, g.satisfaction);
+    if (barBite(g.satisfaction, t, run.current.biteAt === undefined ? -9999 : run.current.biteAt, TICK_MS, Math.random) && canApplyCuriosity(sim, "dogwalker")) {
+        run.current.biteAt = t;
+        launchSurprise(sim, "dogwalker", Math.random);
+        markSeen("dogwalker");
+    }
+    if (barLift(g.satisfaction, t, run.current.liftAt === undefined ? -9999 : run.current.liftAt, TICK_MS, Math.random)) {
+        // the elevator group: the old man "no rush", or a guest who puts on headphones and listens until he leaves
+        const phones = Math.random() < 0.35 && canApplyCuriosity(sim, "headphones");
+        if (phones) {
+            launchSurprise(sim, "headphones", Math.random);
+        }
+        const done = phones || callOldMan(sim, Math.random) > 0;
+        if (done) {
+            run.current.liftAt = t;
+        }
+    }
     const room = run.current.room || (run.current.room = newSceneRoom());
     if (curId) {
         if (isScene(curId)) {
@@ -246,13 +296,16 @@ const beat = (d: HeartbeatDeps) => {
             }
         } else {
             launchSurprise(sim, curId, Math.random, false);
+            if (curId === "inspector") {
+                run.current.scrutinyUntil = t + SCRUTINY_S;
+            }
         }
         if (!isSky(curId)) {
             markSeen(curId); // the things that fly by (a bird, the saucer) are not in the catalog
         }
         markSeen("cur:" + curId); // the catalog of surprises: what the player has seen may come back later in the run
-        if (curId === "window" || curId === "inspector") {
-            sighting(markSeen, progress.current.seen); // the man in the bowler hat: shuts the window, or rides the lift
+        if (curId === "window" || curId === "inspector" || curId === "bulb") {
+            sighting(markSeen, progress.current.seen); // the man in the bowler hat: shuts the window, rides the elevator, or changes the lamp
         }
         noted(pace, "curiosity", t);
     }
@@ -260,12 +313,18 @@ const beat = (d: HeartbeatDeps) => {
     // while the tower is low; a tall tower fills the window itself)
     const dark = isNight(hourAt(t));
     if (sim.floors <= (dark ? FILLER_MAX_FLOORS_NIGHT : FILLER_MAX_FLOORS) && t >= (run.current.fillerAt ?? 0.5)) {
-        window.dispatchEvent(new CustomEvent(AMBIENT_EVENT, { detail: pickAmbient(dark, Math.random()) }));
+        // nothing flies in a storm, and birds and balloons stay down in the rain (see flies)
+        const kind = pickAmbient(dark, Math.random());
+        const sky = currentWeather();
+        if (!sky || flies(kind, sky.weather)) {
+            window.dispatchEvent(new CustomEvent(AMBIENT_EVENT, { detail: kind }));
+        }
         run.current.fillerAt = t + (dark ? 14 : 22) + Math.random() * (dark ? 12 : 20);
     }
     if (room.seeking) {
         const sk = room.seeking;
-        const crowd = (f: number, side: "left" | "right") => lobbyCrowd(sim, f, side);
+        // the window needs one or two people with an ordinary guest among them, the others an empty lobby (sceneroom.ts)
+        const crowd = (f: number, side: "left" | "right") => (sk.id === "window" ? windowCrowd(sim, f, side) : lobbyCrowd(sim, f, side));
         const best = sceneTarget(sk.id, sim.floors, Math.random, crowd);
         if (!sk.spot || crowd(best.floor, best.side) < crowd(sk.spot.floor, sk.spot.side)) {
             sk.spot = best;
@@ -274,6 +333,7 @@ const beat = (d: HeartbeatDeps) => {
             launchSurprise(sim, sk.id, Math.random, false, sk.spot);
             room.floor = sk.spot.floor;
             room.until = t + (SCENE_ROOM_S[sk.id] || 15);
+            room.playId = sk.id;
             room.seeking = undefined;
         }
     }
@@ -313,7 +373,7 @@ const beat = (d: HeartbeatDeps) => {
     sim.cars.forEach((c, i) => {
         const was = prevPhase.current[i];
         prevPhase.current[i] = c.phase;
-        if (c.phase === "open" && was !== "open" && Math.random() < latecomerChance(t)) {
+        if (c.phase === "open" && was !== "open" && Math.random() < latecomerChance(t, g.satisfaction)) {
             if (api.spawnLate()) {
                 rec("late");
                 markSeen("late");
@@ -348,9 +408,9 @@ const beat = (d: HeartbeatDeps) => {
     } else if (plan.guest === "tour" && spawnTourGroup(sim, Math.random)) {
         rec("sp", "tour");
         markSeen("tour");
-        toast("A flat viewing: an estate agent and three buyers, all going the same way.", "surge");
+        toast("A apartment showing: an real estate agent and three buyers, all going the same way.", "surge");
     }
-    // a kid gets out of the lift, and now and then the balloon slips away and rises into the sky
+    // a kid gets out of the elevator, and now and then the balloon slips away and rises into the sky
     sim.passengers.forEach(p => {
         if (p.kind === "kid" && p.state === "exiting" && !p.balloonGone && !p.evac && !isNight(hourAt(t)) && t - (run.current.balloonAt || -999) > 240 && Math.random() < 0.004) {
             p.balloonGone = true;
@@ -410,6 +470,7 @@ const beat = (d: HeartbeatDeps) => {
     // the clock on the wall; the rush hours are written into the catalog
     const hour = hourAt(t);
     sim.clockH = hour;
+    sim.timeS = t;
     if (rushAt(hour)) {
         markSeen("flow");
     }

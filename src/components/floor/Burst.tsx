@@ -18,7 +18,7 @@ const star = keyframes`
 
 // a one-time flash of light around something that has just appeared;
 // it sits in the middle of its parent, which has to be positioned
-// tone "blue": the same flash in the cold blue of the game's info colour (the engineer is called)
+// tone "blue": the same flash in the cold blue of the game's info color (the engineer is called)
 const BurstStyled = styled.div`
     position: absolute;
     left: 50%;
@@ -77,7 +77,7 @@ const BLUE = {
     "--burst-shadow": "#6aa7ff"
 } as React.CSSProperties;
 
-// a new thing also has its colours turned up for a while, then they fade back to normal
+// a new thing also has its colors turned up for a while, then they fade back to normal
 export const GLOW_MS = 9000;
 export const GLOW: Keyframe[] = [
     { filter: "saturate(3) contrast(1.2) brightness(1.35)", offset: 0 },

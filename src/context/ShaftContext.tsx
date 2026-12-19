@@ -1,5 +1,5 @@
 import { play } from "../game/sound";
-import { CAR_HERE_EVENT, SKILL_WAIT_EVENT } from "../game/uievents";
+import { CAR_HERE_EVENT, LAB_TOAST_EVENT, SKILL_WAIT_EVENT } from "../game/uievents";
 import { rec as realRec } from "../game/telemetry";
 import React, {
     createContext,
@@ -21,6 +21,7 @@ import {
     carStandingAt,
     callEngineer,
     spawnSpecial,
+    powerReady,
     breakDown,
     startAlarm,
     Kind,
@@ -197,15 +198,26 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
                         return spawn(sim, 0, far(), 1, false, what as Kind)
                             ? `A ${what} guest is on the ground floor.`
                             : "Not now.";
-                    case "overload":
-                        return spawn(sim, 0, far(), 5)
-                            ? "Five people want the same car: watch the fifth."
-                            : "Not now.";
-                    case "rush":
-                        for (let i = 0; i < 6; i++) {
-                            spawn(sim, 0, far(), 1);
+                    case "overload": {
+                        // as in the game: a full car (four) and a fifth who tries to squeeze in anyway (in the game it is a chance of one in two,
+                        // the lab makes it certain, so that there is something to see)
+                        const n = spawn(sim, 0, far(), 5);
+                        if (n >= 5) {
+                            sim.passengers[sim.passengers.length - 1].eager = true;
                         }
-                        return "A crowd is in the lobby.";
+                        return n ? "Five people want the same car: watch the fifth." : "Not now.";
+                    }
+                    case "rush": {
+                        // as in the game: a rush hour is not a crowd that drops in at once, it is guests who come more often, one by one, to the lobby
+                        // (in the evening rush) and go up
+                        for (let i = 0; i < 10; i++) {
+                            window.setTimeout(() => {
+                                const s = simRef.current;
+                                spawn(s, 0, 1 + Math.floor(Math.random() * Math.max(1, s.floors - 1)), 1);
+                            }, i * 900);
+                        }
+                        return "Rush hour: guests keep arriving, one after another.";
+                    }
                     case "breakdown": {
                         const id = breakDown(sim, true);
                         return id === null
@@ -230,15 +242,36 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
                     case "elder":
                         return spawn(sim, 0, far(), 1, false, "elder") ? "An elderly resident is in the lobby." : "Not now.";
                     case "tour":
-                        return spawnTourGroup(sim, Math.random) ? "A flat viewing: the agent and three buyers are waiting." : "Not now.";
+                        return spawnTourGroup(sim, Math.random) ? "A apartment showing: the agent and three buyers are waiting." : "Not now.";
                     case "moving":
                     case "tenants":
                     case "party":
                     case "delegation":
-                    case "heat":
-                    case "power": {
+                    case "heat": {
                         const res = runEvent(sim, what, Math.random);
                         return res ? res.text : "Not now.";
+                    }
+                    case "power": {
+                        // as in the game: the power goes while a car is on the move with people inside (see powerReady). The lab makes the occasion:
+                        // a guest who wants to go up, and the cut comes the moment a car is moving with riders.
+                        if (powerReady(sim)) {
+                            const res = runEvent(sim, "power", Math.random);
+                            return res ? res.text : "Not now.";
+                        }
+                        spawn(sim, 0, far(), 2);
+                        const wait = (left: number) => {
+                            const s = simRef.current;
+                            if (powerReady(s)) {
+                                const res = runEvent(s, "power", Math.random);
+                                if (res) {
+                                    window.dispatchEvent(new CustomEvent(LAB_TOAST_EVENT, { detail: { text: res.text, tone: res.tone } }));
+                                }
+                            } else if (left > 0) {
+                                window.setTimeout(() => wait(left - 1), 200);
+                            }
+                        };
+                        wait(300);
+                        return "Two guests are on their way up: the power goes as soon as a car is moving with them inside.";
                     }
                     default:
                         return "";

@@ -16,7 +16,7 @@ export const CarStyled = styled.div<{ numberOfFloors: number }>`
     right: 1px;
     bottom: 0;
     height: ${CAB_H};
-    /* darker than the floor but see-through: the column keeps the colour of the floor behind it */
+    /* darker than the floor but see-through: the column keeps the color of the floor behind it */
     background-color: rgba(0, 0, 0, 0.3);
     border-style: solid;
     border-color: #222;

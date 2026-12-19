@@ -1,25 +1,8 @@
-// The look of the interface: the control panel of a lift. A graphite plate, brushed text, and one lit lamp colour
-// (the amber of a floor indicator) that is used only for what matters right now: the numbers, the one thing
-// you can do, the thing you can afford.
-export const T = {
-    shaft: "#0f1115", // the deepest layer
-    steel: "#181b21", // panels
-    plate: "#21252d", // things on a panel
-    plateHi: "#2a2f38",
-    line: "#343a45",
-    text: "#e9ebee",
-    muted: "#a0a8b3",
-    dim: "#6f7783",
-    lamp: "#ffb347", // the lit floor indicator
-    lampInk: "#1d1300",
-    lampGlow: "rgba(255, 179, 71, 0.35)",
-    good: "#5cc47a",
-    caution: "#e6b035",
-    alarm: "#e5604f",
-    info: "#7fb0ff"
-};
+// The look of the interface: the control panel of an elevator. The colors themselves live in src/palette.ts (one place for all colors).
+import { T } from "../../palette";
+export { T };
 
-// body text, and the narrow DIN-like face of lift panels for numbers and titles (falls back to the system face)
+// body text, and the narrow DIN-like face of elevator panels for numbers and titles (falls back to the system face)
 export const BODY = '"Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif';
 export const DISPLAY = 'Bahnschrift, "DIN Alternate", "Roboto Condensed", "Segoe UI", system-ui, sans-serif';
 

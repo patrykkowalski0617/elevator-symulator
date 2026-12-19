@@ -41,12 +41,22 @@ export const coffeeAt = (level: number, floor: number): boolean =>
 export const COFFEE_WALK_MS = 2600;
 export const COFFEE_DRINK_MS = 4000;
 export const COFFEE_BACK_MS = 2600;
-// the dog of the dog walker barks while he waits: only the people standing right next to him in the queue lose patience faster
+// the dog of the dog walker barks while he waits: only the people standing right next to him in line lose patience faster
 // (this much extra waiting per second); a click on the dog walker calms the dog for a while
+/** the latecomer is in such a hurry that his patience is a fraction of the usual (a story-reason for a quick dent in the bar) */
+export const LATE_PATIENCE = 0.4;
+/** the old man who says "no rush": the people next to him in line are forgiven this share of their patience (the game picks the moment: a bar that is too low) */
+export const NO_RUSH_SHARE = 0.45;
+export const NO_RUSH_MAX = 4;
 export const DOG_ANNOY = 0.4;
+/** the bark that sends the neighbors to the stairs: how often, how many at most, and how many people must stay in line (the game chooses by the size
+ *  of the crowd: only a crowd is thinned). The ones who leave have given up: it costs satisfaction */
+export const DOG_SCARE_MS = 6000;
+export const DOG_SCARE_MAX = 2;
+export const DOG_SCARE_STAY = 3;
 export const DOG_CALM_MS = 30000;
 export const COFFEE_MS = COFFEE_WALK_MS + COFFEE_DRINK_MS + COFFEE_BACK_MS;
-// charging the phone at the wall socket: the same walk there and back, but a longer stay (the waiting time stands still meanwhile)
+// charging the phone at the wall outlet: the same walk there and back, but a longer stay (the waiting time stands still meanwhile)
 export const CHARGE_STAY_MS = 9000;
 export const CHARGE_MS = COFFEE_WALK_MS + CHARGE_STAY_MS + COFFEE_BACK_MS;
 
@@ -87,11 +97,14 @@ export const PRIORITY_CD_MS = 12000; // before you may send another car
 export const STINK_MS = 9000; // how long the smell of the smelly guest stays in the car
 export const TOOT_MS = 2600; // how long he stands there with that face
 export const STINK_FACE_MS = 3500; // how long somebody who has just got in makes a face
-export const REPAIR_WALK_MS = 3000; // the engineer walks from the stairs to the lift before he works
+/** How long the engineer waits for an elevator in the lobby before he takes the stairs: about twice the average wait of a guest (8 s), a little more for the
+ *  high floors (the stairs are long, an elevator is worth waiting for longer). The broken car loses money for every second he is not there. */
+export const techWaitMs = (floor: number): number => 15000 + 1000 * Math.min(8, Math.max(0, floor - 6));
+export const REPAIR_WALK_MS = 3000; // the engineer walks from the stairs to the elevator before he works
 export const REGROUP_MS = 7000; // after an alarm the cars serve the lobby crowd first
 export const ARRIVE_MS = 1800; // walking in from outside: cannot call a car yet
 export const JUMP_MS = 900; // the jump over the railing, at the end of the walk to the stairs
-export const QUARREL_MS = 12000; // an argument in the queue: 9 s of words, 3 s of making up
+export const QUARREL_MS = 12000; // an argument in line: 9 s of words, 3 s of making up
 export const QUARREL_WORDS_MS = 9000;
 export const SNEEZE_FX_MS = 3200; // a sneeze: the sneeze itself (the first second), then the embarrassment
 export const SNEEZE_REACT_MS = 2200; // how long the others show what they think of it
@@ -101,7 +114,7 @@ export const STAIRS_UP_SPEED = 0.28; // floors / s on foot
 export const STAIRS_DOWN_SPEED = 0.38;
 export const PATIENCE_BASE_MS = 22000;
 export const PATIENCE_PER_FLOOR_MS = 8500; // the further away, the longer they wait
-// A lift needs about 5 s of doors and boarding, a flight of stairs 3 s: for
+// An elevator needs about 5 s of doors and boarding, a flight of stairs 3 s: for
 // one or two floors nobody waits long, they simply walk.
 export const shortHop = (floors: number) => (floors <= 1 ? 0.55 : floors === 2 ? 0.75 : 1);
 
@@ -131,7 +144,7 @@ export type PassengerState =
     | "riding"
     | "exiting"
     | "leaving" // lost patience, on the way to the stairs
-    | "repairing" // the engineer works at a lift
+    | "repairing" // the engineer works at an elevator
     | "outside" // evacuated in an alarm: waits outside, comes back afterwards
     | "stairs"; // climbing / descending on foot
 
@@ -146,7 +159,7 @@ export const SIZE_OF: { [k in Kind]: number } = {
     stroller: 2,
     cart: 3,
     elder: 1, // slow on the doorstep, but patient
-    tech: 1 // the engineer who repairs a lift
+    tech: 1 // the engineer who repairs an elevator
 };
 
 export interface Passenger {
@@ -155,6 +168,7 @@ export interface Passenger {
     size: number; // places taken in a cabin
     complained: boolean; // a person who cannot take the stairs ran out of patience
     pushed: boolean; // already tried to squeeze into a full car
+    eager?: boolean; // (the test lab) certain to try to squeeze into a full car: in the game it is a chance of one in two per person
     pushyMs: number; // how long "just one more!" shows
     fixCar: number; // the engineer: the car to repair (-1: none)
     evac: boolean; // sent out by a fire alarm
@@ -164,19 +178,20 @@ export interface Passenger {
     hop?: boolean; // is doing it now
     stunt?: boolean; // the jumper of a little surprise: jumps for fun, not because he is fed up (it costs the player nothing)
     balloonGone?: boolean; // a kid whose balloon has flown away (it rises into the sky)
-    paint: boolean; // the painter of the stair railings, on his way down in the lift (only for the eyes)
-    quarrelMs: number; // time left of an argument with the person next to them in the queue (0: none)
+    paint: boolean; // the painter of the stair railings, on his way down in the elevator (only for the eyes)
+    quarrelMs: number; // time left of an argument with the person next to them in line (0: none)
     quarrelRole: number; // 0 or 1: who speaks first
-    jokeMs: number; // time left of a joke told to the person next to them in the queue (0: none)
+    jokeMs: number; // time left of a joke told to the person next to them in line (0: none)
     jokeTotal: number; // how long the whole joke takes (the lines, then the laughter)
     jokeIdx: number; // which joke, or past the jokes which ordinary talk (game/jokes.ts)
     jokeRole: number; // 0 tells it (the even lines), 1 listens (the odd lines)
     sneezeMs: number; // the sniffler: time until the next sneeze
+    scareMs: number; // the dog: time until the next bark that sends the people next to it to the stairs
     sneezeFx: number; // the sniffler: time left of the sneeze and the embarrassment after it
     quarrelled: boolean; // has had an argument: wears a flat cap for the rest of the visit (so the player knows who it was)
-    cleaner: boolean; // the cleaner, on his way down in the lift after the last floor (only for the eyes)
+    cleaner: boolean; // the cleaner, on his way down in the elevator after the last floor (only for the eyes)
     calmMs: number; // the dog walker's dog is calmed by a click: no barking for this long
-    role: string; // a guest with a look of its own: "gas" (lets one go as he leaves the lift), "dog" (the dog walker), "night" (the night shift), "inspector" (the man in the bowler hat), "tour"/"tourlead" (a flat viewing), "music" (big headphones, more patience)
+    role: string; // a guest with a look of its own: "gas" (lets one go as he leaves the elevator), "dog" (the dog walker), "night" (the night shift), "inspector" (the man in the bowler hat), "tour"/"tourlead" (a apartment showing), "music" (big headphones, more patience)
     party: boolean; // a guest of the house-warming: a party hat and a bow tie (only for the eyes)
     parcel: boolean; // a courier with a parcel in both hands (only for the eyes)
     bags: boolean; // comes back from the shop with a bag in each hand (only for the eyes)
@@ -197,8 +212,8 @@ export interface Passenger {
     soothedMs: number; // waiting time forgiven by kind words
     coffeeMs: number; // time left of a coffee break in the lobby
     coffeed: boolean; // has already had a coffee here
-    charging: boolean; // the break is not a coffee but charging the phone at the wall socket (a surprise): no soothing at the end
-    arriveMs: number; // still walking in to the queue, so not waiting yet
+    charging: boolean; // the break is not a coffee but charging the phone at the wall outlet (a surprise): no soothing at the end
+    arriveMs: number; // still walking in to the line, so not waiting yet
     late: boolean; // a latecomer sprinting for a car that is about to leave
     patienceMs: number; // how long this person is willing to wait for a car
     rideMs: number; // time spent inside a car
@@ -207,7 +222,7 @@ export interface Passenger {
     reactMs: number; // how long the reaction to the last snub is still visible
     side: Side; // which side of the shafts this person waits on
     exitSide: Side; // and which way they walk off after leaving the car
-    viaStairs: boolean; // took the stairs instead of the lift
+    viaStairs: boolean; // took the stairs instead of the elevator
     vip: boolean; // an important guest: big reward, short patience
     cheers: number; // times the user has cheered this person up
     stairPos: number; // position on the stairs, in floors (fractional)
@@ -261,7 +276,7 @@ export interface Perks {
     holdCooldownMs: number;
     prioCdMs: number; // the wait before you may send another car
     express2: number; // the second express car: 0 = none, 2 = faster
-    service: number; // the service lift: 0 = none, 1 = one car takes only guests who need room
+    service: number; // the service elevator: 0 = none, 1 = one car takes only guests who need room
     sensor: boolean; // doors wait for people who are still walking in
     indicator: number; // hall indicators 0-3: people wait calmer once a car is coming
     coffee: number; // lobby coffee corners 0-3: where they are, fed-up people get a coffee
@@ -316,10 +331,11 @@ export interface Sim {
     regroupMs: number; // after the alarm: cars wait in the lobby for the crowd that comes back
     expressId: number; // the express car (-1: none yet)
     express2Id: number; // the second express car (-1: none yet)
-    serviceId: number; // the service lift (-1: none yet): it takes only people who need room (wheels, trolleys, prams)
+    serviceId: number; // the service elevator (-1: none yet): it takes only people who need room (wheels, carts, strollers)
     expressSet2: number[] | null; // its stops (null: the default, the lower half)
     calmMs: number; // after a repair nothing breaks for a while
     clockH: number; // the hour of the day in the game (-1: no clock, e.g. the sandbox)
+    timeS: number; // seconds of play since the start of the run (-1: no clock): the weather of the sky is a plan over this time
     expressSet: number[] | null; // the floors (above the lobby) where the express car stops; null: the default, the upper half
 }
 
@@ -371,6 +387,7 @@ export const createSim = (floors: number, numberOfCars: number): Sim => ({
     expressSet2: null,
     expressSet: null,
     clockH: -1,
+    timeS: -1,
     calmMs: 0
 });
 
@@ -378,7 +395,7 @@ export const createSim = (floors: number, numberOfCars: number): Sim => ({
 const coin = (n: number, salt: number): boolean =>
     ((Math.imul(n + salt, 2654435761) >>> 16) & 1) === 1;
 
-// a reproducible number in [0, 1), well mixed (the neighbours differ a lot)
+// a reproducible number in [0, 1), well mixed (the neighbors differ a lot)
 const hash01 = (n: number): number => {
     let h = n | 0;
     h ^= h >>> 16;
@@ -428,7 +445,7 @@ export const expressCarId = (sim: Sim, line = 1): number => {
     return perk > 0 && sim.floors >= 4 && sim.cars.length >= (line === 2 ? 3 : 2) && id >= 0 && id < sim.cars.length ? id : -1;
 };
 
-/** the service lift, or -1: it needs the shop item and three cars */
+/** the service elevator, or -1: it needs the shop item and three cars */
 export const serviceCarId = (sim: Sim): number => {
     const id = sim.serviceId;
     return sim.perks.service > 0 && sim.cars.length >= 3 && id >= 0 && id < sim.cars.length ? id : -1;
@@ -493,7 +510,7 @@ const speedOf = (sim: Sim, car: Car): number => {
 
 /** may this person ride in this car (the express car only takes whoever starts and ends at its stops) */
 const canRide = (sim: Sim, car: Car, p: { from: number; to: number; size?: number }): boolean => {
-    // whoever needs room rides only in the service lift (unless it is broken: then every car takes them); the service lift itself
+    // whoever needs room rides only in the service elevator (unless it is broken: then every car takes them); the service elevator itself
     // also carries ordinary guests, so that it never stands idle: the studies showed that a car kept for the rare big guests costs too much
     const svc = serviceCarId(sim);
     if (svc >= 0 && !sim.cars[svc].oos && car.id !== svc && (p.size || 1) > 1) {
@@ -536,7 +553,7 @@ const loadOf = (sim: Sim, carId: number) =>
 const riding = (sim: Sim, carId: number) =>
     sim.passengers.filter(p => p.carId === carId && p.state === "riding");
 
-/** standing in the queue and pressing the button (not still walking in) */
+/** standing in line and pressing the button (not still walking in) */
 export const isCalling = (p: Passenger) =>
     p.state === "waiting" && p.arriveMs <= 0 && p.coffeeMs <= 0;
 
@@ -634,7 +651,7 @@ const carTargets = (sim: Sim, car: Car): number[] => {
         Object.keys(sim.assign).forEach(key => {
             if (sim.assign[key] === car.id) {
                 const { floor, dir } = parseKey(key);
-                // only where somebody can actually get in now: a trolley does
+                // only where somebody can actually get in now: a cart does
                 // not fit next to two riders, and a car that stops there to
                 // open and close its doors again and again never moves on
                 if (
@@ -743,7 +760,7 @@ const callCost = (sim: Sim, car: Car, floor: number, dir: Direction) => {
     }
 
     cost += occupied * 0.7 + targets.length * 0.5;
-    // nobody who waits there fits in right now (a trolley next to two riders): better another car
+    // nobody who waits there fits in right now (a cart next to two riders): better another car
     if (!waitingAt(sim, floor).some(p => dirOf(p) === dir && freeSlot(sim, car.id, p.size) !== null)) {
         cost += 8;
     }
@@ -861,7 +878,7 @@ const pickBoarder = (sim: Sim, car: Car): Passenger | null => {
     if (!waiting.length || sim.alarmMs > 0 || car.oos) {
         return null;
     }
-    // a parent with a pram pushes to the front of the queue (and the engineer on his way to a broken car goes before everybody)
+    // a parent with a stroller pushes to the front of the line (and the engineer on his way to a broken car goes before everybody)
     const cutter = waiting.find(
         p => (p.kind === "stroller" || (p.kind === "tech" && p.fixCar >= 0 && !p.evac)) && (onboard(sim, car.id).length === 0 || dirOf(p) === car.dir)
     );
@@ -1098,7 +1115,7 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
                 ? Math.max(...inside.map(q => q.ord)) + 1
                 : Math.min(...inside.map(q => q.ord)) - 1;
             boarder.place = boarder.slot;
-            // a wheelchair or a trolley takes its time
+            // a wheelchair or a cart takes its time
             boarder.timer = BOARD_MS * sim.perks.boardScale * (boarder.size > 1 || boarder.kind === "elder" ? 1.8 : 1);
             car.actionCd = ACTION_GAP_MS * sim.perks.boardScale;
             car.dwell = 0;
@@ -1127,7 +1144,7 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
         // a full car, and somebody tries to squeeze in as the fifth
         const pusher =
             loadOf(sim, car.id) >= CAR_CAPACITY && sim.alarmMs <= 0
-                ? waitingAt(sim, floor).find(p => !p.pushed && coin(p.id, 17) && canRide(sim, car, p))
+                ? waitingAt(sim, floor).find(p => !p.pushed && (p.eager || coin(p.id, 17)) && canRide(sim, car, p))
                 : undefined;
         if (pusher) {
             // one try per stop: everybody standing here has seen that the car is full, and nobody here tries again
@@ -1195,8 +1212,8 @@ const stepCar = (sim: Sim, car: Car, dt: number) => {
 /** advance the simulation by dtMs milliseconds */
 export const step = (sim: Sim, dtMs: number): Sim => {
     sim.time += dtMs;
-    // A car has one job: an express car is never the service lift (and the other way round). The service lift is picked among the cars that
-    // are not express cars, an express car among those that are not the service lift (whichever upgrade was bought first keeps its car).
+    // A car has one job: an express car is never the service elevator (and the other way round). The service elevator is picked among the cars that
+    // are not express cars, an express car among those that are not the service elevator (whichever upgrade was bought first keeps its car).
     const lastCarBut = (...skip: number[]) => {
         for (let i = sim.cars.length - 1; i >= 0; i--) {
             if (skip.indexOf(i) < 0) {
@@ -1205,7 +1222,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
         }
         return -1;
     };
-    // (a saved or older game may have one car doing both: the express car stays, the service lift is found again)
+    // (a saved or older game may have one car doing both: the express car stays, the service elevator is found again)
     if (sim.serviceId >= 0 && (sim.serviceId === sim.expressId || sim.serviceId === sim.express2Id)) {
         sim.serviceId = -1;
     }
@@ -1215,11 +1232,11 @@ export const step = (sim: Sim, dtMs: number): Sim => {
     if (sim.perks.express > 0 && (sim.expressId < 0 || sim.expressId >= sim.cars.length) && sim.cars.length >= Math.max(2, jobs() + 2)) {
         sim.expressId = lastCarBut(sim.serviceId);
     }
-    // the second one is the last car that is neither the first express car nor the service lift
+    // the second one is the last car that is neither the first express car nor the service elevator
     if (sim.perks.express2 > 0 && (sim.express2Id < 0 || sim.express2Id >= sim.cars.length) && sim.cars.length >= Math.max(3, jobs() + 2)) {
         sim.express2Id = lastCarBut(sim.expressId, sim.serviceId);
     }
-    // the service lift is the last car that is not an express car
+    // the service elevator is the last car that is not an express car
     if (sim.perks.service > 0 && (sim.serviceId < 0 || sim.serviceId >= sim.cars.length) && sim.cars.length >= Math.max(3, jobs() + 2)) {
         sim.serviceId = lastCarBut(sim.expressId, sim.express2Id);
     }
@@ -1295,6 +1312,24 @@ export const step = (sim: Sim, dtMs: number): Sim => {
         }
         const line = waitingAt(sim, d.from).filter(q => q.side === d.side);
         const k = line.indexOf(d);
+        d.scareMs -= dtMs;
+        if (d.scareMs <= 0) {
+            d.scareMs = DOG_SCARE_MS;
+            // the people nearest to the dog go to the stairs, at once; a short line stays
+            const near = line
+                .map((q, i) => ({ q, d: Math.abs(i - k) }))
+                .filter(x => x.q !== d && x.q.kind === "person" && !x.q.vip && x.q.role === "" && x.q.arriveMs <= 0)
+                .sort((a, b) => a.d - b.d);
+            // it counts as giving up (a penalty for the bar: the user wants the dog to be a way to dent a bar that is too green)
+            near.slice(0, Math.max(0, Math.min(DOG_SCARE_MAX, line.length - DOG_SCARE_STAY))).forEach(x => {
+                if (sim.collect) {
+                    sim.log.push({ kind: "gaveup", time: sim.time, id: x.q.id, vip: false, angry: false, floors: Math.abs(x.q.to - x.q.from), hop: false, stunt: false });
+                }
+                x.q.state = "leaving";
+                x.q.timer = x.q.side === "right" ? LEAVE_FAR_MS : LEAVE_MS;
+                sim.gaveUp++;
+            });
+        }
         [line[k - 1], line[k + 1]].forEach(q => {
             if (q && q.role !== "dog") {
                 q.waitedMs += dtMs * DOG_ANNOY;
@@ -1302,7 +1337,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
         });
     });
 
-    // the sniffler sneezes again and again: the others in the same queue or the same car show what they think of it, he is embarrassed
+    // the sniffler sneezes again and again: the others in the same line or the same car show what they think of it, he is embarrassed
     sim.passengers.forEach(p => {
         if (p.role !== "sniffle") {
             return;
@@ -1335,7 +1370,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
         }
         if (p.state === "waiting" && p.arriveMs <= 0) {
             if (p.coffeeMs > 0) {
-                // on a coffee break: not waiting for the lift now, the
+                // on a coffee break: not waiting for the elevator now, the
                 // waiting time stands still and the coffee does its work
                 p.coffeeMs -= dtMs;
                 if (p.coffeeMs <= 0) {
@@ -1437,7 +1472,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                     car.homeRun = p.id;
                     sim.calmMs = CALM_AFTER_REPAIR_MS;
                 }
-                // the lift runs again: he goes down in it like anybody else, alone
+                // the elevator runs again: he goes down in it like anybody else, alone
                 // (or with whoever waits to go down too) and non-stop
                 p.fixCar = -1;
                 p.from = Math.max(0, Math.min(sim.floors - 1, Math.round(p.stairPos)));
@@ -1453,7 +1488,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                     p.arriveMs = 0;
                     p.waitedMs = 0;
                     p.soothedMs = 0;
-                    p.patienceMs = 1e9; // an engineer does not give up on the lift
+                    p.patienceMs = techWaitMs(p.dest >= 0 ? p.dest : p.to); // no elevator for long: the stairs (see the give-up below)
                     p.carId = null;
                 }
             }
@@ -1468,7 +1503,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                 : Math.max(p.to, p.stairPos - move);
             if (p.stairPos === p.to) {
                 if (p.kind === "tech" && p.fixCar >= 0 && !p.evac) {
-                    // at the lift: get to work
+                    // at the elevator: get to work
                     p.state = "repairing";
                     p.from = p.to; // he stands on the floor of the broken car
                     p.timer = REPAIR_WALK_MS + repairMs(sim);
@@ -1517,6 +1552,10 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                         sim.log.push({ kind: "complaint", time: sim.time, id: p.id });
                     }
                 }
+            } else if (p.kind === "tech") {
+                // the engineer has waited long enough: he climbs the stairs to the broken car (he is at work, not a guest who gives up: nothing is counted)
+                p.state = "leaving";
+                p.timer = LEAVE_MS;
             } else {
                 if (sim.collect) {
                     sim.log.push({
@@ -1538,7 +1577,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
             }
         }
     });
-    // the alarm is over: whoever is still on the way down goes on to the lift
+    // the alarm is over: whoever is still on the way down goes on to the elevator
     // right where they are; whoever got out waits outside and comes back
     const rejoin = (p: Passenger, floor: number, to: number) => {
         p.state = "waiting";
@@ -1596,7 +1635,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
             p.timer = LEAVE_MS;
             p.evac = false;
         } else if (p.evac && (p.state === "leaving" || p.state === "stairs")) {
-            // somebody halfway down the stairs: back to the lift on this floor
+            // somebody halfway down the stairs: back to the elevator on this floor
             const floor =
                 p.state === "stairs"
                     ? Math.max(0, Math.min(sim.floors - 1, Math.floor(p.stairPos + 1e-6)))
@@ -1883,6 +1922,7 @@ export const spawn = (
             jokeIdx: 0,
             jokeRole: 0,
             sneezeMs: 0,
+            scareMs: 0,
             sneezeFx: 0,
             quarrelled: false,
             fixCar: -1,
@@ -1904,7 +1944,7 @@ export const spawn = (
             arriveMs: ARRIVE_MS,
             late: false,
             // 60 - 109 s, different for everybody but reproducible
-            // far trips make the stairs unattractive: wait longer for the lift
+            // far trips make the stairs unattractive: wait longer for the elevator
             patienceMs:
                 (PATIENCE_BASE_MS +
                     PATIENCE_PER_FLOOR_MS * Math.abs(to - from) +
@@ -1920,9 +1960,9 @@ export const spawn = (
             group: groupId,
             snubs: 0,
             reactMs: 0,
-            // a group stands together on one side; the way out is separate
+            // a group stands together on one side and leaves together towards one side (a group of one: the same rule)
             side: coin(groupId, 3) ? "right" : "left",
-            exitSide: coin(sim.nextId, 11) ? "right" : "left",
+            exitSide: coin(groupId, 11) ? "right" : "left",
             viaStairs: false,
             vip,
             cheers: 0,
@@ -1975,11 +2015,27 @@ export const spawnLatecomer = (sim: Sim, rnd: () => number = Math.random): boole
     if (p) {
         p.late = true;
         p.arriveMs = 700 + rnd() * 700; // some make it, some just miss it
+        p.patienceMs *= LATE_PATIENCE; // he is in such a hurry that he has hardly any patience
     }
     return true;
 };
 
-/** put a person with a wheelchair, a pram or a trolley (or a naughty kid) on a floor */
+/** an elderly guest waits in a lobby and says "no rush": the people next to him calm down. Returns how many. */
+export const sayNoRush = (sim: Sim, elder: Passenger): number => {
+    const line = waitingAt(sim, elder.from).filter(q => q.side === elder.side);
+    const k = line.indexOf(elder);
+    const near = line
+        .map((q, i) => ({ q, d: Math.abs(i - k) }))
+        .filter(x => x.q !== elder && x.q.arriveMs <= 0)
+        .sort((a, b) => a.d - b.d)
+        .slice(0, NO_RUSH_MAX);
+    near.forEach(x => {
+        x.q.soothedMs += x.q.patienceMs * NO_RUSH_SHARE;
+    });
+    return near.length;
+};
+
+/** put a person with a wheelchair, a stroller or a cart (or a naughty kid) on a floor */
 export const spawnSpecial = (sim: Sim, kind: Kind, rnd: () => number = Math.random): boolean => {
     if (sim.floors < 2) {
         return false;
@@ -2033,6 +2089,11 @@ export const breakDown = (sim: Sim, force = false, extra = false): number | null
 
 /** the manager's job: click a broken car to call the engineer */
 /** a car that has been taken out of service has finished its trip: empty and standing still */
+/** The moment for a power cut: a car is on the move between floors with people inside (so that somebody is shut in a dead car, and the cut is seen and felt). */
+export const powerReady = (sim: Sim): boolean =>
+    sim.powerMs <= 0 &&
+    sim.cars.some(c => c.phase === "moving" && !c.oos && sim.passengers.some(p => p.state === "riding" && p.carId === c.id && p.kind !== "tech"));
+
 export const isDown = (sim: Sim, car: Car): boolean =>
     car.oos && !car.asleep && car.phase === "idle" && onboard(sim, car.id).length === 0;
 
@@ -2066,7 +2127,7 @@ const sendTech = (sim: Sim, car: Car) => {
     p.fixCar = car.id;
     if (floor > 0 && sim.cars.some(c => !c.oos && c.id !== car.id)) {
         // there is a free lift: he waits for it in the lobby like anybody else and rides up (no stairs)
-        p.patienceMs = 1e9; // an engineer does not give up on the lift
+        p.patienceMs = techWaitMs(floor); // no elevator for long: he takes the stairs (see the give-up in step: no penalty for him)
     } else if (floor > 0) {
         p.state = "leaving";
         p.timer = LEAVE_MS;
@@ -2199,7 +2260,7 @@ export const prioritize = (sim: Sim, floor: number): boolean => {
         if (c.oos) {
             return;
         }
-        // the service lift is not sent for the guests of ordinary cars
+        // the service elevator is not sent for the guests of ordinary cars
         if (c.id === serviceCarId(sim)) {
             return;
         }
@@ -2285,9 +2346,9 @@ export type Mood =
     | "balloon" // a kid whose balloon has just flown away
     | "shush" // the dog walker hushes the dog
     | "complaining" // somebody on wheels out of patience: stays and complains
-    | "arguing" // a quarrel in the queue: this one is speaking
-    | "glaring" // a quarrel in the queue: listening
-    | "makeup" // a quarrel in the queue: making up
+    | "arguing" // a quarrel in line: this one is speaking
+    | "glaring" // a quarrel in line: listening
+    | "makeup" // a quarrel in line: making up
     | "jumper" // fed up on the first floor, on the way to the railing
     | "jumping" // in the air
     | "stink" // gets into a car that smells
@@ -2296,7 +2357,7 @@ export type Mood =
     | "crying" // stuck in a dead car, in tears
     | "cool" // has just jumped into a car in the last second
     | "yum" // a coffee, with relish
-    | "joking" // a joke in the queue: this one is speaking
+    | "joking" // a joke in line: this one is speaking
     | "laughing" // the end of the joke
     | "sneezing" // the sniffler: the sneeze
     | "embarrassed" // the sniffler: after the sneeze
@@ -2305,9 +2366,9 @@ export type Mood =
     | "fleeing" // ran out of a dead car and takes the stairs (not the same as being stuck inside)
     | "phone" // looking at the phone while waiting or riding
     | "panic" // stuck in a dead car, or running from it
-    | "cutting"; // a parent with a pram pushing to the front // sprinting for a car that is about to leave
+    | "cutting"; // a parent with a stroller pushing to the front // sprinting for a car that is about to leave
 
-// The music lover (big headphones) does not care: the wait, the queue and the empty patience bar do not move him. Only a real reason
+// The music lover (big headphones) does not care: the wait, the line and the empty patience bar do not move him. Only a real reason
 // (the power cut, a smell, a sneeze...) shows on his face, and now and then (rarely) he is annoyed like everybody else.
 const MUSIC_NEGATIVE: Mood[] = [
     "impatient", "annoyed", "angry", "frustrated", "furious", "disappointed", "irritated", "worried", "quitting", "stormoff", "cursing",
@@ -2436,7 +2497,7 @@ const plainMoodOf = (sim: Sim, p: Passenger): Mood => {
 
     // a coffee break
     if (p.coffeeMs > 0 && p.reactMs <= 0) {
-        return p.charging ? "calm" : p.id % 3 === 0 ? "yum" : "coffee"; // at the socket the phone in the hand is the one on the cable
+        return p.charging ? "calm" : p.id % 3 === 0 ? "yum" : "coffee"; // at the outlet the phone in the hand is the one on the cable
     }
 
     // somebody on wheels who has run out of patience: no stairs for them, so they stay and complain, loudly, until a car comes
@@ -2477,7 +2538,7 @@ const plainMoodOf = (sim: Sim, p: Passenger): Mood => {
         }
     }
 
-    // an argument with the neighbour in the queue: they speak by turns, at the end both at once, then they make up
+    // an argument with the neighbor in line: they speak by turns, at the end both at once, then they make up
     if (p.quarrelMs > 0) {
         const e = QUARREL_MS - p.quarrelMs;
         if (e >= QUARREL_WORDS_MS) {
@@ -2486,7 +2547,7 @@ const plainMoodOf = (sim: Sim, p: Passenger): Mood => {
         return e >= QUARREL_WORDS_MS - 2200 || Math.floor(e / 1800) % 2 === p.quarrelRole ? "arguing" : "glaring";
     }
 
-    // a joke told in the queue: they speak by turns (the one who is not speaking just listens), at the end both laugh
+    // a joke told in line: they speak by turns (the one who is not speaking just listens), at the end both laugh
     if (p.jokeMs > 0) {
         const e = p.jokeTotal - p.jokeMs;
         const stage = jokeStage(p.jokeIdx, e);

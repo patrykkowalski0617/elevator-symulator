@@ -1,6 +1,7 @@
 import styled, { keyframes, css } from "styled-components";
 import { MAX_FLOOR_PX } from "../building/BuildingStyled";
 import { stairW } from "../stickman/StickManStyled";
+import { WALL_NUMBER_EDGE } from "../../palette";
 
 export const FloorStyled = styled.div<{
     numberOfFloors: number;
@@ -65,7 +66,7 @@ export const Light = styled.div<{
 `;
 
 
-// the "up / down" call buttons, on the wall next to the lift doors
+// the "up / down" call buttons, on the wall next to the elevator doors
 export const CallPanel = styled.div`
     position: absolute;
     right: 3px;
@@ -96,19 +97,18 @@ export const CallArrow = styled.div<{ lit: boolean; dir: "up" | "down" }>`
 
 // how big the floor number is: its font is this share of the height of a floor (the digits fill about 0.72 of the font),
 // with its own smallest and biggest size in pixels
-export const FLOOR_NUMBER = { share: 0.8, min: 22, max: 76 };
+export const FLOOR_NUMBER = { share: 0.2, min: 11, max: 20 };
 
-// big floor number painted on the wall
+// small floor number stenciled in the top corner of the wall: paint in the hue of its wall with a pressed-in lip, so it is part of the wall
 export const FloorNumber = styled.div<{
     color: string;
     numberOfFloors: number;
 }>`
     position: absolute;
-    top: 0;
-    bottom: 0;
-    right: 6%;
+    top: 5px;
+    right: 3%;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     color: ${props => props.color};
     /* the digits are about 0.72 em tall: FLOOR_NUMBER.share of the font is the share of the floor they fill (about 58%),
        never smaller than min and never bigger than max */
@@ -118,10 +118,10 @@ export const FloorNumber = styled.div<{
         font-size: var(--floor-font, clamp(${FLOOR_NUMBER.min}px, calc((100vh - 168px) / ${props => props.numberOfFloors} * ${FLOOR_NUMBER.share}), ${FLOOR_NUMBER.max}px));
         font-size: var(--floor-font, clamp(${FLOOR_NUMBER.min}px, calc((100dvh - 168px) / ${props => props.numberOfFloors} * ${FLOOR_NUMBER.share}), ${FLOOR_NUMBER.max}px));
     }
-    /* the digits of this face sit a little low in their line: lift them to the middle of the wall */
-    padding-bottom: 0.1em;
     line-height: 1;
     font-weight: 800;
+    letter-spacing: 0.04em;
+    text-shadow: 0 1px 0 ${WALL_NUMBER_EDGE.light}, 0 -1px 0 ${WALL_NUMBER_EDGE.dark};
     font-family: "Arial Black", Arial, sans-serif;
     pointer-events: none;
     user-select: none;
@@ -161,7 +161,7 @@ export const HallDisplay = styled.div`
     height: 9px;
     padding: 0 2px;
     border-radius: 2px;
-    /* quiet colours: a dark grey plate, soft warm digits, no glow */
+    /* quiet colors: a dark gray plate, soft warm digits, no glow */
     background: #23262c;
     border: 1px solid rgba(0, 0, 0, 0.45);
     color: #d9bf8f;
@@ -392,7 +392,7 @@ export const AlarmGlow = styled.div`
     z-index: 2;
 `;
 
-// the lamp: a red dome on a small grey base
+// the lamp: a red dome on a small gray base
 export const AlarmLamp = styled.div<{ side: string }>`
     position: absolute;
     top: 3px;
@@ -696,7 +696,7 @@ const moonIn = keyframes`
     9.6%, 57% { opacity: 1; }
     62%, 100% { opacity: 0; }
 `;
-// the light spills towards the shaft but the walls of the lift doors are painted over it: so it fades out before the lobby ends,
+// the light spills towards the shaft but the walls of the elevator doors are painted over it: so it fades out before the lobby ends,
 // never a hard edge at the doors
 // the stops of a cosine ease from 1 to 0, so the light dies away smoothly (a straight ramp shows a seam where it starts)
 const FADE_STOPS = Array.from({ length: 9 }, (_, i) => {
@@ -753,8 +753,8 @@ export const DayLight = styled.div<{ windows: number[]; dead?: boolean; side?: "
             .join(", ")};
 `;
 
-// All windows show exactly the same: a plain gradient, blue-grey by day and
-// grey at night (see BuildingSky). Nothing fancy: it has to be cheap.
+// All windows show exactly the same: a plain gradient, blue-gray by day and
+// gray at night (see BuildingSky). Nothing fancy: it has to be cheap.
 export const SkyWindow = styled.div<{ at: number }>`
     display: var(--sky-on, none);
     position: absolute;
@@ -768,13 +768,20 @@ export const SkyWindow = styled.div<{ at: number }>`
     margin-left: -13px;
     width: 26px;
     box-sizing: border-box;
-    border: 2px solid rgba(24, 24, 30, 0.75);
+    /* the frame is chosen against the sky behind the window: by day a dark frame (the sky is light), at night a lighter one (the sky is dark), never a blue
+       one and never white, so it stays between "disappears into the sky" and "shouts". --wf is the day color and --wfn the night one (see windowVars);
+       --day is 1 by day and 0 at night (BuildingSky). Browsers without color-mix keep the plain day color. */
+    --fr: var(--wf, #1f1f25);
+    --fr: color-mix(in srgb, var(--wf, #1f1f25) calc(var(--day, 1) * 100%), var(--wfn, #8f929c) calc((1 - var(--day, 1)) * 100%));
+    --fb: var(--fr);
+    --fb: color-mix(in srgb, var(--fr) 70%, transparent);
+    border: 2px solid var(--fr);
     background: linear-gradient(var(--sky-top, #688498), var(--sky-bot, #98acb6));
     overflow: hidden;
     pointer-events: none;
-    box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.45);
+    box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.45), 0 3px 0 -1px var(--sill, transparent);
     /* An English sash window: two sashes in one frame, the upper one fixed, the lower one slides up. Each sash has its own glass
-       (a little grey: it dulls the sky) and its own glazing bar. Where the lower sash has slid away there is no glass at all:
+       (a little gray: it dulls the sky) and its own glazing bar. Where the lower sash has slid away there is no glass at all:
        there the sky is seen as it is. */
     &::before,
     &::after {
@@ -783,7 +790,7 @@ export const SkyWindow = styled.div<{ at: number }>`
         left: 0;
         right: 0;
         box-sizing: border-box;
-        background: linear-gradient(rgba(118, 128, 138, 0.3), rgba(118, 128, 138, 0.3));
+        background: linear-gradient(var(--wg, rgba(118, 128, 138, 0.3)), var(--wg, rgba(118, 128, 138, 0.3)));
     }
     /* the lower sash */
     &::before {
@@ -792,7 +799,7 @@ export const SkyWindow = styled.div<{ at: number }>`
         transition: transform 1.6s ease-in-out;
         z-index: 1; /* it slides up behind the upper sash */
         /* its bottom rail: when the window is open it is seen well below the upper sash, with the clear sky under it */
-        border-bottom: 3px solid rgba(24, 24, 30, 0.9);
+        border-bottom: 3px solid var(--fr);
     }
     &[data-open]::before {
         transform: translateY(-9px);
@@ -804,11 +811,12 @@ export const SkyWindow = styled.div<{ at: number }>`
         height: 48%;
         z-index: 2;
         /* the bottom rail of the upper sash: the lower sash never covers it */
-        border-bottom: 2px solid rgba(24, 24, 30, 0.85);
-        background: linear-gradient(rgba(24, 24, 30, 0.6), rgba(24, 24, 30, 0.6)) 33% 0 / 1px 100% no-repeat,
-            linear-gradient(rgba(24, 24, 30, 0.6), rgba(24, 24, 30, 0.6)) 67% 0 / 1px 100% no-repeat,
-            linear-gradient(rgba(24, 24, 30, 0.6), rgba(24, 24, 30, 0.6)) 0 50% / 100% 1px no-repeat,
-            linear-gradient(rgba(118, 128, 138, 0.3), rgba(118, 128, 138, 0.3));
+        border-bottom: 2px solid var(--fr);
+        background: linear-gradient(var(--fb), var(--fb)) var(--b1x, 33%) 0 / var(--b1w, 1px) 100% no-repeat,
+            linear-gradient(var(--fb), var(--fb)) var(--b2x, 67%) 0 / var(--b2w, 1px) 100% no-repeat,
+            linear-gradient(var(--fb), var(--fb)) var(--b3x, 50%) 0 / var(--b3w, 0px) 100% no-repeat,
+            linear-gradient(var(--fb), var(--fb)) 0 50% / 100% var(--bhw, 1px) no-repeat,
+            linear-gradient(var(--wg, rgba(118, 128, 138, 0.3)), var(--wg, rgba(118, 128, 138, 0.3)));
     }
 `;
 
@@ -861,7 +869,7 @@ export const HallLamp = styled.div<{ at: number }>`
     width: 10px;
     height: 7px;
     box-sizing: border-box;
-    /* a dome hanging under the ceiling, on a small grey mount */
+    /* a dome hanging under the ceiling, on a small gray mount */
     border-top: 2px solid #555;
     border-radius: 0 0 6px 6px;
     background: var(--lamp-bg, #3d3d46);
@@ -904,8 +912,8 @@ export const HallLamp = styled.div<{ at: number }>`
 `;
 
 // ---- the backdrop: one wall behind the whole floor, lobbies and shaft alike ---
-// It carries the colour of the floor and the flat light of the hour; the lobbies and the shaft are transparent on top of it
-// (only the local glows of the windows and lamps are theirs), so the shaft can never be another colour than the floor.
+// It carries the color of the floor and the flat light of the hour; the lobbies and the shaft are transparent on top of it
+// (only the local glows of the windows and lamps are theirs), so the shaft can never be another color than the floor.
 export const FloorBackdrop = styled.div`
     position: absolute;
     top: 0;
@@ -926,7 +934,7 @@ export const FlatTint = styled.div`
         linear-gradient(rgba(255, 232, 180, calc(var(--day, 0) * 0.03)), rgba(255, 232, 180, calc(var(--day, 0) * 0.03)));
 `;
 
-// the depth of the floor: darker and more intense colour of the floor towards both side walls (one gradient across the whole floor)
+// the depth of the floor: darker and more intense color of the floor towards both side walls (one gradient across the whole floor)
 export const EdgeShade = styled.div`
     position: absolute;
     top: 0;

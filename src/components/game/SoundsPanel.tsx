@@ -38,9 +38,9 @@ const SOUND_NAMES: { [id: string]: string } = {
 const ICON: { [id: string]: string } = {
     ding: "🔔", doorOpen: "🚪", alarm: "🚨", powerCut: "🔌", powerOn: "💡",
     send: "⬆️", deny: "⛔", cheer: "😊", lift: "☝️", drop: "👇", engineer: "🧰", toggle: "🔀",
-    coin: "🪙", buy: "🛒", good: "✅", bad: "❌", surge: "💬", face: "🙂",
+    coin: "💵", buy: "🛒", good: "✅", bad: "❌", surge: "💬", face: "🙂",
     sneeze: "🤧", scream: "😱", gas: "💨", laugh: "😄", bark: "🐕", yawn: "🥱", whistle: "😗", greet: "👋",
-    repair: "🔨", newItem: "🆕", afford: "💰", grow: "🏗️", start: "▶️", pause: "⏸️", shopOpen: "🏪", shopClose: "🏪", pickOk: "👍", tap: "👆",
+    repair: "🔨", newItem: "🆕", afford: "💵", grow: "🏗️", start: "▶️", pause: "⏸️", shopOpen: "🏪", shopClose: "🏪", pickOk: "👍", tap: "👆",
     jump: "🤸", dizzy: "😵", plug: "🔌", charge: "🔋",
     windowOpen: "🪟", bulb: "💡", plant: "🪴", balloon: "🎈", ufo: "🛸", bird: "🐦", flock: "🕊️", bat: "🦇", dawn: "🌅", dusk: "🌇"
 };
@@ -73,7 +73,7 @@ const BrokenDoors: React.FC = () => (
 );
 const gold = { color: T.lamp };
 const SYMBOL: { [id: string]: React.ReactNode } = {
-    // the lifts
+    // the elevators
     ding: <span style={{ fontSize: 28 }}>🔔</span>,
     doorOpen: <DoorIcon size={44} trim={1} />,
     alarm: <span style={{ fontSize: 28 }}>🚨</span>,
@@ -96,7 +96,7 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
     surge: <span style={{ fontSize: 28 }}>💬</span>,
     face: <span style={{ color: T.info }}><BookIcon size={30} /></span>,
     newItem: <span style={{ color: T.good }}><CartIcon size={32} /></span>,
-    afford: <CoinIcon size={32} />,
+    afford: <span style={{ color: T.lamp }}><CartIcon size={32} /></span>,
     grow: <span style={{ fontSize: 28 }}>🏗️</span>,
     start: <span style={{ color: T.good }}><PlayIcon size={30} /></span>,
     pause: <PauseIcon size={30} />,
@@ -127,7 +127,7 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
 };
 
 const GROUPS: Array<{ title: string; ids: string[] }> = [
-    { title: "The lifts", ids: ["ding", "doorOpen", "alarm", "powerCut", "powerOn", "repair"] },
+    { title: "The elevators", ids: ["ding", "doorOpen", "alarm", "powerCut", "powerOn", "repair"] },
     { title: "Your actions", ids: ["send", "deny", "cheer", "lift", "drop", "engineer", "toggle"] },
     { title: "Shop and news", ids: ["surge", "good", "bad", "coin", "afford", "newItem", "grow"] },
     { title: "The people", ids: ["sneeze", "scream", "gas", "laugh", "bark", "yawn", "whistle", "greet", "jump", "plug", "charge"] },
@@ -139,7 +139,7 @@ export const HEARABLE: string[] = GROUPS.flatMap(g => g.ids).filter(id => id !==
 
 const heading: React.CSSProperties = { margin: `${SP[5]}px 0 ${SP[2]}px`, fontSize: FS.lg, fontWeight: 600, color: T.text };
 const grid = (min: number): React.CSSProperties => ({ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))`, gap: SP[2] });
-// the volume: a slim track that fills with the lamp colour up to the knob, as short as a slider should be (never the width of the page)
+// the volume: a slim track that fills with the lamp color up to the knob, as short as a slider should be (never the width of the page)
 const Slider = styled.input`
     -webkit-appearance: none;
     appearance: none;
@@ -283,7 +283,7 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
 
             <h3 style={heading}>Elevator music</h3>
             <Small>
-                Pick the piece the lifts play (it plays once the Elevator music upgrade is bought). The upgrade has two levels, and the higher the level, the
+                Pick the piece the elevators play (it plays once the Elevator music upgrade is bought). The upgrade has two levels, and the higher the level, the
                 calmer: slower, softer, fewer voices.
             </Small>
             <div style={{ display: "flex", gap: SP[1], margin: `${SP[2]}px 0`, flexWrap: "wrap" }}>
@@ -315,7 +315,7 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
                         >
                             <span style={{ fontWeight: 600, fontSize: FS.md }}>{p.name}</span>
                             <span style={{ fontSize: FS.sm, color: T.muted, lineHeight: 1.35 }}>{p.about}</span>
-                            <span style={{ fontSize: FS.xs, color: on ? T.lamp : T.dim, marginTop: "auto" }}>{on ? "Playing in the lifts" : "Press to choose and listen"}</span>
+                            <span style={{ fontSize: FS.xs, color: on ? T.lamp : T.dim, marginTop: "auto" }}>{on ? "Playing in the elevators" : "Press to choose and listen"}</span>
                         </button>
                     );
                 })}

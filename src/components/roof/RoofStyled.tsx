@@ -42,3 +42,39 @@ export const Eave = styled.div`
     background: linear-gradient(#2c2c33, #1b1b20);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 `;
+
+// snow on the slope: a soft mound with a rounded ridge and a lumpy, uneven lower edge (drawn as a path, not cut by the roof: it lies on the slope and
+// sags a little over the sides). The depth is a scale from the ridge: more snow, more of the slope, and the lumps stay lumps
+export const RoofSnow = styled.svg`
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -1px;
+    height: calc(100% - 5px);
+    overflow: visible;
+    transform-origin: 50% 0;
+    transition: transform 1.2s ease-out;
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+`;
+// the rain: a dark, wet sheen over the tiles
+export const RoofWet = styled.div`
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(40, 70, 120, 0.5), rgba(60, 100, 150, 0.2));
+    transition: opacity 1.2s linear;
+`;
+// icicles under the eave: a row of small points, as wide as the roof
+const ICICLE = encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12"><path d="M1,0 L7,0 L4,9 Z M9,0 L14,0 L12,5 Z" fill="#e7f2ff" fill-opacity="0.92"/></svg>'
+);
+export const Icicles = styled.div`
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    bottom: -9px;
+    height: 12px;
+    background: url("data:image/svg+xml;utf8,${ICICLE}") repeat-x 0 0 / 16px 12px;
+    transition: opacity 1.2s linear;
+`;

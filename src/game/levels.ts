@@ -16,8 +16,8 @@ export interface Level {
 export const LEVELS: Level[] = [
     {
         id: "endless",
-        name: "Lift Manager",
-        blurb: "The owner has big plans for this tower: the top floor is 4 today, 10 soon. You run the lifts.",
+        name: "Elevator Manager",
+        blurb: "The owner has big plans for this tower: the top floor is 4 today, 10 soon. You run the elevators.",
         tip: "Right-click a floor to send a car there. Click a waiting person for a kind word.",
         floors: 5,
         cars: 1,

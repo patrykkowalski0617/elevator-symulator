@@ -408,7 +408,7 @@ test("the music lover keeps a good mood while his patience runs out, and still s
     const negative = ["impatient", "annoyed", "angry", "frustrated", "furious", "disappointed", "irritated", "worried", "quitting", "stormoff"];
     const wait = (role: string) => {
         const sim = createSim(4, 1);
-        sim.cars[0].oos = true; // no lift comes
+        sim.cars[0].oos = true; // no elevator comes
         sim.cars[0].asleep = true;
         spawn(sim, 1, 3, 1);
         const p = sim.passengers[0];

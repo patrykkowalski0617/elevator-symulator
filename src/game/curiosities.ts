@@ -1,6 +1,7 @@
 import { plantLobbies } from "./plants";
 import { BOOST_BELOW, HOLD_ABOVE } from "./pacing";
-import { CHARGE_MS, QUARREL_MS, Sim } from "../simulation/engine";
+import { CHARGE_MS, QUARREL_MS, Passenger, Sim } from "../simulation/engine";
+import { gapOf, groupWeight, TOOLS } from "./tools";
 import { CHATS, jokeTotalMs, JOKES } from "./jokes";
 
 // LITTLE SURPRISES. Rare, harmless, charming things that make the world look alive: a bird crossing the sky, somebody
@@ -36,44 +37,44 @@ export const CURIOSITIES: Curiosity[] = [
     { id: "bird", name: "A bird", kind: "filler", when: "day", minT: 0, weight: 3, manual: true, cooldown: 60 },
     { id: "flock", name: "A flock of birds", kind: "filler", when: "day", minT: 40, weight: 2, manual: true, cooldown: 300, rarity: "rare" },
     { id: "plane", name: "A plane", kind: "filler", when: "any", minT: 50, weight: 1.6, manual: true, cooldown: 300, rarity: "rare" },
-    // the balloon is the kid's: it flies away when a kid gets out of the lift (useHeartbeat), never on its own
+    // the balloon is the kid's: it flies away when a kid gets out of the elevator (useHeartbeat), never on its own
     { id: "balloon", name: "A balloon", kind: "filler", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true, rarity: "rare" },
     { id: "bat", name: "A bat", kind: "filler", when: "night", minT: 0, weight: 3, manual: true, cooldown: 60 },
     { id: "ufo", name: "A flying saucer", kind: "filler", when: "any", minT: 240, weight: 0.25, manual: true, cooldown: 2400, rarity: "veryrare" },
-    { id: "phone", name: "Phone guest", kind: "guest", when: "any", minT: 12, weight: 2.4, cooldown: 70 },
-    { id: "charger", name: "The wall socket", kind: "guest", when: "any", minT: 30, weight: 1.3, cooldown: 240, rarity: "rare" },
-    { id: "bulb", name: "The lamp that burns out", kind: "scene", when: "night", minT: 60, weight: 1.6, cooldown: 200 },
-    { id: "window", name: "The window", kind: "scene", when: "any", minT: 25, weight: 1.8, cooldown: 120 },
+    { id: "phone", name: "The guest on the phone", kind: "guest", when: "any", minT: 12, weight: 2.4, cooldown: 70 },
+    { id: "charger", name: "The guest with a dead battery", kind: "guest", when: "any", minT: 30, weight: 1.3, cooldown: 240, rarity: "rare" },
+    { id: "bulb", name: "The caretaker", kind: "scene", when: "night", minT: 60, weight: 1.6, cooldown: 200 },
+    { id: "window", name: "The resident at the window", kind: "scene", when: "any", minT: 25, weight: 1.8, cooldown: 120 },
     { id: "painter", name: "The painter", kind: "scene", when: "any", minT: 80, weight: 1.2, cooldown: 1200, rarity: "veryrare" },
-    { id: "quarrel", name: "The quarrel", kind: "guest", when: "any", minT: 70, weight: 1.4, cooldown: 110 },
-    // two strangers in a queue: one tells a joke (from game/jokes.ts), the other answers, and at the end they laugh
-    { id: "joke", name: "The joke", kind: "guest", when: "any", minT: 60, weight: 1.3, cooldown: 120 },
-    // two neighbours in a queue: a short ordinary talk ("hello, neighbour"), from the same machinery as the joke
-    { id: "chat", name: "Small talk", kind: "guest", when: "any", minT: 50, weight: 1.1, cooldown: 140 },
-    { id: "shopper", name: "Shopping", kind: "guest", when: "day", minT: 55, weight: 1.6, cooldown: 110 },
+    { id: "quarrel", name: "The quarrelling neighbors", kind: "guest", when: "any", minT: 70, weight: 1.4, cooldown: 110 },
+    // two strangers in line: one tells a joke (from game/jokes.ts), the other answers, and at the end they laugh
+    { id: "joke", name: "The joker", kind: "guest", when: "any", minT: 60, weight: 1.3, cooldown: 120 },
+    // two neighbors in line: a short ordinary talk ("hello, neighbor"), from the same machinery as the joke
+    { id: "chat", name: "The chatty neighbors", kind: "guest", when: "any", minT: 50, weight: 1.1, cooldown: 140 },
+    { id: "shopper", name: "The shopper", kind: "guest", when: "day", minT: 55, weight: 1.6, cooldown: 110 },
     { id: "courier", name: "The courier", kind: "guest", when: "day", minT: 65, weight: 1.4, cooldown: 130 },
     { id: "mop", name: "The cleaner", kind: "scene", when: "any", minT: 75, weight: 1.3, cooldown: 480, rarity: "rare" },
     { id: "plant", name: "The gardener", kind: "scene", when: "day", minT: 90, weight: 1, cooldown: 480, rarity: "rare" },
-    { id: "stroller", name: "Pram", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "stroller", name: "Stroller", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
     { id: "moving", name: "Moving day", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
-    { id: "party", name: "House-warming", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "party", name: "The party guests", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
     { id: "tenants", name: "New tenants", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
     { id: "wheelchair", name: "Wheelchair", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
-    { id: "cart", name: "Trolley", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
+    { id: "cart", name: "Cart", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
     { id: "kid", name: "Kid", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
     { id: "elder", name: "Elder", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
     { id: "alarm", name: "Alarm", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true, rarity: "rare" },
     { id: "power", name: "Power cut", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true, rarity: "veryrare" },
     { id: "dogwalker", name: "The dog walker", kind: "guest", when: "day", minT: 70, weight: 1.2, cooldown: 360, rarity: "rare" },
     // home after the night shift in the small hours, off to it in the late evening (canApplyCuriosity checks the hour)
-    { id: "nightshift", name: "The night shift", kind: "guest", when: "any", minT: 30, weight: 1.6, cooldown: 240 },
-    // the man in the bowler hat: he shuts the windows, rides the lift with a notebook and walks the new floors (see the catalog)
+    { id: "nightshift", name: "The night-shift worker", kind: "guest", when: "any", minT: 30, weight: 1.6, cooldown: 240 },
+    // the man in the bowler hat: he shuts the windows, rides the elevator with a notebook and walks the new floors (see the catalog)
     { id: "inspector", name: "The man in the bowler hat", kind: "guest", when: "day", minT: 150, weight: 1, cooldown: 600, rarity: "rare" },
     // big headphones on: the music makes the wait pass, so they have half as much patience again
-    { id: "headphones", name: "Headphones", kind: "guest", when: "any", minT: 45, weight: 1.4, cooldown: 200 },
-    // lets one go as he leaves the lift (green puff): the smell stays in the car, whoever gets in makes a face
+    { id: "headphones", name: "The music lover", kind: "guest", when: "any", minT: 45, weight: 1.4, cooldown: 200 },
+    // lets one go as he leaves the elevator (green puff): the smell stays in the car, whoever gets in makes a face
     { id: "gas", name: "The smelly guest", kind: "guest", when: "any", minT: 80, weight: 1, cooldown: 260, rarity: "rare" },
-    // a cold: sneezes again and again (the others in the queue or the car are not amused), then is embarrassed
+    // a cold: sneezes again and again (the others in line or the car are not amused), then is embarrassed
     { id: "sniffle", name: "The sniffler", kind: "guest", when: "any", minT: 90, weight: 1, cooldown: 300, rarity: "rare" },
     { id: "railing", name: "The railing jumper", kind: "guest", when: "any", minT: 100, weight: 0.9, cooldown: 420, rarity: "rare" }
 ];
@@ -100,19 +101,17 @@ export const curiosityGap = (t: number): number => {
     }
     // the player told us (Easy, five minutes in): too many to follow, and no attention left for the shop. Twice as rare as before.
     if (t < 240) {
-        return 48;
+        return 30;
     }
-    if (t < 600) {
-        return 48 + (t - 240) * 0.25; // 48 to 138
-    }
-    return 138 + Math.min(100, (t - 600) * 0.1); // 138 to 238
+    // the user: the surprises should come about every 30 s all through the run (the scheduler draws 0.6-1.5 of this, and the attention load still holds them back)
+    return 30 + Math.min(10, (t - 240) * 0.02); // 30 to 40
 };
 
 /**
  * Is a surprise due? Returns the id or null. `can` says whether this one can be shown now (is there somebody on the first floor, ...);
  * `load` is the attention load now (pacing.ts): nothing starts while the player has more than enough to do.
  */
-export const planCuriosity = (st: CuriosityState, t: number, night: boolean, rnd: () => number, load: number, can: (id: string) => boolean, seen: (id: string) => boolean = () => false): string | null => {
+export const planCuriosity = (st: CuriosityState, t: number, night: boolean, rnd: () => number, load: number, can: (id: string) => boolean, seen: (id: string) => boolean = () => false, sat: number = 70): string | null => {
     if (t < st.next) {
         return null;
     }
@@ -126,7 +125,7 @@ export const planCuriosity = (st: CuriosityState, t: number, night: boolean, rnd
             !c.manual &&
             t >= c.minT &&
             (c.when === "any" || (c.when === "night") === night) &&
-            (st.lastAt[c.id] === undefined || t - st.lastAt[c.id] >= c.cooldown) &&
+            (st.lastAt[c.id] === undefined || t - st.lastAt[c.id] >= (TOOLS[c.id] ? Math.max(c.cooldown, gapOf(c.id, st.lastAt[c.id])) : c.cooldown)) &&
             // new: only at the beginning (or at night, for the night ones); known: later only in a dull moment
             (curiosityTune.gap > 0 || (known(c) ? t < EARLY_END || load < BOOST_BELOW : t < EARLY_END || c.when === "night")) &&
             can(c.id)
@@ -138,7 +137,7 @@ export const planCuriosity = (st: CuriosityState, t: number, night: boolean, rnd
         return null;
     }
     const weights = list.map(c => {
-        let w = c.weight * RARITY_WEIGHT[c.rarity || "common"];
+        let w = c.weight * RARITY_WEIGHT[c.rarity || "common"] * groupWeight(c.id, sat);
         if (st.history[st.history.length - 1] === c.id) {
             w *= 0.05;
         } else if (st.history.slice(-3).includes(c.id)) {
@@ -169,7 +168,7 @@ export const planCuriosity = (st: CuriosityState, t: number, night: boolean, rnd
     const pool = CURIOSITIES.filter(c => !c.manual);
     const familiarity = pool.filter(c => known(c) || c.id === pick.id).length / pool.length;
     const later = t < EARLY_END || curiosityTune.gap > 0 ? 1 : Math.max(0.45, 1 - 0.55 * familiarity);
-    st.next = t + curiosityGap(t) * later * (0.6 + 0.9 * rnd());
+    st.next = t + curiosityGap(t) * later * (0.35 + 1.6 * rnd()); // 0.35 to 1.95 of the gap: irregular, never a fixed beat
     return pick.id;
 };
 
@@ -178,7 +177,7 @@ export const planCuriosity = (st: CuriosityState, t: number, night: boolean, rnd
 const waitingAlone = (sim: Sim, p: Sim["passengers"][number]) =>
     p.state === "waiting" && p.arriveMs <= 0 && p.kind === "person" && !p.vip && !p.held && !sim.passengers.some(q => q.id !== p.id && q.group === p.group && q.state === "waiting");
 
-// somebody who has been on the phone while waiting alone and still has patience, and nobody is at the socket: the battery is flat
+// somebody who has been on the phone while waiting alone and still has patience, and nobody is at the outlet: the battery is dead
 const chargerGuest = (sim: Sim) =>
     (!sim.passengers.some(q => q.charging && q.coffeeMs > 0) &&
         sim.passengers.find(p => waitingAlone(sim, p) && p.phoned && p.phoneMs <= 0 && p.coffeeMs <= 0 && !p.hopper && p.size <= 1 && p.waitedMs - p.soothedMs < p.patienceMs * 0.45)) ||
@@ -199,7 +198,7 @@ const phoneGuest = (sim: Sim) => {
 const railingGuest = (sim: Sim) =>
     sim.passengers.find(p => waitingAlone(sim, p) && p.from === 1 && !p.hopper && p.size <= 1 && p.waitedMs - p.soothedMs < p.patienceMs * 0.6) || null;
 
-// two people next to each other in one queue (different parties, nobody important, nobody about to give up)
+// two people next to each other in one line (different parties, nobody important, nobody about to give up)
 const quarrelPair = (sim: Sim): [Sim["passengers"][number], Sim["passengers"][number]] | null => {
     const ok = (p: Sim["passengers"][number]) =>
         p.state === "waiting" && p.arriveMs <= 0 && p.kind === "person" && !p.vip && !p.held && p.quarrelMs <= 0 && p.jokeMs <= 0 && p.phoneMs <= 0 && p.waitedMs - p.soothedMs < p.patienceMs * 0.55;
@@ -243,6 +242,16 @@ const musicGuest = inspectorGuest;
 // the music makes the wait pass: half as much patience again
 export const MUSIC_PATIENCE = 1.5;
 
+/** the people who stand next to somebody in line (the same lobby, the same side), the nearest first */
+const neighborsOf = (sim: Sim, who: Passenger[], n: number): Passenger[] =>
+    sim.passengers
+        .filter(q => !who.includes(q) && q.state === "waiting" && q.arriveMs <= 0 && q.from === who[0].from && q.side === who[0].side)
+        .slice(0, n);
+/** what a character does to the people next to it, as a share of their patience: negative-for-the-bar ones annoy (they lose patience), the kind ones calm (they are forgiven some of the wait) */
+export const NEIGHBOR_EFFECT = { gas: 0.25, quarrel: 0.2, sniffle: 0.15, joke: 0.3, chat: 0.2 } as { [id: string]: number };
+const annoy = (sim: Sim, who: Passenger[], share: number) => neighborsOf(sim, who, 3).forEach(q => (q.waitedMs += q.patienceMs * share));
+const soothe = (sim: Sim, who: Passenger[], share: number) => who.concat(neighborsOf(sim, who, 3)).forEach(q => (q.soothedMs += q.patienceMs * share));
+
 export const canApplyCuriosity = (sim: Sim, id: string): boolean => (id === "inspector" || id === "headphones" ? !!inspectorGuest(sim) : id === "dogwalker" ? !!dogGuest(sim) : id === "nightshift" ? !!nightGuest(sim) : id === "courier" ? !!courierGuest(sim) : id === "phone" ? !!phoneGuest(sim) : id === "charger" ? !!chargerGuest(sim) : id === "railing" ? !!railingGuest(sim) : id === "shopper" ? !!shopperGuest(sim) : id === "quarrel" || id === "joke" || id === "chat" ? !!quarrelPair(sim) : id === "sniffle" ? !!inspectorGuest(sim) : id === "gas" ? !!inspectorGuest(sim) : true);
 
 /** carries out a surprise that lives in the simulation; the sky ones return true and are left to the interface */
@@ -259,7 +268,7 @@ export const applyCuriosity = (sim: Sim, id: string): boolean => {
         const p = chargerGuest(sim);
         if (p) {
             p.charging = true;
-            p.coffeeMs = CHARGE_MS; // walks to the socket, stands there with the cable in, walks back: the waiting stands still meanwhile
+            p.coffeeMs = CHARGE_MS; // walks to the outlet, stands there with the cable in, walks back: the waiting stands still meanwhile
             return true;
         }
         return false;
@@ -273,6 +282,7 @@ export const applyCuriosity = (sim: Sim, id: string): boolean => {
             pair[1].quarrelRole = 1;
             pair[0].quarrelled = true;
             pair[1].quarrelled = true;
+            annoy(sim, pair, NEIGHBOR_EFFECT.quarrel); // the noise: the people next to them lose patience
             return true;
         }
         return false;
@@ -289,6 +299,7 @@ export const applyCuriosity = (sim: Sim, id: string): boolean => {
                 p.jokeMs = p.jokeTotal;
                 p.jokeRole = i; // the first one tells it
             });
+            soothe(sim, pair, NEIGHBOR_EFFECT[id]); // the laughter and the talk: the wait passes, the line is forgiven a part of it
             return true;
         }
         return false;
@@ -298,6 +309,7 @@ export const applyCuriosity = (sim: Sim, id: string): boolean => {
         if (p) {
             p.role = "sniffle";
             p.sneezeMs = 2500; // the first sneeze comes soon, so that it is noticed
+            annoy(sim, [p], NEIGHBOR_EFFECT.sniffle);
             return true;
         }
         return false;
@@ -322,6 +334,7 @@ export const applyCuriosity = (sim: Sim, id: string): boolean => {
         const p = inspectorGuest(sim);
         if (p) {
             p.role = "gas";
+            annoy(sim, [p], NEIGHBOR_EFFECT.gas);
             return true;
         }
         return false;

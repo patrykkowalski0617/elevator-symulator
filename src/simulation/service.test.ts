@@ -7,7 +7,7 @@ const run = (sim: ReturnType<typeof createSim>, ms: number, each?: () => void) =
     }
 };
 
-test("guests who need room ride only in the service lift; it carries ordinary guests too", () => {
+test("guests who need room ride only in the service elevator; it carries ordinary guests too", () => {
     const sim = createSim(5, 3);
     sim.perks.service = 1;
     step(sim, 50);
@@ -34,7 +34,7 @@ test("guests who need room ride only in the service lift; it carries ordinary gu
     expect(sim.passengers.length).toBe(0); // everybody got there
 });
 
-test("a broken service lift: the ordinary cars take the guests who need room", () => {
+test("a broken service elevator: the ordinary cars take the guests who need room", () => {
     const sim = createSim(5, 3);
     sim.perks.service = 1;
     step(sim, 50);

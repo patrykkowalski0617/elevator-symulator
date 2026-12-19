@@ -47,7 +47,7 @@ test("surprises are front-loaded, irregular and varied", () => {
     }
     const perMinEarly = early / 10 / 4;
     const perMinLate = late / 10 / 15;
-    expect(perMinEarly).toBeGreaterThan(perMinLate * 3);
+    expect(perMinEarly).toBeGreaterThanOrEqual(perMinLate * 0.9); // about one in 30-40 s all through the run (the user: "every ~30 s"), the beginning a little denser
     expect(same).toBe(0);
     const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
     const sd = Math.sqrt(gaps.reduce((a, b) => a + (b - mean) * (b - mean), 0) / gaps.length);

@@ -105,6 +105,8 @@ export interface NoteOut {
     bass?: boolean;
     /** the note goes through the echo as well */
     echo?: boolean;
+    /** which hand of the pianist plays it (0 left, 1 right): the left hand is heard a little to the left, the right one to the right */
+    hand?: 0 | 1;
 }
 
 /** the level of the upgrade (1, 2, ...) as the way it is played */
@@ -226,7 +228,7 @@ export const pieceNotes = (piece: PieceId, upgrade: number, bar: number, step: n
             const tune = hand === 1 && midi >= 67;
             const v = bass ? lv.bass : tune ? lv.tune : lv.inner;
             // the echo is for the accompaniment only: everything that is not the tune has it
-            return v > 0 ? { at: now, midi, d: len * beat * 1.2, v, bass, echo: !tune } : null;
+            return v > 0 ? { at: now, midi, d: len * beat * 1.2, v, bass, echo: !tune, hand } : null;
         })
         .filter((n): n is NoteOut => n !== null);
 };

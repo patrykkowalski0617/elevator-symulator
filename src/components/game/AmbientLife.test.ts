@@ -1,4 +1,4 @@
-import { skyRange } from "./AmbientLife";
+import { pickSkyY, skyRange } from "./AmbientLife";
 import { BAR } from "./theme";
 import { maxFloorPx } from "../building/BuildingStyled";
 
@@ -17,4 +17,11 @@ test("a flying thing stays clear of the messages: on the roof (desktop) and unde
     }
     const p = skyRange(5, 400, 800);
     expect(p.min).toBeGreaterThan(BAR.top + 4 + 2 + 30); // under the message of the phone
+});
+
+test("a thing avoids the extreme heights of a wide sky, and uses a narrow one whole", () => {
+    expect(pickSkyY(100, 500, 0)).toBe(200);
+    expect(pickSkyY(100, 500, 1)).toBe(400);
+    expect(pickSkyY(100, 150, 0)).toBe(100);
+    expect(pickSkyY(100, 150, 1)).toBe(150);
 });

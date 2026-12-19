@@ -1,7 +1,8 @@
 import { stampSay, sayZ, setSayOwner, sayEdge, lively } from "./sayOrder";
+import { WinterWear } from "./Winter";
 import { isSoundFrozen, play, whistle } from "../../game/sound";
 
-import { Attrs, attrKey } from "./Attrs";
+import { Attrs, attrKey, HeadWear } from "./Attrs";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import {
     BuildingContext,
@@ -19,10 +20,10 @@ import {
     FlatCap,
     HeadGear,
     DogPet,
-    Headlamp,
     Headphones,
     MusicNotes,
     Thermos,
+    ThermosHolder,
     ParcelBox,
     PartyHat,
     CleanerKit,
@@ -45,7 +46,7 @@ import {
     spotVars
 } from "./StickManStyled";
 
-// people wear lively colours: the hue of their floor, but saturated (the colour of the wall itself is a dull one)
+// people wear lively colors: the hue of their floor, but saturated (the color of the wall itself is a dull one)
 const vivid = lively;
 
 // people are a little bigger than their layout box (the boxes and slots stay as they are)
@@ -153,14 +154,14 @@ const SAYS: { [mood: string]: string | string[] } = {
     // stuck inside a dead car
     panic: ["Help!", "We are stuck!", "Get me out!", "Somebody, anybody!", "It is so dark in here!"],
     // out of the car and running for the stairs
-    fleeing: ["Stairs, quick!", "Not waiting for this lift!", "I am out of here!", "Run, run!", "Never again!"],
+    fleeing: ["Stairs, quick!", "Not waiting for this elevator!", "I am out of here!", "Run, run!", "Never again!"],
     rushing: ["Wait!", "Hold the door!", "One second!"],
     naughty: ["Hehe!", "I press them all!", "Look, buttons!"],
     balloon: ["My balloon!", "Nooo, come back!", "Bye, balloon..."],
     shush: ["Shh, Biscuit!", "Quiet, boy!", "Sit. Good dog."],
     complaining: ["I want to see the manager!", "This is outrageous!", "I am filing a complaint!", "Is anybody coming?!"],
-    cutting: ["Excuse me, baby on board!", "Sorry, the pram!", "Coming through!"],
-    irritated: ["Hey, we were first!", "The queue is there!", "Seriously?"],
+    cutting: ["Excuse me, baby on board!", "Sorry, the stroller!", "Coming through!"],
+    irritated: ["Hey, we were first!", "The line starts back there!", "Seriously?"],
     pushy: ["Just one more!", "Room for one?", "I'll squeeze in!"],
     arguing: ["Hey, I was first!", "You pushed in!", "Watch it!", "Excuse me?!", "Rude!", "Who asked you?"],
     makeup: ["Sorry about that.", "No hard feelings.", "Me too, sorry."],
@@ -276,7 +277,7 @@ type StickManProps = {
         paint?: boolean;
         parcel?: boolean;
         look?: string;
-        line?: string; // a joke told in the queue: the line this person says now
+        line?: string; // a joke told in line: the line this person says now
         late?: boolean;
         barking?: boolean;
         sneezeWind?: boolean; // the sniffler is about to sneeze: the head swells
@@ -288,6 +289,7 @@ type StickManProps = {
         row?: number; // in the cabin: 0 in front (at the walls, or alone), 1 at the back, 2 right at the back (four people)
         depth?: number; // in the cabin: how late they boarded (the later, the more in front)
         fromCar?: number; // the engineer who rode up: the car he stepped out of
+        errand?: { to: number; s: number }; // a guest of the queue who goes to the window and back (percent of the lobby, seconds)
     };
     index: number;
 };
@@ -340,6 +342,10 @@ const StickMan = ({ data, index }: StickManProps) => {
                 ? "yawning"
                 : "tired"
             : simMood;
+    // looking at the phone, the head is bowed (and what is worn on it turns with it)
+    const phoneNow = mood === "phone";
+    // the head is bowed over the phone: whatever is worn on it turns with it (the same turn as the music lover's headphones)
+    const bowStyle: React.CSSProperties | undefined = phoneNow ? { transform: `rotate(${side === "right" ? -24 : 24}deg)`, transformOrigin: "6px 13px" } : undefined;
     // the railing painter whistles a tune now and then (the cleaner whistles in his lobby scene): the lips are pursed (😗) in time with it, and a soft whistle is heard
     const whistler = !!data.paint;
     const [pursed, setPursed] = useState(false);
@@ -404,26 +410,20 @@ const StickMan = ({ data, index }: StickManProps) => {
     );
 
     // the engineer wears orange overalls
-    // the people of the surprises have clothes of their own, so that they cannot be taken for ordinary guests
+    // the typical characters have clothes of their own; the behaviours (quarrel, gas, sniffle, headphones, phone...) are done by an ordinary guest, so the body keeps the color of the floor
     const roleColor: { [look: string]: string } = {
         courier: "#7a4b24",
-        quarrel0: "#b3262b",
-        quarrel1: "#243b73",
-        hop: "#3a3a44",
         party: "#d81b8a",
         dog: "#7a8f3b",
         night: "#2c4f86",
         inspector: "#2b2b30",
-        music: "#6b3fa0",
-        cleaner: "#2f8f9d",
-        gas: "#7d7b5a",
-        sniffle: "#6f8fa8"
+        cleaner: "#2f8f9d"
     };
     const color =
         data.kind === "tech"
             ? "#e8791c"
             : data.vip
-            ? "#3d4352" // the VIP and the investors: a grey suit, a red tie (Attrs) and a briefcase
+            ? "#3d4352" // the VIP and the investors: a gray suit, a red tie (Attrs) and a briefcase
             : (data.look && roleColor[data.look]) || (data.bags ? "#c98a2b" : vivid(floorColor({ numberOfFloors, floorNumber: destination })));
 
     setSayOwner(id !== undefined ? id : -1 - index, color);
@@ -487,6 +487,9 @@ const StickMan = ({ data, index }: StickManProps) => {
     return (
         <Container
             data-person="1"
+            data-pid={id}
+            data-incar={lifeState === "in-car" ? "1" : undefined}
+            data-look={data.look || (data.vip ? "vip" : data.late ? "late" : data.kind) || undefined}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerEnd}
@@ -505,7 +508,9 @@ const StickMan = ({ data, index }: StickManProps) => {
             frac={frac}
             flip={floor !== undefined && floor % 2 === 1}
             atFloor={floor}
+            errand={data.errand ? data.errand.s : undefined}
             style={{
+                ...(data.errand ? ({ "--eb": `calc(${data.errand.to}% - 5px)`, "--ea": (side || "left") === "right" ? "calc(10px + var(--spot15))" : "calc(100% - 24px - var(--spot15))" } as React.CSSProperties) : null),
                 // red only when the patience is nearly gone (the bar is red), whatever the mood
                 ...(patience !== undefined && patience < 0.25 ? { filter: "drop-shadow(0 0 3px #f22)" } : null),
                 ...spotVars(index, (id !== undefined ? id : index) % 9),
@@ -515,6 +520,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             }}
             side={side || "left"}
             kind={data.kind}
+            dog={data.look === "dog"}
             speaking={talk ? sayZ(id !== undefined ? id : -1 - index) || 12 : 0}
             seed={(id !== undefined ? id : index) % 9}
         >
@@ -527,13 +533,6 @@ const StickMan = ({ data, index }: StickManProps) => {
                     <i />
                 </ChargePhone>
             ) : null}
-            {lifeState === "at-coffee" ? (
-                <Cup>
-                    <i />
-                    <i />
-                    <i />
-                </Cup>
-            ) : null}
             {mood === "toot" ? <FartCloud><b /><b /><b /></FartCloud> : null}
             {data.kind === "wheelchair" ||
             data.kind === "stroller" ||
@@ -544,7 +543,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                 <Gear
                     kind={data.kind}
                     faceLeft={(() => {
-                        // the front of a chair or pram points the way the person goes
+                        // the front of a chair or stroller points the way the person goes
                         if (lifeState === "stairs") {
                             const up = data.destination > (floor || 0);
                             const flipped = floor !== undefined && floor % 2 === 1;
@@ -590,30 +589,39 @@ const StickMan = ({ data, index }: StickManProps) => {
                 >
                     <StickManStyled color={color}>
                         <StickManHead data-nod={data.look === "music" ? "1" : undefined} nod={data.look === "music"} laugh={mood === "laughing"} yawn={mood === "yawning"} sneeze={mood === "sneezing"} wind={!!data.sneezeWind && mood !== "sneezing"}>
-                            <Attrs k={attrKey({ kind: data.kind, vip: data.vip, look: data.look, late: data.late })} />
+                            <Attrs k={attrKey({ kind: data.kind, vip: data.vip, look: data.look, late: data.late })} bow={bowStyle} />
+                            {lifeState === "at-coffee" ? (
+                                <Cup>
+                                    <i />
+                                    <i />
+                                    <i />
+                                </Cup>
+                            ) : null}
                             {data.bags ? <ShoppingBags /> : null}
                             {data.paint ? <PaintKit /> : null}
                             {data.parcel ? <ParcelBox /> : null}
-                            {data.look === "courier" ? <FlatCap tone={2} /> : null}
-                            {data.look === "quarrel0" ? <HeadGear gear="top" /> : null}
-                            {data.look === "quarrel1" ? <HeadGear gear="beanie" /> : null}
-                            {data.bags ? <HeadGear gear="sun" /> : null}
-                            {data.look === "dog" ? <HeadGear gear="bucket" /> : null}
+                            <HeadWear bow={bowStyle}>
+                                {data.look === "courier" ? <FlatCap tone={2} /> : null}
+                                {data.look === "quarrel0" ? <HeadGear gear="top" /> : null}
+                                {data.look === "quarrel1" ? <HeadGear gear="beanie" /> : null}
+                                {data.bags ? <HeadGear gear="sun" /> : null}
+                                {data.look === "dog" ? <HeadGear gear="bucket" /> : null}
+                                {data.look === "inspector" ? <HeadGear gear="bowler" /> : null}
+                                {data.look === "party" ? <PartyHat /> : null}
+                                {data.look === "cleaner" ? <FlatCap tone={3} /> : null}
+                                <WinterWear id={data.id} kind={data.kind} look={data.look} bags={data.bags} bow={bowStyle} color={color} />
+                            </HeadWear>
                             {data.look === "dog" ? <DogPet barking={data.barking}><b /><s />{data.barking ? <Woof>Woof!</Woof> : null}</DogPet> : null}
-                            {data.look === "inspector" ? <HeadGear gear="bowler" /> : null}
-                            {data.look === "music" ? <Headphones /> : null}
+                            {/* looking at the phone, the head is bowed: the headphones and notes turn with it, the same angle as the face below */}
+                            {data.look === "music" ? <Headphones style={phoneNow ? ({ transform: `rotate(${side === "right" ? -24 : 24}deg)`, transformOrigin: "6px 13px" } as React.CSSProperties) : undefined} /> : null}
                             {data.look === "music" ? (
-                                <MusicNotes>
+                                <MusicNotes style={phoneNow ? { transform: `rotate(${side === "right" ? -24 : 24}deg)`, transformOrigin: "6px 12px" } : undefined}>
                                     <span>♪</span>
                                     <span>♫</span>
                                 </MusicNotes>
                             ) : null}
-                            {data.look === "night" ? <Headlamp /> : null}
-                            {data.look === "night" ? <Thermos /> : null}
-                            {data.look === "party" ? <PartyHat /> : null}
                             {data.look === "cleaner" ? <CleanerKit /> : null}
-                            {data.look === "cleaner" ? <FlatCap tone={3} /> : null}
-                            {mood === "phone" ? (
+                            {phoneNow ? (
                                 <>
                                     {/* the head is bowed towards the phone, which is held in front of the chest at about 45 degrees */}
                                     <span style={{ display: "inline-block", transform: `rotate(${side === "right" ? -24 : 24}deg)`, transformOrigin: "50% 100%" }}>{FACES.phone}</span>
@@ -623,6 +631,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                                 pursed && (mood === "calm" || !mood) ? "😗" : FACES[mood || "calm"] || FACES.calm
                             )}
                         </StickManHead>
+                        {data.look === "night" ? <ThermosHolder><Thermos /></ThermosHolder> : null}
                     </StickManStyled>
                 </div>
             </Walk>

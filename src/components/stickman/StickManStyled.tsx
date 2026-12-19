@@ -1,4 +1,5 @@
 import React from "react";
+import { emojiSrc } from "../../emoji";
 import styled, { css, keyframes } from "styled-components";
 import { carW, slot, CAR_PAD, INK, socketSide, SOCKET_LEFT, fleet } from "../../layout";
 
@@ -6,7 +7,7 @@ import { carW, slot, CAR_PAD, INK, socketSide, SOCKET_LEFT, fleet } from "../../
 // pixels apart, but never further than half the lobby, so a big crowd packs
 // closer together instead of spilling out of the building.
 // The distance itself is a CSS variable set inline on the person (see spotVars):
-// every queue position would otherwise be a new class, and every new class is
+// every line position would otherwise be a new class, and every new class is
 // a stylesheet insertion.
 const spot = (_index: number, step: number) => `var(--spot${step})`;
 export const spotVars = (index: number, seed: number) =>
@@ -17,7 +18,7 @@ export const spotVars = (index: number, seed: number) =>
         "--delay": `${-0.37 * seed}s`
     } as React.CSSProperties);
 
-// people queue next to the shafts: left side stands left of them (the first
+// people line next to the shafts: left side stands left of them (the first
 // in line closest to the doors), right side stands right of them
 const waitForCarCass = ({
     index,
@@ -229,6 +230,13 @@ const laugh = keyframes`
     from { transform: translateY(0) rotate(-3deg); }
     to { transform: translateY(-3px) rotate(3deg); }
 `;
+// the stuck in the dark car jump like mad: high, fast, flailing left and right (every one on his own beat, see delay)
+const panicJump = keyframes`
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25% { transform: translateY(-12px) rotate(-9deg); }
+    50% { transform: translateY(0) rotate(0deg); }
+    75% { transform: translateY(-12px) rotate(9deg); }
+`;
 const dizzy = keyframes`
     0% { transform: rotate(-14deg); }
     50% { transform: rotate(14deg); }
@@ -295,8 +303,11 @@ const moodCss = ({ mood, seed }: { mood?: string; seed: number }) => {
                 animation: ${laugh} 0.22s ease-in-out infinite alternate;
             `;
         case "panic":
+        case "crying":
             return css`
-                animation: ${laugh} 0.12s ease-in-out infinite alternate;
+                transform-origin: 50% 100%;
+                animation: ${panicJump} 0.46s ease-out infinite;
+                ${delay}
             `;
         case "dizzy":
             return css`
@@ -381,7 +392,7 @@ export const STAIR_X = 4;
 export const stairW = (): number =>
     typeof window !== "undefined" && window.innerWidth <= 820 ? 40 - 4 * (Math.min(4, Math.max(1, fleet.cars)) - 1) : 40; // 40 with one car, 28 with four
 
-// the engineer steps off the stairs and walks to the lift before he works
+// the engineer steps off the stairs and walks to the elevator before he works
 const walkToLift = keyframes`
     from { left: var(--from); }
     to { left: var(--to); }
@@ -403,7 +414,7 @@ const repairCss = ({ side, flip, carId, fromCar }: { side: string; flip: boolean
 const flightStartX = (floor: number) =>
     floor % 2 === 0 ? STAIR_X : STAIR_X + stairW();
 
-// walking from the queue to the foot of the stairs
+// walking from the line to the foot of the stairs
 const toStairsCss = ({
     side,
     carsToRight,
@@ -497,7 +508,7 @@ const waitForDead = ({ index }: { index: number }) => css``;
 // The coffee corner stands at the far right end of the right lobby. People
 // from the left lobby cross the shafts to get there.
 const COFFEE_X = 30; // px from the right wall
-// px from the right wall: the wall socket, a little before the coffee corner (on a phone closer to the wall: the window is near)
+// px from the right wall: the wall outlet, a little before the coffee corner (on a phone closer to the wall: the window is near)
 export const socketX = () => (typeof window !== "undefined" && window.innerWidth <= 820 ? 48 : 74);
 const toCoffeeCss = ({
     side,
@@ -512,7 +523,7 @@ const toCoffeeCss = ({
     walk: boolean;
     charge?: boolean;
 }) => {
-    // at the socket the guest stands just left of it, so that the cable hangs between the two
+    // at the outlet the guest stands just left of it, so that the cable hangs between the two
     if (charge && socketSide.left) {
         // the socket is in the left lobby: the left lobby's people stand by it, the right lobby's cross the shafts to it
         const xl = SOCKET_LEFT - 24;
@@ -530,6 +541,13 @@ const toCoffeeCss = ({
     `;
 };
 
+// the guest of the queue who opens a window: steps out of line (a third of the time), stands at the window looking at the sky, comes back to his place
+const windowErrand = keyframes`
+    0% { left: var(--ea); }
+    33% { left: var(--eb); }
+    70% { left: var(--eb); }
+    100% { left: var(--ea); }
+`;
 export const Container = styled.div<{
     lifeState: string;
     index: number;
@@ -545,6 +563,7 @@ export const Container = styled.div<{
     side: string;
     kind?: string;
     speaking?: number; // the layer of the bubble: the last to speak is on top
+    dog?: boolean; // the dog walker (his dog must stay in sight)
     // true for the first moment of someone who has just come in from outside
     arriving?: boolean;
     // on the stairs: how far along the current flight (0..1) and which way
@@ -553,6 +572,8 @@ export const Container = styled.div<{
     flip?: boolean;
     // the floor this person is on (to find the stairs entrance)
     atFloor?: number;
+    // a guest of the queue who has gone to the window: how many seconds the walk lasts (--ea his place, --eb the window, set inline)
+    errand?: number;
 }>`
     position: absolute;
     bottom: 0;
@@ -568,6 +589,8 @@ export const Container = styled.div<{
         bottom: 1px;
     }
     ${props => (props.mood === "lifted" ? "z-index: 5;" : "")}
+    /* the dog is never covered by anybody: its owner stands in front of every other person */
+    ${props => (props.dog ? "z-index: 13;" : "")}
     ${props => {
         const {
             index,
@@ -633,15 +656,21 @@ export const Container = styled.div<{
     ${props =>
         props.lifeState === "wait-for-car"
             ? css`
-                  /* new arrivals walk in from the edge of the building */
+                  /* new arrivals walk in from the edge of the building: they start just inside the outer wall, never behind it */
                   transition: left 0.5s, margin-left 1.8s linear,
                       opacity 0.5s;
                   margin-left: ${props.arriving
                       ? props.side === "right"
-                          ? `calc(100% - ${spot(props.index, 15)})`
-                          : `calc(-100% + 4px + ${spot(props.index, 15)})`
+                          ? `calc(100% - 26px - ${spot(props.index, 15)})`
+                          : `calc(-100% + 28px + ${spot(props.index, 15)})`
                       : "0px"};
                   opacity: ${props.arriving ? 0 : 1};
+              `
+            : ""}
+    ${props =>
+        props.errand
+            ? css`
+                  animation: ${windowErrand} ${props.errand}s ease-in-out both;
               `
             : ""}
 `;
@@ -657,14 +686,16 @@ export const MoodBody = styled.div<{ mood?: string; seed: number }>`
 // the head is a face: it shows what the person feels
 // the music lover nods to the beat: two nods tilting to the right, then two to the left (the headphones and notes go with the head)
 const headNod = keyframes`
+    /* four even nods in a bar of 2.2 s (every 550 ms, on the beats of the music, see useSoundDirector): the head dips deep on the kicks (1 and 3)
+       and a little on the claps (2 and 4), to the right in the first half of the bar and to the left in the second */
     0% { transform: rotate(2deg) translateY(0) scale(1.3); }
-    12% { transform: rotate(12deg) translateY(1.5px) scale(1.3); }
+    12% { transform: rotate(12deg) translateY(2px) scale(1.3); }
     25% { transform: rotate(3deg) translateY(0) scale(1.3); }
-    37% { transform: rotate(12deg) translateY(1.5px) scale(1.3); }
+    37% { transform: rotate(7deg) translateY(1px) scale(1.3); }
     50% { transform: rotate(0deg) translateY(0) scale(1.3); }
-    62% { transform: rotate(-12deg) translateY(1.5px) scale(1.3); }
+    62% { transform: rotate(-12deg) translateY(2px) scale(1.3); }
     75% { transform: rotate(-3deg) translateY(0) scale(1.3); }
-    87% { transform: rotate(-12deg) translateY(1.5px) scale(1.3); }
+    87% { transform: rotate(-7deg) translateY(1px) scale(1.3); }
     100% { transform: rotate(2deg) translateY(0) scale(1.3); }
 `;
 // laughing: the head jumps up and down
@@ -675,16 +706,16 @@ const headLaugh = keyframes`
 // yawning: the head swells as the mouth opens wide, holds, then shrinks back
 const headYawn = keyframes`
     0%, 100% { transform: scale(1); }
-    30%, 65% { transform: scale(1.5) translateY(-1px); }
+    30%, 65% { transform: scale(1.8) translateY(-1px); }
 `;
 // sneezing: the head swells while he draws breath (headWind, the last 0.6 s before the sneeze), and at the moment the face changes and the
 // "choo" is heard it shrinks fast, bounces back a little too big and settles (headSneeze, the 1 s of the sneeze itself)
 const headWind = keyframes`
     from { transform: scale(1); }
-    to { transform: scale(1.5); }
+    to { transform: scale(1.8); }
 `;
 const headSneeze = keyframes`
-    0% { transform: scale(1.5); }
+    0% { transform: scale(1.8); }
     14% { transform: scale(0.78); }
     38% { transform: scale(1.15); }
     62%, 100% { transform: scale(1); }
@@ -703,9 +734,23 @@ export const StickManHead = styled.div<{ nod?: boolean; laugh?: boolean; yawn?: 
     line-height: 12px;
     text-align: center;
     white-space: nowrap;
-    /* the emoji is wider than the box and sticks out to the right: pulling it 1px back centres the face under the hat, which is centred on the box */
+    /* the emoji is wider than the box and sticks out to the right: pulling it 1px back centres the face under the hat, which is centered on the box */
     text-indent: -1px;
     user-select: none;
+    /* every head is 38% bigger (20%, and then 15% more): the drawn emoji grows upwards from the neck and the box (the layout) stays the same */
+    /* isolation + z-index -1: the face is drawn BEHIND everything that is put on the head (the hats, caps, headphones, the lamp) and in front of nothing */
+    isolation: isolate;
+    img.emo {
+        position: relative;
+        z-index: -1;
+        transform: scale(1.38);
+        transform-origin: 50% 75%;
+    }
+    /* what a person holds (the briefcase, the camera...) is not a head: its size stays as it was */
+    [data-prop] img.emo {
+        z-index: auto;
+        transform: none;
+    }
 `;
 
 const phoneGlow = keyframes`
@@ -799,7 +844,7 @@ export const StickManStyled = styled.div<{ color: string }>`
         height: 23px;
         display: block;
         border-radius: 5px 5px 0 0;
-        border: 2px solid ${INK};
+        border: 1px solid ${INK};
     }
     &::before {
         position: absolute;
@@ -875,7 +920,7 @@ export const Say = styled.span<{ long?: boolean }>`
     ${props => (props.long ? "width: max-content; max-width: 54px; text-align: center;" : "")}
     z-index: 6;
     pointer-events: none;
-    /* the edge is the colour of the owner, more intense (see sayOrder) */
+    /* the edge is the color of the owner, more intense (see sayOrder) */
     border: 2px solid var(--say-edge, #8a8a8a);
     padding: 0 2px;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -891,6 +936,9 @@ export const PatienceBox = styled.div`
     position: relative;
     width: 18px;
     pointer-events: none;
+    /* the bar is half as tall (2px) and faint; it sits just above the tallest hats (top hat, party hat: about 7px over the head), bubbles above move up with it */
+    margin-bottom: 6px;
+    opacity: 0.6;
 `;
 
 const blink = keyframes`
@@ -899,8 +947,8 @@ const blink = keyframes`
 `;
 
 export const PatienceBar = styled.div<{ nearEnd: boolean }>`
-    height: 4px;
-    border-radius: 2px;
+    height: 2px;
+    border-radius: 1px;
     box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
     transition: width 0.5s ease-out, background 0.5s;
     ${props =>
@@ -930,11 +978,19 @@ const steam = keyframes`
     100% { transform: translate(2px, -11px) scale(1.2); opacity: 0; }
 `;
 
+const sip = keyframes`
+    0%, 55%, 100% { transform: rotate(0deg); }
+    70%, 85% { transform: rotate(-28deg) translate(-1px, -1px); }
+`;
 // a coffee cup in the hand of somebody on a coffee break, with steam rising
 export const Cup = styled.div`
     position: absolute;
-    left: 10px;
-    bottom: 9px;
+    /* raised to the face: the hand holds it right beside the mouth and tilts it for a sip */
+    left: 11px;
+    top: 5px;
+    z-index: 3;
+    transform-origin: 50% 100%;
+    animation: ${sip} 2s ease-in-out infinite;
     width: 6px;
     height: 5px;
     background: #f2efe4;
@@ -967,7 +1023,7 @@ export const Cup = styled.div`
     i:nth-child(3) { left: 4px; animation-delay: 1.2s; }
 `;
 
-// the wall socket in the lobby: a small plate with two holes and, when somebody charges there, a pilot light
+// the wall outlet in the lobby: a small plate with two holes and, when somebody charges there, a pilot light
 export const Socket = styled.div`
     position: absolute;
     ${() => (socketSide.left ? `left: ${SOCKET_LEFT}px;` : `right: ${socketX()}px;`)}
@@ -991,6 +1047,19 @@ export const Socket = styled.div`
     }
     &::before { top: 1px; }
     &::after { top: 4px; }
+    /* seven looks, one per floor: 0 cream plate, 1 white with round holes, 2 dark bakelite, 3 gray metal, 4 round, 5 double, 6 raised with an earth pin */
+    &[data-v="1"] { background: #f6f5f0; border-color: #a9a79c; }
+    &[data-v="1"]::before, &[data-v="1"]::after { height: 2px; width: 2px; left: 1.5px; border-radius: 50%; }
+    &[data-v="2"] { background: #5b4a3d; border-color: #3a2e25; }
+    &[data-v="2"]::before, &[data-v="2"]::after { background: #d9cfc0; }
+    &[data-v="3"] { background: #b9bec3; border-color: #7b8187; }
+    &[data-v="4"] { width: 8px; height: 8px; border-radius: 50%; background: #efece2; }
+    &[data-v="4"]::before, &[data-v="4"]::after { top: 3px; left: 1px; width: 1px; height: 2px; }
+    &[data-v="4"]::after { left: 4px; }
+    &[data-v="5"] { height: 13px; }
+    &[data-v="5"]::before { box-shadow: 0 5px 0 #3a3a3a; }
+    &[data-v="6"] { background: #e2dccb; border-color: #7e786a; box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.28); }
+    &[data-v="6"]::after { top: 4px; left: 2px; width: 1px; height: 2px; box-shadow: 0 -3px 0 0 #3a3a3a; }
 `;
 
 // the current flows from the socket along the sagging cable into the phone
@@ -1003,7 +1072,7 @@ const cableFlash = keyframes`
     92% { left: 5px; top: 6.1px; opacity: 1; }
     100% { left: 4px; top: 5px; opacity: 0; }
 `;
-// a phone in the hand of somebody who charges it (the same phone as PhoneHeld), and the cable to the wall socket (the socket itself is drawn by the floor)
+// a phone in the hand of somebody who charges it (the same phone as PhoneHeld), and the cable to the wall outlet (the socket itself is drawn by the floor)
 export const ChargePhone = styled.div`
     position: absolute;
     left: 10px;
@@ -1051,12 +1120,12 @@ export const ChargePhone = styled.div`
     }
 `;
 
-// the parent rocks the pram back and forth (moves its left edge, so the mirrored pram going left rocks the same)
+// the parent rocks the stroller back and forth (moves its left edge, so the mirrored stroller going left rocks the same)
 const pramRock = keyframes`
     0%, 100% { left: 11px; }
     50% { left: 8px; }
 `;
-// what some people bring along: a wheelchair, a pram, a trolley
+// what some people bring along: a wheelchair, a stroller, a cart
 export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
     position: absolute;
     pointer-events: none;
@@ -1072,7 +1141,7 @@ export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
         props.kind === "wheelchair"
             ? css`
                   /* a wheelchair: a big wheel, the seat with a backrest, a caster
-                     and a footrest, outlined so it reads on any wall colour */
+                     and a footrest, outlined so it reads on any wall color */
                   box-sizing: border-box;
                   left: -4px;
                   bottom: -1px;
@@ -1151,34 +1220,15 @@ export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
               `
             : props.kind === "kid"
             ? css`
-                  /* a balloon on a long string, held at the side, well above the face: a shine and a knot */
-                  left: 11px;
-                  bottom: 6px;
-                  width: 1px;
-                  height: 36px;
-                  background: linear-gradient(#e8e8e8, #cfcfcf);
+                  /* the balloon is the OpenMoji emoji (the same file and the same warm filter as every emoji, see src/emoji.tsx), floating high above the heads of the people (nothing is drawn: no string, no lollipop) */
+                  left: 4px;
+                  bottom: 40px;
+                  width: 22px;
+                  height: 22px;
+                  background: url("${emojiSrc("1f388")}") center / contain no-repeat;
+                  filter: hue-rotate(-24deg) sepia(0.2) saturate(1.6) brightness(0.98);
                   transform: rotate(6deg);
                   transform-origin: bottom;
-                  &::before {
-                      content: "";
-                      position: absolute;
-                      left: -6px;
-                      top: -17px;
-                      width: 13px;
-                      height: 17px;
-                      border-radius: 50% 50% 48% 48% / 56% 56% 44% 44%;
-                      background: radial-gradient(circle at 34% 30%, #ff9b8a 0 14%, #e5533d 38%, #b52e1c 100%);
-                      box-shadow: inset -2px -2px 3px rgba(90, 10, 0, 0.35);
-                  }
-                  &::after {
-                      content: "";
-                      position: absolute;
-                      left: -2px;
-                      top: -1px;
-                      border-left: 2.5px solid transparent;
-                      border-right: 2.5px solid transparent;
-                      border-bottom: 3px solid #b52e1c;
-                  }
               `
             : props.kind === "stroller"
             ? css`
@@ -1224,6 +1274,7 @@ export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
 // the ones who argue wear a flat cap (one red, one blue); the one who jumps over the railing a red headband
 export const FlatCap = styled.i<{ tone: number; big?: boolean }>`
     position: absolute;
+    margin-top: -3px; /* the head grew 38% upwards (crown at about y=-3.4) but the hats did not: 3px up covers the crown */
     left: ${props => (props.big ? 1 : 1.5)}px;
     top: ${props => (props.big ? -3 : -2)}px;
     width: ${props => (props.big ? 13 : 11)}px;
@@ -1264,9 +1315,10 @@ export const ParcelBox = styled.i`
         background: #f0e2c4;
     }
 `;
-// the guests of the office party: a striped cone with a pompom on the head, and a colourful bow tie
+// the guests of the office party: a striped cone with a pompom on the head, and a colorful bow tie
 export const PartyHat = styled.i`
     position: absolute;
+    margin-top: -3px; /* the head grew 38% upwards (crown at about y=-3.4) but the hats did not: 3px up covers the crown */
     left: 1px;
     top: -4px;
     width: 12px;
@@ -1293,7 +1345,7 @@ export const PartyHat = styled.i`
         background: radial-gradient(circle at 25% 50%, #ff5252 45%, transparent 48%), radial-gradient(circle at 75% 50%, #4fc3f7 45%, transparent 48%);
     }
 `;
-// the cleaner in the lift: a mop in one hand, the bucket in the other
+// the cleaner in the elevator: a mop in one hand, the bucket in the other
 export const CleanerKit = styled.i`
     position: absolute;
     left: -5px;
@@ -1305,11 +1357,12 @@ export const CleanerKit = styled.i`
         content: "";
         position: absolute;
         left: 12px;
-        top: 0;
+        /* the pole starts below the chin (the head ends at 12 px of the figure = 4 px of this box): it must not cover the face */
+        top: 7px;
         width: 8px;
-        height: 24px;
+        height: 17px;
         /* the pole, and the mop head at its foot (kept inside the box: nothing hangs below the floor) */
-        background: linear-gradient(#b08a4a, #b08a4a) 50% 0 / 2px 21px no-repeat, linear-gradient(#cfd6dc, #cfd6dc) 0 100% / 8px 3px no-repeat;
+        background: linear-gradient(#b08a4a, #b08a4a) 50% 0 / 2px 14px no-repeat, linear-gradient(#cfd6dc, #cfd6dc) 0 100% / 8px 3px no-repeat;
     }
     &::after {
         content: "";
@@ -1326,6 +1379,7 @@ export const CleanerKit = styled.i`
 // the engineer's hard hat
 export const Hat = styled.i`
     position: absolute;
+    margin-top: -3px; /* the head grew 38% upwards (crown at about y=-3.4) but the hats did not: 3px up covers the crown */
     left: 1.5px;
     top: -2px;
     width: 11px;
@@ -1364,6 +1418,7 @@ export const ConciergeHat = styled.i`
 export type Gear = "sun" | "bowler" | "beanie" | "paper" | "top" | "chef" | "bucket";
 export const HeadGear = styled.i<{ gear: Gear }>`
     position: absolute;
+    margin-top: -3px; /* the head grew 38% upwards (crown at about y=-3.4) but the hats did not: 3px up covers the crown */
     pointer-events: none;
     ${props => {
         switch (props.gear) {
@@ -1415,6 +1470,7 @@ export const HeadGear = styled.i<{ gear: Gear }>`
                     width: 12px;
                     height: 2px;
                     background: #262626;
+                    box-shadow: 0 0 0 0.75px #cfd3d8; /* a thin light outline: the black hat must not vanish on the dark catalog card */
                     &::before {
                         content: "";
                         position: absolute;
@@ -1424,6 +1480,7 @@ export const HeadGear = styled.i<{ gear: Gear }>`
                         height: 6px;
                         border-radius: 5px 5px 0 0;
                         background: #262626;
+                        box-shadow: 0 0 0 0.75px #cfd3d8;
                     }
                 `;
             case "top": // a tall top hat
@@ -1444,7 +1501,7 @@ export const HeadGear = styled.i<{ gear: Gear }>`
                         border-bottom: 2px solid #b71c1c;
                     }
                 `;
-            case "beanie": // a woolly hat with a bobble
+            case "beanie": // a knit hat with a bobble
                 return css`
                     left: 1.5px;
                     top: -1px;
@@ -1598,11 +1655,12 @@ export const Headphones = styled.i`
         background: #e0457b;
         box-shadow: inset 0 0 0 1px #1d1d24;
     }
+    /* --cup: how far the cups stick out (wider when the head is bowed over the phone, so they stay off the face) */
     &::before {
-        left: -4px;
+        left: var(--cup, -4px);
     }
     &::after {
-        right: -4px;
+        right: var(--cup, -4px);
     }
 `;
 
@@ -1641,27 +1699,6 @@ export const MusicNotes = styled.i`
     }
 `;
 
-// the night shift: a lamp on the forehead (lit), and a thermos in the hand
-export const Headlamp = styled.i`
-    position: absolute;
-    left: 1px;
-    top: 1px;
-    width: 12px;
-    height: 2px;
-    background: #1f2933;
-    pointer-events: none;
-    &::after {
-        content: "";
-        position: absolute;
-        left: 4px;
-        top: -3px;
-        width: 4px;
-        height: 4px;
-        border-radius: 50%;
-        background: #fff6c8;
-        box-shadow: 0 0 5px 2px rgba(255, 244, 180, 0.75);
-    }
-`;
 // the green cloud the smelly guest leaves behind him: round soft blobs that puff out of him one after another (still = the catalog portrait)
 const puffOut = keyframes`
     0% { opacity: 0; transform: translate(6px, 0) scale(0.15); }
@@ -1696,10 +1733,18 @@ export const FartCloud = styled.i<{ still?: boolean; loop?: boolean }>`
     `}
 `;
 
+// the thermos is held in the hand, so it is NOT a child of the head (the head swells when yawning and would take it along):
+// it stands in a holder of zero height right under the head box (the head is 12px high), 10px from the left edge of the body
+export const ThermosHolder = styled.span`
+    display: block;
+    position: relative;
+    height: 0;
+    pointer-events: none;
+`;
 export const Thermos = styled.i`
     position: absolute;
-    left: 12px;
-    top: 19px;
+    left: 10px;
+    top: 7px;
     width: 4px;
     height: 9px;
     border-radius: 2px;

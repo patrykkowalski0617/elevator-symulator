@@ -13,12 +13,13 @@ export const DIFFICULTIES: {
         crowd: number; // more or fewer people
         patience: number; // how long they wait
         loss: number; // how much a fed-up guest hurts satisfaction
+        warmth?: number; // how much a good delivery warms the tenants (1 when missing): the bar of satisfaction is the main lever of the difficulty
         coins: number; // what a delivery pays
     };
 } = {
-    easy: { name: "Easy", blurb: "Fewer people, more patience, kinder losses, more coins.", crowd: 0.75, patience: 1.25, loss: 0.75, coins: 1.25 },
-    normal: { name: "Normal", blurb: "The way it was meant to be.", crowd: 1, patience: 1, loss: 1, coins: 1 },
-    hard: { name: "Hard", blurb: "A bigger crowd, less patience, harsher losses, fewer coins.", crowd: 1.3, patience: 0.8, loss: 1.3, coins: 0.85 }
+    easy: { name: "Easy", blurb: "A game for the story. Few guests, plenty of patience and gentle losses, so it is hard to lose: sit back, watch the tower fill with little scenes and secrets, and fill in the catalog. Something new happens about every half minute.", crowd: 0.75, patience: 1.25, loss: 0.75, coins: 1.25 },
+    normal: { name: "Normal", blurb: "The game as it was meant to be. Rush hours, breakdowns and the odd emergency, with a tower that keeps growing. Keep the satisfaction bar out of the red and spend your coins well. It will push back now and then, and you can lose.", crowd: 1, patience: 1, loss: 1, coins: 1 },
+    hard: { name: "Hard", blurb: "A game of survival. Big crowds, impatient tenants, harsh losses and few coins. Rush hours pile up with breakdowns and alarms, there is little room to breathe, and every decision counts. Look away for a minute and the bar drops.", crowd: 1.3, patience: 0.8, loss: 1.3, coins: 0.85 }
 };
 
 export type Status = "playing" | "won" | "lost";
@@ -40,6 +41,7 @@ export interface GameState {
     bought: { [upgradeId: string]: number };
     picks: string[]; // the perks chosen at the new floors
     stars: number;
+    sense?: { loss: number; warmth: number }; // the sensitivity of the bar right now (director.ts senseAt): the game quietly bends it to the circumstances
 }
 
 export const START_SATISFACTION = 80;
@@ -85,7 +87,7 @@ export const setEndlessPay = (n: number) => {
  */
 export const satTune = { gain: 1, burst: 0.3, dim: 1 }; // tuned with the bots (BALANCE_STUDY.md): the bar must be able to fall, and a wave of give-ups must not end the game in one blow
 /** a good delivery warms a content tenant less than a cross one (satisfaction near the top is hard to raise): the bar settles where the gains and the losses meet */
-const warm = (x: number, sat: number): number => (x > 0 ? x * satTune.gain * (1 - (satTune.dim * sat) / 100) : x);
+const warm = (x: number, sat: number, warmth = 1): number => (x > 0 ? x * satTune.gain * warmth * (1 - (satTune.dim * sat) / 100) : x);
 
 export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
     if (g.status !== "playing") {
@@ -93,13 +95,14 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
     }
     const d = DIFFICULTIES[g.diff || "normal"];
     const mods = modsOf(g.picks || []);
-    const loss = d.loss * mods.loss;
+    const loss = d.loss * mods.loss * (g.sense ? g.sense.loss : 1);
+    const warmth = (d.warmth === undefined ? 1 : d.warmth) * (g.sense ? g.sense.warmth : 1);
     const pay = d.coins * mods.pay * (g.levelId === "endless" ? ENDLESS_PAY : 1);
     if (e.kind === "delivered") {
         const waited = e.waitedMs / 1000;
         g.delivered++;
         g.waitTotalMs += e.waitedMs;
-        g.satisfaction = clamp(g.satisfaction + warm(waited < 15 ? 2.5 : waited < 35 ? 1.5 : waited < 60 ? 0.5 : -0.5, g.satisfaction));
+        g.satisfaction = clamp(g.satisfaction + warm(waited < 15 ? 2.5 : waited < 35 ? 1.5 : waited < 60 ? 0.5 : -0.5, g.satisfaction, warmth));
         g.coins += Math.round((4 + (waited < 20 ? 3 : 0)) * pay);
         g.score += 10 + Math.max(0, 40 - Math.round(waited));
         if (e.vip) {
@@ -111,7 +114,7 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
                 return { text: "The VIP arrived far too late. The owner noticed.", tone: "bad" };
             }
             const quick = total < 40;
-            g.satisfaction = clamp(g.satisfaction + warm(quick ? 4 : 1, g.satisfaction));
+            g.satisfaction = clamp(g.satisfaction + warm(quick ? 4 : 1, g.satisfaction, warmth));
             const prize = Math.round((quick ? 25 : 10) * pay);
             g.coins += prize;
             g.score += quick ? 150 : 60;
@@ -144,9 +147,9 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
     // walking one or two floors is no disaster; a long climb is
     const far = e.floors <= 1 ? 0.4 : e.floors === 2 ? 0.6 : e.floors <= 4 ? 0.85 : 1;
     // the tenants forgive a crowd: when many give up within a few seconds, each next one hurts less (a wave must not end the game in one blow)
-    const recent = (g.gaveTimes || []).filter(t => e.time - t <= 12000);
+    const recent = (g.gaveTimes || []).filter(t => e.time - t <= 20000);
     g.gaveTimes = recent.concat(e.time);
-    const crowd = Math.max(0.4, 1 - satTune.burst * recent.length);
+    const crowd = Math.max(0.15, 1 - satTune.burst * recent.length);
     g.satisfaction = clamp(g.satisfaction - (e.angry ? 9 : 6) * loss * far * crowd);
     g.score = Math.max(0, g.score - 20);
     if (e.vip) {
@@ -213,7 +216,7 @@ export const feeScale = (floors: number): number => 1 + FEE_PER_FLOOR * Math.max
 export const nextText = (up: Upgrade, have: number): string => up.levels[Math.min(have, up.levels.length - 1)];
 
 export const UPGRADES: Upgrade[] = [
-    { id: "car", name: "Extra car", levels: ["Another lift joins the building. Every car costs 17 coins a day in electricity.","Another lift joins the building. Every car costs 17 coins a day in electricity.","Another lift joins the building. Every car costs 17 coins a day in electricity."], prices: [110, 210, 360] },
+    { id: "car", name: "Extra car", levels: ["Another elevator joins the building. Every car costs 17 coins a day in electricity.","Another elevator joins the building. Every car costs 17 coins a day in electricity.","Another elevator joins the building. Every car costs 17 coins a day in electricity."], prices: [110, 210, 360] },
     { id: "doors", name: "Faster door operators", levels: ["Doors and boarding get 20% faster.","Doors and boarding get 20% faster.","Doors and boarding get 20% faster."], prices: [60, 100, 150] },
     { id: "coffee", name: "Lobby seating & coffee", levels: ["A comfy lobby with seating and a coffee corner: people losing patience grab a coffee and calm down, and everybody waits 15% longer.","Coffee corners on more floors, and everybody waits another 15% longer.","Coffee corners on even more floors, and everybody waits another 15% longer."], prices: [50, 90, 150] },
     { id: "music", name: "Elevator music", levels: ["Missed cars and teasing bother people 25% less.","Missed cars and teasing bother people 25% less."], prices: [30, 55] },
@@ -222,8 +225,8 @@ export const UPGRADES: Upgrade[] = [
     { id: "parking", name: "Group control", levels: ["Idle cars wait where the next calls will come from: in the lobby before people come home, upstairs before they leave."], prices: [80] },
     { id: "vipkey", name: "VIP service key", levels: ["Waiting VIPs are served first, and a VIP riding alone goes non-stop."], prices: [90] },
     // one upgrade in four steps: the express car, faster, then a second express car (it needs a third car), faster too
-    { id: "express", name: "Express car", levels: ["The last car skips floors: it stops only in the lobby and on the floors you pick (the upper half to begin with). Needs 2+ cars (3+ with the service lift).","The express car drives 50% faster.","A second express car, with stops of its own (the lower half to begin with). Needs 3+ cars (4+ with the service lift).","The second express car drives 50% faster too."], prices: [120, 160, 190, 300] },
-    { id: "service", name: "Service lift", levels: ["One car becomes the service lift (yellow band): wheelchairs, prams and trolleys ride only in it, so the other cars are never blocked by them. It carries everybody else too. Needs 3+ cars (4+ with two express cars), and one ordinary car must stay."], prices: [130] },
+    { id: "express", name: "Express car", levels: ["The last car skips floors: it stops only in the lobby and on the floors you pick (the upper half to begin with). Needs 2+ cars (3+ with the service elevator).","The express car drives 50% faster.","A second express car, with stops of its own (the lower half to begin with). Needs 3+ cars (4+ with the service elevator).","The second express car drives 50% faster too."], prices: [120, 160, 190, 300] },
+    { id: "service", name: "Service elevator", levels: ["One car becomes the service elevator (yellow band): wheelchairs, strollers and carts ride only in it, so the other cars are never blocked by them. It carries everybody else too. Needs 3+ cars (4+ with two express cars), and one ordinary car must stay."], prices: [130] },
     { id: "indicator", name: "Hall indicators", levels: ["Arrows over the doors: people wait calmer once a car is on its way.","Floor numbers over the doors: where the car is now.","Arrival times over the doors: how long until the car comes."], prices: [40, 80, 140] },
     { id: "speed", name: "High-speed drives", levels: ["Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster.","Every car drives and brakes a quarter faster."], prices: [150, 260, 450, 750] },
     { id: "engineer", name: "Remote monitoring", levels: ["A broken car calls its engineer by itself, the moment it has delivered its riders."], prices: [90], feeKind: "subscription", fee: [2] },
@@ -273,9 +276,9 @@ export const netPerSecond = (g: GameState, cars: number, floors: number = FEE_BA
 };
 
 /**
- * The cars the next level of the express car or the service lift needs. Every car with a job of its own (the first express car, the
- * second one, the service lift) is taken out of the ordinary ones, and at least ONE ordinary car must be left: so the more of them you
- * have, the more cars the next one needs. (Two for the first express car, three for the second one and for the service lift, one more for
+ * The cars the next level of the express car or the service elevator needs. Every car with a job of its own (the first express car, the
+ * second one, the service elevator) is taken out of the ordinary ones, and at least ONE ordinary car must be left: so the more of them you
+ * have, the more cars the next one needs. (Two for the first express car, three for the second one and for the service elevator, one more for
  * every other job already done.)
  */
 export const carsNeeded = (bought: { [id: string]: number }, id: string): number => {

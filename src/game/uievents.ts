@@ -5,3 +5,5 @@ export const SKILL_WAIT_EVENT = "lift-skill-wait";
 export const CAR_HERE_EVENT = "lift-car-here";
 /** the player clicked a broken car (detail: { car }): a blue flash on it, the call has gone out */
 export const CAR_CALL_EVENT = "lift-car-call";
+/** the test lab says something later, when what it asked for has come about (detail: { text, tone }): the game shows it as a message */
+export const LAB_TOAST_EVENT = "lift-lab-toast";

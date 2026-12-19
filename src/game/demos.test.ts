@@ -64,20 +64,21 @@ test("every scene is the standard 4 floors, unless its size is the point", () =>
 
 // the cards of the catalog: every person has a portrait; every little scene of the building is in the catalog (with its spotlight mark)
 test("every person of the catalog has a portrait, and every scene of the building has a card", () => {
-    CATALOG.filter(e => e.cat === "people").forEach(e => expect([e.id, hasPortrait(e.id)]).toEqual([e.id, true]));
-    SCENE_IDS.forEach(id => expect([id, CATALOG.some(e => e.id === id)]).toEqual([id, true]));
+    CATALOG.filter(e => e.cat === "people" || e.cat === "behaviours").forEach(e => expect([e.id, hasPortrait(e.id)]).toEqual([e.id, true]));
+    // the lamp scene is told by the card of the inspector (the man in the bowler hat), who changes the bulb
+    SCENE_IDS.forEach(id => expect([id, CATALOG.some(e => e.id === (id === "bulb" ? "bowler" : id))]).toEqual([id, true]));
 });
 
 // the people have no scene in the catalog: the test lab is where each of them is seen in the building, so every one of them must be there
 test("every person of the catalog can be called from the test lab", () => {
     const lab = new Set([...LAB_GUEST_CHIPS.map(c => c[0]), ...CURIOSITIES.map(c => (c.id === "inspector" ? "bowler" : c.id))]);
-    CATALOG.filter(e => e.cat === "people").forEach(e => expect([e.id, lab.has(e.id)]).toEqual([e.id, true]));
+    CATALOG.filter(e => e.cat === "people" || e.cat === "behaviours").forEach(e => expect([e.id, lab.has(e.id)]).toEqual([e.id, true]));
 });
 
 test("the lab surprises of the guests really bring somebody", () => {
     CURIOSITIES.filter(c => c.kind === "guest" && !(c.manual && c.id !== "stroller" && c.id !== "wheelchair" && c.id !== "cart" && c.id !== "kid" && c.id !== "elder")).forEach(c => {
         if (c.manual) {
-            return; // the manual guests (a pram, a wheelchair, ...) come from the lab's own list (ShaftContext)
+            return; // the manual guests (a stroller, a wheelchair, ...) come from the lab's own list (ShaftContext)
         }
         const sim = createSim(5, 2);
         sim.clockH = 12;

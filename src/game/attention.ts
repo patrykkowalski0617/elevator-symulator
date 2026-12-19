@@ -23,8 +23,8 @@ export interface AttentionKind {
 
 export const ATTENTION: { [kind: string]: AttentionKind } = {
     // guests
-    guest_new: { w: 1.2, span: 10, what: "a kind of guest the player has not met before (elder, flat viewing, ...)" },
-    guest_special: { w: 0.8, span: 12, what: "a wheelchair, a pram or a trolley: it needs the right car" },
+    guest_new: { w: 1.2, span: 10, what: "a kind of guest the player has not met before (elder, apartment showing, ...)" },
+    guest_special: { w: 0.8, span: 12, what: "a wheelchair, a stroller or a cart: it needs the right car" },
     vip: { w: 1.0, span: 25, what: "a VIP, until delivered" },
     kid: { w: 1.0, span: 15, what: "the kid pressing the buttons" },
     giveup_near: { w: 0.5, span: 6, what: "a guest who is about to give up (cheer, send a car)" },
@@ -36,8 +36,8 @@ export const ATTENTION: { [kind: string]: AttentionKind } = {
     power: { w: 2.0, span: 18, what: "a power cut: stuck riders, nothing moves" },
     heat: { w: 1.0, span: 15, what: "a heat wave: shorter patience" },
     // planned events
-    moving: { w: 2.0, span: 25, what: "moving day: three trolleys" },
-    tenants: { w: 1.8, span: 25, what: "new tenants: two trolleys of furniture going up" },
+    moving: { w: 2.0, span: 25, what: "moving day: three carts" },
+    tenants: { w: 1.8, span: 25, what: "new tenants: two carts of furniture going up" },
     party: { w: 1.5, span: 25, what: "a house-warming party: a crowd going to one floor" },
     delegation: { w: 2.5, span: 25, what: "the investors: three suits at once" },
     // the shop and the building

@@ -29,7 +29,7 @@ export const ShaftStyled = styled.div<{ carWidth: string }>`
 export const Slabs = styled.div`
     position: absolute;
     top: 0;
-    /* a pixel under the neighbours on both sides: no dark seam at the edge of the shaft (the lobbies paint over it) */
+    /* a pixel under the neighbors on both sides: no dark seam at the edge of the shaft (the lobbies paint over it) */
     left: -1px;
     right: -1px;
     bottom: 0;
@@ -53,7 +53,7 @@ export const ShaftDoor = styled.div`
 
 // ---- fixed doors: one pair on every floor, the cabin travels behind them ----
 
-// the floor colour is translucent on purpose: the cabin and the people in it
+// the floor color is translucent on purpose: the cabin and the people in it
 // shine faintly through closed doors and walls
 const solid = (color: string) => `background-color: ${color};`;
 
@@ -109,7 +109,7 @@ export const Leaf = styled.div<{ color: string; left?: boolean; open: boolean; f
     ${props => (props.left ? "left: 2px;" : "right: 2px;")}
     width: ${props => (props.open ? "3px" : "calc(50% - 2px)")};
     transition: ${props => (1 - 0.2 * (props.fast || 0)).toFixed(2)}s 0.2s ease-in-out width;
-    /* brushed steel: grey with a soft sheen, darkest at the outer edge; the seam where the leaves meet is a dark vertical line */
+    /* brushed steel: gray with a soft sheen, darkest at the outer edge; the seam where the leaves meet is a dark vertical line */
     background: ${props =>
         props.left
             ? "linear-gradient(90deg, rgba(110, 118, 126, 0.5), rgba(190, 198, 206, 0.28) 55%, rgba(160, 168, 176, 0.36))"

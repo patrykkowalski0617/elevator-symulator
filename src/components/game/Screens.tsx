@@ -23,6 +23,69 @@ const seedInput: React.CSSProperties = {
     textAlign: "right"
 };
 
+const levelKeys = Object.keys(DIFFICULTIES) as Difficulty[];
+
+// The lit button and the notch under it slide together: same geometry, same timing.
+const SLIDE = "0.22s cubic-bezier(0.4, 0, 0.2, 1)";
+const slotWidth = (n: number) => `((100% - 8px - ${(n - 1) * 4}px) / ${n})`;
+const slotLeft = (pos: number, n: number) => `calc(4px + ${pos} * (${slotWidth(n)} + 4px))`;
+const slotCentre = (pos: number, n: number) => `calc(4px + ${pos} * (${slotWidth(n)} + 4px) + ${slotWidth(n)} / 2)`;
+
+const SlidingSegmented = styled(Segmented)<{ pos: number; count: number }>`
+    position: relative;
+    &::before {
+        content: "";
+        position: absolute;
+        top: 4px;
+        bottom: 4px;
+        left: ${props => slotLeft(props.pos, props.count)};
+        width: calc${props => slotWidth(props.count)};
+        border-radius: ${R.sm}px;
+        background: ${T.lamp};
+        transition: left ${SLIDE};
+    }
+    && button {
+        position: relative;
+    }
+    && button.on {
+        background: transparent;
+    }
+`;
+
+// All blurbs share one grid cell, so the panel is always as tall as the longest one at the
+// current width (phone or desktop) and never jumps. The notch points at the selected button.
+const DescPanel = styled.div<{ pos: number; count: number }>`
+    position: relative;
+    display: grid;
+    margin: ${SP[2]}px 0 ${SP[4]}px;
+    padding: ${SP[3]}px;
+    background: #12141a;
+    border: 1px solid ${T.lamp};
+    border-radius: ${R.sm}px;
+    > * {
+        grid-area: 1 / 1;
+        margin: 0;
+        visibility: hidden;
+    }
+    > .on {
+        visibility: visible;
+    }
+    &::before {
+        content: "";
+        position: absolute;
+        top: -6px;
+        left: ${props => slotCentre(props.pos, props.count)};
+        width: 10px;
+        height: 10px;
+        margin-left: -5px;
+        background: #12141a;
+        border-top: 1px solid ${T.lamp};
+        border-left: 1px solid ${T.lamp};
+        transform: rotate(45deg);
+        transition: left ${SLIDE};
+    }
+`;
+
 export const MenuScreen: React.FC<{
     difficulty: Difficulty;
     progress: Progress;
@@ -34,18 +97,24 @@ export const MenuScreen: React.FC<{
 }> = ({ difficulty, progress, onDifficulty, seedText, onSeed, onStart, onCatalog }) => (
     <Overlay>
         <Card>
-            <h1>Lift Manager</h1>
+            <h1>Elevator Manager</h1>
             <Small style={{ marginBottom: SP[4], fontSize: FS.md }}>
-                You run the lifts of a residential tower that keeps growing. Get the residents where they are going before their patience runs out, and watch their faces: there is a lot to discover.
+                You run the elevators of a residential tower that keeps growing. Get the residents where they are going before their patience runs out, and watch their faces: there is a lot to discover.
             </Small>
-            <Segmented role="radiogroup" aria-label="Difficulty">
+            <SlidingSegmented role="radiogroup" aria-label="Difficulty" pos={levelKeys.indexOf(difficulty)} count={levelKeys.length}>
                 {(Object.keys(DIFFICULTIES) as Difficulty[]).map(d => (
                     <button key={d} role="radio" aria-checked={difficulty === d} className={difficulty === d ? "on" : ""} onClick={() => onDifficulty(d)}>
                         {DIFFICULTIES[d].name}
                     </button>
                 ))}
-            </Segmented>
-            <Small style={{ margin: `${SP[2]}px ${SP[1]}px ${SP[4]}px`, minHeight: 18 }}>{DIFFICULTIES[difficulty].blurb}</Small>
+            </SlidingSegmented>
+            <DescPanel pos={levelKeys.indexOf(difficulty)} count={levelKeys.length}>
+                {levelKeys.map(d => (
+                    <Small key={d} aria-hidden={d !== difficulty} className={d === difficulty ? "on" : ""}>
+                        {DIFFICULTIES[d].blurb}
+                    </Small>
+                ))}
+            </DescPanel>
             <Btn primary style={{ width: "100%", fontSize: FS.lg, padding: `${SP[3]}px ${SP[4]}px` }} onClick={() => onStart()}>
                 <PlayIcon size={15} /> Start
             </Btn>
@@ -179,7 +248,7 @@ export const ResultScreen: React.FC<{
 
 /** a new floor: one of three perks, for the rest of the run */
 // the choice pops up in the middle of play: a tap meant for a little person must not pick a perk, so for a moment it ignores clicks
-// (it looks the same all the time: nothing is greyed out)
+// (it looks the same all the time: nothing is grayed out)
 const PICK_ARM_MS = 900;
 export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id: string) => void }> = ({ offer, floors, onPick }) => {
     const [armed, setArmed] = React.useState(false);

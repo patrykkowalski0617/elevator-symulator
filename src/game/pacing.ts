@@ -1,6 +1,6 @@
 import { AttentionEvent, BAND_TO, BORED_BELOW, loadAt } from "./attention";
 
-// The pacing of the surprises. What the game hands out (a wheelchair, a pram, an elder, a VIP, a kid, a breakdown, a planned
+// The pacing of the surprises. What the game hands out (a wheelchair, a stroller, an elder, a VIP, a kid, a breakdown, a planned
 // event) is not left to dice that are thrown every tick: dice make clumps (three wheelchairs in a minute, then nothing for
 // five). The pacer keeps a memory of what was handed out and decides with it:
 //   - the gaps are irregular but never tiny: the same kind of guest has a minimum gap of its own (with a random stretch), any two

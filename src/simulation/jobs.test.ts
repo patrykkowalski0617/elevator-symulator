@@ -2,12 +2,12 @@ import { createSim, step, expressCarId, serviceCarId, expressLineOf } from "./en
 import { carsNeeded, priceOf, UPGRADES, newGame } from "../game/game";
 import { LEVELS } from "../game/levels";
 
-// A car has one job at most (the first express car, the second one, the service lift) and one ordinary car always stays.
+// A car has one job at most (the first express car, the second one, the service elevator) and one ordinary car always stays.
 
 const jobsOf = (sim: ReturnType<typeof createSim>) =>
     sim.cars.map(c => (expressLineOf(sim, c.id) > 0 ? "express" + expressLineOf(sim, c.id) : c.id === serviceCarId(sim) ? "service" : "plain"));
 
-test("the service lift and the express car are never the same car, whichever was bought first", () => {
+test("the service elevator and the express car are never the same car, whichever was bought first", () => {
     const a = createSim(6, 4);
     a.perks.service = 1;
     step(a, 50);
@@ -25,7 +25,7 @@ test("the service lift and the express car are never the same car, whichever was
     expect(serviceCarId(b)).not.toBe(expressCarId(b));
 });
 
-test("a game where one car has both jobs is mended: the express car stays, the service lift gets another car", () => {
+test("a game where one car has both jobs is mended: the express car stays, the service elevator gets another car", () => {
     const sim = createSim(6, 4);
     sim.perks.express = 1;
     sim.perks.service = 1;
@@ -37,7 +37,7 @@ test("a game where one car has both jobs is mended: the express car stays, the s
 });
 
 test("one ordinary car always stays", () => {
-    // three cars: the first express car and the service lift leave one ordinary car; the second express car has no car to take
+    // three cars: the first express car and the service elevator leave one ordinary car; the second express car has no car to take
     const sim = createSim(6, 3);
     sim.perks.service = 1;
     sim.perks.express = 1;

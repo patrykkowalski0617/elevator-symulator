@@ -38,7 +38,7 @@ export const setSayFrozen = (on: boolean) => {
 //   1 SCENE    - the surprises and their reactions: a quarrel, a joke, the sneeze, the smelly guest, the dog, the balloon, the party, the
 //                inspector... (also the role line of a surprise character when he walks in)
 //   2 REACTION - how the building answers the player: stuck in the dark, out of patience, giving up, cursing, thanks for a cheer
-//   3 CHATTER  - everything ordinary: "Wait!", "Hey, we were first!", "Made it!", the greetings of the elder, the kid, the VIP, a queue joke
+//   3 CHATTER  - everything ordinary: "Wait!", "Hey, we were first!", "Made it!", the greetings of the elder, the kid, the VIP, a line joke
 //
 // Limits (live bubbles with text; the emoji symbols are not counted). A tier may start a bubble only while the number of bubbles that are
 // already on stays BELOW its limit, so the higher the tier the more room it has:
@@ -152,15 +152,15 @@ export const sayZ = (id: number | undefined): number => {
     return s && Date.now() - s.seen < LIVE_MS ? s.z : 0;
 };
 
-// ---- the colour of the edge: the owner's colour, only more intense ------------
+// ---- the color of the edge: the owner's color, only more intense ------------
 const owners = new Map<number, string>();
 
-/** remember the colour of the clothes of whoever speaks (the cabin draws the bubble far from the person) */
+/** remember the color of the clothes of whoever speaks (the cabin draws the bubble far from the person) */
 export const setSayOwner = (id: number, color: string) => {
     owners.set(id, color);
 };
 
-const toHsl = (c: string): [number, number, number] | null => {
+export const toHsl = (c: string): [number, number, number] | null => {
     const h = /^hsla?\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%/i.exec(c);
     if (h) {
         return [+h[1], +h[2] / 100, +h[3] / 100];
@@ -191,17 +191,17 @@ export const intense = (color: string): string => {
         return color;
     }
     const [h, s, l] = hsl;
-    const grey = s < 0.12;
-    return `hsl(${Math.round(h)}, ${grey ? Math.round(s * 100) : Math.round(Math.min(0.9, s * 1.25 + 0.2) * 100)}%, ${grey ? 55 : Math.round(Math.min(0.58, Math.max(0.46, l + 0.12)) * 100)}%)`;
+    const gray = s < 0.12;
+    return `hsl(${Math.round(h)}, ${gray ? Math.round(s * 100) : Math.round(Math.min(0.9, s * 1.25 + 0.2) * 100)}%, ${gray ? 55 : Math.round(Math.min(0.58, Math.max(0.46, l + 0.12)) * 100)}%)`;
 };
 
-/** the colour of a person: the hue of the wall, moderately lively (not pastel, not neon) */
+/** the color of a person: the hue of the wall, vivid and intense (saturated, not neon) */
 export const lively = (color: string): string => {
     const hsl = toHsl(color);
-    return hsl ? `hsl(${Math.round(hsl[0])}, 52%, 40%)` : color;
+    return hsl ? `hsl(${Math.round(hsl[0])}, 82%, 48%)` : color;
 };
 
-/** the CSS variable of a bubble: the edge in the colour of its owner */
+/** the CSS variable of a bubble: the edge in the color of its owner */
 export const sayEdge = (id: number | undefined): { [k: string]: string } => {
     const c = id === undefined ? undefined : owners.get(id);
     return c ? { "--say-edge": intense(c) } : {};
@@ -220,7 +220,7 @@ export const layoutSays = () => {
     }
     const items = els.map(el => {
         const r = el.getBoundingClientRect();
-        // where the bubble stands now: the lift is the `top` of the element, so take it away to get the place it wants
+        // where the bubble stands now: the elevator is the `top` of the element, so take it away to get the place it wants
         const shift = parseFloat(getComputedStyle(el).top) || 0;
         const id = Number(el.dataset.say);
         return { el, id, z: sayZ(id), left: r.left, right: r.right, top: r.top - shift, bottom: r.bottom - shift };

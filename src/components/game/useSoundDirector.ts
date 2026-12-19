@@ -1,7 +1,12 @@
 import { MutableRefObject, useContext, useEffect, useRef } from "react";
 import { GameApiContext } from "../../context";
 import { GameState } from "../../game/game";
-import { doorsFor, headBeat, hush, play, sampleLead, setCrowd, setMotion, setMusic, soundLength, stopSound } from "../../game/sound";
+import { doorsFor, headBeat, panOfPerson, hush, play, playAt, sampleLead, setCrowd, setMotion, setMusic, setRain, setSnowHush, setWind, soundLength, stopSound } from "../../game/sound";
+import { currentWeather } from "../../game/weatherStore";
+import { isTouch } from "../../screen";
+
+// counts the beats (every 100 ms) so that the sky is looked at twice a second
+let wxTick = 0;
 import { sayZ } from "../stickman/sayOrder";
 import { coffeePhase, DOOR_CLOSE_MS, DOOR_OPEN_MS, isCalling, moodOf } from "../../simulation/engine";
 
@@ -11,7 +16,7 @@ const SNEEZE_DRAW_MS = 90;
 // What is heard in the tower: it watches the simulation ten times a second and plays what changed (a car arrives, the doors move,
 // the alarm rings, somebody sneezes) and keeps the beds running (motors, the murmur of the lobby, the elevator music).
 // It never changes the game, it only listens.
-// scene: a scene of the catalog (not the game): the people and the lifts are heard, with the hum of the motors, but not the murmur of the lobby and the music
+// scene: a scene of the catalog (not the game): the people and the elevators are heard, with the hum of the motors, but not the murmur of the lobby and the music
 export const useSoundDirector = (active: boolean, game: MutableRefObject<GameState>, scene = false, keepMusic = false) => {
     const api = useContext(GameApiContext);
     const keepRef = useRef(keepMusic); // read when the effect ends: the music is not restarted on the way into the shop drawer
@@ -88,6 +93,13 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                 }
             });
             setMotion(sim.powerMs > 0 ? 0 : moving);
+            // the sky is heard: rain, snow, wind and now and then thunder (twice a second is plenty; the thunder comes with the lightning, see Landscape). Not in the little scenes of the catalog, and not on a phone
+            if (!scene && ++wxTick % 5 === 0) {
+                const sky = !isTouch() && window.innerWidth > 820 ? currentWeather() : null;
+                setRain(sky ? sky.fx.rain : 0);
+                setSnowHush(sky ? sky.fx.snow : 0);
+                setWind(sky ? sky.fx.wind : 0);
+            }
             // the alarm bell rings again every few seconds while it lasts
             const alarm = sim.alarmMs > 0;
             if (alarm && (!wasAlarm || sim.time - alarmAt > 2600)) {
@@ -118,6 +130,8 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
             wasPower = power;
             let waiting = 0;
             sim.passengers.forEach(p => {
+                // where the person is heard: the pan follows the person across the screen (-0.4 at the left wall, 0 at the shafts, 0.4 at the right wall)
+                const at = panOfPerson(p.id); // the place of the person on the screen (in a car it is the shaft: near the centre)
                 if (p.state === "waiting" && p.arriveMs <= 0) {
                     waiting++;
                 }
@@ -126,14 +140,14 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                 const sn = moodOf(sim, p) === "sneezing";
                 if (p.role === "sniffle") {
                     const lead = sampleLead("sneeze") * 1000;
-                    // the countdown runs only in the queue and in the car: on the way in it stands still, and a sneeze scheduled there would be
+                    // the countdown runs only in line and in the car: on the way in it stands still, and a sneeze scheduled there would be
                     // heard long before it comes (and the real one, in the car, would then be taken for one that was heard already)
                     const counting = !p.held && ((p.state === "waiting" && p.arriveMs <= 0) || p.state === "riding");
                     if (lead > 0 && counting && p.sneezeFx <= 0 && p.sneezeMs > 0 && p.sneezeMs <= 500 && !windUp[p.id]) {
                         windUp[p.id] = Date.now();
                         // the sound is timed to the millisecond, not to the next beat of this loop (it looks at the game every 100 ms): the
                         // "choo" must fall on the change of the face, and the face is drawn a moment after the game has moved on
-                        window.setTimeout(() => play("sneeze", true), Math.max(0, p.sneezeMs - lead + SNEEZE_DRAW_MS));
+                        window.setTimeout(() => playAt("sneeze", at, true), Math.max(0, p.sneezeMs - lead + SNEEZE_DRAW_MS));
                     } else if (p.sneezeFx <= 0 && p.sneezeMs > 700) {
                         windUp[p.id] = 0;
                     }
@@ -141,7 +155,7 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                 if (sn && !sneezing[p.id]) {
                     // heard already if it was scheduled just now (a leftover mark of a sneeze that did not come must not make this one silent)
                     if (!windUp[p.id] || Date.now() - windUp[p.id] > 1200) {
-                        play("sneeze");
+                        playAt("sneeze", at);
                     }
                     windUp[p.id] = 0;
                 }
@@ -150,7 +164,7 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                 const mood = moodOf(sim, p);
                 const toot = mood === "toot";
                 if (toot && !tooting[p.id]) {
-                    play("gas");
+                    playAt("gas", at);
                 }
                 tooting[p.id] = toot;
                 // a kid laughs when it turns up (that laugh belongs to its greeting bubble: see stampSay), and again and again as long as it is pressing the buttons;
@@ -158,37 +172,36 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                 const talking = sayZ(p.id) > 0;
                 if (p.kind === "kid" && mood === "naughty" && talking && sim.time - (laughedAt[p.id] || 0) > 3200) {
                     laughedAt[p.id] = sim.time;
-                    play("laugh");
+                    playAt("laugh", at);
                 }
                 const gig = p.kind === "kid" && talking && (mood === "laughing" || mood === "jumping" || mood === "playful" || mood === "cheered");
                 if (gig && !giggling[p.id]) {
-                    play("laugh");
+                    playAt("laugh", at);
                 }
                 giggling[p.id] = gig;
                 // the dog walker's dog barks while it is not calmed (every few seconds, as long as the bubble says Woof)
                 if (p.role === "dog" && isCalling(p) && p.calmMs <= 0 && sim.time - barkAt > 4200) {
                     barkAt = sim.time;
-                    play("bark");
+                    playAt("bark", at);
                 }
                 // the engineer at work: the recorded repair (once through, and again if the work goes on)
                 if (p.kind === "tech" && p.state === "repairing" && sim.time - repairAt > Math.max(1100, soundLength("repair") * 1000 + 300)) {
                     repairAt = sim.time;
-                    play("repair");
+                    playAt("repair", at);
                 }
                 // the railing: the jump, and the landing (a recorded "dizzy" when there is one)
                 if (rise("jump" + p.id, mood === "jumping")) {
-                    play("jump");
+                    playAt("jump", at);
                 }
                 if (rise("dizzy" + p.id, mood === "dizzy")) {
-                    play("dizzy");
+                    playAt("dizzy", at);
                 }
                 // the phone charger: the plug, then the charging (recorded samples; nothing without them)
-                const charging = p.charging && p.coffeeMs > 0;
+                // (the plug goes in when the guest has reached the socket, not when they set off for it; the hum follows a moment later)
+                const charging = p.charging && p.coffeeMs > 0 && coffeePhase(p) === "drink";
                 if (rise("plug" + p.id, charging)) {
-                    play("plug");
-                }
-                if (rise("charge" + p.id, charging && coffeePhase(p) === "drink")) {
-                    play("charge");
+                    playAt("plug", at);
+                    window.setTimeout(() => playAt("charge", at), 700);
                 }
             });
             // the music in the headphones: a muffled kick and hat in time with the nodding head (read from its animation)
@@ -203,13 +216,14 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                     Object.keys(nodDone).forEach(k => delete nodDone[Number(k)]);
                 }
                 const ph = now % 2200;
-                [264, 814, 1364, 1914].forEach(kick => {
-                    [kick, kick + 275].forEach((at, n) => {
+                // one steady bar of four quarter notes (every 550 ms, the nods of the head): kick, clap, kick, clap on the beats and a hat between them
+                [264, 814, 1364, 1914].forEach((beat, q) => {
+                    [beat, beat + 275].forEach((at, n) => {
                         const dt = (((at - ph) % 2200) + 2200) % 2200;
                         const key = Math.round(now + dt);
                         if (dt < 160 && !nodDone[key]) {
                             nodDone[key] = true;
-                            headBeat(n === 0 ? "kick" : "hat", dt / 1000);
+                            headBeat(n === 1 ? "hat" : q % 2 === 0 ? "kick" : "clap", dt / 1000);
                         }
                     });
                 });

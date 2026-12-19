@@ -10,28 +10,31 @@ export const fleet = { cars: 2 };
 export const slot = (): number => (typeof window !== "undefined" && window.innerWidth <= 820 ? 5 : 8);
 /** the widest the building gets on a desktop, px: on a wide screen it does not spread, the panels come to it */
 export const BUILDING_MAX_W = 640;
-/** which lobby has the wall socket: the right one, unless only the right one has windows (a narrow lobby): then the left, so that the two never crowd each other.
+/** which lobby has the wall outlet: the right one, unless only the right one has windows (a narrow lobby): then the left, so that the two never crowd each other.
  *  Set by the floors, which know how much room they have; read by the people who walk there. */
 export const socketSide = { left: false };
 export const SOCKET_LEFT = 56; // px from the left wall of the left lobby
 export const CAR_PAD = 3; // first rider's offset inside the cabin, px
-/** the ink of the drawing: the outline of every person and whatever in the scene names no colour of its own. The building sets it on its root
+/** the ink of the drawing: the outline of every person and whatever in the scene names no color of its own. The building sets it on its root
  *  and a portrait on its frame, so that a person looks the same in the game, in the catalog and on a card. */
 export const INK = "#000";
 
-/** the desktop: a bar on top, the building a little to the left of the middle and the shop panel beside it, the two together centred */
+/** the desktop: a bar on top, the building always in the middle and the shop panel beside it (DESK_GAP away); only when the window is too narrow
+ *  for both does the building shift left so that the panel still fits */
 export const DESK_BAR = 98; // px, the height of the bar on top: the phone's bar (BAR.top in game/theme.ts)
 export const DESK_PANEL_W = 270;
-export const DESK_GAP = 40; // between the building and the panel
+export const DESK_GAP = 40; // the least room between the building and the panel, px (a narrow window)
 /** the width of the building on a desktop (css) */
 export const DESK_BW = `clamp(560px, calc(100vw - ${DESK_PANEL_W + DESK_GAP + 28}px), ${BUILDING_MAX_W}px)`;
+/** the room between the building and the panel (css): on a wide screen it grows with the free space beside the centered building (70% of it, at most 180px) */
+export const DESK_GAP_CSS = `clamp(${DESK_GAP}px, calc((100vw - ${DESK_BW}) / 2 * 0.7 - ${DESK_PANEL_W}px * 0.7), 180px)`;
 /** where the building (and the bar's content) starts, from the left edge of the window: with the shop beside it (it is set to the one of the two
  *  by the page, see DeskVars in game/GameStyled.tsx) */
 export const DESK_X = "var(--desk-x)";
-export const DESK_X_SHOP = `max(14px, calc((100vw - ${DESK_BW} - ${DESK_GAP}px - ${DESK_PANEL_W}px) / 2))`;
+export const DESK_X_SHOP = `max(14px, min(calc((100vw - ${DESK_BW}) / 2), calc(100vw - ${DESK_BW} - ${DESK_GAP_CSS} - ${DESK_PANEL_W}px - 14px)))`;
 /** the start screen has no shop: the building stands in the middle */
 export const DESK_X_ALONE = `max(14px, calc((100vw - ${DESK_BW}) / 2))`;
 /** the room above the building on a desktop: the bar, the roof and the notification on it */
 export const DESK_TOP = DESK_BAR + 62;
 /** the width of the building, the gap and the shop together (css) */
-export const DESK_GROUP = `calc(${DESK_BW} + ${DESK_GAP}px + ${DESK_PANEL_W}px)`;
+export const DESK_GROUP = `calc(${DESK_BW} + ${DESK_GAP_CSS} + ${DESK_PANEL_W}px)`;

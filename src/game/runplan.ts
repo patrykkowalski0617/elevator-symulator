@@ -41,7 +41,7 @@ export interface Pick {
 
 export const PICKS: Pick[] = [
     { id: "patient", icon: "⏳", name: "Patient tenants", desc: "Everybody waits 12% longer." },
-    { id: "rent", icon: "💰", name: "Higher rent", desc: "Every delivery pays 15% more." },
+    { id: "rent", icon: "💵", name: "Higher rent", desc: "Every delivery pays 15% more." },
     { id: "kind", icon: "🕊", name: "Forgiving building", desc: "Losing a guest hurts the satisfaction 15% less." },
     { id: "doors", icon: "🚪", name: "Greased doors", desc: "Doors and boarding are 10% faster." },
     { id: "dispatch", icon: "📟", name: "Direct line", desc: "You may send a car twice as often." },
@@ -124,16 +124,26 @@ export const makeRunPlan = (seed: number): RunPlan => {
     const rnd = rngFor(seed * 7919 + 13);
     // The shelves of the shop: every new floor brings something new to the cart (one shelf opens a few seconds AFTER the tower grows, never in the same second as the growth), and the
     // slots between them are filled too. The maintenance contract and the engineer come early (breakdowns start with the second era). The express
-    // car, the fast drives, the dispatcher and the service lift need money and cars: they come in the last four slots, never at the start.
+    // car, the fast drives, the dispatcher and the service elevator need money and cars: they come in the last four slots, never at the start.
     const unlock: { [id: string]: number } = {};
     FROM_START.forEach(id => (unlock[id] = 0));
     const jitter = () => Math.round(rnd() * 20);
-    const heavy = ["express", "speed", "dispatcher", "service"];
-    const light = shuffled(LATER.filter(id => !heavy.includes(id) && id !== "maintenance" && id !== "engineer"), rnd);
-    const heavyOrder = shuffled(heavy, rnd);
+    // The order matters where an item needs something to be there (the user's other instance measured: only 13% of the runs had a sensible order):
+    // the cheap indicator and sensor go in the early slots in a drawn order; the VIP key comes with the first VIPs (era 1), group control when there are
+    // two cars, the concierge in era 2; the drives first among the heavy ones, then the service lift and the express car in a drawn order, the dispatcher
+    // last. The last slot (g5, about 27 min) is for single-level items only: the next level of a drive or an express car would open after the end of the run.
     const [g0, g1, g2, g3, g4, g5] = GROWTH_AT.map(at => at + SHELF_AFTER_S + Math.round(rnd() * 3));
-    const slots = [120 + jitter(), g0, g1, g2, 890 + jitter(), g3, 1170 + jitter(), g4, g5]; // nine: the light ones first, then the heavy
-    light.concat(heavyOrder).forEach((id, n) => (unlock[id] = slots[n]));
+    const cheap = shuffled(["indicator", "sensor"], rnd);
+    unlock[cheap[0]] = 120 + jitter();
+    unlock.vipkey = g0;
+    unlock.parking = g1;
+    unlock[cheap[1]] = 890 + jitter();
+    unlock.concierge = g2;
+    unlock.speed = g3;
+    const mid = shuffled(["service", "express"], rnd);
+    unlock[mid[0]] = 1170 + jitter();
+    unlock[mid[1]] = g4;
+    unlock.dispatcher = g5;
     unlock.maintenance = Math.round((g0 + g1) / 2) + jitter(); // 6:00 or so
     unlock.engineer = Math.round((g1 + g2) / 2) + jitter() + 45;
     const picks: string[][] = [];

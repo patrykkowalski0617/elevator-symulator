@@ -1,0 +1,16 @@
+<svg id="emoji" viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg">
+  <!-- our own bird, seen from above with the wings spread (flies to the right); drawn in the OpenMoji manner: 2px black line, flat brown colours -->
+  <g stroke="#000" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#A57939" d="M44,31 C46,19 40,10 29,5 C31,14 27,22 24,31 Z"/>
+    <path fill="#A57939" d="M44,41 C46,53 40,62 29,67 C31,58 27,50 24,41 Z"/>
+    <path fill="#6A462F" d="M23,34 L8,30 L11,36 L8,42 L23,38 Z"/>
+    <ellipse cx="36" cy="36" rx="15" ry="6.5" fill="#A57939"/>
+    <circle cx="52" cy="36" r="6.2" fill="#A57939"/>
+    <path fill="#F4AA41" d="M57.5,33.6 L67,36 L57.5,38.4 Z"/>
+  </g>
+  <g fill="#000">
+    <circle cx="53.5" cy="32.8" r="1.2"/>
+    <circle cx="53.5" cy="39.2" r="1.2"/>
+  </g>
+  <path fill="none" stroke="#6A462F" stroke-width="1.6" stroke-linecap="round" d="M40,30 C38,22 35,16 31,11 M40,42 C38,50 35,56 31,61"/>
+</svg>

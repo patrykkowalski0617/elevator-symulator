@@ -16,7 +16,7 @@ export interface Attr {
     cap?: number; // a flat cap (its tone)
     bigCap?: boolean; // a big one, as wide as the head and a little more
     glasses?: boolean; // two rings and a bridge, drawn over the eyes
-    suit?: boolean; // a white shirt front, a red tie and lapels on a grey jacket (the VIP, the investors)
+    suit?: boolean; // a white shirt front, a red tie and lapels on a gray jacket (the VIP, the investors)
     props: Prop[];
 }
 
@@ -27,8 +27,8 @@ export const ATTRS: { [key: string]: Attr } = {
     late: { props: [CASE] }, // the puff of speed above his head is the mood "rushing"
     tech: { hat: true, props: [{ e: "🔧", l: -10, t: 17, s: 11, r: -30 }] }, // the toolbox is his gear (Gear in StickManStyled)
     elder: { cap: 1, bigCap: true, glasses: true, props: [] },
-    kid: { props: [{ e: "🍭", l: -10, t: 14, s: 11, r: -20 }] }, // the balloon on a string is his gear
-    // a flat viewing: the buyers take photos of everything, the estate agent holds the clipboard and the keys
+    kid: { props: [] }, // no lollipop any more; the balloon is his gear (Gear in StickManStyled)
+    // a apartment showing: the buyers take photos of everything, the real estate agent holds the clipboard and the keys
     tour: { props: [{ e: "📷", l: 6, t: 18, s: 9 }] },
     tourlead: { props: [{ e: "📋", l: 6, t: 16, s: 10 }, { e: "🔑", l: -9, t: 14, s: 9, r: -20 }] },
     // the man in the bowler hat: a notebook he keeps writing in (the hat is drawn by HeadGear)
@@ -53,13 +53,20 @@ export const attrKey = (d: { kind?: string; vip?: boolean; look?: string; late?:
         : undefined;
 
 /** the pieces of a character, drawn inside its head (they are positioned from the top left of the head) */
-export const Attrs = ({ k }: { k: string | undefined }) => {
+/** everything worn on the head or the face, as one piece: when the head is bowed over the phone it turns with the face (the same turn as the music lover's headphones) */
+export const HeadWear = ({ bow, children }: { bow?: React.CSSProperties; children?: React.ReactNode }) => (
+    <span style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", ...bow }}>{children}</span>
+);
+
+export const Attrs = ({ k, bow }: { k: string | undefined; bow?: React.CSSProperties }) => {
     const a = k ? ATTRS[k] : undefined;
     if (!a) {
         return null;
     }
     return (
         <>
+            {a.hat || a.cap || a.glasses ? (
+                <HeadWear bow={bow}>
             {a.hat ? <Hat /> : null}
             {a.cap ? <FlatCap tone={a.cap} big={a.bigCap} /> : null}
             {a.glasses ? (
@@ -71,6 +78,8 @@ export const Attrs = ({ k }: { k: string | undefined }) => {
                     </g>
                 </svg>
             ) : null}
+                </HeadWear>
+            ) : null}
             {a.suit ? (
                 <svg width="10" height="14" viewBox="0 0 10 14" style={{ position: "absolute", left: 2, top: 13, zIndex: 3, pointerEvents: "none" }}>
                     <path d="M1.8 0 L5 5.6 L8.2 0 Z" fill="#f4f4f0" />
@@ -79,7 +88,7 @@ export const Attrs = ({ k }: { k: string | undefined }) => {
                 </svg>
             ) : null}
             {a.props.map((p, i) => (
-                <span
+                <span data-prop="1"
                     key={i}
                     style={{ position: "absolute", left: p.l, top: p.t, fontSize: p.s || 10, lineHeight: 1, transform: p.r ? `rotate(${p.r}deg)` : undefined, zIndex: 3, pointerEvents: "none" }}
                 >

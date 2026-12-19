@@ -1,21 +1,23 @@
 import React from "react";
 import styled, { keyframes } from "styled-components";
+import { lookAt, resetVariety } from "../../game/variety";
 
 // Life on the walls, in two kinds. Very subtle things (a crack, a stain, damp, scuffs, a flake of paint, a faded square, a grubby halo
 // round the call panel): 1 or 2 on a floor. Less subtle things (a cobweb, a spider on its thread, a notice board, a fire extinguisher):
 // none or 1 on a floor. They are drawn when the floor is built (a new game, or the building growing) and kept for as long as the
-// floor stands, dealt from shuffled decks so that neighbouring floors never get the same thing, nor (for the louder ones) one that looks like it: a cobweb and a spider.
+// floor stands, dealt from shuffled decks so that neighboring floors never get the same thing, nor (for the louder ones) one that looks like it: a cobweb and a spider.
 // Only the skirting board runs along every wall. Everything is static and painted in translucent dark or light, so it works
 // on every wall hue, except the spider, who is the one thing that moves (a little, now and then).
 // The lamp of every lobby is dealt the same way: a little weaker or stronger, and a slightly different shade of white.
 
 export type WallKind = "cobweb" | "spider" | "crack" | "stain" | "damp" | "scuff" | "flake" | "faded" | "board" | "halo" | "extinguisher";
-// a card of the deck: the kind and which of its variants (cracks and discolourations come in many, and so they are dealt more often)
+// a card of the deck: the kind and which of its variants (cracks and discolorations come in many, and so they are dealt more often)
 export type Card = { kind: WallKind; n: number };
-export const CRACKS = 5;
+export const CRACKS = 7;
 export const STAINS = 7;
 const cards = (kind: WallKind, count: number): Card[] => Array.from({ length: count }, (_, n) => ({ kind, n }));
-export const SUBTLE_CARDS: Card[] = [
+// the deck of the very subtle things: every crack and stain (wear is random: all looks equally often), and one card of every other kind
+export const subtleCards = (): Card[] => [
     ...cards("crack", CRACKS),
     ...cards("stain", STAINS),
     ...(["damp", "scuff", "flake", "faded", "halo"] as WallKind[]).map(kind => ({ kind, n: 0 }))
@@ -25,7 +27,7 @@ export const LOUDER_KINDS: WallKind[] = ["cobweb", "spider", "board", "extinguis
 
 type Pick = { kind: WallKind; n: number; side: "left" | "right"; u: number; v: number };
 
-// a floor never gets the same thing as its neighbours, nor (for the louder ones) one that looks like it: a cobweb and a spider (webs, blotches)
+// a floor never gets the same thing as its neighbors, nor (for the louder ones) one that looks like it: a cobweb and a spider (webs, blotches)
 const FAMILY: { [k: string]: string } = { cobweb: "web", spider: "web" };
 const fam = (k: string) => FAMILY[k] || k;
 const shuffle = <T extends unknown>(a: T[]): T[] => {
@@ -42,7 +44,7 @@ const deal = <T extends unknown>(deck: T[], key: (t: T) => string, same: (a: str
     const seq: T[] = [];
     return (i: number): T => {
         while (seq.length <= i) {
-            // of a few hundred shuffles take the one with the fewest neighbours that look alike (the seam to the last deck counts triple,
+            // of a few hundred shuffles take the one with the fewest neighbors that look alike (the seam to the last deck counts triple,
             // and the very same card next to itself is never accepted)
             let next = shuffle(deck);
             let best = Infinity;
@@ -68,8 +70,8 @@ const deal = <T extends unknown>(deck: T[], key: (t: T) => string, same: (a: str
     };
 };
 const newDecks = () => ({
-    // two neighbours are never the same kind (two cracks in a row, even different ones, would look like one)
-    subtle: deal<Card>(SUBTLE_CARDS, c => c.kind + c.n, (x, y) => x.replace(/\d+$/, "") === y.replace(/\d+$/, "")),
+    // two neighbors are never the same kind (two cracks in a row, even different ones, would look like one)
+    subtle: deal<Card>(subtleCards(), c => c.kind + c.n, (x, y) => x.replace(/\d+$/, "") === y.replace(/\d+$/, "")),
     louder: deal<Card>(LOUDER_KINDS.map(kind => ({ kind, n: 0 })), c => c.kind, (x, y) => fam(x) === fam(y))
 });
 let decks = newDecks();
@@ -100,42 +102,50 @@ export const wallPicks = (floor: number): Pick[] => {
     return list;
 };
 
-// the bulb of a floor: how strong its light is and what shade (rgb of the ceiling glow, and how far the lamp itself turns round the colour wheel), kept like the wall thing
+// the bulb of a floor: how strong its light is and what shade (rgb of the ceiling glow, and how far the lamp itself turns round the color wheel), kept like the wall thing
 export type Bulb = { k: number; rgb: string; hue: number };
 // not many kinds, and not far from each other: the usual warm bulb (twice in the deck, so it is the most common), and four that are
 // only a little weaker, stronger, paler or more orange
-const BULBS: Bulb[] = [
+const ALL_BULBS: Bulb[] = [
     { k: 1, rgb: "255, 190, 105", hue: 0 },
     { k: 1, rgb: "255, 190, 105", hue: 0 },
     { k: 0.78, rgb: "255, 182, 98", hue: -4 }, // a little weaker
     { k: 1.25, rgb: "255, 198, 112", hue: 4 }, // a little stronger
     { k: 0.95, rgb: "255, 212, 150", hue: 12 }, // a little paler
-    { k: 0.9, rgb: "255, 172, 84", hue: -10 } // a little more orange
+    { k: 0.9, rgb: "255, 172, 84", hue: -10 }, // a little more orange
+    { k: 1.12, rgb: "255, 184, 92", hue: -6 }, // a little brighter and amber
+    { k: 0.86, rgb: "255, 222, 175", hue: 16 } // a little dimmer and creamier
 ];
-const bulbKey = (b: Bulb) => [b.k, b.rgb, b.hue].join();
-let bulbDeck = deal<Bulb>(BULBS, bulbKey, (x, y) => x === y);
-// the two lobbies of a floor have a lamp each: half the time the same bulb, otherwise a different one
-const rightBulbs = new Map<number, Bulb>();
-export const bulbOf = (floor: number, side: "left" | "right" = "left"): Bulb => {
-    const left = bulbDeck(floor);
-    if (side === "left") {
-        return left;
-    }
-    let right = rightBulbs.get(floor);
-    if (!right) {
-        const others = BULBS.filter(x => bulbKey(x) !== bulbKey(left));
-        right = Math.random() < 0.5 ? left : others[Math.floor(Math.random() * others.length)];
-        rightBulbs.set(floor, right);
-    }
-    return right;
-};
+// the bulbs: the usual one and six others; this building has one main bulb (most of its lamps) and the others come only now and then (game/variety.ts)
+const UNIQUE_BULBS: Bulb[] = ALL_BULBS.filter((_, i) => i !== 1);
+export const bulbOf = (floor: number, side: "left" | "right" = "left"): Bulb => UNIQUE_BULBS[lookAt("bulb", floor * 2 + (side === "right" ? 1 : 0))];
 
-// a new game: deal everything again
+// the windows: seven looks, all of them subtle (the frame and the sill, the glazing bars of the upper sash, a faint tint of the glass). Most windows
+// of a building have its one main look, the others are rare (see game/variety.ts)
+export const WINDOW_LOOKS = 7;
+// Frames: a day color (--wf, dark: the sky is light by day) and a night color (--wfn, lighter: the sky is dark), so that a frame never melts into the
+// sky behind it and never shouts against it; no blue ones (the sky is blue) and no white ones (the lower part of the sky is nearly white).
+const WINDOW_VARS: { [k: string]: string }[] = [
+    {}, // 0: the classic: graphite, three by two panes in the upper sash
+    { "--wf": "#4a3626", "--wfn": "#9a7a58", "--b1x": "50%", "--b2w": "0px" }, // 1: walnut, one vertical bar
+    { "--wf": "#5e5649", "--wfn": "#a39b8c", "--sill": "rgba(222, 220, 210, 0.5)" }, // 2: taupe, a pale sill
+    { "--b1w": "0px", "--b2w": "0px", "--bhw": "0px", "--sill": "rgba(150, 156, 160, 0.45)" }, // 3: graphite, a plain upper pane, a gray sill
+    { "--wf": "#6a5530", "--wfn": "#b09a62", "--b1x": "25%", "--b2x": "75%", "--b3x": "50%", "--b3w": "1px" }, // 4: bronze, four narrow panes
+    { "--wf": "#3b4636", "--wfn": "#8d9c7e", "--wg": "rgba(110, 138, 122, 0.3)", "--b1x": "50%", "--b2w": "0px", "--bhw": "0px" }, // 5: olive, greenish glass, two tall panes
+    { "--wf": "#5a3a38", "--wfn": "#a47c78", "--wg": "rgba(152, 136, 108, 0.28)", "--sill": "rgba(190, 175, 150, 0.45)" } // 6: rosewood, warm glass, a sill
+];
+/** the look (0-6) of the n-th window of a lobby (a floor has up to four): most windows of a building share its main look */
+export const windowOf = (floor: number, side: "left" | "right", n: number): number => lookAt("window", floor * 4 + (side === "right" ? 2 : 0) + n);
+// the wall outlet: seven looks (cream plate, white square, dark bakelite, gray metal, round, double, raised with an earth pin), one per floor
+export const SOCKET_LOOKS = 7;
+export const socketOf = (floor: number): number => lookAt("socket", floor);
+export const windowVars = (look: number): React.CSSProperties => (WINDOW_VARS[look % WINDOW_LOOKS] || {}) as React.CSSProperties;
+
+// a new game: draw everything again (a new main look for every thing too)
 export const resetWalls = () => {
+    resetVariety();
     drawn.clear();
     decks = newDecks();
-    bulbDeck = deal<Bulb>(BULBS, bulbKey, (x, y) => x === y);
-    rightBulbs.clear();
 };
 
 const spiderDrop = keyframes`
@@ -212,13 +222,15 @@ const Web = ({ right }: { right: boolean }) => (
 // the widest each thing is, in pixels (to keep it clear of the windows)
 const WIDTH: { [k in WallKind]: number } = { cobweb: 22, spider: 22, crack: 46, stain: 40, damp: 50, scuff: 20, flake: 16, faded: 24, board: 32, halo: 40, extinguisher: 10 };
 
-// five cracks: a branching one, a long diagonal hairline, a star where something hit the wall, one along the ceiling, one with a chipped bit
+// seven cracks: a branching one, a long diagonal hairline, a star where something hit the wall, one along the ceiling, one with a chipped bit, a forked one, a T over a nail
 const CRACK_SHAPES: { w: number; h: number; d: string; light?: string; chip?: string }[] = [
     { w: 14, h: 40, d: "M7 0 L5 7 L8 13 L5 20 L7 24 M8 13 L12 18", light: "M8 0.5 L6 7.5 L9 13.5 L6 20.5" },
     { w: 14, h: 44, d: "M2 0 L5 9 L4 16 L9 27 L8 34 L12 44", light: "M3 0.5 L6 9.5 L5 16.5 L10 27.5" },
     { w: 16, h: 24, d: "M8 0 L8 10 M8 10 L2 16 M8 10 L14 17 M8 10 L7 22 M8 10 L11 6" },
     { w: 46, h: 10, d: "M0 2 L9 4 L15 2 L24 5 L31 3 L45 7 M24 5 L26 9", light: "M0 3 L9 5 L15 3 L24 6" },
-    { w: 30, h: 32, d: "M0 0 L8 6 L12 14 L20 18 L22 30", light: "M1 1 L9 7 L13 15 L21 19", chip: "M10 8 L16 9 L17 15 L12 14 Z" }
+    { w: 30, h: 32, d: "M0 0 L8 6 L12 14 L20 18 L22 30", light: "M1 1 L9 7 L13 15 L21 19", chip: "M10 8 L16 9 L17 15 L12 14 Z" },
+    { w: 24, h: 30, d: "M0 0 L5 8 L3 14 L9 20 L8 30 M5 8 L12 9 L15 15 M9 20 L16 22", light: "M1 0.5 L6 8.5 L4 14.5" },
+    { w: 34, h: 20, d: "M17 0 L17 6 M17 6 L8 9 L2 8 M17 6 L26 10 L33 8 M17 6 L19 14 L16 20" }
 ];
 const Crack = ({ n, at, scale }: { n: number; at: number; scale: React.CSSProperties }) => {
     const c = CRACK_SHAPES[n % CRACK_SHAPES.length];
@@ -231,7 +243,7 @@ const Crack = ({ n, at, scale }: { n: number; at: number; scale: React.CSSProper
     );
 };
 
-// seven discolourations: a water stain, a tide mark, mould in the corner, soot over the lamp, a rust streak, a pale salt bloom, a repainted patch
+// seven discolorations: a water stain, a tide mark, mould in the corner, soot over the lamp, a rust streak, a pale salt bloom, a repainted patch
 const Stain = ({ n, at, side, scale }: { n: number; at: number; side: "left" | "right"; scale: React.CSSProperties }) => {
     const outer = side === "left" ? { left: 0 } : { right: 0 };
     switch (n % STAINS) {

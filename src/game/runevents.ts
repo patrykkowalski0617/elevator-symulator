@@ -8,7 +8,8 @@ import {
     poke,
     prioritize,
     spawn,
-    breakDown
+    breakDown,
+    sayNoRush
 } from "../simulation/engine";
 import { EventId } from "./runplan";
 
@@ -25,7 +26,7 @@ export const HEAT_WAVE_MS = 90000;
 
 const pick = (rnd: () => number, n: number) => Math.floor(rnd() * n);
 
-/** a flat viewing: an estate agent and three buyers, from the same place to the same floor. The agent keeps them chatting, so they
+/** a apartment showing: an real estate agent and three buyers, from the same place to the same floor. The agent keeps them chatting, so they
  *  wait a little longer than most (VIEWING_PATIENCE) */
 export const VIEWING_PATIENCE = 1.15;
 export const spawnTourGroup = (sim: Sim, rnd: () => number): boolean => {
@@ -68,25 +69,20 @@ export const runEvent = (sim: Sim, id: EventId, rnd: () => number, story: Story 
     }
     switch (id) {
         case "moving": {
-            // trolleys with furniture, all from one upper floor down to the lobby
+            // carts with furniture, all from one upper floor down to the lobby
             const from = 2 + pick(rnd, top - 1);
-            let n = 0;
-            for (let i = 0; i < 3; i++) {
-                n += spawn(sim, from, 0, 1, false, "cart");
-            }
+            // (one group: the movers come from the same side, ride together and walk off the same way)
+            const n = spawn(sim, from, 0, 3, false, "cart");
             if (n) {
                 story.vacant = from;
             }
-            return n ? { text: `📦 Somebody is moving out of floor ${from}: three trolleys of furniture wait for a car.`, tone: "surge" } : null;
+            return n ? { text: `📦 Somebody is moving out of floor ${from}: three carts of furniture wait for a car.`, tone: "surge" } : null;
         }
         case "tenants": {
-            // new tenants: the flat that was left empty, or one of the newest floors; their furniture goes up from the lobby
+            // new tenants: the apartment that was left empty, or one of the newest floors; their furniture goes up from the lobby
             const to = story.vacant > 0 && story.vacant <= top ? story.vacant : Math.max(1, top - pick(rnd, 2));
             const chain = story.vacant === to;
-            let n = 0;
-            for (let i = 0; i < 2; i++) {
-                n += spawn(sim, 0, to, 1, false, "cart");
-            }
+            const n = spawn(sim, 0, to, 2, false, "cart");
             if (!n) {
                 return null;
             }
@@ -124,10 +120,8 @@ export const runEvent = (sim: Sim, id: EventId, rnd: () => number, story: Story 
         }
         case "delegation": {
             // the owner shows the tower to investors: important guests in a row
-            let n = 0;
-            for (let i = 0; i < 3; i++) {
-                n += spawn(sim, 0, 1 + pick(rnd, top), 1, true);
-            }
+            // one group: they come from the same side, ride to the same floor and walk off the same way
+            const n = spawn(sim, 0, 1 + pick(rnd, top), 3, true);
             return n ? { text: "🎩 The owner brings investors: three suits in the lobby at once!", tone: "vip" } : null;
         }
         case "heat":
@@ -145,6 +139,44 @@ export const runEvent = (sim: Sim, id: EventId, rnd: () => number, story: Story 
         }
     }
     return null;
+};
+
+/**
+ * The old man who says "no rush" (the game calls him when the bar is low): an elderly guest in the busiest lobby, or one who already waits, calms
+ * the people next to him. Returns how many were calmed (0: nobody to calm, nothing happened).
+ */
+export const callOldMan = (sim: Sim, rnd: () => number): number => {
+    let best: { floor: number; side: "left" | "right"; n: number } | null = null;
+    for (let f = 0; f < sim.floors; f++) {
+        ((["left", "right"] as const)).forEach(side => {
+            const n = sim.passengers.filter(p => p.state === "waiting" && p.from === f && p.side === side && p.arriveMs <= 0).length;
+            if (n >= 2 && (!best || n > best.n)) {
+                best = { floor: f, side, n };
+            }
+        });
+    }
+    if (!best) {
+        return 0;
+    }
+    const spot = best as { floor: number; side: "left" | "right"; n: number };
+    let old = sim.passengers.find(p => p.kind === "elder" && p.state === "waiting" && p.from === spot.floor && p.side === spot.side && p.arriveMs <= 0);
+    if (!old) {
+        let to = Math.floor(rnd() * Math.max(1, sim.floors - 1));
+        if (to >= spot.floor) {
+            to++;
+        }
+        const id = sim.nextId;
+        if (spawn(sim, spot.floor, Math.min(sim.floors - 1, to), 1, false, "elder") === 0) {
+            return 0;
+        }
+        old = sim.passengers.find(p => p.id === id);
+        if (!old) {
+            return 0;
+        }
+        old.side = spot.side;
+        old.arriveMs = 0;
+    }
+    return sayNoRush(sim, old);
 };
 
 /** one car goes out of service (never two at once: the user asked for the "two cars down" to go) */

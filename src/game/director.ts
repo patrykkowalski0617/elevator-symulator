@@ -1,3 +1,4 @@
+import { alarmRelief, toolReady } from "./tools";
 import { Level, LEVELS } from "./levels";
 import { Kind } from "../simulation/engine";
 import { flowAt, isNight, hourAt, newArrival, ARRIVAL_RATE, DIFFICULTIES, setEndlessPay, ENDLESS_PAY } from "./game";
@@ -38,7 +39,22 @@ export const ERAS: Era[] = [
  */
 export const FLOORS_START = 5;
 export { GROWTH_AT };
-export const growthAt = (timeS: number): number => GROWTH_AT.filter(at => timeS >= at).length; // 0 = the first five floors
+// A new floor waits for what must be finished first (an alarm, a power cut, a broken car, a quarrel, the caretaker at the window): it is late by
+// growthLate[i] seconds, at most GROWTH_WAIT_S. Nothing that blocks it starts in the last GROWTH_QUIET_S seconds before the time (the user).
+export const GROWTH_WAIT_S = 45;
+export const GROWTH_QUIET_S = 30;
+export const growthLate: number[] = GROWTH_AT.map(() => 0);
+export const resetGrowth = () => growthLate.fill(0);
+export const growthAt = (timeS: number): number => GROWTH_AT.filter((at, i) => timeS >= at + growthLate[i]).length; // 0 = the first five floors
+/** call each beat with whether something that must finish is going on: pushes the next floor back (up to GROWTH_WAIT_S) */
+export const deferGrowth = (timeS: number, busy: boolean, built: number): void => {
+    // built = how many floors the tower has grown by already; the next one is due at GROWTH_AT[built]
+    if (busy && built < GROWTH_AT.length && timeS >= GROWTH_AT[built] && timeS - GROWTH_AT[built] < GROWTH_WAIT_S) {
+        growthLate[built] = timeS - GROWTH_AT[built] + 1.5;
+    }
+};
+/** is a new floor due within the next GROWTH_QUIET_S seconds? (then nothing that blocks it may start) */
+export const nearGrowth = (timeS: number): boolean => GROWTH_AT.some((at, i) => timeS > at + growthLate[i] - GROWTH_QUIET_S && timeS < at + growthLate[i]);
 export const floorsAt = (timeS: number): number => FLOORS_START + growthAt(timeS);
 
 export const RUN_S = ERAS.length * ERA_S; // the whole run: thirty minutes
@@ -91,10 +107,12 @@ const NIGHT = 0.08; // 1:00-5:00 of the clock on the wall
  * (the studies switch it off with `tension.on = false` to see the building without it)
  */
 export const tension = { on: true }; // the studies are tuned with it on (BALANCE_STUDY.md); LONG_NOTENSION=1 switches it off there
+// the thermostat is an invisible lever (see the detectability in the study): only this share of its push is used, the characters (tools.ts) do the rest
+export const TENSION_SHARE = 0.35;
 const TENSION_RAMP_S = 420; // the push of the green builds up over the first seven minutes: the first era is gentler
 export const tensionAt = (sat: number, t: number = TENSION_RAMP_S): number => {
     const raw = tensionRaw(sat);
-    return raw > 1 ? 1 + (raw - 1) * Math.min(1, 0.25 + (0.75 * t) / TENSION_RAMP_S) : raw;
+    return raw > 1 ? 1 + (raw - 1) * TENSION_SHARE * Math.min(1, 0.25 + (0.75 * t) / TENSION_RAMP_S) : raw;
 };
 const tensionRaw = (sat: number): number =>
     !tension.on
@@ -115,14 +133,24 @@ const tensionRaw = (sat: number): number =>
  * Stronger on Easy, weaker on Hard; it only shapes new arrivals, and it never reaches below the base or above 1.12 x strength.
  */
 export const MERCY_STRENGTH = { easy: 1.5, normal: 1, hard: 0.5 } as { [diff: string]: number };
-export const mercy = { on: true };
+export const mercy = { on: false }; // the quiet help of the patience is gone: only the kinder start (earlyEase) is left
+/**
+ * THE BAR AND THE CHARACTERS. The difficulty is not changed by secret rules but by characters whom the game calls when the story needs them (the user: "drama
+ * with the plot, not with hidden cheats"): the old man who says "no rush" and the jokes lift the bar when it is low, the dog, the latecomer, the smelly
+ * guest and the quarrel dent it when it is too green (barLift, barBite, the weights of the surprises in curiosities.ts). The one rule left on the bar itself
+ * is the man in the bowler hat: while he is about, the complaints weigh half as much again.
+ */
+export const SCRUTINY_LOSS = 1.5;
+export const SCRUTINY_S = 40;
+export const senseAt = (t: number, scrutinyUntil: number): { loss: number; warmth: number } => ({ loss: t < scrutinyUntil ? SCRUTINY_LOSS : 1, warmth: 1 });
+
 /** the first minutes are kinder: new guests are up to 50% more patient at the start of the run, down to the usual after EARLY_EASE_S seconds
  *  (the first era of the bots: the bar 59-63 against a target of 70, though the lobbies were nearly empty and the guests simply left too quickly) */
 export const EARLY_EASE_S = 600;
-export const earlyEase = (t: number): number => 1 + 0.5 * Math.max(0, 1 - t / EARLY_EASE_S);
+export const earlyEase = (t: number): number => 1 + 0.8 * Math.max(0, 1 - t / EARLY_EASE_S);
 export const mercyAt = (sat: number, diff: string, t: number = EARLY_EASE_S): number => {
     if (!mercy.on) {
-        return 1;
+        return earlyEase(t);
     }
     const k = MERCY_STRENGTH[diff] ?? 1;
     const d = sat < 30 ? 0.12 * Math.min(1, (30 - sat) / 30 + 0.35) : sat < 60 ? (0.04 * (60 - sat)) / 30 : sat >= 85 ? -0.05 * Math.min(1, (sat - 85) / 15 + 0.4) : 0;
@@ -180,15 +208,30 @@ export const BORED_BOOST = 2.5;
  * (the user, Easy, 8 floors, 14:50: about ten people on every floor).
  */
 /** Easy is for the story and the scenes: no crowds there, the valve closes much earlier (the user: "remember, Easy is for the story, no crowds") */
-export const VALVE = { on: true, base: 20, perCrowd: 20, easy: 12 };
+export const VALVE = { on: true, base: 20, perCrowd: 20, easy: 16 };
+export const softOf = (crowd: number): number => (crowd <= 0.8 ? VALVE.easy : VALVE.base + VALVE.perCrowd * (crowd - 0.8));
 export const crowdValve = (waiting: number, crowd: number): number => {
     if (!VALVE.on) {
         return 1;
     }
-    const soft = crowd <= 0.8 ? VALVE.easy : VALVE.base + VALVE.perCrowd * (crowd - 0.8);
+    const soft = softOf(crowd);
     return Math.max(0, Math.min(1, 2 - waiting / soft));
 };
-export const latecomerChance = (timeS: number): number => (timeS > OPENING_S ? 0.28 : 0);
+/** A latecomer sprints for a car that opens its doors; a bar that is too green brings more of them, and they are in such a hurry that they have hardly any patience
+ *  (a story-reason for a dent in the bar instead of a secret rule) */
+export const latecomerChance = (timeS: number, sat: number = 70): number => (timeS > OPENING_S ? 0.28 * (sat >= 85 ? 2.2 : sat >= 75 ? 1.5 : 1) : 0);
+
+/** A bar that is too low brings the old man who says "no rush": the people next to him calm down (the quiet cheat of the mercy becomes a character). */
+export const LIFT_BELOW = 55;
+export const LIFT_GAP_S = 50;
+export const barLift = (sat: number, t: number, lastAt: number, tickMs: number, rnd: () => number): boolean =>
+    t > OPENING_S && sat < LIFT_BELOW && toolReady("oldman", lastAt, t) && rnd() < tickMs / 8000;
+
+/** A bar that sits at the top for too long brings the dog walker: the dog barks and the people next to it give up. The game chooses the moment. */
+export const BITE_ABOVE = 85;
+export const BITE_GAP_S = 90;
+export const barBite = (sat: number, t: number, lastAt: number, tickMs: number, rnd: () => number): boolean =>
+    t > OPENING_S && sat >= BITE_ABOVE && toolReady("dogwalker", lastAt, t) && rnd() < tickMs / 20000;
 
 export interface DayState {
     t: number; // seconds of the run
@@ -202,6 +245,7 @@ export interface DayState {
     maintenance: number; // level of the maintenance contract
     plan: RunPlan; // the plan of this run (seed)
     eventIdx: number; // how many of the planned events have already been handed out
+    powerReady?: boolean; // a car is moving with riders: the power cut waits for this (undefined: no waiting, as in the bots)
     pace?: PaceState; // the memory of the pacer (pacing.ts); without it the dice are thrown every tick
 }
 
@@ -235,7 +279,7 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     const go = (kind: string) => !pace || canStart(pace, kind, t, rnd);
     const mark = (kind: string) => pace && started(pace, kind, t, rnd);
     // When the player has nothing to look at (the attention is below BORED_BELOW), the building asks for something: the things that need a hand
-    // (a VIP, a breakdown, an alarm) come up to 2.5 times more often. The user, on the 8th floor: "nothing to do, the lifts send themselves, boring".
+    // (a VIP, a breakdown, an alarm) come up to 2.5 times more often. The user, on the 8th floor: "nothing to do, the elevators send themselves, boring".
     const bored = !!pace && t > OPENING_S && paceLoad(pace, t) < BORED_BELOW ? BORED_BOOST : 1;
     // never a third of a kind in a row (the pacer varies the specials by itself; the VIPs have only this rule)
     const third = (kind: string) => !!pace && pace.history.length >= 2 && pace.history.slice(-2).every(k => k === kind);
@@ -256,7 +300,7 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
         plan.kid = true;
         mark("kid");
     }
-    plan.breakdown = !calm && era.breakdowns && !s.broken && rnd() < (tickMs * bored) / (75000 * (1 + 0.5 * s.maintenance)) && (!pace || paceLoad(pace, t) < HOLD_ABOVE + 1);
+    plan.breakdown = !calm && !nearGrowth(t) && era.breakdowns && !s.broken && rnd() < (tickMs * bored) / (75000 * (1 + 0.5 * s.maintenance)) && (!pace || paceLoad(pace, t) < HOLD_ABOVE + 1);
     const ei = eraIndexAt(t);
     if (!calm && rnd() < (tickMs / 55000) * mult) {
         const kinds = [] as string[];
@@ -279,13 +323,13 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     }
     const next = s.plan.events[s.eventIdx];
     // a planned event waits (up to 30 s) while the player has more than enough to do
-    if (next && t >= next.t && !s.alarmActive && !(next.id === "power" && t - s.lastAlarmAt < APART_S) && (!pace || paceLoad(pace, t) < HOLD_ABOVE || t > next.t + 30)) {
+    if (next && t >= next.t && !s.alarmActive && !(next.id === "power" && nearGrowth(t)) && !(next.id === "power" && (t - s.lastAlarmAt < APART_S || s.powerReady === false)) && (!pace || paceLoad(pace, t) < HOLD_ABOVE || t > next.t + 30)) {
         plan.event = next.id;
         if (pace) {
             noted(pace, next.id, t);
         }
     }
-    plan.alarm = era.alarms && !s.alarmActive && t > 60 && !s.plan.events.some(e => e.id === "power" && Math.abs(e.t - t) < APART_S) && t - s.lastAlarmAt > 330 && rnd() < (tickMs * bored) / 150000 && (!pace || paceLoad(pace, t) < HOLD_ABOVE);
+    plan.alarm = era.alarms && !nearGrowth(t) && !s.alarmActive && t > 60 && !s.plan.events.some(e => e.id === "power" && Math.abs(e.t - t) < APART_S) && toolReady("alarm", s.lastAlarmAt, t) && rnd() < (tickMs * bored * alarmRelief(s.waiting === undefined ? 0 : s.waiting, softOf(s.crowd), s.sat === undefined ? 70 : s.sat)) / 150000 && (!pace || paceLoad(pace, t) < HOLD_ABOVE || alarmRelief(s.waiting === undefined ? 0 : s.waiting, softOf(s.crowd), s.sat === undefined ? 70 : s.sat) > 1);
     if (pace && plan.alarm) {
         noted(pace, "alarm", t);
     }
