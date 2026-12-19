@@ -198,6 +198,9 @@ export interface DayPlan {
     event: EventId | null; // a special event of the plan
 }
 
+// the fire alarm and the power cut are the two building-wide emergencies: they keep at least this far apart (the user saw them back to back)
+export const APART_S = 150;
+
 export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     const { t, tickMs } = s;
     const level = levelAt(t);
@@ -259,13 +262,13 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     }
     const next = s.plan.events[s.eventIdx];
     // a planned event waits (up to 30 s) while the player has more than enough to do
-    if (next && t >= next.t && !s.alarmActive && (!pace || paceLoad(pace, t) < HOLD_ABOVE || t > next.t + 30)) {
+    if (next && t >= next.t && !s.alarmActive && !(next.id === "power" && t - s.lastAlarmAt < APART_S) && (!pace || paceLoad(pace, t) < HOLD_ABOVE || t > next.t + 30)) {
         plan.event = next.id;
         if (pace) {
             noted(pace, next.id, t);
         }
     }
-    plan.alarm = era.alarms && !s.alarmActive && t > 60 && t - s.lastAlarmAt > 330 && rnd() < (tickMs * bored) / 150000 && (!pace || paceLoad(pace, t) < HOLD_ABOVE);
+    plan.alarm = era.alarms && !s.alarmActive && t > 60 && !s.plan.events.some(e => e.id === "power" && Math.abs(e.t - t) < APART_S) && t - s.lastAlarmAt > 330 && rnd() < (tickMs * bored) / 150000 && (!pace || paceLoad(pace, t) < HOLD_ABOVE);
     if (pace && plan.alarm) {
         noted(pace, "alarm", t);
     }

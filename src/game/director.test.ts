@@ -122,6 +122,25 @@ test("only one car is out of service at a time, and an alarm needs a quiet minut
     expect(eraAt(3 * ERA_S).alarms).toBe(true);
 });
 
+test("the alarm and the power cut keep their distance in every run", () => {
+    for (let seed = 1; seed <= 4; seed++) {
+        const plan = makeRunPlan(seed);
+        const rnd = seeded(seed);
+        plan.events.filter(e => e.id === "power").forEach(e => {
+            const idx = plan.events.indexOf(e);
+            for (let t = e.t - 160; t < e.t + 160; t += 0.25) {
+                if (Math.abs(t - e.t) < 150) {
+                    expect(planTick(state(t, { plan, eventIdx: idx }), rnd).alarm).toBe(false);
+                }
+                // right after an alarm the power cut waits
+                if (t >= e.t) {
+                    expect(planTick(state(t, { plan, eventIdx: idx, lastAlarmAt: t - 20 }), rnd).event).not.toBe("power");
+                }
+            }
+        });
+    }
+});
+
 test("the night is quiet: from 1:00 to 5:00 there is far less traffic than in the day or the rush hours", () => {
     // the clock starts at 5:00 and a clock hour is ten seconds; a day is 240 seconds
     const at = (h: number) => 3 * 240 + ((h - 5 + 24) % 24) * 10;
