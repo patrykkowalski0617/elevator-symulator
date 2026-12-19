@@ -752,8 +752,8 @@ const MUTE_KEY = "lift-sound-muted";
 const VOL_KEY = "lift-sound-volume";
 const EXTS = ["mp3", "ogg", "wav"];
 /** the one knob for the loudness of the whole game: everything goes through the master gain, which is the player's volume times this
- *  (0.5: every sound is half as loud as it was; the volume slider still goes from silence to full, relative to it) */
-const MASTER_TRIM = 0.5;
+ *  (1.5: every sound is half as loud again as it was; the volume slider still goes from silence to full, relative to it) */
+const MASTER_TRIM = 1.5;
 
 const store = (): Storage | null => {
     try {
