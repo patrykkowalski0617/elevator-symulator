@@ -18,8 +18,9 @@ import { RUN_S, growthAt, latecomerChance, mercyAt, levelAt, planTick } from "..
 import { Progress, saveProgress } from "../../game/storage";
 import { RunPlan, isOpen, LEVEL_STEP_S } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
-import { CuriosityState, canApplyCuriosity, curiosityTune, isSky, newCuriosities, planCuriosity } from "../../game/curiosities";
+import { CuriosityState, canApplyCuriosity, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget } from "../../game/curiosities";
 import { launchSurprise } from "./surprises";
+import { SceneRoom, newSceneRoom, lobbyCrowd, roomBlocks, roomThin, SCENE_ROOM_S, SCENE_GIVE_UP_S, WHOLE_BUILDING, EVERYWHERE } from "../../game/sceneroom";
 import { AutoMemory, Story, newStory, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
 import { AMBIENT_EVENT, pickAmbient } from "./AmbientLife";
 import { rec, sample } from "../../game/telemetry";
@@ -42,6 +43,7 @@ export interface RunRef {
     done: boolean; // the thirty minutes are behind us (the game goes on)
     pace?: PaceState; // what the pacer has handed out (pacing.ts)
     cur?: CuriosityState; // the little surprises (curiosities.ts)
+    room?: SceneRoom; // the room the scenes of the building need (sceneroom.ts)
     story?: Story; // what the events of this run remember of each other (runevents.ts)
     balloonAt?: number; // the last time a kid's balloon flew away
     lastWd?: number; // the weekday last announced (the week of the run: Saturday and Monday are told)
@@ -57,12 +59,12 @@ export const FILLER_MAX_FLOORS_NIGHT = 7;
 
 // The owner of the tower speaks when it grows: one line for every new floor.
 const OWNER_LINES = [
-    "A new floor, {n} now. The owner: \"Don't let me down.\"",
-    "{n} floors. The owner: \"Investors are watching. Keep it moving.\"",
-    "{n} floors. The owner: \"The tenants are talking about my tower.\"",
-    "{n} floors. The owner: \"Faster. Nobody takes the stairs in my tower.\"",
-    "{n} floors. The owner: \"Nearly there.\"",
-    "{n} floors: the tower is complete. The owner is already sketching floor 12."
+    "A new floor: number {n} now. The owner: \"Don't let me down.\"",
+    "Floor {n} at the top. The owner: \"Investors are watching. Keep it moving.\"",
+    "Floor {n} at the top. The owner: \"The tenants are talking about my tower.\"",
+    "Floor {n} at the top. The owner: \"Faster. Nobody takes the stairs in my tower.\"",
+    "Floor {n} at the top. The owner: \"Nearly there.\"",
+    "Floor {n} at the top: the tower is complete. The owner is already sketching floor {m}."
 ];
 
 // Every run has its own elderly regular, with a name and a home floor (from the seed), so the tower is not full of strangers.
@@ -120,7 +122,7 @@ const beat = (d: HeartbeatDeps) => {
         eraRef.current = growthAt(t);
         setNumberOfFloors(lv.floors);
         play("grow");
-        toast(OWNER_LINES[Math.min(OWNER_LINES.length, eraRef.current) - 1].replace("{n}", String(lv.floors)), "surge");
+        toast(OWNER_LINES[Math.min(OWNER_LINES.length, eraRef.current) - 1].replace("{n}", String(lv.floors - 1)).replace("{m}", String(lv.floors)), "surge");
         if (eraRef.current >= 3) {
             // the man in the bowler hat walks the new floors with his notebook
             window.setTimeout(() => toast("A man in a black bowler hat walks the new floors, writing something down.", "surge"), 6000);
@@ -232,8 +234,16 @@ const beat = (d: HeartbeatDeps) => {
     sim.mercy = mercyAt(g.satisfaction, g.diff);
     const seenBefore = (id: string) => !!(progress.current.seen || {})["cur:" + id];
     const curId = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isNight(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id), seenBefore);
+    const room = run.current.room || (run.current.room = newSceneRoom());
     if (curId) {
-        launchSurprise(sim, curId, Math.random);
+        if (isScene(curId)) {
+            // a scene waits for an empty lobby (sceneroom.ts); one at a time
+            if (!room.seeking && t >= room.until) {
+                room.seeking = { id: curId, since: t };
+            }
+        } else {
+            launchSurprise(sim, curId, Math.random);
+        }
         if (!isSky(curId)) {
             markSeen(curId); // the things that fly by (a bird, the saucer) are not in the catalog
         }
@@ -249,6 +259,25 @@ const beat = (d: HeartbeatDeps) => {
     if (sim.floors <= (dark ? FILLER_MAX_FLOORS_NIGHT : FILLER_MAX_FLOORS) && t >= (run.current.fillerAt ?? 0.5)) {
         window.dispatchEvent(new CustomEvent(AMBIENT_EVENT, { detail: pickAmbient(dark, Math.random()) }));
         run.current.fillerAt = t + (dark ? 14 : 22) + Math.random() * (dark ? 12 : 20);
+    }
+    if (room.seeking) {
+        const sk = room.seeking;
+        const crowd = (f: number, side: "left" | "right") => lobbyCrowd(sim, f, side);
+        const best = sceneTarget(sk.id, sim.floors, Math.random, crowd);
+        if (!sk.spot || crowd(best.floor, best.side) < crowd(sk.spot.floor, sk.spot.side)) {
+            sk.spot = best;
+        }
+        if (crowd(sk.spot.floor, sk.spot.side) === 0) {
+            launchSurprise(sim, sk.id, Math.random, false, sk.spot);
+            room.floor = WHOLE_BUILDING.includes(sk.id) ? EVERYWHERE : sk.spot.floor;
+            room.until = t + (SCENE_ROOM_S[sk.id] || 15);
+            room.seeking = undefined;
+        } else if (t - sk.since > SCENE_GIVE_UP_S) {
+            room.seeking = undefined; // never in a crowd: this scene does not happen
+        }
+    }
+    if (plan.arrival && (roomBlocks(room, t, plan.arrival.from) || Math.random() > roomThin(room, t))) {
+        plan.arrival = null; // room for the scenes
     }
     if (plan.arrival) {
         const a = plan.arrival;

@@ -359,17 +359,28 @@ export const applyCuriosity = (sim: Sim, id: string): boolean => {
 
 export const isScene = (id: string) => (CURIOSITIES.find(c => c.id === id) || { kind: "" }).kind === "scene";
 
-/** where a scene happens: the painter on the stairs side, the lamp and the rest on either lobby */
-export const sceneTarget = (id: string, floors: number, rnd: () => number): { floor: number; side: "left" | "right" } => {
-    if (id === "plant") {
-        // the gardener goes to a lobby that has a plant
-        const spots = plantLobbies(floors);
-        if (spots.length) {
-            return spots[Math.floor(rnd() * spots.length)];
+/** where a scene happens: the painter on the stairs side, the lamp and the rest on either lobby. With `crowd` (how many people wait in a lobby) it
+ *  chooses among the emptiest lobbies: the scenes need room (sceneroom.ts) */
+export const sceneTarget = (
+    id: string,
+    floors: number,
+    rnd: () => number,
+    crowd?: (floor: number, side: "left" | "right") => number
+): { floor: number; side: "left" | "right" } => {
+    const fixed = id === "painter" || id === "mop";
+    // the painter always starts at the bottom and works his way up through every flight; the gardener goes to a lobby that has a plant
+    let spots: { floor: number; side: "left" | "right" }[] = fixed ? [{ floor: 0, side: "left" }] : id === "plant" ? plantLobbies(floors) : [];
+    if (!spots.length) {
+        spots = [];
+        for (let f = 0; f < Math.max(1, floors); f++) {
+            spots.push({ floor: f, side: "left" }, { floor: f, side: "right" });
         }
     }
-    // the painter always starts at the bottom and works his way up through every flight
-    return { floor: id === "painter" || id === "mop" ? 0 : Math.floor(rnd() * Math.max(1, floors)), side: id === "painter" || id === "mop" ? "left" : rnd() < 0.5 ? "left" : "right" };
+    if (crowd) {
+        const least = Math.min(...spots.map(p => crowd(p.floor, p.side)));
+        spots = spots.filter(p => crowd(p.floor, p.side) === least);
+    }
+    return spots[Math.floor(rnd() * spots.length)];
 };
 
 export const isSky = (id: string) => (CURIOSITIES.find(c => c.id === id) || { kind: "" }).kind === "filler";
