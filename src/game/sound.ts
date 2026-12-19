@@ -636,6 +636,9 @@ export const SOUNDS: Def[] = [
         name: "Scream",
         use: "A rider shut in a dead car screams (several of them, one after another, and again now and then while the power is out). A different voice every time.",
         gap: 0.25,
+        // only 20% louder than the talk of the people (their syllables peak at about 0.13, the scream at 0.5 x 0.85 before this: about 3.5 times
+        // as loud): 0.5 x 0.85 x 0.33 = 0.14 = 1.2 x 0.13 x 0.88 (the scream's formant filters pass a little more than the voices')
+        gain: 0.33,
         play: k => {
             // a scream: a rough, buzzing voice that throws itself up, holds a shaking "aaah" and tears away; formants of an open mouth
             const { c, out } = k;
