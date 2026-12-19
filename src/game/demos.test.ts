@@ -33,3 +33,27 @@ test("every scene plays on the real engine without trouble", () => {
         expect(sim.passengers.length + sim.cars.length).toBeGreaterThan(0);
     });
 });
+
+// every scene is the same small tower (4 floors): a scene of its own size looks like a different building (the power cut had 5 floors for no
+// reason). A scene may be bigger only when it is about the size (the tower grows, the express, the dispatcher...): name it here, with the reason.
+const BIGGER_ON_PURPOSE: { [id: string]: string } = {
+    growth: "the tower grows from 3 floors",
+    tour: "a group of five crosses several floors",
+    parking: "needs room for the car park",
+    express: "the express takes the upper half, the other car the floors in between",
+    dispatcher: "six floors to show the sorting of calls",
+    service: "the engineer rides past several floors",
+    moving: "the move spans several floors",
+    tenants: "a flat changes hands high up",
+    party: "the guests come from several floors",
+    delegation: "three suits one after another",
+    double: "two of three cars fail",
+    expressstop: "the express stops in the upper half"
+};
+test("every scene is the standard 4 floors, unless its size is the point", () => {
+    Object.keys(DEMOS).forEach(id => {
+        if (!BIGGER_ON_PURPOSE[id]) {
+            expect([id, DEMOS[id].floors]).toEqual([id, 4]);
+        }
+    });
+});
