@@ -22,6 +22,9 @@ export interface SceneCall {
     kit?: "paint" | "mop"; // what the one who comes down in the lift carries
     color?: string; // the painter: the colour of this job (the first flight draws it, the next ones get it)
     force?: boolean; // the test lab: play it again even if it has been played on this floor
+    spot?: boolean; // light the spotlight before it begins (the game: only the first time the player sees this scene; the catalog: always)
+    lit?: boolean; // (inside) the spotlight has already been on
+    startAt?: number; // (inside) where the gardener comes in from, decided when the spotlight was lit
     demo?: boolean; // meant for the small building of the catalog (the game ignores it; and the catalog ignores what is not marked)
 }
 export const PAINTER_DONE_EVENT = "lift-painter-done";
@@ -88,6 +91,9 @@ export const playScene = (call: SceneCall) => window.dispatchEvent(new CustomEve
 
 // seconds
 const DUR: { [id: string]: number } = { bulb: 30, window: 7, windowClose: 7, painter: 6.5, mopL: 9, mopR: 9, mopT: 8.5, plant: 14 };
+/** the spotlight: it comes on this long before a scene begins and goes out this long after it has begun (seconds) */
+export const SPOT_BEFORE_S = 3;
+export const SPOT_AFTER_S = 1;
 const WET_PAINT_S = 45; // how long the sign stays after the last stroke
 const WINDOW_OPEN_S: [number, number] = [70, 120]; // how long a window stays open before somebody closes it
 
@@ -100,6 +106,7 @@ export interface FloorScene {
     wet: boolean; // the sign "Wet paint" is up (while the painter works and for a while after)
     plant: PlantSpot | null; // the plant of this lobby (it stands there all run)
     watered: number; // counts up every time the gardener has just watered it
+    spot: { at: number; atPx?: number; key: number } | null; // the spotlight over the place where a scene is about to begin
     pursed: boolean; // the cleaner whistles: his lips are pursed now (it alternates with the plain face while the tune lasts)
 }
 
@@ -119,6 +126,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
     const [signAt, setSignAt] = useState<number | null>(null);
     const [puddleAt, setPuddleAt] = useState<number | null>(null);
     const [pursed, setPursed] = useState(false);
+    const [spot, setSpot] = useState<FloorScene["spot"]>(null);
     const busy = useRef(false);
     const resumeRef = useRef<(() => void) | null>(null); // how the scene that is going on is begun again after a fire alarm
     const alarmOn = useRef(false);
@@ -158,6 +166,26 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
             }
             if (alarmOn.current) {
                 return; // nobody begins anything during a fire alarm
+            }
+            // a scene that really begins (not the next step of a long job) is announced by a soft spotlight over its first place, 3 s before: in the game
+            // only the first time the player sees it, in the catalog always
+            if (!c.chain && !c.lit && (c.spot || inDemo)) {
+                const w0 = stateRef.current.windows;
+                const skip = (c.id === "window" && (!w0.length || open.current !== null)) || (c.id === "plant" && !plant);
+                if (!skip) {
+                    const startAt = c.id === "plant" ? (Math.random() < 0.5 ? 3 : 93) : c.id === "bulb" ? lampAt : c.id === "mop" ? 3 : c.id === "window" ? 4 : 0;
+                    const px = c.id === "mop" && floorNumber > 0 ? STAIR_X + stairW() : undefined;
+                    busy.current = true;
+                    resumeRef.current = () => playScene({ ...c, force: false });
+                    setSpot({ at: Math.min(92, Math.max(8, startAt)), atPx: px, key: ++key.current });
+                    later(() => {
+                        busy.current = false;
+                        resumeRef.current = null;
+                        onScene({ detail: { ...c, lit: true, startAt } } as any);
+                        later(() => setSpot(null), SPOT_AFTER_S);
+                    }, SPOT_BEFORE_S);
+                    return;
+                }
             }
             resumeRef.current = () => playScene({ ...c, force: false });
             const w = stateRef.current.windows;
@@ -261,7 +289,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                     return; // no plant in this lobby
                 }
                 // the gardener comes to the plant, waters it from the can, and goes
-                go("plant", Math.random() < 0.5 ? 3 : 93, plant.at);
+                go("plant", c.startAt !== undefined ? c.startAt : Math.random() < 0.5 ? 3 : 93, plant.at);
                 later(() => setWatered(n => n + 1), DUR.plant * 0.42);
                 // the water is heard when it is poured
                 later(() => play("plant"), DUR.plant * 0.42 - 0.4);
@@ -300,6 +328,18 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
             }
             const call = activeRef.current;
             const resume = resumeRef.current;
+            if (!call) {
+                // only the spotlight is on: it goes out, and the scene is lit again after the alarm
+                timers.current.forEach(sceneCancel);
+                timers.current = [];
+                busy.current = false;
+                resumeRef.current = null;
+                setSpot(null);
+                if (resume) {
+                    deferred.current.push(resume);
+                }
+                return;
+            }
             const wasOpen = open.current;
             const id = call ? call.id : "";
             timers.current.forEach(sceneCancel);
@@ -343,10 +383,48 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [floorNumber, side]);
 
-    return { active, winOpen, paintColor, plant, watered, wet, signAt, puddleAt, pursed };
+    return { active, winOpen, paintColor, plant, watered, wet, signAt, puddleAt, pursed, spot };
 };
 
 // ---- the pieces --------------------------------------------------------------------------------------------------------------
+
+// the spotlight over the place where a scene is about to begin: a soft yellow disc with a beam widening down to the floor, as if a lamp shone from the
+// viewer's side. It fades in, stays, and fades out (SPOT_BEFORE_S + SPOT_AFTER_S seconds), gentle on purpose.
+const spotLife = keyframes`
+    0% { opacity: 0; }
+    22% { opacity: 1; }
+    78% { opacity: 1; }
+    100% { opacity: 0; }
+`;
+export const Spotlight = styled.div<{ at: number; px?: number }>`
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: ${props => (props.px !== undefined ? props.px + "px" : props.at + "%")};
+    width: 0;
+    pointer-events: none;
+    animation: ${spotLife} ${SPOT_BEFORE_S + SPOT_AFTER_S}s ease-in-out both;
+    &::before {
+        content: "";
+        position: absolute;
+        left: -22px;
+        top: 6%;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 228, 140, 0.4) 0%, rgba(255, 228, 140, 0.2) 55%, rgba(255, 228, 140, 0) 74%);
+    }
+    &::after {
+        content: "";
+        position: absolute;
+        left: -44px;
+        width: 88px;
+        top: calc(6% + 38px);
+        bottom: 0;
+        clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+        background: linear-gradient(rgba(255, 228, 140, 0.24), rgba(255, 228, 140, 0.05));
+    }
+`;
 
 // there and back: walks from --a to --b, stays a while (from p1 to p2 of the time), walks back
 const errands: { [k: string]: ReturnType<typeof keyframes> } = {};

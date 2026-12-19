@@ -4,14 +4,14 @@ import { AMBIENT_EVENT } from "./AmbientLife";
 import { SceneId, playScene } from "../floor/scenes";
 
 /** shows one of the little surprises (the same for the game and for the test lab); false when it cannot be shown now */
-export const launchSurprise = (sim: Sim, id: string, rnd: () => number, force = false, at?: { floor: number; side: "left" | "right" }): boolean => {
+export const launchSurprise = (sim: Sim, id: string, rnd: () => number, force = false, at?: { floor: number; side: "left" | "right" }, spot = force): boolean => {
     if (isSky(id)) {
         window.dispatchEvent(new CustomEvent(AMBIENT_EVENT, { detail: id }));
         return true;
     }
     if (isScene(id)) {
-        const spot = at || sceneTarget(id, sim.floors, rnd);
-        playScene({ id: id as SceneId, floor: spot.floor, side: spot.side, force });
+        const place = at || sceneTarget(id, sim.floors, rnd);
+        playScene({ id: id as SceneId, floor: place.floor, side: place.side, force, spot });
         return true;
     }
     if (force) {

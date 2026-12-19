@@ -421,7 +421,7 @@ export const CATALOG: Entry[] = [
     },
     {
         id: "painter",
-        cat: "events",
+        cat: "people",
         name: "The painter",
         text: "A painter in white overalls and a paper hat climbs the stairs with a bucket and paints every railing, from the ground floor to the top, leaving a WET PAINT sign behind. Then he takes the lift down like anybody else. The railings keep the colour for the rest of the run, and floors built later get it too. If he comes again, he paints over it in a new colour: red first, then cream, green, yellow, blue.",
         where: "The stairs, all the way up",
@@ -520,17 +520,17 @@ export const CATALOG: Entry[] = [
     },
     {
         id: "mop",
-        cat: "events",
-        name: "The caretaker",
-        text: "The caretaker comes in from the street with a mop and a bucket and works his way up: both lobbies of every floor, a pale blue wet patch and a yellow WET FLOOR sign left behind (they go together), then up the stairs to the next. At the top he rides the lift down. It takes a few minutes. He also changes the bulbs.",
+        cat: "people",
+        name: "The cleaner",
+        text: "The cleaner, the caretaker of the building, comes in from the street with a mop and a bucket and works his way up: both lobbies of every floor, a pale blue wet patch and a yellow WET FLOOR sign left behind (they go together), then up the stairs to the next. At the top he rides the lift down. It takes a few minutes. He also changes the bulbs.",
         where: "Every floor, from the ground up",
         chance: "A rare surprise: a few times in a long run.",
         hint: "Mind the wet floor."
     },
     {
         id: "plant",
-        cat: "events",
-        name: "The plant",
+        cat: "people",
+        name: "The gardener",
         text: "Some lobbies have a potted plant from the start, in random places (never in the queue by the shafts) and in four kinds: a leafy bush, a tall ficus, a cactus, flowers. Now and then the gardener in a straw hat comes with his watering can, picks one of them and waters it: it perks up for a moment.",
         where: "A lobby, by day",
         chance: "A rare surprise: a few times in a long run.",

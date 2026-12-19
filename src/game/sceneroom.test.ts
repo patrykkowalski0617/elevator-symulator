@@ -1,6 +1,6 @@
 import { createSim, spawn } from "../simulation/engine";
 import { sceneTarget } from "./curiosities";
-import { EXEMPT, SCENE_GIVE_UP_S, THIN_PLAYING, THIN_SEEKING, lobbyCrowd, newSceneRoom, roomBlocks, roomThin } from "./sceneroom";
+import { EXEMPT, SEEKING_HARD_AFTER_S, THIN_PLAYING, THIN_SEEKING, THIN_SEEKING_HARD, lobbyCrowd, newSceneRoom, roomBlocks, roomThin } from "./sceneroom";
 
 
 test("a scene chooses an empty lobby when there is one, on every floor and both sides", () => {
@@ -48,7 +48,10 @@ test("while a scene looks for its place or plays, fewer people come and nobody c
     expect(roomBlocks(r, 20, 3)).toBe(true);
     expect(roomBlocks(r, 20, 1)).toBe(false);
     expect(roomBlocks(r, 41, 3)).toBe(false);
-    expect(SCENE_GIVE_UP_S).toBeGreaterThan(30);
+    // a scene is never dropped: the longer it waits for its place, the fewer people come
+    expect(roomThin(r, 100)).toBe(1);
+    r.seeking = { id: "bulb", since: 10, spot: { floor: 3, side: "left" } };
+    expect(roomThin(r, 10 + SEEKING_HARD_AFTER_S + 1)).toBe(THIN_SEEKING_HARD);
     // the lamp, the window and the gardener need room; the painter and the cleaner are the only exceptions
     expect(EXEMPT).toEqual(["painter", "mop"]);
 });

@@ -20,7 +20,7 @@ import { RunPlan, isOpen, LEVEL_STEP_S } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
 import { CuriosityState, canApplyCuriosity, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget } from "../../game/curiosities";
 import { launchSurprise } from "./surprises";
-import { SceneRoom, newSceneRoom, lobbyCrowd, roomBlocks, roomThin, SCENE_ROOM_S, SCENE_GIVE_UP_S, EXEMPT } from "../../game/sceneroom";
+import { SceneRoom, newSceneRoom, lobbyCrowd, roomBlocks, roomThin, SCENE_ROOM_S, EXEMPT } from "../../game/sceneroom";
 import { AutoMemory, Story, newStory, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
 import { AMBIENT_EVENT, pickAmbient } from "./AmbientLife";
 import { rec, sample } from "../../game/telemetry";
@@ -240,9 +240,9 @@ const beat = (d: HeartbeatDeps) => {
             // a scene waits for an empty lobby (sceneroom.ts); one at a time
             if (EXEMPT.includes(curId)) {
                 // the painter and the cleaner do not wait for an empty lobby (sceneroom.ts): the emptiest place is enough
-                launchSurprise(sim, curId, Math.random, false, sceneTarget(curId, sim.floors, Math.random, (f, side) => lobbyCrowd(sim, f, side)));
+                launchSurprise(sim, curId, Math.random, false, sceneTarget(curId, sim.floors, Math.random, (f, side) => lobbyCrowd(sim, f, side)), !seenBefore(curId));
             } else if (!room.seeking && t >= room.until) {
-                room.seeking = { id: curId, since: t };
+                room.seeking = { id: curId, since: t, first: !seenBefore(curId) };
             }
         } else {
             launchSurprise(sim, curId, Math.random);
@@ -271,12 +271,10 @@ const beat = (d: HeartbeatDeps) => {
             sk.spot = best;
         }
         if (crowd(sk.spot.floor, sk.spot.side) === 0) {
-            launchSurprise(sim, sk.id, Math.random, false, sk.spot);
+            launchSurprise(sim, sk.id, Math.random, false, sk.spot, !!sk.first);
             room.floor = sk.spot.floor;
             room.until = t + (SCENE_ROOM_S[sk.id] || 15);
             room.seeking = undefined;
-        } else if (t - sk.since > SCENE_GIVE_UP_S) {
-            room.seeking = undefined; // never in a crowd: this scene does not happen
         }
     }
     if (plan.arrival && (roomBlocks(room, t, plan.arrival.from) || Math.random() > roomThin(room, t))) {
