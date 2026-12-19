@@ -164,13 +164,10 @@ test("an elderly guest waits longer and boards slower than anybody", () => {
     expect(sim.passengers[1].patienceMs).toBeGreaterThan(sim.passengers[0].patienceMs * 1.2);
 });
 
-test("two cars go down at once only in a building with three cars", () => {
-    const two = world(5, 2);
-    expect(runBreakdown(two, true)).toBe(1);
+test("a breakdown takes one car, never two at once", () => {
     const three = world(5, 3);
-    expect(runBreakdown(three, true)).toBe(2);
-    expect(three.cars.filter(c => c.oos)).toHaveLength(2);
-    expect(three.cars.filter(c => !c.oos)).toHaveLength(1);
+    expect(runBreakdown(three)).toBe(1);
+    expect(three.cars.filter(c => c.oos)).toHaveLength(1);
 });
 
 test("the engineer on duty calls himself, the dispatcher sends a car, the concierge cheers", () => {

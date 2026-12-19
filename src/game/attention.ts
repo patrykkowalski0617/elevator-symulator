@@ -12,7 +12,7 @@
 // what the attention goes to: getting to know the world (characters, things, surprises) or avoiding defeat.
 // Easy is for the world, Hard is for survival, Normal is in between.
 export type Side = "world" | "survival";
-const SURVIVAL = ["stairs", "complaint", "giveup_near", "crowd", "breakdown", "breakdown_double", "alarm", "power", "heat", "express_stops"];
+const SURVIVAL = ["stairs", "complaint", "giveup_near", "crowd", "breakdown", "alarm", "power", "heat", "express_stops"];
 export const sideOf = (kind: string): Side => (SURVIVAL.includes(kind) ? "survival" : "world");
 
 export interface AttentionKind {
@@ -32,7 +32,6 @@ export const ATTENTION: { [kind: string]: AttentionKind } = {
     curiosity: { w: 0.5, span: 8, what: "a little surprise: a bird, a plane, somebody on the phone, the railing jumper" },
     // things that go wrong
     breakdown: { w: 2.0, span: 30, what: "a broken car that wants an engineer" },
-    breakdown_double: { w: 3.0, span: 35, what: "two broken cars" },
     alarm: { w: 2.5, span: 20, what: "the fire alarm" },
     power: { w: 2.0, span: 18, what: "a power cut: stuck riders, nothing moves" },
     heat: { w: 1.0, span: 15, what: "a heat wave: shorter patience" },

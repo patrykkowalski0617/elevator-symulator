@@ -231,7 +231,7 @@ const beat = (d: HeartbeatDeps) => {
     const pace = run.current.pace || (run.current.pace = newPace());
     const cur = run.current.cur || (run.current.cur = newCuriosities());
     curiosityTune.gap = g.diff === "easy" ? EASY_SURPRISE_GAP : 0;
-    sim.mercy = mercyAt(g.satisfaction, g.diff);
+    sim.mercy = mercyAt(g.satisfaction, g.diff, t);
     const seenBefore = (id: string) => !!(progress.current.seen || {})["cur:" + id];
     const curId = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isNight(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id), seenBefore);
     const room = run.current.room || (run.current.room = newSceneRoom());
@@ -240,12 +240,12 @@ const beat = (d: HeartbeatDeps) => {
             // a scene waits for an empty lobby (sceneroom.ts); one at a time
             if (EXEMPT.includes(curId)) {
                 // the painter and the cleaner do not wait for an empty lobby (sceneroom.ts): the emptiest place is enough
-                launchSurprise(sim, curId, Math.random, false, sceneTarget(curId, sim.floors, Math.random, (f, side) => lobbyCrowd(sim, f, side)), !seenBefore(curId));
+                launchSurprise(sim, curId, Math.random, false, sceneTarget(curId, sim.floors, Math.random, (f, side) => lobbyCrowd(sim, f, side)));
             } else if (!room.seeking && t >= room.until) {
-                room.seeking = { id: curId, since: t, first: !seenBefore(curId) };
+                room.seeking = { id: curId, since: t };
             }
         } else {
-            launchSurprise(sim, curId, Math.random);
+            launchSurprise(sim, curId, Math.random, false);
         }
         if (!isSky(curId)) {
             markSeen(curId); // the things that fly by (a bird, the saucer) are not in the catalog
@@ -271,7 +271,7 @@ const beat = (d: HeartbeatDeps) => {
             sk.spot = best;
         }
         if (crowd(sk.spot.floor, sk.spot.side) === 0) {
-            launchSurprise(sim, sk.id, Math.random, false, sk.spot, !!sk.first);
+            launchSurprise(sim, sk.id, Math.random, false, sk.spot);
             room.floor = sk.spot.floor;
             room.until = t + (SCENE_ROOM_S[sk.id] || 15);
             room.seeking = undefined;
@@ -376,14 +376,10 @@ const beat = (d: HeartbeatDeps) => {
     }
     // a car goes for maintenance, a fire alarm: no warning
     if (plan.breakdown) {
-        const n = runBreakdown(sim, plan.double);
+        const n = runBreakdown(sim);
         rec("break", n);
         if (n > 0) {
             markSeen("breakdown");
-        }
-        if (n > 1) {
-            markSeen("double");
-            toast("Two cars are down at once! Call the engineers.", "bad");
         }
     }
     if (plan.alarm) {

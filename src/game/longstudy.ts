@@ -167,7 +167,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             }
         });
         curiosityTune.gap = diff === "easy" ? 29 : 0;
-        sim.mercy = mercyAt(g.satisfaction, diff);
+        sim.mercy = mercyAt(g.satisfaction, diff, t);
         const cid = planCuriosity(cur, t, isNight(hourAt(t)), rnd, paceLoad(pace, t), id => canApplyCuriosity(sim, id));
         if (cid) {
             const done = applyCuriosity(sim, cid);
@@ -236,9 +236,9 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             }
         }
         if (plan.breakdown) {
-            const down = runBreakdown(sim, plan.double);
+            const down = runBreakdown(sim);
             if (down > 0) {
-                ev(down > 1 ? "breakdown_double" : "breakdown");
+                ev("breakdown");
             }
         }
         if (plan.alarm) {

@@ -311,3 +311,11 @@ The user (Easy, 8 floors, 14:50): about ten people on every floor, scenes lost i
 - With fewer guests the patience had to drop: Normal 0.55 -> 0.40 (wins 94 -> 78 %), Hard 0.6 -> 0.45 (wins 52 %). Easy untouched (100 % wins, no yellow).
 - Levels of an upgrade: the "Next level in" timer on the button is gone; level n of an upgrade comes to the shelf `LEVEL_STEP_S` = 60 s after level n-1 (`isOpen`), the shop then says "New in the shop".
 - Still outside the target: yellow bar on Normal/Hard (43/54 %), worst 20 s fall (34-37), coins left at the end (5-6: the bots spend everything).
+
+## Iteration 25: a kinder start, less patience, no double breakdowns
+
+- Tried and dropped (no effect on the yellow bar): the mercy help in the yellow band twice as strong and a slower tension ramp (yellow 41 %), a lower valve (16 instead of 20: only easier, Normal 91 % wins), the coins x1.15 (coins left 718-772 at the end, Normal 92 % wins).
+- Kept: `earlyEase` (new guests up to 50 % more patient at the start, the usual after ten minutes): the first era of Normal 62 -> 65-67, Hard 59 -> 63-64.
+- Patience Normal 0.40 -> 0.34, Hard 0.45 -> 0.42 to bring the wins back: Normal 64 %, Hard 44 % (both in the target).
+- Removed on the user's request: "Two cars down" (a breakdown now always takes one car).
+- Still outside the target: yellow bar 44/52 %, the worst 20 s fall 37/39, the first era 63-65, give-ups in 10 s 11, decisions overload 29/33 %.

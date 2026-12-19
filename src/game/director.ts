@@ -48,9 +48,9 @@ export const LONG_PAY = 0.85;
 
 // the difficulties of the long game (tuned with the bots, see BALANCE_STUDY.md): Hard is what Normal used to be,
 // Normal is a little kinder (a first-time player has to be able to get through the first floors)
-export const LONG_NORMAL = { crowd: 1.0, patience: 0.4, loss: 1.3, coins: 1.0 };
-export const LONG_EASY = { crowd: 0.8, patience: 0.7, loss: 0.9, coins: 1.0 }; // Easy is for the story and the secrets: few guests, a quiet tower, time to look around
-export const LONG_HARD = { crowd: 1.25, patience: 0.45, loss: 1.3, coins: 1.0 };
+export const LONG_NORMAL = { crowd: 1.0, patience: 0.34, loss: 1.3, coins: 1.0 };
+export const LONG_EASY = { crowd: 0.7, patience: 0.7, loss: 0.9, coins: 1.0 }; // Easy is for the story and the secrets: few guests, a quiet tower, time to look around
+export const LONG_HARD = { crowd: 1.25, patience: 0.42, loss: 1.3, coins: 1.0 };
 
 const PAY_ORIGINAL = ENDLESS_PAY;
 const HARD_ORIGINAL = { ...DIFFICULTIES.hard };
@@ -116,13 +116,17 @@ const tensionRaw = (sat: number): number =>
  */
 export const MERCY_STRENGTH = { easy: 1.5, normal: 1, hard: 0.5 } as { [diff: string]: number };
 export const mercy = { on: true };
-export const mercyAt = (sat: number, diff: string): number => {
+/** the first minutes are kinder: new guests are up to 50% more patient at the start of the run, down to the usual after EARLY_EASE_S seconds
+ *  (the first era of the bots: the bar 59-63 against a target of 70, though the lobbies were nearly empty and the guests simply left too quickly) */
+export const EARLY_EASE_S = 600;
+export const earlyEase = (t: number): number => 1 + 0.5 * Math.max(0, 1 - t / EARLY_EASE_S);
+export const mercyAt = (sat: number, diff: string, t: number = EARLY_EASE_S): number => {
     if (!mercy.on) {
         return 1;
     }
     const k = MERCY_STRENGTH[diff] ?? 1;
     const d = sat < 30 ? 0.12 * Math.min(1, (30 - sat) / 30 + 0.35) : sat < 60 ? (0.04 * (60 - sat)) / 30 : sat >= 85 ? -0.05 * Math.min(1, (sat - 85) / 15 + 0.4) : 0;
-    return 1 + d * k;
+    return (1 + d * k) * earlyEase(t);
 };
 
 /**
@@ -175,12 +179,13 @@ export const BORED_BOOST = 2.5;
  * Up to SOFT people nothing changes; beyond that the arrivals thin out and stop at twice SOFT. The easier the level, the lower the limit
  * (the user, Easy, 8 floors, 14:50: about ten people on every floor).
  */
-export const VALVE = { on: true, base: 20, perCrowd: 20 };
+/** Easy is for the story and the scenes: no crowds there, the valve closes much earlier (the user: "remember, Easy is for the story, no crowds") */
+export const VALVE = { on: true, base: 20, perCrowd: 20, easy: 12 };
 export const crowdValve = (waiting: number, crowd: number): number => {
     if (!VALVE.on) {
         return 1;
     }
-    const soft = VALVE.base + VALVE.perCrowd * (crowd - 0.8);
+    const soft = crowd <= 0.8 ? VALVE.easy : VALVE.base + VALVE.perCrowd * (crowd - 0.8);
     return Math.max(0, Math.min(1, 2 - waiting / soft));
 };
 export const latecomerChance = (timeS: number): number => (timeS > OPENING_S ? 0.28 : 0);
@@ -207,7 +212,6 @@ export interface DayPlan {
     guest: "elder" | "tour" | null; // the guests that are new in this run: they come in the era the plan says
     kid: boolean;
     breakdown: boolean;
-    double: boolean; // the breakdown takes a second car with it
     alarm: boolean;
     event: EventId | null; // a special event of the plan
 }
@@ -220,7 +224,7 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     const level = levelAt(t);
     const era = eraAt(t);
     const calm = t < OPENING_S;
-    const plan: DayPlan = { arrival: null, vip: null, special: null, guest: null, kid: false, breakdown: false, double: false, alarm: false, event: null };
+    const plan: DayPlan = { arrival: null, vip: null, special: null, guest: null, kid: false, breakdown: false, alarm: false, event: null };
 
     if (t < 0.6 || rnd() < ((crowdLong(t) * s.crowd * ARRIVAL_RATE * crowdValve(s.waiting === undefined ? 0 : s.waiting, s.crowd) * tensionAt(s.sat === undefined ? 70 : s.sat, t)) / 60000) * tickMs) {
         plan.arrival = newArrival(level, rnd, t);
@@ -270,9 +274,8 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
             }
         }
     }
-    plan.double = plan.breakdown && ei >= 2 && rnd() < 0.3;
     if (pace && plan.breakdown) {
-        noted(pace, plan.double ? "breakdown_double" : "breakdown", t);
+        noted(pace, "breakdown", t);
     }
     const next = s.plan.events[s.eventIdx];
     // a planned event waits (up to 30 s) while the player has more than enough to do

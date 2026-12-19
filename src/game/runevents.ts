@@ -147,14 +147,8 @@ export const runEvent = (sim: Sim, id: EventId, rnd: () => number, story: Story 
     return null;
 };
 
-/** one or two cars go out of service at once (the second one only in a building with three cars or more) */
-export const runBreakdown = (sim: Sim, double: boolean): number => {
-    let n = breakDown(sim) === null ? 0 : 1;
-    if (n && double && sim.cars.length >= 3 && breakDown(sim, false, true) !== null) {
-        n++;
-    }
-    return n;
-};
+/** one car goes out of service (never two at once: the user asked for the "two cars down" to go) */
+export const runBreakdown = (sim: Sim): number => (breakDown(sim) === null ? 0 : 1);
 
 // ---- the automatic helpers -----------------------------------------------------------------
 

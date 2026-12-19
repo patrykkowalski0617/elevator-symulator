@@ -24,7 +24,7 @@ export const THIN_PLAYING = 0.6;
 export const EXEMPT = ["painter", "mop"];
 
 export interface SceneRoom {
-    seeking?: { id: string; since: number; first?: boolean; spot?: { floor: number; side: "left" | "right" } };
+    seeking?: { id: string; since: number; spot?: { floor: number; side: "left" | "right" } };
     floor: number; // where the last scene plays (-1: nowhere)
     until: number; // up to when (seconds of the run)
 }
