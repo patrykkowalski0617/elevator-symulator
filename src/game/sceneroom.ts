@@ -16,10 +16,10 @@ export const THIN_SEEKING = 0.3;
 export const THIN_PLAYING = 0.6;
 /**
  * The exceptions, which do not wait for an empty lobby and keep no room: the painter and the cleaner walk through the whole building, past the
- * queues, as such people do (the wet floor sign and the wet paint sign keep the guests away themselves); the gardener works at the plant in the outer
- * half of the lobby, away from the queue by the shafts (plants.ts).
+ * queues, as such people do (the wet floor sign and the wet paint sign keep the guests away themselves). The gardener and the lamp are NOT exceptions
+ * (the user): they need an empty lobby like the window.
  */
-export const EXEMPT = ["painter", "mop", "plant"];
+export const EXEMPT = ["painter", "mop"];
 
 export interface SceneRoom {
     seeking?: { id: string; since: number; spot?: { floor: number; side: "left" | "right" } };

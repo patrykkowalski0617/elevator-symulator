@@ -239,7 +239,7 @@ const beat = (d: HeartbeatDeps) => {
         if (isScene(curId)) {
             // a scene waits for an empty lobby (sceneroom.ts); one at a time
             if (EXEMPT.includes(curId)) {
-                // the painter, the cleaner and the gardener do not wait for an empty lobby (sceneroom.ts): the emptiest place is enough
+                // the painter and the cleaner do not wait for an empty lobby (sceneroom.ts): the emptiest place is enough
                 launchSurprise(sim, curId, Math.random, false, sceneTarget(curId, sim.floors, Math.random, (f, side) => lobbyCrowd(sim, f, side)));
             } else if (!room.seeking && t >= room.until) {
                 room.seeking = { id: curId, since: t };

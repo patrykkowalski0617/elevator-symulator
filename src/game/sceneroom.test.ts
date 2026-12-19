@@ -49,6 +49,6 @@ test("while a scene looks for its place or plays, fewer people come and nobody c
     expect(roomBlocks(r, 20, 1)).toBe(false);
     expect(roomBlocks(r, 41, 3)).toBe(false);
     expect(SCENE_GIVE_UP_S).toBeGreaterThan(30);
-    // the lamp and the window need room; the painter, the cleaner and the gardener are the exceptions
-    expect(EXEMPT).toEqual(["painter", "mop", "plant"]);
+    // the lamp, the window and the gardener need room; the painter and the cleaner are the only exceptions
+    expect(EXEMPT).toEqual(["painter", "mop"]);
 });
