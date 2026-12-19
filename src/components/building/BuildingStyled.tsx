@@ -32,6 +32,10 @@ export const Blackout = styled.div`
     pointer-events: none;
     background: rgba(3, 5, 14, 0.66);
     opacity: 0;
+    /* by day the sun comes through the windows: only a light dimming (the lamps die on their own, see deadVars) */
+    &[data-day] {
+        background: rgba(3, 5, 14, 0.1);
+    }
     &[data-state="out"] {
         animation: ${lightsOut} 1s linear both;
     }

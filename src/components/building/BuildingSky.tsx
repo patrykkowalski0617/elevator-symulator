@@ -34,6 +34,8 @@ const deadVars: React.CSSProperties = {
 const BuildingSky: React.FC = ({ children }) => {
     const { sim } = useContext(ShaftContext);
     const out = sim.powerMs > 0;
+    // by day the windows (the sun) do not need power: only the lamps die, the daylight stays
+    const daylight = sim.clockH >= 6.3 && sim.clockH < 17.7;
     // "": never was dark, "out": dark, "back": the power has come back (the lights flicker on)
     const state = useRef("");
     if (out) {
@@ -42,9 +44,9 @@ const BuildingSky: React.FC = ({ children }) => {
         state.current = "back";
     }
     return (
-        <div style={{ display: "contents", ...skyVars(sim.clockH), ...(out ? deadVars : null) }}>
+        <div style={{ display: "contents", ...skyVars(sim.clockH), ...(out ? (daylight ? { ...deadVars, "--day": 1 } : deadVars) : null) }}>
             {children}
-            <Blackout data-state={state.current} />
+            <Blackout data-state={state.current} data-day={daylight ? "1" : undefined} />
         </div>
     );
 };
