@@ -141,6 +141,7 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
             return;
         }
         let id = 0;
+        const timers: number[] = [];
         const launch = (kind: Thing["kind"]) => {
             const t: Thing = box
                 ? { id: ++id, kind, y: 6 + Math.random() * 14, x: 10 + Math.random() * 70, s: kind === "plane" || kind === "ufo" ? 7 : kind === "balloon" ? 11 : 5 }
@@ -149,7 +150,9 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
             if (kind === "bird" || kind === "flock") {
                 flyBy("bird", t.s);
             } else if (kind !== "plane") {
+                // a single sound (the saucer, the balloon, the bat) is heard three times while it crosses the sky: at the start, a third and two thirds of the way
                 play(kind); // (the plane is silent)
+                [1, 2].forEach(i => timers.push(window.setTimeout(() => play(kind), (t.s * 1000 * i) / 3)));
             }
             setThings(a => [...a.slice(-3), t]);
             window.setTimeout(() => setThings(a => a.filter(x => x.id !== t.id)), t.s * 1000 + 500);
@@ -158,6 +161,7 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
         const name = box ? AMBIENT_DEMO_EVENT : AMBIENT_EVENT;
         window.addEventListener(name, onLab);
         return () => {
+                timers.forEach(window.clearTimeout);
                 window.removeEventListener(name, onLab);
         };
     }, [active, isNight, box]);

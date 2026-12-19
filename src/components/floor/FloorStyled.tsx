@@ -676,21 +676,22 @@ export const Utility = styled.div`
 // Without them (sandbox, catalog) the floors stay as they are.
 
 // the lamp of this hall is being changed (18 s, same beats as deadLamp): the warm glow of the ceiling goes out, the cold light of the windows stays
+// the lamp scene lasts 30 s (DUR.bulb in scenes.tsx): it sputters for 2.5 s, stays dead until the caretaker has climbed up (new bulb at 18 s)
 const warmOut = keyframes`
-    0%, 3% { opacity: 1; }
-    5% { opacity: 0.55; }
-    6% { opacity: 1.0; }
-    7.5% { opacity: 0.5; }
-    9% { opacity: 1; }
-    10.5% { opacity: 0.5; }
-    12.5% { opacity: 1; }
-    14%, 48% { opacity: 0.3; }
-    52%, 100% { opacity: 1; }
+    0%, 1.8% { opacity: 1; }
+    3% { opacity: 0.55; }
+    3.6% { opacity: 1.0; }
+    4.5% { opacity: 0.5; }
+    5.4% { opacity: 1; }
+    6.3% { opacity: 0.5; }
+    7.5% { opacity: 1; }
+    8.4%, 58% { opacity: 0.3; }
+    62%, 100% { opacity: 1; }
 `;
 const moonIn = keyframes`
-    0%, 12% { opacity: 0; }
-    16%, 46% { opacity: 1; }
-    52%, 100% { opacity: 0; }
+    0%, 7.2% { opacity: 0; }
+    9.6%, 57% { opacity: 1; }
+    62%, 100% { opacity: 0; }
 `;
 // the light spills towards the shaft but the walls of the lift doors are painted over it: so it fades out before the lobby ends,
 // never a hard edge at the doors
@@ -710,7 +711,7 @@ const fadeToShaft = (side?: "left" | "right") => {
 // a dark tint at night with the warm glow of the ceiling lamps on top
 export const NightShade = styled.div<{ side?: "left" | "right" }>`
     &[data-dead] {
-        animation: ${warmOut} 18s linear both;
+        animation: ${warmOut} 30s linear both;
     }
     position: absolute;
     top: 0;
@@ -731,7 +732,7 @@ export const NightShade = styled.div<{ side?: "left" | "right" }>`
 // By day the lamps are off and the light comes in through the windows: a cool, bluish wash around each of them, falling softly
 // to the floor (the lamps at night are warm, this is cold: the two never mix, see --day and --night in BuildingSky)
 export const DayLight = styled.div<{ windows: number[]; dead?: boolean; side?: "left" | "right" }>`
-    ${props => (props.dead ? css`animation: ${moonIn} 18s linear both;` : "")}
+    ${props => (props.dead ? css`animation: ${moonIn} 30s linear both;` : "")}
     position: absolute;
     top: 0;
     bottom: 0;
@@ -811,24 +812,43 @@ export const SkyWindow = styled.div<{ at: number }>`
 // the lamp of a hall: the same dome as the fire alarm lamp, but it only
 // switches on or off (on while it is dark outside, see BuildingSky)
 const deadLamp = keyframes`
-    /* a dying lamp sputters: it stutters, flares up brighter than ever, stutters again, one last white flash and it is dead */
+    /* a dying lamp sputters: it stutters, flares up brighter than ever, stutters again, one last white flash (the glass bursts) and it is dead */
     0% { background: var(--lamp-bg, #3d3d46); box-shadow: var(--lamp-glow, none); }
-    2% { background: #9c8350; box-shadow: 0 0 3px rgba(255, 205, 110, 0.5); }
-    3.5% { background: var(--lamp-bg, #3d3d46); box-shadow: var(--lamp-glow, none); }
-    5% { background: #202027; box-shadow: none; }
-    6% { background: #fff3c4; box-shadow: 0 0 14px 5px #ffe49a; }
-    7.5% { background: #2a2a31; box-shadow: none; }
-    9% { background: #fff7d8; box-shadow: 0 0 18px 7px #ffe9a8; }
-    10.5% { background: #202027; box-shadow: none; }
-    11.5% { background: #ffe9a0; box-shadow: 0 0 10px 3px #ffd87a; }
-    12.5% { background: #ffffff; box-shadow: 0 0 26px 11px #fffbe0; }
-    14%, 48% { background: #202027; box-shadow: none; }
-    52% { background: #fff6cf; box-shadow: 0 0 10px #ffe9a0; }
+    1.2% { background: #9c8350; box-shadow: 0 0 3px rgba(255, 205, 110, 0.5); }
+    2.1% { background: var(--lamp-bg, #3d3d46); box-shadow: var(--lamp-glow, none); }
+    3% { background: #202027; box-shadow: none; }
+    3.6% { background: #fff3c4; box-shadow: 0 0 14px 5px #ffe49a; }
+    4.5% { background: #2a2a31; box-shadow: none; }
+    5.4% { background: #fff7d8; box-shadow: 0 0 18px 7px #ffe9a8; }
+    6.3% { background: #202027; box-shadow: none; }
+    6.9% { background: #ffe9a0; box-shadow: 0 0 10px 3px #ffd87a; }
+    7.5% { background: #ffffff; box-shadow: 0 0 34px 16px #fffbe0; }
+    8.4%, 58% { background: #202027; box-shadow: none; }
+    61% { background: #fff6cf; box-shadow: 0 0 10px #ffe9a0; }
     100% { background: var(--lamp-bg, #3d3d46); box-shadow: var(--lamp-glow, none); }
+`;
+// the crack: the glass bursts in the last flash and the lamp stays cracked (a bright jagged line over the dark dome) until the new bulb
+const crackShow = keyframes`
+    0%, 7.4% { opacity: 0; }
+    8%, 59% { opacity: 1; }
+    61%, 100% { opacity: 0; }
+`;
+// the shards fall from the lamp as it bursts, the little shine of the glass is gone while it is broken
+const shardFall = keyframes`
+    0%, 7.4% { opacity: 0; transform: translate(0, 0); }
+    7.8% { opacity: 1; transform: translate(0, 0); }
+    11% { opacity: 1; transform: translate(0, 16px); }
+    12%, 100% { opacity: 0; transform: translate(0, 18px); }
 `;
 export const HallLamp = styled.div<{ at: number }>`
     &[data-dead] {
-        animation: ${deadLamp} 18s linear both;
+        animation: ${deadLamp} 30s linear both;
+        &::after {
+            animation: ${crackShow} 30s linear both;
+        }
+        &::before {
+            animation: ${shardFall} 30s linear both;
+        }
     }
     display: var(--sky-on, none);
     position: absolute;
@@ -855,6 +875,28 @@ export const HallLamp = styled.div<{ at: number }>`
         height: 2px;
         border-radius: 2px;
         background: rgba(255, 255, 255, 0.45);
+    }
+    /* the crack over the dome (seen only while the lamp is dead): a jagged line with two branches, bright against the dark glass */
+    &::after {
+        content: "";
+        position: absolute;
+        left: -2px;
+        top: -2px;
+        width: 14px;
+        height: 11px;
+        opacity: 0;
+        background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 11'><path d='M7 0 L5.5 3 L8 5 L6 8 L7.5 11 M8 5 L11 6 M5.5 3 L2.5 4.5 M6 8 L3 9.5' fill='none' stroke='%23f2f4ff' stroke-width='1.1' stroke-linejoin='round'/></svg>") center / 100% 100% no-repeat;
+        filter: drop-shadow(0 0 1px #fff);
+    }
+    &[data-dead]::before {
+        /* the burst: a bit of glass falling instead of the shine (a few pieces side by side) */
+        width: 2px;
+        height: 2px;
+        left: 4px;
+        bottom: -2px;
+        border-radius: 0;
+        background: #dfe6f2;
+        box-shadow: -4px 3px 0 #cfd8e8, 4px 1px 0 #eef2fa, 1px 6px 0 #bcc6da;
     }
 `;
 

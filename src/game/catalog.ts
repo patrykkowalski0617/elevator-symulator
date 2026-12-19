@@ -405,7 +405,7 @@ export const CATALOG: Entry[] = [
         id: "bulb",
         cat: "events",
         name: "The lamp that burns out",
-        text: "Late at night a lobby lamp starts to sputter: it flickers, flares brighter than ever and dies in one white flash. Only the cold light of the windows is left. Soon the caretaker comes with a ladder and a hard hat, changes the bulb and goes. Just for the eyes.",
+        text: "Late at night a lobby lamp starts to sputter: it flickers, flares brighter than ever and dies in one white flash as the glass bursts, and the dome stays visibly cracked. Only the cold light of the windows is left. After a long dark wait the caretaker comes with a ladder and a hard hat, changes the bulb and goes. Just for the eyes.",
         where: "A lobby, at night",
         chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
         hint: "Flicker, flicker, gone."

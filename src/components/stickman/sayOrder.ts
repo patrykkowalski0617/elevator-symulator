@@ -107,6 +107,8 @@ export const stampSay = (id: number, text: string | undefined, priority = false,
             s.seen = Date.now();
             return text;
         }
+        // a NEW bubble (a purchase or the shop redraws the building behind it): it neither shows nor babbles until the game goes on
+        return undefined;
     }
     if (!text) {
         // silent: when this person speaks again it is a new bubble, and it goes to the front

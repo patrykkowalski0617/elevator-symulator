@@ -372,6 +372,7 @@ const beat = (d: HeartbeatDeps) => {
     if (wasAlarm.current && sim.alarmMs <= 0) {
         g.coins += 20;
         toast("All clear. Well handled: +20 coins", "good");
+        window.dispatchEvent(new CustomEvent("lift-alarm-over")); // the cleaner and the others come back to finish what they did
     }
     wasAlarm.current = sim.alarmMs > 0;
 

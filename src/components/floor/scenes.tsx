@@ -36,10 +36,58 @@ export const resetCoat = () => {
     coat = null;
 };
 const nextCoat = (inDemo: boolean): string => (inDemo ? PAINT_COLORS[0] : PAINT_COLORS[(PAINT_COLORS.indexOf(coat || "") + 1) % PAINT_COLORS.length]);
+// Timers of the scenes stand still while the game does (pause, menu, the shop on a phone): the CSS animations are paused by the
+// data-frozen mark of the page (see BuildingStyled), and these timers wait with them, so that a scene never ends (or goes on) behind the pause.
+interface SceneTimer {
+    fn: () => void;
+    left: number;
+    at: number;
+    h: number;
+}
+const liveTimers = new Set<SceneTimer>();
+let sceneFrozen = false;
+const arm = (t: SceneTimer) => {
+    t.at = Date.now();
+    t.h = window.setTimeout(() => {
+        liveTimers.delete(t);
+        t.fn();
+    }, t.left);
+};
+export const sceneAfter = (fn: () => void, s: number): SceneTimer => {
+    const t: SceneTimer = { fn, left: s * 1000, at: 0, h: 0 };
+    liveTimers.add(t);
+    if (!sceneFrozen) {
+        arm(t);
+    }
+    return t;
+};
+export const sceneCancel = (t: SceneTimer) => {
+    window.clearTimeout(t.h);
+    liveTimers.delete(t);
+};
+export const setSceneFrozen = (frozen: boolean) => {
+    if (frozen === sceneFrozen) {
+        return;
+    }
+    sceneFrozen = frozen;
+    liveTimers.forEach(t => {
+        if (frozen) {
+            window.clearTimeout(t.h);
+            t.left = Math.max(0, t.left - (Date.now() - t.at));
+        } else {
+            arm(t);
+        }
+    });
+    if (frozen) {
+        document.documentElement.setAttribute("data-frozen", "");
+    } else {
+        document.documentElement.removeAttribute("data-frozen");
+    }
+};
 export const playScene = (call: SceneCall) => window.dispatchEvent(new CustomEvent(SCENE_EVENT, { detail: call }));
 
 // seconds
-const DUR: { [id: string]: number } = { bulb: 18, window: 7, windowClose: 7, painter: 6.5, mopL: 9, mopR: 9, mopT: 8.5, plant: 14 };
+const DUR: { [id: string]: number } = { bulb: 30, window: 7, windowClose: 7, painter: 6.5, mopL: 9, mopR: 9, mopT: 8.5, plant: 14 };
 const WET_PAINT_S = 45; // how long the sign stays after the last stroke
 const WINDOW_OPEN_S: [number, number] = [70, 120]; // how long a window stays open before somebody closes it
 
@@ -56,7 +104,12 @@ export interface FloorScene {
 
 /** a floor listens for the scenes meant for it; `windows` are the middles of its windows (percent of the lobby) */
 export const useFloorScene = (floorNumber: number, side: "left" | "right", windows: number[], lampAt: number, floors: number, crossPx = 52, inDemo = false): FloorScene => {
-    const [active, setActive] = useState<FloorScene["active"]>(null);
+    const [active, setActiveState] = useState<FloorScene["active"]>(null);
+    const activeRef = useRef<FloorScene["active"]>(null);
+    const setActive = (a: FloorScene["active"]) => {
+        activeRef.current = a;
+        setActiveState(a);
+    };
     const [winOpen, setWinOpen] = useState<number | null>(null);
     const [paintColor, setPaintColor] = useState<string | null>(inDemo ? null : coat);
     const plant = plantIn(floorNumber, side, inDemo);
@@ -65,10 +118,13 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
     const [signAt, setSignAt] = useState<number | null>(null);
     const [pursed, setPursed] = useState(false);
     const busy = useRef(false);
+    const resumeRef = useRef<(() => void) | null>(null); // how the scene that is going on is begun again after a fire alarm
+    const alarmOn = useRef(false);
+    const deferred = useRef<(() => void)[]>([]);
     const open = useRef<number | null>(null);
-    const timers = useRef<number[]>([]);
+    const timers = useRef<SceneTimer[]>([]);
     const key = useRef(0);
-    const later = (fn: () => void, s: number) => timers.current.push(window.setTimeout(fn, s * 1000));
+    const later = (fn: () => void, s: number) => timers.current.push(sceneAfter(fn, s));
     const stateRef = useRef<{ windows: number[] }>({ windows });
     stateRef.current = { windows };
 
@@ -83,6 +139,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
             setActive({ id, key: ++key.current, at, to, atPx, cross: crossPx, color });
             later(() => {
                 busy.current = false;
+                resumeRef.current = null;
                 setActive(null);
             }, DUR[id]);
         };
@@ -97,6 +154,10 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                 }
                 return;
             }
+            if (alarmOn.current) {
+                return; // nobody begins anything during a fire alarm
+            }
+            resumeRef.current = () => playScene({ ...c, force: false });
             const w = stateRef.current.windows;
             if (c.id === "window") {
                 if (!w.length) {
@@ -206,7 +267,12 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
             if (open.current !== idx) {
                 return;
             }
+            if (alarmOn.current) {
+                deferred.current.push(() => close(idx)); // the one who shuts the window comes after the alarm
+                return;
+            }
             busy.current = true;
+            resumeRef.current = () => close(idx);
             setActive({ id: "windowClose", key: ++key.current, at: 96, to: w[idx] ?? 50, cross: crossPx });
             later(() => setWinOpen(null), 3.2);
             // the sash slides down for 1.6 s from 3.2 s: the recording ends when it has shut (and begins as early as it needs to for that)
@@ -217,10 +283,56 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                 setActive(null);
             }, DUR.windowClose);
         };
+        // the fire alarm: whoever is at work here (the cleaner, the painter, the caretaker, the gardener, the man at the window) goes down
+        // like everybody else, and after the alarm comes back and begins again where he was
+        const onAlarm = () => {
+            if (inDemo) {
+                return;
+            }
+            alarmOn.current = true;
+            if (!busy.current) {
+                return;
+            }
+            const call = activeRef.current;
+            const resume = resumeRef.current;
+            const wasOpen = open.current;
+            const id = call ? call.id : "";
+            timers.current.forEach(sceneCancel);
+            timers.current = [];
+            busy.current = false;
+            resumeRef.current = null;
+            setActive(null);
+            setPursed(false);
+            const kit = id === "painter" ? "paint" : id.startsWith("mop") ? "mop" : "plain";
+            window.dispatchEvent(new CustomEvent("lift-worker-evac", { detail: { floor: floorNumber, kit } }));
+            if (id === "window") {
+                open.current = null; // the window he was opening stays shut: he opens it again later
+                setWinOpen(null);
+            } else if (id !== "windowClose" && wasOpen !== null) {
+                deferred.current.push(() => close(wasOpen)); // the close timer of a window that stands open was cleared with the rest
+            }
+            if (resume) {
+                deferred.current.push(resume);
+            }
+        };
+        const onOver = () => {
+            if (!alarmOn.current) {
+                return;
+            }
+            alarmOn.current = false;
+            const todo = deferred.current;
+            deferred.current = [];
+            // they come back from outside one after another
+            todo.forEach(fn => later(fn, 12 + Math.random() * 14));
+        };
+        window.addEventListener("lift-alarm-start", onAlarm);
+        window.addEventListener("lift-alarm-over", onOver);
         window.addEventListener(SCENE_EVENT, onScene);
         return () => {
+            window.removeEventListener("lift-alarm-start", onAlarm);
+            window.removeEventListener("lift-alarm-over", onOver);
             window.removeEventListener(SCENE_EVENT, onScene);
-            timers.current.forEach(t => window.clearTimeout(t));
+            timers.current.forEach(sceneCancel);
             timers.current = [];
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -245,13 +357,14 @@ const errandFor = (p1: string, p2: string) =>
     `);
 // the lamp: walks to the ladder, climbs until the head touches the ceiling, changes the bulb, climbs down, walks back
 const bulbTrip = keyframes`
-    0% { left: var(--a); bottom: 0; opacity: 0; }
-    3% { opacity: 1; }
-    22% { left: var(--b); bottom: 0; }
-    36% { left: var(--b); bottom: calc(100% - 35px); }
-    58% { left: var(--b); bottom: calc(100% - 35px); }
-    72% { left: var(--b); bottom: 0; }
-    97% { opacity: 1; }
+    /* the lamp dies at 2.5 s of 30; he comes only after a long dark wait (10 s), is at the ladder at 14 s, the head at the ceiling at 16.5 s */
+    0%, 32% { left: var(--a); bottom: 0; opacity: 0; }
+    34% { left: var(--a); bottom: 0; opacity: 1; }
+    47% { left: var(--b); bottom: 0; }
+    55% { left: var(--b); bottom: calc(100% - 35px); }
+    67% { left: var(--b); bottom: calc(100% - 35px); }
+    75% { left: var(--b); bottom: 0; }
+    96% { left: var(--a); bottom: 0; opacity: 1; }
     100% { left: var(--a); bottom: 0; opacity: 0; }
 `;
 const signShow = keyframes`
@@ -318,8 +431,8 @@ const across = keyframes`
     100% { left: var(--b); opacity: 0; }
 `;
 const rise = keyframes`
-    0%, 18% { opacity: 0; }
-    24%, 74% { opacity: 1; }
+    0%, 43% { opacity: 0; }
+    47%, 76% { opacity: 1; }
     80%, 100% { opacity: 0; }
 `;
 const fade = keyframes`

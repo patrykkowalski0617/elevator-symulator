@@ -2118,6 +2118,38 @@ export const startAlarm = (sim: Sim, ms = 18000) => {
             p.timer = p.side === "right" ? LEAVE_FAR_MS : LEAVE_MS;
         }
     });
+    // the little scenes of the building (the cleaner, the painter, the caretaker ...) hear it too: see components/floor/scenes.tsx
+    if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("lift-alarm-start"));
+    }
+};
+
+/** somebody from a little scene (the cleaner, the painter, the caretaker ...) goes down with everybody else; he goes home, and the scene comes back later */
+export const evacuateWorker = (sim: Sim, floor: number, kit: "paint" | "mop" | "plain") => {
+    const alarm = sim.alarmMs;
+    sim.alarmMs = 0; // (spawn refuses everybody but the engineer during an alarm)
+    const n = spawn(sim, floor > 0 ? floor : 1, 0, 1);
+    sim.alarmMs = alarm;
+    if (!n) {
+        return;
+    }
+    const p = sim.passengers[sim.passengers.length - 1];
+    p.paint = kit === "paint";
+    p.cleaner = kit === "mop";
+    p.evac = true;
+    p.dest = 0;
+    p.arriveMs = 0;
+    p.carId = null;
+    if (floor === 0) {
+        p.from = 0;
+        p.state = "exiting";
+        p.exitSide = "left";
+        p.timer = EXIT_MS;
+    } else {
+        p.state = "leaving";
+        p.to = 0;
+        p.timer = LEAVE_MS;
+    }
 };
 
 /**

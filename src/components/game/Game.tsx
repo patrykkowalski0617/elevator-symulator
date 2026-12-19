@@ -40,9 +40,9 @@ import {
 import AmbientLife from "./AmbientLife";
 import { holdFlashes } from "../floor/Burst";
 import { launchSurprise } from "./surprises";
-import { PAINTER_DONE_EVENT, resetCoat } from "../floor/scenes";
+import { PAINTER_DONE_EVENT, resetCoat, setSceneFrozen } from "../floor/scenes";
 import { resetWalls } from "../floor/WallWear";
-import { spawn } from "../../simulation/engine";
+import { spawn, evacuateWorker } from "../../simulation/engine";
 import { CoinFloat } from "./CoinFloat";
 import { maxFloorPx } from "../building/BuildingStyled";
 import { GameClock } from "./Clock";
@@ -264,6 +264,7 @@ const Game: React.FC = () => {
         const frozen = (screen !== "playing" && screen !== "off") || (phone && shopOpen);
         setPaused(frozen);
         setSoundFrozen(frozen); // what is sounding fades out, nothing long starts
+        setSceneFrozen(frozen); // the little scenes (the cleaner, the painter, the lamp) stand still too
         setSayFrozen(frozen); // nobody babbles again because the screen was drawn again during the pause
     }, [screen, setPaused, phone, shopOpen]);
 
@@ -472,6 +473,16 @@ const Game: React.FC = () => {
         };
         window.addEventListener(PAINTER_DONE_EVENT, onDone);
         return () => window.removeEventListener(PAINTER_DONE_EVENT, onDone);
+    }, [api]);
+
+    // a fire alarm: the cleaner, the painter, the caretaker ... leave the building like everybody else (and come back after it)
+    useEffect(() => {
+        const onEvac = (e: Event) => {
+            const d = (e as CustomEvent).detail || {};
+            evacuateWorker(api.getSim(), d.floor || 0, d.kit || "plain");
+        };
+        window.addEventListener("lift-worker-evac", onEvac);
+        return () => window.removeEventListener("lift-worker-evac", onEvac);
     }, [api]);
 
     // the test lab: the number of floors, by hand
