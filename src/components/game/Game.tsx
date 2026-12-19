@@ -18,6 +18,7 @@ import { BriefingScreen, MenuScreen, PausedScreen, PickScreen, ResultScreen } fr
 import { Chips, ShopPanel, TestLab } from "./Panels";
 import { IS_DEV, carLimit, fmt } from "./shared";
 import { RunRef, useHeartbeat } from "./useHeartbeat";
+import { VERSION } from "../../version";
 import { isOpen, makeRunPlan, newSeed, parseSeed } from "../../game/runplan";
 import { newAutoMemory } from "../../game/runevents";
 import { rec, startRun, endRun, abandonRun, setClock } from "../../game/telemetry";
@@ -603,10 +604,13 @@ const Game: React.FC = () => {
                     textAlign: "left",
                     background: "rgba(0, 0, 0, 0.3)",
                     borderBottom: `1px solid ${T.line}`,
-                    color: difficulty === "hard" ? T.alarm : difficulty === "easy" ? "#7fd39a" : T.muted
+                    color: difficulty === "hard" ? T.alarm : difficulty === "easy" ? "#7fd39a" : T.muted,
+                    display: "flex",
+                    justifyContent: "space-between"
                 }}
             >
-                {DIFFICULTIES[difficulty].name}
+                <span>{DIFFICULTIES[difficulty].name}</span>
+                <span title="The version of the game" style={{ color: T.muted, fontWeight: 400 }}>v{VERSION}</span>
             </div>
             <MiniRow>
                 <LabeledMeter>
