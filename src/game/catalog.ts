@@ -531,7 +531,7 @@ export const CATALOG: Entry[] = [
         id: "plant",
         cat: "events",
         name: "The plant",
-        text: "Some lobbies have a potted plant from the start, in random places and in four kinds: a leafy bush, a tall ficus, a cactus, flowers. Now and then the gardener in a straw hat comes with his watering can, picks one of them and waters it: it perks up for a moment.",
+        text: "Some lobbies have a potted plant from the start, in random places (never in the queue by the shafts) and in four kinds: a leafy bush, a tall ficus, a cactus, flowers. Now and then the gardener in a straw hat comes with his watering can, picks one of them and waters it: it perks up for a moment.",
         where: "A lobby, by day",
         chance: "A rare surprise: a few times in a long run.",
         hint: "The flowers get their drink."
