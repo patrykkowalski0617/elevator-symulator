@@ -256,7 +256,7 @@ export const CATALOG: Entry[] = [
         id: "express",
         cat: "upgrades",
         name: "Express car",
-        text: "The last car becomes the EXPRESS: it stops only in the lobby and on the floors you choose (the upper half to begin with). Click its doors on any floor to add or drop that stop: a red lamp means it stops, hatched doors mean it skips. The bar over its doors is demand: a long bar over hatched doors is a stop worth adding, no bar over a red lamp is a wasted one. Only people whose whole trip is on its stops ride it. Level 2: 50% faster, an orange label with a glint. Needs 2+ cars. Level 3: a second express car, a fast lane of its own starting with the lower half of the building (the first keeps the upper half); same rules, its own doors and demand bars. Needs 3+ cars. Level 4: the second one is 50% faster too.",
+        text: "The last car becomes the EXPRESS: it stops only in the lobby and on the floors you choose (the upper half to begin with). Click its doors on any floor to add or drop that stop: a red lamp means it stops, hatched doors mean it skips. The bar over its doors is demand: a long bar over hatched doors is a stop worth adding, no bar over a red lamp is a wasted one. Only people whose whole trip is on its stops ride it. Level 2: 50% faster, an orange label with a glint. Needs 2+ cars (3+ with the service lift). Level 3: a second express car, a fast lane of its own starting with the lower half of the building (the first keeps the upper half); same rules, its own doors and demand bars. Needs 3+ cars (4+ with the service lift). Level 4: the second one is 50% faster too.",
         where: "Shop; then the doors of the express car",
         hint: "Not every floor deserves a stop."
     },
@@ -264,7 +264,7 @@ export const CATALOG: Entry[] = [
         id: "service",
         cat: "upgrades",
         name: "Service lift",
-        text: "The last ordinary car gets a yellow SERVICE band. Wheelchairs, prams and furniture trolleys ride only in it, so they never block the other cars; with none of them waiting it carries everybody else. If it breaks down, the others stand in. Needs 3+ cars.",
+        text: "The last ordinary car gets a yellow SERVICE band. Wheelchairs, prams and furniture trolleys ride only in it, so they never block the other cars; with none of them waiting it carries everybody else. If it breaks down, the others stand in. Needs 3+ cars (4+ with two express cars): one ordinary car always stays.",
         where: "Shop",
         hint: "For wheels and furniture."
     },
@@ -558,7 +558,7 @@ export const CATALOG: Entry[] = [
         id: "power",
         cat: "events",
         name: "Power cut",
-        text: "18 seconds of darkness. The breaker slams, every lamp in the building goes out and every car stops where it is. The riders shut inside scream and panic, and the people waiting keep losing patience. Whoever is in a car with its doors still open runs for the stairs; people on wheels stay inside. Then the tubes flicker, the breaker slams back in, a bell rings, and everything picks up where it left off.",
+        text: "18 seconds of darkness. The breaker slams, every lamp in the building goes out (by day the sun still shines through the windows, so it only dims; at night the building goes dark) and every car stops where it is. The riders shut inside scream and panic, and the people waiting keep losing patience. Whoever is in a car with its doors still open runs for the stairs; people on wheels stay inside. Then the tubes flicker, the breaker slams back in, a bell rings, and everything picks up where it left off.",
         where: "Any time, from 12 minutes of play",
         chance: "Very rare: a planned event, never twice within 12 minutes.",
         hint: "Eighteen seconds of darkness."

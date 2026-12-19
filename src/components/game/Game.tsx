@@ -33,7 +33,7 @@ import {
     priceOf,
     UPGRADES,
     netPerSecond,
-    expressCarsNeeded,
+    carsNeeded,
     FEE_WORD,
     perDay
 } from "../../game/game";
@@ -528,11 +528,8 @@ const Game: React.FC = () => {
                 return;
             }
             setNnmberOfCars(cars);
-        } else if (up.id === "service" && delta > 0 && sim.cars.length < 3) {
-            toast("The service lift needs 3 or more cars.", "surge");
-            return;
-        } else if (up.id === "express" && delta > 0 && sim.cars.length < expressCarsNeeded(have)) {
-            toast(have < 2 ? "The express car needs 2 or more cars." : "The second express car needs 3 or more cars.", "surge");
+        } else if ((up.id === "service" || up.id === "express") && delta > 0 && sim.cars.length < carsNeeded(g.bought, up.id)) {
+            toast(`${up.id === "service" ? "The service lift" : have < 2 ? "The express car" : "The second express car"} needs ${carsNeeded(g.bought, up.id)} or more cars (one ordinary car must stay).`, "surge");
             return;
         }
         g.bought[up.id] = next;

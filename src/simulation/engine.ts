@@ -1195,27 +1195,33 @@ const stepCar = (sim: Sim, car: Car, dt: number) => {
 /** advance the simulation by dtMs milliseconds */
 export const step = (sim: Sim, dtMs: number): Sim => {
     sim.time += dtMs;
-    // the express upgrade turns the last car into the express car, for good
-    if (sim.perks.express > 0 && (sim.expressId < 0 || sim.expressId >= sim.cars.length) && sim.cars.length >= 2) {
-        sim.expressId = sim.cars.length - 1;
-    }
-    // the second one is the last car that is not the first express car
-    if (sim.perks.express2 > 0 && (sim.express2Id < 0 || sim.express2Id >= sim.cars.length) && sim.cars.length >= 3) {
+    // A car has one job: an express car is never the service lift (and the other way round). The service lift is picked among the cars that
+    // are not express cars, an express car among those that are not the service lift (whichever upgrade was bought first keeps its car).
+    const lastCarBut = (...skip: number[]) => {
         for (let i = sim.cars.length - 1; i >= 0; i--) {
-            if (i !== sim.expressId) {
-                sim.express2Id = i;
-                break;
+            if (skip.indexOf(i) < 0) {
+                return i;
             }
         }
+        return -1;
+    };
+    // (a saved or older game may have one car doing both: the express car stays, the service lift is found again)
+    if (sim.serviceId >= 0 && (sim.serviceId === sim.expressId || sim.serviceId === sim.express2Id)) {
+        sim.serviceId = -1;
+    }
+    // (one ordinary car always stays: a car takes a job of its own only when there are cars for all the jobs and one more; see carsNeeded)
+    const jobs = () => (sim.expressId >= 0 ? 1 : 0) + (sim.express2Id >= 0 ? 1 : 0) + (sim.serviceId >= 0 ? 1 : 0);
+    // the express upgrade turns the last free car into the express car, for good
+    if (sim.perks.express > 0 && (sim.expressId < 0 || sim.expressId >= sim.cars.length) && sim.cars.length >= Math.max(2, jobs() + 2)) {
+        sim.expressId = lastCarBut(sim.serviceId);
+    }
+    // the second one is the last car that is neither the first express car nor the service lift
+    if (sim.perks.express2 > 0 && (sim.express2Id < 0 || sim.express2Id >= sim.cars.length) && sim.cars.length >= Math.max(3, jobs() + 2)) {
+        sim.express2Id = lastCarBut(sim.expressId, sim.serviceId);
     }
     // the service lift is the last car that is not an express car
-    if (sim.perks.service > 0 && (sim.serviceId < 0 || sim.serviceId >= sim.cars.length) && sim.cars.length >= 3) {
-        for (let i = sim.cars.length - 1; i >= 0; i--) {
-            if (i !== sim.expressId && i !== sim.express2Id) {
-                sim.serviceId = i;
-                break;
-            }
-        }
+    if (sim.perks.service > 0 && (sim.serviceId < 0 || sim.serviceId >= sim.cars.length) && sim.cars.length >= Math.max(3, jobs() + 2)) {
+        sim.serviceId = lastCarBut(sim.expressId, sim.express2Id);
     }
     if (sim.alarmMs > 0) {
         sim.alarmMs = Math.max(0, sim.alarmMs - dtMs);
