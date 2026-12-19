@@ -403,7 +403,7 @@ export const CATALOG: Entry[] = [
     },
     {
         id: "bulb",
-        cat: "events",
+        cat: "people",
         name: "The lamp that burns out",
         text: "Late at night a lobby lamp starts to sputter: it flickers, flares brighter than ever and dies in one white flash as the glass bursts, and the dome stays visibly cracked. Only the cold light of the windows is left. After a long dark wait the caretaker comes with a ladder and a hard hat, changes the bulb and goes. Just for the eyes.",
         where: "A lobby, at night",
@@ -412,7 +412,7 @@ export const CATALOG: Entry[] = [
     },
     {
         id: "window",
-        cat: "events",
+        cat: "people",
         name: "The window",
         text: "A resident slides up the lower pane of a sash window, and for a minute or two the sky looks in with no glass between. Then a stranger in a black bowler hat comes along and shuts it. Nobody knows who he is.",
         where: "Any floor",

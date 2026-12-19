@@ -14,7 +14,8 @@ export const SCENE_EVENT = "lift-scene";
 export type SceneId = "bulb" | "window" | "painter" | "mop" | "plant";
 export const SCENE_IDS: SceneId[] = ["bulb", "window", "painter", "mop", "plant"];
 export interface SceneCall {
-    id: SceneId;
+    id: SceneId | "light"; // "light": only the spotlight (the catalog: over the guests of a little surprise); `at` is where
+    at?: number;
     floor: number;
     side: "left" | "right";
     chain?: boolean; // the painter / the cleaner has just come from the floor or the lobby before
@@ -156,6 +157,11 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
         const onScene = (e: Event) => {
             const c = (e as CustomEvent).detail as SceneCall;
             if (!c || c.floor !== floorNumber || c.side !== side || !!c.demo !== inDemo) {
+                return;
+            }
+            if (c.id === "light") {
+                setSpot({ at: c.at ?? 50, key: ++key.current });
+                later(() => setSpot(null), SPOT_BEFORE_S + SPOT_AFTER_S);
                 return;
             }
             if (busy.current) {

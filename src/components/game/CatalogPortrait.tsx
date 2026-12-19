@@ -3,7 +3,7 @@ import styled, { css, keyframes } from "styled-components";
 import { FACES, EXTRAS } from "../stickman/StickMan";
 import { INK } from "../../layout";
 import { Attrs } from "../stickman/Attrs";
-import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers, FartCloud, PartyHat, HeadGear, DogPet, Woof, Headlamp, Headphones, MusicNotes, Thermos, ShoppingBags, ParcelBox, FlatCap, PaintKit } from "../stickman/StickManStyled";
+import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers, FartCloud, PartyHat, HeadGear, DogPet, Woof, Headlamp, Headphones, MusicNotes, Thermos, ShoppingBags, ParcelBox, FlatCap, PaintKit, Hat } from "../stickman/StickManStyled";
 import { BucketHand, CanKit, MopKit } from "../floor/scenes";
 
 // A still portrait of a kind of guest for the catalog card. The body, the face and the gear are the building's own pieces, and what makes the
@@ -190,6 +190,11 @@ const FIGURES: { [id: string]: Figure[] } = {
         </>
     ) }],
     // the people of the little scenes of the building: the same pieces as in the lobby (floor/scenes.tsx)
+    bulb: [{ move: "sway", color: "#2f8f9d", face: FACES.calm, head: <Hat /> }],
+    window: [
+        { move: "sway", color: "#7d5ba6", face: FACES.calm },
+        { move: "slow", color: "#2b2b30", face: FACES.unamused, head: <HeadGear gear="bowler" /> }
+    ],
     painter: [{ move: "sway", color: "#f2f2f2", face: FACES.calm, head: (
         <>
             <HeadGear gear="paper" />
