@@ -408,7 +408,10 @@ export const LandscapeView: React.FC<ViewProps> = React.memo(({ hour, wx, box, f
                 style={{
                     position: "absolute",
                     bottom: "calc(1 * var(--vh))",
-                    height: `calc(${gh} * 0.92 - 1 * var(--vh))`,
+                    height: `calc(${gh} * 0.8 - 1 * var(--vh))`,
+                    // the top edge melts into the ground (no hard flat line where the shadow ends)
+                    WebkitMaskImage: "linear-gradient(180deg, transparent 0, #000 45%)",
+                    maskImage: "linear-gradient(180deg, transparent 0, #000 45%)",
                     width: "calc(40 * var(--vw))",
                     ...(right ? { left: `calc(${bx} + ${bw} - 3px)`, transformOrigin: "0 50%" } : { right: `calc(100% - ${bx} + 3px)`, transformOrigin: "100% 50%" }),
                     transform: `scaleX(${shadowScale})`,

@@ -53,9 +53,9 @@ export const attrKey = (d: { kind?: string; vip?: boolean; look?: string; late?:
         : undefined;
 
 /** the pieces of a character, drawn inside its head (they are positioned from the top left of the head) */
-/** everything worn on the head or the face, as one piece: when the head is bowed over the phone it turns with the face (the same turn as the music lover's headphones) */
+/** everything worn on the head or the face, as one piece (z-index 2, like the headphones: the bowed face is a turned element and would cover anything that has none): when the head is bowed over the phone it turns with the face (the same turn as the music lover's headphones) */
 export const HeadWear = ({ bow, children }: { bow?: React.CSSProperties; children?: React.ReactNode }) => (
-    <span style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", ...bow }}>{children}</span>
+    <span style={{ position: "absolute", left: 0, top: 0, zIndex: 2, pointerEvents: "none", ...bow }}>{children}</span>
 );
 
 export const Attrs = ({ k, bow }: { k: string | undefined; bow?: React.CSSProperties }) => {
