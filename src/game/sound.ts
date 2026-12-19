@@ -751,6 +751,9 @@ export const WANTED: Wanted[] = [
 const MUTE_KEY = "lift-sound-muted";
 const VOL_KEY = "lift-sound-volume";
 const EXTS = ["mp3", "ogg", "wav"];
+/** the one knob for the loudness of the whole game: everything goes through the master gain, which is the player's volume times this
+ *  (0.5: every sound is half as loud as it was; the volume slider still goes from silence to full, relative to it) */
+const MASTER_TRIM = 0.5;
 
 const store = (): Storage | null => {
     try {
@@ -793,7 +796,7 @@ export const sampleCount = () => Object.keys(samples).length;
 
 const apply = () => {
     if (master && ctx) {
-        master.gain.setTargetAtTime(muted ? 0 : volume, ctx.currentTime, 0.03);
+        master.gain.setTargetAtTime(muted ? 0 : volume * MASTER_TRIM, ctx.currentTime, 0.03);
     }
 };
 export const setMuted = (m: boolean) => {
@@ -823,7 +826,7 @@ const ensure = (): AudioContext | null => {
         }
         ctx = new AC();
         master = ctx.createGain();
-        master.gain.value = muted ? 0 : volume;
+        master.gain.value = muted ? 0 : volume * MASTER_TRIM;
         master.connect(ctx.destination);
     }
     return ctx;
