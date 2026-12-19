@@ -20,7 +20,7 @@ import { RunPlan, isOpen, LEVEL_STEP_S } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
 import { CuriosityState, canApplyCuriosity, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget } from "../../game/curiosities";
 import { launchSurprise } from "./surprises";
-import { SceneRoom, newSceneRoom, lobbyCrowd, roomBlocks, roomThin, SCENE_ROOM_S, SCENE_GIVE_UP_S, WHOLE_BUILDING, EVERYWHERE } from "../../game/sceneroom";
+import { SceneRoom, newSceneRoom, lobbyCrowd, roomBlocks, roomThin, SCENE_ROOM_S, SCENE_GIVE_UP_S, EXEMPT } from "../../game/sceneroom";
 import { AutoMemory, Story, newStory, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
 import { AMBIENT_EVENT, pickAmbient } from "./AmbientLife";
 import { rec, sample } from "../../game/telemetry";
@@ -238,7 +238,10 @@ const beat = (d: HeartbeatDeps) => {
     if (curId) {
         if (isScene(curId)) {
             // a scene waits for an empty lobby (sceneroom.ts); one at a time
-            if (!room.seeking && t >= room.until) {
+            if (EXEMPT.includes(curId)) {
+                // the painter, the cleaner and the gardener do not wait for an empty lobby (sceneroom.ts): the emptiest place is enough
+                launchSurprise(sim, curId, Math.random, false, sceneTarget(curId, sim.floors, Math.random, (f, side) => lobbyCrowd(sim, f, side)));
+            } else if (!room.seeking && t >= room.until) {
                 room.seeking = { id: curId, since: t };
             }
         } else {
@@ -269,7 +272,7 @@ const beat = (d: HeartbeatDeps) => {
         }
         if (crowd(sk.spot.floor, sk.spot.side) === 0) {
             launchSurprise(sim, sk.id, Math.random, false, sk.spot);
-            room.floor = WHOLE_BUILDING.includes(sk.id) ? EVERYWHERE : sk.spot.floor;
+            room.floor = sk.spot.floor;
             room.until = t + (SCENE_ROOM_S[sk.id] || 15);
             room.seeking = undefined;
         } else if (t - sk.since > SCENE_GIVE_UP_S) {

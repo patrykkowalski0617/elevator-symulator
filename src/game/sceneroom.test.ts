@@ -1,6 +1,6 @@
 import { createSim, spawn } from "../simulation/engine";
 import { sceneTarget } from "./curiosities";
-import { EVERYWHERE, SCENE_GIVE_UP_S, THIN_PLAYING, THIN_SEEKING, lobbyCrowd, newSceneRoom, roomBlocks, roomThin } from "./sceneroom";
+import { EXEMPT, SCENE_GIVE_UP_S, THIN_PLAYING, THIN_SEEKING, lobbyCrowd, newSceneRoom, roomBlocks, roomThin } from "./sceneroom";
 
 
 test("a scene chooses an empty lobby when there is one, on every floor and both sides", () => {
@@ -48,7 +48,7 @@ test("while a scene looks for its place or plays, fewer people come and nobody c
     expect(roomBlocks(r, 20, 3)).toBe(true);
     expect(roomBlocks(r, 20, 1)).toBe(false);
     expect(roomBlocks(r, 41, 3)).toBe(false);
-    r.floor = EVERYWHERE;
-    expect(roomBlocks(r, 20, 1)).toBe(true);
     expect(SCENE_GIVE_UP_S).toBeGreaterThan(30);
+    // the lamp and the window need room; the painter, the cleaner and the gardener are the exceptions
+    expect(EXEMPT).toEqual(["painter", "mop", "plant"]);
 });
