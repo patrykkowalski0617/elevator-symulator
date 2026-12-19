@@ -403,3 +403,40 @@ test("longer trips make people more patient, and they climb the stairs", () => {
     expect(climbed).toBe(true);
     expect(sim.passengers).toHaveLength(0);
 });
+
+test("the music lover keeps a good mood while his patience runs out, and still screams in a power cut", () => {
+    const negative = ["impatient", "annoyed", "angry", "frustrated", "furious", "disappointed", "irritated", "worried", "quitting", "stormoff"];
+    const wait = (role: string) => {
+        const sim = createSim(4, 1);
+        sim.cars[0].oos = true; // no lift comes
+        sim.cars[0].asleep = true;
+        spawn(sim, 1, 3, 1);
+        const p = sim.passengers[0];
+        p.role = role;
+        p.patienceMs = 60000;
+        let bad = 0;
+        let seen = 0;
+        for (let t = 0; t < 70000; t += TICK) {
+            step(sim, TICK);
+            if (sim.passengers[0] === p && p.state === "waiting" && p.arriveMs <= 0) {
+                seen++;
+                bad += negative.indexOf(moodOf(sim, p)) >= 0 ? 1 : 0;
+            }
+        }
+        return { bad, seen };
+    };
+    const plain = wait("");
+    const music = wait("music");
+    expect(plain.bad / plain.seen).toBeGreaterThan(0.3); // an ordinary guest gets angry
+    expect(music.bad / music.seen).toBeLessThan(0.12); // the music lover only now and then
+
+    // a real reason still shows
+    const sim = createSim(4, 1);
+    spawn(sim, 0, 3, 1);
+    const p = sim.passengers[0];
+    p.role = "music";
+    p.state = "riding";
+    p.carId = 0;
+    sim.powerMs = 10000;
+    expect(["panic", "crying"]).toContain(moodOf(sim, p));
+});

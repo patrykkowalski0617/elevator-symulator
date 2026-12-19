@@ -504,7 +504,7 @@ export const CATALOG: Entry[] = [
         id: "headphones",
         cat: "people",
         name: "Headphones",
-        text: "Big headphones, a purple hoodie and notes drifting round the head: a resident who brought a soundtrack for the wait. The music makes the time pass, so they have half as much patience again as anybody else.",
+        text: "Big headphones, a purple hoodie and notes drifting round the head: a resident who brought a soundtrack for the wait. The music makes the time pass, so they have half as much patience again as anybody else. And they do not mind the wait: they nod along in a good mood even when the bar runs low, and only rarely look annoyed. A real reason, like a power cut, still makes them scream.",
         where: "Any floor, any time",
         chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
         hint: "Can't hear you."

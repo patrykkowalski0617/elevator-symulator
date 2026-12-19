@@ -2307,8 +2307,28 @@ export type Mood =
     | "panic" // stuck in a dead car, or running from it
     | "cutting"; // a parent with a pram pushing to the front // sprinting for a car that is about to leave
 
+// The music lover (big headphones) does not care: the wait, the queue and the empty patience bar do not move him. Only a real reason
+// (the power cut, a smell, a sneeze...) shows on his face, and now and then (rarely) he is annoyed like everybody else.
+const MUSIC_NEGATIVE: Mood[] = [
+    "impatient", "annoyed", "angry", "frustrated", "furious", "disappointed", "irritated", "worried", "quitting", "stormoff", "cursing",
+    "scolding", "jumper", "complaining", "glaring", "arguing", "unamused", "eyeroll", "tired", "squeezed", "confused", "dizzy"
+];
+const MUSIC_GRUMP_PERCENT = 5; // the share of his time (in slices of 6 s) in which he is as annoyed as anybody
+const musicMood = (sim: Sim, p: Passenger, mood: Mood): Mood => {
+    if (p.role !== "music" || MUSIC_NEGATIVE.indexOf(mood) < 0) {
+        return mood;
+    }
+    const slice = Math.floor(sim.time / 6000);
+    if (((Math.imul(p.id + 1, 2654435761) ^ Math.imul(slice + 1, 40503)) >>> 0) % 100 < MUSIC_GRUMP_PERCENT) {
+        return mood;
+    }
+    return p.id % 3 === 0 ? "happy" : "calm"; // he nods to the beat
+};
+
 /** how a person feels right now; drives faces and body language */
-export const moodOf = (sim: Sim, p: Passenger): Mood => {
+export const moodOf = (sim: Sim, p: Passenger): Mood => musicMood(sim, p, plainMoodOf(sim, p));
+
+const plainMoodOf = (sim: Sim, p: Passenger): Mood => {
     if (p.role === "gas" && p.pokeMood === "toot" && p.pokeMs > 0) {
         return "toot";
     }

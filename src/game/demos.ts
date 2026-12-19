@@ -294,7 +294,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 4,
         cars: 1,
         lengthS: 20,
-        look: "No lift comes, and still the resident in big headphones stays calm: the music makes the wait pass, and the patience bar falls slowly.",
+        look: "No lift comes, and still the resident in big headphones stays calm: the music makes the wait pass, the patience bar falls slowly, and even when it runs low he nods along in a good mood.",
         setup: sim => {
             still(sim);
             guest(sim, 0, 3);
