@@ -778,26 +778,33 @@ export const DEMOS: { [id: string]: Demo } = {
     },
     power: {
         floors: 5,
-        cars: 2,
-        lengthS: 32,
+        cars: 3,
+        lengthS: 40,
         sky: true,
-        look: "Late in the evening, with the lamps on: the cars are between the floors when the breaker slams and every lamp goes out. Both cars freeze where they are, the riders shut inside scream and cry, and the guests in the lobbies keep waiting in the dark. After eighteen seconds the tubes flicker, the breaker slams back in, a bell rings and the lamps are lit again.",
+        look: "Late in the evening, with the lamps on: the breaker slams and every lamp goes out. The cars freeze between the floors, the riders shut inside scream and cry, the one in a car with open doors runs for the stairs, and the guests in the lobbies keep waiting in the dark. After eighteen seconds the tubes flicker, the breaker slams back in, a bell rings and the lamps are lit again.",
         setup: sim => {
             sim.clockH = 22; // the lamps are on, so that it is seen when they go out
             guest(sim, 0, 4, 3); // a full car on its way up: it stops between the floors
-            guest(sim, 0, 2, 1);
+            guest(sim, 0, 3, 2);
             guest(sim, 3, 0, 2); // the queue upstairs, losing patience in the dark
             guest(sim, 1, 4, 1);
         },
-        // the breaker goes when a car is really between two floors with people inside (not at a floor with open doors, where they
-        // would simply walk out): the car freezes mid-shaft, the riders panic and cry; 14 s is the fallback
+        // the breaker goes when one car is really between two floors with people inside AND another stands at a floor with open doors and
+        // somebody in it (they run for the stairs); 16 s is the fallback
         tick: (sim, ms, st) => {
+            const riders = (id: number) => sim.passengers.some(p => p.state === "riding" && p.carId === id);
             const between = sim.cars.some(c => {
                 const f = c.pos - Math.floor(c.pos);
-                return f > 0.3 && f < 0.7 && sim.passengers.some(p => p.state === "riding" && p.carId === c.id);
+                return f > 0.3 && f < 0.7 && riders(c.id);
             });
-            if (between || ms >= 14000) {
-                once(st, "power", ms, 0, () => runEvent(sim, "power", () => 0.5));
+            const open = sim.cars.some(c => c.phase === "open" && Math.abs(c.pos - Math.round(c.pos)) < 0.05 && riders(c.id));
+            if ((between && open) || ms >= 16000) {
+                once(st, "power", ms, 0, () => {
+                    runEvent(sim, "power", () => 0.5);
+                    // the lobbies: the people who come now wait in the dark, and their patience runs down
+                    guest(sim, 2, 0, 2);
+                    guest(sim, 4, 0, 1);
+                });
             }
         }
     },
