@@ -388,14 +388,17 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
 
 // ---- the pieces --------------------------------------------------------------------------------------------------------------
 
-// the spotlight over the place where a scene is about to begin: a soft yellow disc with a beam widening down to the floor, as if a lamp shone from the
-// viewer's side. It fades in, stays, and fades out (SPOT_BEFORE_S + SPOT_AFTER_S seconds), gentle on purpose.
+// the spotlight over the place where a scene is about to begin: it flicks on, stays, and fades out (SPOT_BEFORE_S + SPOT_AFTER_S seconds)
 const spotLife = keyframes`
     0% { opacity: 0; }
-    22% { opacity: 1; }
+    3% { opacity: 0.9; }
+    5% { opacity: 0.25; }
+    8% { opacity: 1; }
     78% { opacity: 1; }
     100% { opacity: 0; }
 `;
+// A stage spotlight on the ceiling: a dark lamp housing with a glowing lens (i), the cone of light that falls straight down from it, soft at the
+// edges and narrow at the lamp (b), and the bright oval it makes on the floor (u). Drawn by the lobby, over the place where a scene is about to begin.
 export const Spotlight = styled.div<{ at: number; px?: number }>`
     position: absolute;
     top: 0;
@@ -403,26 +406,57 @@ export const Spotlight = styled.div<{ at: number; px?: number }>`
     left: ${props => (props.px !== undefined ? props.px + "px" : props.at + "%")};
     width: 0;
     pointer-events: none;
+    z-index: 2;
     animation: ${spotLife} ${SPOT_BEFORE_S + SPOT_AFTER_S}s ease-in-out both;
-    &::before {
-        content: "";
+    i {
         position: absolute;
-        left: -22px;
-        top: 6%;
-        width: 44px;
-        height: 44px;
-        border-radius: 50%;
-        background: radial-gradient(circle, rgba(255, 228, 140, 0.4) 0%, rgba(255, 228, 140, 0.2) 55%, rgba(255, 228, 140, 0) 74%);
+        left: -10px;
+        top: 0;
+        width: 20px;
+        height: 8px;
+        background: linear-gradient(#4a4d57, #25272e);
+        border-radius: 0 0 6px 6px;
+        box-shadow: 0 2px 7px 1px rgba(255, 226, 140, 0.85);
+        &::before {
+            content: "";
+            position: absolute;
+            left: 8px;
+            top: -4px;
+            width: 4px;
+            height: 4px;
+            background: #25272e;
+        }
+        &::after {
+            content: "";
+            position: absolute;
+            left: 3px;
+            bottom: -1px;
+            width: 14px;
+            height: 3px;
+            border-radius: 50%;
+            background: #fff6cf;
+            box-shadow: 0 0 5px 1px #ffe58a;
+        }
     }
-    &::after {
-        content: "";
+    b {
         position: absolute;
+        top: 9px;
+        bottom: 3px;
+        left: -40px;
+        width: 80px;
+        clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+        background: linear-gradient(rgba(255, 238, 170, 0.62), rgba(255, 238, 170, 0.2) 70%, rgba(255, 238, 170, 0.12));
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 28%, #000 72%, transparent);
+        mask-image: linear-gradient(90deg, transparent, #000 28%, #000 72%, transparent);
+    }
+    u {
+        position: absolute;
+        bottom: 0;
         left: -44px;
         width: 88px;
-        top: calc(6% + 38px);
-        bottom: 0;
-        clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
-        background: linear-gradient(rgba(255, 228, 140, 0.24), rgba(255, 228, 140, 0.05));
+        height: 10px;
+        border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(255, 244, 180, 0.85) 0%, rgba(255, 238, 160, 0.4) 50%, rgba(255, 238, 160, 0) 72%);
     }
 `;
 

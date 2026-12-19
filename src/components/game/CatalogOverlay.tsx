@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { SCENE_IDS, SceneId } from "../floor/scenes";
 import { CATALOG, CATEGORIES, CatId, isSeen, stageOf } from "../../game/catalog";
 import { DEMOS } from "../../game/demos";
 import { DoorIcon } from "./DoorIcon";
@@ -200,7 +201,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                 const word = ({ people: "People", events: "Events", upgrades: "Upgrades", actions: "Actions" } as { [cat: string]: string })[catTab] || "Entries";
                                 return `${word} you have seen: ${inTab.filter(knownEntry).length}/${inTab.length}. `;
                             })()}
-                            What you have met in a run is written down here the moment you meet it. The cards with question marks are things you have not seen yet: they stay empty until you do.
+                            🎬 in the corner of a card marks a little scene of the building: a spotlight shows where it is about to begin. What you have met in a run is written down here the moment you meet it. The cards with question marks are things you have not seen yet: they stay empty until you do.
                         </Small>
                         <Faces style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))" }}>
                             {/* what the player has seen first; the rest are empty cards with question marks, nothing is told about them */}
@@ -221,6 +222,11 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                             outline: picked ? `2px solid ${T.lamp}` : undefined
                                         }}
                                     >
+                                        {known && SCENE_IDS.indexOf(e.id as SceneId) >= 0 ? (
+                                            <span title="A little scene of the building" style={{ position: "absolute", top: SP[2], right: SP[2], fontSize: 26, lineHeight: 1, zIndex: 1 }}>
+                                                🎬
+                                            </span>
+                                        ) : null}
                                         {e.cat === "people" ? <Portrait id={e.id} known={known} /> : null}
                                         {e.id === "doors" && known ? (
                                             <div style={{ display: "flex", gap: SP[2], marginBottom: SP[1] }}>

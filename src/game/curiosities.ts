@@ -53,7 +53,7 @@ export const CURIOSITIES: Curiosity[] = [
     { id: "shopper", name: "Shopping", kind: "guest", when: "day", minT: 55, weight: 1.6, cooldown: 110 },
     { id: "courier", name: "The courier", kind: "guest", when: "day", minT: 65, weight: 1.4, cooldown: 130 },
     { id: "mop", name: "The cleaner", kind: "scene", when: "any", minT: 75, weight: 1.3, cooldown: 480, rarity: "rare" },
-    { id: "plant", name: "The plant", kind: "scene", when: "day", minT: 90, weight: 1, cooldown: 480, rarity: "rare" },
+    { id: "plant", name: "The gardener", kind: "scene", when: "day", minT: 90, weight: 1, cooldown: 480, rarity: "rare" },
     { id: "stroller", name: "Pram", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
     { id: "moving", name: "Moving day", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },
     { id: "party", name: "House-warming", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0, manual: true },

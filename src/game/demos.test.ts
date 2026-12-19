@@ -2,6 +2,8 @@ import { createSim, step } from "../simulation/engine";
 import { CATALOG } from "./catalog";
 import { DEMOS } from "./demos";
 import { perksFor } from "./game";
+import { hasPortrait } from "../components/game/CatalogPortrait";
+import { SCENE_IDS } from "../components/floor/scenes";
 
 // entries with no scene on purpose: a number or a rule rather than something to watch
 const NO_SCENE = ["flow", "growth", "picks"];
@@ -56,4 +58,10 @@ test("every scene is the standard 4 floors, unless its size is the point", () =>
             expect([id, DEMOS[id].floors]).toEqual([id, 4]);
         }
     });
+});
+
+// the cards of the catalog: every person has a portrait; every little scene of the building is in the catalog (with its spotlight mark)
+test("every person of the catalog has a portrait, and every scene of the building has a card", () => {
+    CATALOG.filter(e => e.cat === "people").forEach(e => expect([e.id, hasPortrait(e.id)]).toEqual([e.id, true]));
+    SCENE_IDS.forEach(id => expect([id, CATALOG.some(e => e.id === id)]).toEqual([id, true]));
 });

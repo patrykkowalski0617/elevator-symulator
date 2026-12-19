@@ -738,6 +738,7 @@ export const Faces = styled.div`
 `;
 
 export const FaceCard = styled.div<{ seen: boolean }>`
+    position: relative;
     background: ${T.plate};
     border: 1px solid ${props => (props.seen ? "#5a4526" : T.line)};
     border-radius: ${RAD.md}px;

@@ -3,7 +3,8 @@ import styled, { css, keyframes } from "styled-components";
 import { FACES, EXTRAS } from "../stickman/StickMan";
 import { INK } from "../../layout";
 import { Attrs } from "../stickman/Attrs";
-import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers, FartCloud, PartyHat, HeadGear, DogPet, Woof, Headlamp, Headphones, MusicNotes, Thermos, ShoppingBags, ParcelBox, FlatCap } from "../stickman/StickManStyled";
+import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers, FartCloud, PartyHat, HeadGear, DogPet, Woof, Headlamp, Headphones, MusicNotes, Thermos, ShoppingBags, ParcelBox, FlatCap, PaintKit } from "../stickman/StickManStyled";
+import { BucketHand, CanKit, MopKit } from "../floor/scenes";
 
 // A still portrait of a kind of guest for the catalog card. The body, the face and the gear are the building's own pieces, and what makes the
 // character recognisable (hat, glasses, flag, lollipop, ...) comes from the same table as in the building (stickman/Attrs.tsx): the portrait,
@@ -113,6 +114,12 @@ const Mover = styled.div<{ mv?: string }>`
     ${props => (props.mv ? MOVES[props.mv] : "")}
 `;
 
+// the watering can is hidden in the lobby until the gardener lifts it: the portrait always shows it
+const StillCan = styled(CanKit)`
+    opacity: 1;
+    animation: none;
+`;
+
 const GUEST = "#3f7fb7";
 const FIGURES: { [id: string]: Figure[] } = {
     guest: [{ move: "sway", color: GUEST, face: FACES.calm, bar: true }],
@@ -180,6 +187,26 @@ const FIGURES: { [id: string]: Figure[] } = {
                 <span>♪</span>
                 <span>♫</span>
             </MusicNotes>
+        </>
+    ) }],
+    // the people of the little scenes of the building: the same pieces as in the lobby (floor/scenes.tsx)
+    painter: [{ move: "sway", color: "#f2f2f2", face: FACES.calm, head: (
+        <>
+            <HeadGear gear="paper" />
+            <PaintKit />
+        </>
+    ) }],
+    mop: [{ move: "sway", color: "#2f8f9d", face: FACES.calm, head: (
+        <>
+            <FlatCap tone={3} />
+            <MopKit />
+            <BucketHand s={0} />
+        </>
+    ) }],
+    plant: [{ move: "sway", color: "#6a8f3a", face: FACES.calm, head: (
+        <>
+            <HeadGear gear="sun" />
+            <StillCan s={0} />
         </>
     ) }],
     nightshift: [{ move: "slump", color: "#2c4f86", face: FACES.yawning, yawny: true, head: (

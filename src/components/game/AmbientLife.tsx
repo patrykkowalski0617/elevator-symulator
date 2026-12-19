@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
 import { maxFloorPx } from "../building/BuildingStyled";
 import { flyBy, play } from "../../game/sound";
+import { DESK_TOP } from "../../layout";
+import { BAR, SP } from "./theme";
 
 // Fillers of the sky: the empty space above a low building. They are no surprises (the surprise scheduler never draws them): the game
 // launches one on its own timer while the building is low (see fillerPlan in useHeartbeat), and every one of them flies above the roof,
@@ -119,17 +121,27 @@ const look = (t: Thing, left: boolean) => {
     }
 };
 
-// the sky above the roof of the building as it is now (see BuildingStyled: it stands on the ground, 95% of the window high at most)
-const skyY = (floors: number): number => {
-    const h = window.innerHeight;
-    if (window.innerWidth <= 820) {
-        // the phone: the building stands at the bottom of the space between the bars (see BuildingStyled), the sky is what is left above it
+// the sky above the roof of the building as it is now (see BuildingStyled: it stands on the ground, 95% of the window high at most).
+// Nothing flies where the messages are shown (see Toasts): on the desktop they stand on the roof, on the phone just under the top bar.
+const TOAST_H = 34; // a one-line message, with its border
+const SPRITE_H = 22 + 6 + 6; // the emoji, and the bob of the living ones, up and down
+/** the band (px from the top of the window) in which the top of a thing may fly, for a window of this size and a building of this many floors */
+export const skyRange = (floors: number, w: number, h: number, plane = false): { min: number; max: number } => {
+    if (w <= 820) {
+        // the phone: the building stands at the bottom of the space between the bars (see BuildingStyled), the sky is what is left above it;
+        // the messages are right under the top bar: the things fly below them
+        const min = BAR.top + SP[1] + 2 + TOAST_H + 10;
         const room = h - 146;
         const free = room - Math.min(room, floors * maxFloorPx(floors) + 12);
-        return 110 + Math.random() * Math.max(10, free - 40);
+        return { min, max: Math.max(min + 10, 110 + free - 40 - (plane ? 0.06 * h : 0)) };
     }
-    const roof = 0.95 * h - Math.min(0.95 * h - 40, floors * maxFloorPx(floors) + 12);
-    return 16 + Math.random() * Math.max(14, roof - 70);
+    // the messages stand on the roof (see --roof-top in Game.tsx): the things fly well above them (the plane starts 6% of the height lower)
+    const roof = 0.95 * h - Math.min(0.95 * h - DESK_TOP, floors * maxFloorPx(floors) + 12) - 20 + 3;
+    return { min: 16, max: Math.max(30, roof - 14 - SPRITE_H - (plane ? 0.06 * h : 0)) };
+};
+const skyY = (floors: number, plane = false): number => {
+    const r = skyRange(floors, window.innerWidth, window.innerHeight, plane);
+    return r.min + Math.random() * (r.max - r.min);
 };
 
 const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boolean; floors?: number }> = ({ active, isNight, box, floors = 5 }) => {
@@ -145,7 +157,7 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
         const launch = (kind: Thing["kind"]) => {
             const t: Thing = box
                 ? { id: ++id, kind, y: 6 + Math.random() * 14, x: 10 + Math.random() * 70, s: kind === "plane" || kind === "ufo" ? 7 : kind === "balloon" ? 11 : 5 }
-                : { id: ++id, kind, y: skyY(floorsNow.current), x: 0, s: kind === "plane" || kind === "ufo" ? 22 : kind === "balloon" ? 38 : 13 };
+                : { id: ++id, kind, y: skyY(floorsNow.current, kind === "plane"), x: 0, s: kind === "plane" || kind === "ufo" ? 22 : kind === "balloon" ? 38 : 13 };
             // the sky is heard: a plane, a saucer, the balloon letting go (synthesised), birds and a bat (recorded, when there are the samples)
             if (kind === "bird" || kind === "flock") {
                 flyBy("bird", t.s);

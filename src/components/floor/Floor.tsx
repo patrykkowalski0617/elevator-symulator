@@ -253,7 +253,7 @@ const Floor = ({
             {winAt.map((at, n) => (
                 <SkyWindow key={n} at={at} data-open={scene.winOpen === n ? "" : undefined} style={{ transform: `scale(${winScale})`, transformOrigin: "50% 100%", bottom: winBottom }} />
             ))}
-            {scene.spot ? <Spotlight key={scene.spot.key} at={scene.spot.at} px={scene.spot.atPx} /> : null}
+            {scene.spot ? <Spotlight key={scene.spot.key} at={scene.spot.at} px={scene.spot.atPx}><i /><b /><u /></Spotlight> : null}
             <LobbyScene scene={scene.active} pursed={scene.pursed} />
             {scene.puddleAt !== null ? <Puddle style={{ left: scene.puddleAt + "%" }} /> : null}
             {scene.signAt !== null ? <WetSign s={0} style={{ left: scene.signAt + "%" }} title="Wet floor" /> : null}
