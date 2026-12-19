@@ -522,7 +522,7 @@ export const CATALOG: Entry[] = [
         id: "mop",
         cat: "events",
         name: "The caretaker",
-        text: "The caretaker comes in from the street with a mop and a bucket and works his way up: both lobbies of every floor, a yellow WET FLOOR sign left behind, then up the stairs to the next. At the top he rides the lift down. It takes a few minutes. He also changes the bulbs.",
+        text: "The caretaker comes in from the street with a mop and a bucket and works his way up: both lobbies of every floor, a pale blue wet patch and a yellow WET FLOOR sign left behind (they go together), then up the stairs to the next. At the top he rides the lift down. It takes a few minutes. He also changes the bulbs.",
         where: "Every floor, from the ground up",
         chance: "A rare surprise: a few times in a long run.",
         hint: "Mind the wet floor."

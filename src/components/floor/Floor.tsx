@@ -17,7 +17,7 @@ import {
     SkyWindow,
     Utility,
     PriorityMark, ConciergeWalk, Dude } from "./FloorStyled";
-import { LobbyScene, Plant, WetSign, StairScene, useFloorScene } from "./scenes";
+import { LobbyScene, Plant, Puddle, WetSign, StairScene, useFloorScene } from "./scenes";
 import { BuildingContext, CarCountContext, GameApiContext } from "../../context";
 import { carW, socketSide } from "../../layout";
 import { floorNumberColor } from "../../style_mixin";
@@ -254,6 +254,7 @@ const Floor = ({
                 <SkyWindow key={n} at={at} data-open={scene.winOpen === n ? "" : undefined} style={{ transform: `scale(${winScale})`, transformOrigin: "50% 100%", bottom: winBottom }} />
             ))}
             <LobbyScene scene={scene.active} pursed={scene.pursed} />
+            {scene.puddleAt !== null ? <Puddle style={{ left: scene.puddleAt + "%" }} /> : null}
             {scene.signAt !== null ? <WetSign s={0} style={{ left: scene.signAt + "%" }} title="Wet floor" /> : null}
             {scene.plant ? (
                 <Plant key={scene.watered} model={scene.plant.model} watered={scene.watered} style={{ left: scene.plant.at + "%" }} title="A plant">

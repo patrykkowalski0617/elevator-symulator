@@ -96,6 +96,7 @@ export interface FloorScene {
     winOpen: number | null; // the window that is open now (0 or 1)
     paintColor: string | null; // the colour of the railing of this flight (null: bare)
     signAt: number | null; // the "wet floor" sign of the cleaner (percent of the lobby)
+    puddleAt: number | null; // the wet patch he leaves where he mopped (percent of the lobby): it goes together with the sign
     wet: boolean; // the sign "Wet paint" is up (while the painter works and for a while after)
     plant: PlantSpot | null; // the plant of this lobby (it stands there all run)
     watered: number; // counts up every time the gardener has just watered it
@@ -116,6 +117,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
     const [watered, setWatered] = useState(0);
     const [wet, setWet] = useState(false);
     const [signAt, setSignAt] = useState<number | null>(null);
+    const [puddleAt, setPuddleAt] = useState<number | null>(null);
     const [pursed, setPursed] = useState(false);
     const busy = useRef(false);
     const resumeRef = useRef<(() => void) | null>(null); // how the scene that is going on is begun again after a fire alarm
@@ -240,6 +242,9 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                     // the sign of the wet floor stays where he mopped, a while after he is gone
                     later(() => setSignAt(spot + 9), dur * 0.24);
                     later(() => setSignAt(null), dur + 40);
+                    // the wet patch of the mop: it appears as he mops and dries (goes) together with the sign
+                    later(() => setPuddleAt(spot), dur * 0.24);
+                    later(() => setPuddleAt(null), dur + 40);
                     later(() => {
                         if (step === "L") {
                             playScene({ demo: inDemo, id: "mop", step: "R", floor: floorNumber, side: "right", chain: true });
@@ -338,7 +343,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [floorNumber, side]);
 
-    return { active, winOpen, paintColor, plant, watered, wet, signAt, pursed };
+    return { active, winOpen, paintColor, plant, watered, wet, signAt, puddleAt, pursed };
 };
 
 // ---- the pieces --------------------------------------------------------------------------------------------------------------
@@ -624,6 +629,24 @@ export const CanKit = styled(Kit)`
         background: #3d8b6a;
         transform: rotate(-25deg);
     }
+`;
+const puddleIn = keyframes`
+    from { opacity: 0; }
+    to { opacity: 1; }
+`;
+// the wet patch left by the mop: a soft, pale blue stain on the floor (it is removed together with the "wet floor" sign)
+export const Puddle = styled.div`
+    position: absolute;
+    bottom: 0;
+    width: 46px;
+    height: 4px;
+    margin-left: -23px;
+    border-radius: 50%;
+    background: rgba(111, 182, 232, 0.28);
+    box-shadow: 14px -1px 0 -1px rgba(111, 182, 232, 0.2), -16px 0 0 -1px rgba(111, 182, 232, 0.2);
+    pointer-events: none;
+    z-index: 1;
+    animation: ${puddleIn} 2s ease-in both;
 `;
 export const WetSign = styled.div<{ s: number }>`
     position: absolute;

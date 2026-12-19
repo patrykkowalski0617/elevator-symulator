@@ -483,6 +483,9 @@ export const Dude = styled.div<{ kind: "suit" | "engineer" }>`
     width: 10px;
     height: 35px;
     pointer-events: none;
+    /* the people who play a role (the cleaner, the caretaker, the gardener, the concierge, the engineer...) are 10% bigger than the guests */
+    transform: scale(1.1);
+    transform-origin: 50% 100%;
     s {
         position: absolute;
         text-decoration: none;
