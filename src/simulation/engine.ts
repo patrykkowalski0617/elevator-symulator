@@ -1848,6 +1848,7 @@ export const spawn = (
             .length;
     const n = Math.max(0, Math.min(count, room));
     const groupId = sim.nextId;
+    let hopperInGroup = false;
     for (let i = 0; i < n; i++) {
         sim.passengers.push({
             id: sim.nextId,
@@ -1859,7 +1860,8 @@ export const spawn = (
             // about one in four guests is the kind who reaches for the phone when kept waiting (decided by the id)
             phoneAt: kind === "person" && !vip && ((sim.nextId * 2654435761) >>> 0) % 100 < 26 ? 6000 + ((((sim.nextId * 2654435761) >>> 0) >>> 8) % 6000) : -1,
             phoneMs: 0,
-            hopper: kind === "person" && !vip && ((sim.nextId * 40503) >>> 0) % 100 < 18,
+            // the same chance as ever, but one jumper to a group at most (a group is fed up together: all of it over the railing would be a crowd)
+            hopper: kind === "person" && !vip && !hopperInGroup && ((sim.nextId * 40503) >>> 0) % 100 < 18,
             phoned: false,
             bags: false,
             parcel: false,
@@ -1927,6 +1929,9 @@ export const spawn = (
             pokeMood: null,
             pokeMs: 0
         });
+        if (sim.passengers[sim.passengers.length - 1].hopper) {
+            hopperInGroup = true;
+        }
         sim.nextId++;
     }
     return n;
