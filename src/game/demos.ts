@@ -781,7 +781,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 2,
         lengthS: 32,
         sky: true,
-        look: "Late in the evening, with the lamps on: the breaker slams and every lamp goes out. Both cars stop where they are, the riders shut inside scream and cry, the ones in a car with open doors run for the stairs, and the guests in the lobbies keep waiting in the dark. After eighteen seconds the tubes flicker, the breaker slams back in, a bell rings and the lamps are lit again.",
+        look: "Late in the evening, with the lamps on: the cars are between the floors when the breaker slams and every lamp goes out. Both cars freeze where they are, the riders shut inside scream and cry, and the guests in the lobbies keep waiting in the dark. After eighteen seconds the tubes flicker, the breaker slams back in, a bell rings and the lamps are lit again.",
         setup: sim => {
             sim.clockH = 22; // the lamps are on, so that it is seen when they go out
             guest(sim, 0, 4, 3); // a full car on its way up: it stops between the floors
@@ -789,7 +789,17 @@ export const DEMOS: { [id: string]: Demo } = {
             guest(sim, 3, 0, 2); // the queue upstairs, losing patience in the dark
             guest(sim, 1, 4, 1);
         },
-        tick: (sim, ms, st) => once(st, "power", ms, 4000, () => runEvent(sim, "power", () => 0.5))
+        // the breaker goes when a car is really between two floors with people inside (not at a floor with open doors, where they
+        // would simply walk out): the car freezes mid-shaft, the riders panic and cry; 14 s is the fallback
+        tick: (sim, ms, st) => {
+            const between = sim.cars.some(c => {
+                const f = c.pos - Math.floor(c.pos);
+                return f > 0.3 && f < 0.7 && sim.passengers.some(p => p.state === "riding" && p.carId === c.id);
+            });
+            if (between || ms >= 14000) {
+                once(st, "power", ms, 0, () => runEvent(sim, "power", () => 0.5));
+            }
+        }
     },
     double: {
         floors: 5,
