@@ -1,6 +1,6 @@
 import { Level, LEVELS } from "./levels";
 import { Kind } from "../simulation/engine";
-import { flowAt, isNight, hourAt, newArrival, DIFFICULTIES, setEndlessPay, ENDLESS_PAY } from "./game";
+import { flowAt, isNight, hourAt, newArrival, ARRIVAL_RATE, DIFFICULTIES, setEndlessPay, ENDLESS_PAY } from "./game";
 import { EventId, GROWTH_AT, RunPlan } from "./runplan";
 import { isWeekend, weekdayAt } from "./clock";
 import { BORED_BELOW } from "./attention";
@@ -48,9 +48,9 @@ export const LONG_PAY = 0.85;
 
 // the difficulties of the long game (tuned with the bots, see BALANCE_STUDY.md): Hard is what Normal used to be,
 // Normal is a little kinder (a first-time player has to be able to get through the first floors)
-export const LONG_NORMAL = { crowd: 1.0, patience: 0.55, loss: 1.3, coins: 1.0 };
+export const LONG_NORMAL = { crowd: 1.0, patience: 0.4, loss: 1.3, coins: 1.0 };
 export const LONG_EASY = { crowd: 0.8, patience: 0.7, loss: 0.9, coins: 1.0 }; // Easy is for the story and the secrets: few guests, a quiet tower, time to look around
-export const LONG_HARD = { crowd: 1.25, patience: 0.6, loss: 1.3, coins: 1.0 };
+export const LONG_HARD = { crowd: 1.25, patience: 0.45, loss: 1.3, coins: 1.0 };
 
 const PAY_ORIGINAL = ENDLESS_PAY;
 const HARD_ORIGINAL = { ...DIFFICULTIES.hard };
@@ -170,6 +170,19 @@ export const crowdLong = (timeS: number): number => {
 
 /** a car that opens its doors lets a latecomer sprint to it with this chance (never in the calm opening) */
 export const BORED_BOOST = 2.5;
+/**
+ * The valve of the building: when many people already wait in the lobbies, fewer new ones arrive. The limit is for the whole building (not per floor).
+ * Up to SOFT people nothing changes; beyond that the arrivals thin out and stop at twice SOFT. The easier the level, the lower the limit
+ * (the user, Easy, 8 floors, 14:50: about ten people on every floor).
+ */
+export const VALVE = { on: true, base: 20, perCrowd: 20 };
+export const crowdValve = (waiting: number, crowd: number): number => {
+    if (!VALVE.on) {
+        return 1;
+    }
+    const soft = VALVE.base + VALVE.perCrowd * (crowd - 0.8);
+    return Math.max(0, Math.min(1, 2 - waiting / soft));
+};
 export const latecomerChance = (timeS: number): number => (timeS > OPENING_S ? 0.28 : 0);
 
 export interface DayState {
@@ -177,6 +190,7 @@ export interface DayState {
     tickMs: number;
     crowd: number; // the multiplier of the difficulty
     sat?: number; // the satisfaction of the tenants now (0-100): the tension director reads it
+    waiting?: number; // how many people stand in the lobbies now: new arrivals thin out when the lobbies are full (crowdValve)
     broken: boolean; // a car is already out of service
     alarmActive: boolean;
     lastAlarmAt: number; // seconds of the run, -9999 = never
@@ -208,7 +222,7 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     const calm = t < OPENING_S;
     const plan: DayPlan = { arrival: null, vip: null, special: null, guest: null, kid: false, breakdown: false, double: false, alarm: false, event: null };
 
-    if (t < 0.6 || rnd() < ((crowdLong(t) * s.crowd * tensionAt(s.sat === undefined ? 70 : s.sat, t)) / 60000) * tickMs) {
+    if (t < 0.6 || rnd() < ((crowdLong(t) * s.crowd * ARRIVAL_RATE * crowdValve(s.waiting === undefined ? 0 : s.waiting, s.crowd) * tensionAt(s.sat === undefined ? 70 : s.sat, t)) / 60000) * tickMs) {
         plan.arrival = newArrival(level, rnd, t);
     }
     // the pacer (pacing.ts) decides when a notable guest may start and which one: irregular gaps, variety, and the attention of the player

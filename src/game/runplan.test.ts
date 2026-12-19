@@ -1,4 +1,4 @@
-import { FROM_START, GROWTH_AT, OPENING, SHELF_AFTER_S, PICKS, fitsHour, isUnlocked, makeRunPlan, modsOf, newSeed, parseSeed } from "./runplan";
+import { FROM_START, GROWTH_AT, OPENING, SHELF_AFTER_S, PICKS, fitsHour, isOpen, isUnlocked, LEVEL_STEP_S, makeRunPlan, modsOf, newSeed, parseSeed } from "./runplan";
 import { hourAt } from "./clock";
 import { UPGRADES, nextText } from "./game";
 import { ERA_S } from "./director";
@@ -416,4 +416,16 @@ test("a house-warming that cannot start (fire alarm, full lobby) dresses nobody 
     expect(runEvent(sim, "party", () => 0.3)).toBeNull();
     expect(sim.passengers.length).toBe(3);
     expect(sim.passengers.some(p => p.party)).toBe(false);
+});
+
+test("the next level of an upgrade comes to the shop a minute after the one before it, the cars are not delayed", () => {
+    const plan = makeRunPlan(5);
+    const up = { id: "speed", prices: [10, 20, 30] };
+    const at = plan.unlock.speed;
+    expect(isOpen(plan, up, 0, at)).toBe(true);
+    expect(isOpen(plan, up, 1, at + LEVEL_STEP_S - 1)).toBe(false);
+    expect(isOpen(plan, up, 1, at + LEVEL_STEP_S)).toBe(true);
+    expect(isOpen(plan, up, 2, at + 2 * LEVEL_STEP_S - 1)).toBe(false);
+    expect(isOpen(plan, up, 3, at + 2 * LEVEL_STEP_S)).toBe(true); // maxed out: "Complete" stays on the shelf
+    expect(isOpen(plan, { id: "car", prices: [10, 20] }, 1, plan.unlock.car)).toBe(true);
 });

@@ -18,7 +18,7 @@ import { BriefingScreen, MenuScreen, PausedScreen, PickScreen, ResultScreen } fr
 import { Chips, ShopPanel, TestLab } from "./Panels";
 import { IS_DEV, carLimit, fmt } from "./shared";
 import { RunRef, useHeartbeat } from "./useHeartbeat";
-import { isUnlocked, makeRunPlan, newSeed, parseSeed } from "../../game/runplan";
+import { isOpen, makeRunPlan, newSeed, parseSeed } from "../../game/runplan";
 import { newAutoMemory } from "../../game/runevents";
 import { rec, startRun, endRun, abandonRun, setClock } from "../../game/telemetry";
 import { patienceLeft } from "../../simulation/engine";
@@ -438,13 +438,12 @@ const Game: React.FC = () => {
         const g = game.current;
         const up = UPGRADES.find(u => u.id === upId)!;
         const sim = api.getSim();
-        const price = priceOf(g, up, sim.cars.length, carLimit(), sim.time / 1000);
-        if (price === null || g.coins < price || !isUnlocked(run.current.plan, up.id, sim.time / 1000)) {
+        const price = priceOf(g, up, sim.cars.length, carLimit());
+        if (price === null || g.coins < price || !isOpen(run.current.plan, up, g.bought[up.id] || 0, sim.time / 1000)) {
             return;
         }
         g.coins -= price;
         g.bought[up.id] = (g.bought[up.id] || 0) + 1;
-        g.boughtAt = { ...(g.boughtAt || {}), [up.id]: sim.time / 1000 };
         setBought({ ...g.bought });
         if (up.id === "car") {
             setNnmberOfCars(sim.cars.length + 1);
@@ -545,10 +544,10 @@ const Game: React.FC = () => {
     const sim = api.getSim();
     const t = sim.time / 1000;
     const affordableCount = UPGRADES.filter(up => {
-        if (!isUnlocked(run.current.plan, up.id, t)) {
+        if (!isOpen(run.current.plan, up, g.bought[up.id] || 0, t)) {
             return false;
         }
-        const price = priceOf(g, up, sim.cars.length, carLimit(), t);
+        const price = priceOf(g, up, sim.cars.length, carLimit());
         return price !== null && g.coins >= price;
     }).length;
     // something new can be bought: the cart pings (sound and a flash of the icon and the number). Not at the start, not when the count falls.

@@ -5,7 +5,7 @@ import {
 import { LEVELS } from "./levels";
 import { newGame, applyEvent, perksFor, priceOf, UPGRADES, hourAt, isNight, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
 import { ERA_S, ERAS, RUN_S, eraIndexAt, growthAt, levelAt, latecomerChance, mercyAt, planTick } from "./director";
-import { makeRunPlan, isUnlocked } from "./runplan";
+import { makeRunPlan, isUnlocked, isOpen } from "./runplan";
 import { AttentionEvent, AttentionSummary, loadAt, makeNovelty, summarize } from "./attention";
 import { runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
 import { seeded, Profile } from "./study";
@@ -184,6 +184,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 tickMs: TICK,
                 crowd: DIFFICULTIES[diff].crowd,
                 sat: g.satisfaction,
+                waiting: sim.passengers.filter(p => p.state === "waiting").length,
                 broken: sim.cars.some(c => c.oos),
                 alarmActive: sim.alarmMs > 0,
                 lastAlarmAt: lastAlarm,
@@ -260,10 +261,10 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 let price: number | null = null;
                 for (let i = 0; i < queue.length; i++) {
                     const u = UPGRADES.find(x => x.id === queue[i])!;
-                    if (!isUnlocked(plan0, u.id, t)) {
+                    if (!isOpen(plan0, u, g.bought[u.id] || 0, t)) {
                         continue;
                     }
-                    const p = priceOf(g, u, sim.cars.length, 6, t);
+                    const p = priceOf(g, u, sim.cars.length, 6);
                     if (p === null) {
                         if ((g.bought[u.id] || 0) >= u.prices.length || (u.id === "car" && sim.cars.length >= 6)) {
                             queue.splice(i, 1);
@@ -283,7 +284,6 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                     g.coins -= price;
                     spent += price;
                     g.bought[up.id] = (g.bought[up.id] || 0) + 1;
-                    g.boughtAt = { ...(g.boughtAt || {}), [up.id]: t };
                     ev("purchase");
                     funLog.shop.push(t);
                     sim.perks = perksFor(g.bought, g.picks);

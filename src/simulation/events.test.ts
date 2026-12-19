@@ -477,8 +477,8 @@ test("in the morning rush the residents go down, in the evening rush they come h
             fromLobby++;
         }
     }
-    expect(toLobby).toBeGreaterThan(240);
-    expect(fromLobby).toBeGreaterThan(240);
+    expect(toLobby).toBeGreaterThan(220);
+    expect(fromLobby).toBeGreaterThan(220);
     // and it is busier than in between
     expect(crowdLong(at(7.5))).toBeGreaterThan(crowdLong(at(12)) * 1.8);
 });

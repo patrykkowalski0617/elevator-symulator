@@ -1,6 +1,6 @@
 import { makeRunPlan } from "./runplan";
-import { isNight } from "./game";
-import { ERA_S, ERAS, GROWTH_AT, floorsAt, rhythmAt, OPENING_S, RUN_S, crowdLong, eraAt, eraIndexAt, latecomerChance, levelAt, planTick, DayState } from "./director";
+import { isNight, ARRIVAL_RATE } from "./game";
+import { crowdValve, ERA_S, ERAS, GROWTH_AT, floorsAt, rhythmAt, OPENING_S, RUN_S, crowdLong, eraAt, eraIndexAt, latecomerChance, levelAt, planTick, DayState } from "./director";
 
 // a small deterministic random generator
 const seeded = (seed: number) => () => {
@@ -100,7 +100,7 @@ test("the crowd follows crowdLong and the multiplier of the difficulty", () => {
     }
     let expected = 0;
     for (let t = from; t < from + 120; t += 0.25) {
-        expected += (crowdLong(t) * 0.25) / 60;
+        expected += (crowdLong(t) * ARRIVAL_RATE * 0.25) / 60;
     }
     expect(n).toBeGreaterThan(expected * 0.7);
     expect(n).toBeLessThan(expected * 1.3);
@@ -157,4 +157,15 @@ test("the run is a week: a weekend morning is quiet, Friday evening is heavier t
     expect(rhythmAt(at(5, 16))).toBeLessThan(rhythmAt(at(2, 16))); // and a softer evening at the weekend
     expect(rhythmAt(at(5, 12))).toBeGreaterThan(rhythmAt(at(2, 12))); // a steady midday at the weekend
     expect(rhythmAt(at(5, 3))).toBe(rhythmAt(at(1, 3))); // the night is the night
+});
+
+test("the valve of the building: nothing changes while the lobbies are not full, then the arrivals thin out and stop", () => {
+    expect(crowdValve(0, 0.8)).toBe(1);
+    expect(crowdValve(20, 0.8)).toBe(1);
+    expect(crowdValve(30, 0.8)).toBeCloseTo(0.5, 5);
+    expect(crowdValve(40, 0.8)).toBe(0);
+    expect(crowdValve(80, 0.8)).toBe(0);
+    // the harder the level, the fuller the building may be
+    expect(crowdValve(28, 1.2)).toBe(1);
+    expect(crowdValve(28, 0.8)).toBeLessThan(1);
 });

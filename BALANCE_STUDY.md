@@ -300,3 +300,14 @@ the quiet help `mercyAt` (patience of new guests +12% when the bar is under 30, 
 the alarm from the third era, and the bored boost (VIPs, breakdowns, alarms up to 2.5x when the attention is under BORED_BELOW).
 Results: Normal 77% wins, green 54 / yellow 41 / red 6, coins left 280; Easy 97%, coins 188; Hard 59%, coins 283. The shop is complete at about 1925 s.
 Open: packed lobbies (>3 per floor) 33-50% of the day, decisions overload 21-32%, worst fall of the bar in 20 s 34-35.
+
+## Iteration 24: smaller groups, a valve on the building, levels come to the shelf
+
+The user (Easy, 8 floors, 14:50): about ten people on every floor, scenes lost in the crowd, groups drop in at once in the rush hours. Also: no timers on shop buttons, only coins and what is on the shelf.
+
+- Arrivals: 85 % singles, 15 % pairs (was 60 % singles, the rest 2-3). A rush raises how often somebody comes (`ARRIVAL_RATE` 1.15), not how many at once.
+- Singles alone made the game much harder (Normal 77 -> 47 % wins at rate 1.25): a group is served in one stop, singles are not.
+- Valve (`crowdValve`): nobody new comes when many already wait in the whole building: full flow up to 20 (Easy), 24 (Normal), 29 (Hard) waiting, zero at twice that. Packed lobbies (>3 per floor): Normal 36 -> 14 %, Easy 34 -> 9 %, Hard 50 -> 32 %.
+- With fewer guests the patience had to drop: Normal 0.55 -> 0.40 (wins 94 -> 78 %), Hard 0.6 -> 0.45 (wins 52 %). Easy untouched (100 % wins, no yellow).
+- Levels of an upgrade: the "Next level in" timer on the button is gone; level n of an upgrade comes to the shelf `LEVEL_STEP_S` = 60 s after level n-1 (`isOpen`), the shop then says "New in the shop".
+- Still outside the target: yellow bar on Normal/Hard (43/54 %), worst 20 s fall (34-37), coins left at the end (5-6: the bots spend everything).

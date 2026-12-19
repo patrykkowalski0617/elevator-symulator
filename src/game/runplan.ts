@@ -183,6 +183,12 @@ export const makeRunPlan = (seed: number): RunPlan => {
     };
 };
 
+/** every level after the first of an upgrade (not the cars) comes to the shop LEVEL_STEP_S later than the one before: a rich player meets the lower
+ *  levels one by one. It is the shelf that decides, not a timer on the button: the next level is simply not in the shop yet. */
+export const LEVEL_STEP_S = 60;
+export const isOpen = (plan: RunPlan, up: { id: string; prices: number[] }, have: number, timeS: number): boolean =>
+    isUnlocked(plan, up.id, timeS - (up.id === "car" ? 0 : Math.min(have, up.prices.length - 1) * LEVEL_STEP_S));
+
 export const isUnlocked = (plan: RunPlan, id: string, timeS: number): boolean => {
     const at = plan.unlock[id];
     return at === undefined || timeS >= at;

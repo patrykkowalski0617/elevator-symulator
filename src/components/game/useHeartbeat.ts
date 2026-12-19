@@ -16,7 +16,7 @@ import {
 import { weekdayAt } from "../../game/clock";
 import { RUN_S, growthAt, latecomerChance, mercyAt, levelAt, planTick } from "../../game/director";
 import { Progress, saveProgress } from "../../game/storage";
-import { RunPlan, isUnlocked } from "../../game/runplan";
+import { RunPlan, isOpen, LEVEL_STEP_S } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
 import { CuriosityState, canApplyCuriosity, curiosityTune, isSky, newCuriosities, planCuriosity } from "../../game/curiosities";
 import { launchSurprise } from "./surprises";
@@ -149,7 +149,7 @@ const beat = (d: HeartbeatDeps) => {
     // the first things a player meets: the guests, the day, and everything the shop shows
     ["guest", "flow"].forEach(markSeen);
     UPGRADES.forEach(up => {
-        if (isUnlocked(run.current.plan, up.id, t)) {
+        if (isOpen(run.current.plan, up, g.bought[up.id] || 0, t)) {
             markSeen(up.id);
         }
     });
@@ -170,7 +170,11 @@ const beat = (d: HeartbeatDeps) => {
     });
 
     // tell the player when something becomes affordable
-    const fresh = UPGRADES.filter(up => run.current.plan.unlock[up.id] > run.current.lastT && isUnlocked(run.current.plan, up.id, t));
+    const fresh = UPGRADES.filter(up => {
+        const have = g.bought[up.id] || 0;
+        const opens = run.current.plan.unlock[up.id] + (up.id === "car" || have === 0 ? 0 : Math.min(have, up.prices.length - 1) * LEVEL_STEP_S);
+        return have < up.prices.length && opens > run.current.lastT && isOpen(run.current.plan, up, have, t);
+    });
     run.current.lastT = t;
     if (fresh.length) {
         run.current.quietUntil = t + 15;
@@ -178,10 +182,10 @@ const beat = (d: HeartbeatDeps) => {
         toast(`New in the shop: ${fresh.map(u => u.name).join(", ")}`, "surge");
     }
     const canBuy = UPGRADES.filter(up => {
-        if (!isUnlocked(run.current.plan, up.id, t)) {
+        if (!isOpen(run.current.plan, up, g.bought[up.id] || 0, t)) {
             return false;
         }
-        const price = priceOf(g, up, sim.cars.length, carLimit(), t);
+        const price = priceOf(g, up, sim.cars.length, carLimit());
         return price !== null && g.coins >= price;
     }).length;
     // said once in the player's life: after that they know where the shop is
@@ -210,6 +214,7 @@ const beat = (d: HeartbeatDeps) => {
             tickMs: TICK_MS,
             crowd: DIFFICULTIES[g.diff].crowd,
             sat: g.satisfaction,
+            waiting: sim.passengers.filter(p => p.state === "waiting").length,
             broken: sim.cars.some(c => c.oos),
             alarmActive: sim.alarmMs > 0,
             lastAlarmAt: lastAlarmAt.current,

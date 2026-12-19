@@ -6,8 +6,8 @@ import { forTouch, isTouch } from "../../screen";
 import { CURIOSITIES } from "../../game/curiosities";
 import { GameApiContext } from "../../context";
 import { expressCarId, PRIORITY_CD_MS, Sim } from "../../simulation/engine";
-import { FEE_WORD, feeOf, perDay, GameState, carsNeeded, levelWaitS, nextText, priceOf, UPGRADES } from "../../game/game";
-import { RunPlan, isUnlocked } from "../../game/runplan";
+import { FEE_WORD, feeOf, perDay, GameState, carsNeeded, nextText, priceOf, UPGRADES } from "../../game/game";
+import { RunPlan, isOpen, isUnlocked } from "../../game/runplan";
 import { Btn, CarChip, SendStatus, LabBox, Payroll, LabChips, LabStep, Locked, Row, Shop, ShopItem, Small, Title } from "./GameStyled";
 import { CoinIcon, LockIcon, SendIcon } from "./icons";
 import { carLimit } from "./shared";
@@ -103,9 +103,8 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
                     <b>−{perDay(feeOf(g.bought, floors))} / day</b>
                 </Payroll>
             ) : null}
-            {UPGRADES.filter(up => isUnlocked(plan, up.id, t)).map(up => {
-                const price = priceOf(g, up, cars, carLimit(), t);
-                const wait = levelWaitS(g, up, t);
+            {UPGRADES.filter(up => isOpen(plan, up, g.bought[up.id] || 0, t)).map(up => {
+                const price = priceOf(g, up, cars, carLimit());
                 const have = g.bought[up.id] || 0;
                 const levels = up.prices.length;
                 return (
@@ -118,7 +117,7 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
                             <span>{up.name}</span>
                             {price === null ? (
                                 <span className="price plain">
-                                    {wait > 0 ? `Next level in ${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, "0")}` : have >= levels ? "Complete" : up.id === "express" || up.id === "service" ? `Needs ${carsNeeded(g.bought, up.id)} cars` : "Needs 2 cars"}
+                                    {have >= levels ? "Complete" : up.id === "express" || up.id === "service" ? `Needs ${carsNeeded(g.bought, up.id)} cars` : "Needs 2 cars"}
                                 </span>
                             ) : (
                                 <span className="price">

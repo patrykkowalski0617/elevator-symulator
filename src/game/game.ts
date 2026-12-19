@@ -38,7 +38,6 @@ export interface GameState {
     vipLost: number;
     waitTotalMs: number;
     bought: { [upgradeId: string]: number };
-    boughtAt?: { [upgradeId: string]: number }; // when the latest level was bought (seconds of the run): the next level waits LEVEL_GAP_S
     picks: string[]; // the perks chosen at the new floors
     stars: number;
 }
@@ -290,28 +289,14 @@ export const carsNeeded = (bought: { [id: string]: number }, id: string): number
     return Math.max(3, lines + 2);
 };
 
-/**
- * A level of an upgrade (not the cars) opens LEVEL_GAP_S after the level before it, so that a rich player does not buy the whole express car
- * in one go and meets every level in turn (the user: "I had so much money that I bought it all at once, I never met the lower levels").
- */
-export const LEVEL_GAP_S = 90;
-export const levelWaitS = (g: GameState, up: Upgrade, t: number): number => {
-    const at = (g.boughtAt || {})[up.id];
-    return up.id === "car" || at === undefined || (g.bought[up.id] || 0) >= up.prices.length ? 0 : Math.max(0, Math.ceil(at + LEVEL_GAP_S - t));
-};
-
-/** price of the next level of an upgrade, or null when maxed out (or no room for another car, or the next level is not open yet when t is given) */
+/** price of the next level of an upgrade, or null when maxed out (or no room for another car) */
 export const priceOf = (
     g: GameState,
     up: Upgrade,
     carsNow: number,
-    maxCars: number,
-    t?: number
+    maxCars: number
 ): number | null => {
     const have = g.bought[up.id] || 0;
-    if (t !== undefined && levelWaitS(g, up, t) > 0) {
-        return null;
-    }
     if (have >= up.prices.length) {
         return null;
     }
@@ -332,6 +317,12 @@ const randomInt = (rnd: () => number, min: number, max: number) =>
 // ---- the day: see clock.ts ---------------------------------------------
 export { DAY_START_H, ENDLESS_S_PER_H, MORNING_RUSH, EVENING_RUSH, hourAt, rushAt, isNight, flowAt } from "./clock";
 
+// Most arrivals are one person; a rush hour raises how OFTEN somebody comes, not how many come at once (people who are a group by
+// nature - a family, a tour, a party - are made elsewhere). The user: "in the rush hours a whole crowd drops in at once; too many".
+export const SINGLE_SHARE = 0.85;
+/** how much more often a person comes now that the groups are smaller (the mean group was 1.6, it is 1.15 now; singles are harder for the cars to serve than groups, so the rate was calibrated by the bots) */
+export const ARRIVAL_RATE = 1.15;
+
 /** a new group of people: where they stand and where they want to go */
 export const newArrival = (level: Level, rnd: () => number, timeS = 0) => {
     const floors = level.floors;
@@ -349,5 +340,5 @@ export const newArrival = (level: Level, rnd: () => number, timeS = 0) => {
     if (to === from) {
         to = (from + randomInt(rnd, 1, floors - 1)) % floors;
     }
-    return { from, to, count: rnd() < 0.6 ? 1 : randomInt(rnd, 2, 3) };
+    return { from, to, count: rnd() < SINGLE_SHARE ? 1 : 2 };
 };
