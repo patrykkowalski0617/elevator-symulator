@@ -1090,10 +1090,21 @@ export const LabChips = styled.div`
     flex-wrap: wrap;
     gap: ${SP[2]}px;
     margin: 0 0 ${SP[2]}px;
-    & > button {
+    & button {
         min-height: ${H.readout}px;
         padding: 0 ${SP[2]}px;
         font-size: ${FS.sm}px;
+    }
+    /* a chip with its tick: what has been looked at is dimmed */
+    & > span {
+        display: inline-flex;
+        gap: 2px;
+    }
+    & > span[data-done="1"] > button:last-child {
+        opacity: 0.5;
+    }
+    & > span > button:first-child {
+        padding: 0 ${SP[1]}px;
     }
 `;
 

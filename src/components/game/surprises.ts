@@ -4,14 +4,14 @@ import { AMBIENT_EVENT } from "./AmbientLife";
 import { SceneId, playScene } from "../floor/scenes";
 
 /** shows one of the little surprises (the same for the game and for the test lab); false when it cannot be shown now */
-export const launchSurprise = (sim: Sim, id: string, rnd: () => number, force = false, at?: { floor: number; side: "left" | "right" }, spot = force): boolean => {
+export const launchSurprise = (sim: Sim, id: string, rnd: () => number, force = false, at?: { floor: number; side: "left" | "right" }): boolean => {
     if (isSky(id)) {
         window.dispatchEvent(new CustomEvent(AMBIENT_EVENT, { detail: id }));
         return true;
     }
     if (isScene(id)) {
         const place = at || sceneTarget(id, sim.floors, rnd);
-        playScene({ id: id as SceneId, floor: place.floor, side: place.side, force, spot });
+        playScene({ id: id as SceneId, floor: place.floor, side: place.side, force });
         return true;
     }
     if (force) {
@@ -23,6 +23,7 @@ export const launchSurprise = (sim: Sim, id: string, rnd: () => number, force = 
             p.waitedMs = 0;
             p.soothedMs = 0;
             p.patienceMs = Math.max(p.patienceMs, 30000);
+            p.hopper = false; // a plain guest (a guest on the first floor is marked as a future jumper; the surprises want an ordinary one)
             return p;
         };
         const fromGround = id === "shopper" || id === "courier" || id === "dogwalker";
@@ -30,13 +31,18 @@ export const launchSurprise = (sim: Sim, id: string, rnd: () => number, force = 
         if (id === "charger") {
             p.phoned = true; // the battery ran flat on the phone they were looking at
         }
-        if (id === "quarrel") {
+        if (id === "quarrel" || id === "joke" || id === "chat") {
             const q = lone(1, 0);
             q.side = p.side;
         }
         // the smelly guest is the one the lab has just made (not any guest who happens to be waiting somewhere else)
         if (id === "gas") {
             p.role = "gas";
+            return true;
+        }
+        // the night shift of the lab goes at any hour (in a run it needs the late evening or the small hours)
+        if (id === "nightshift") {
+            p.role = "night";
             return true;
         }
         const ok = applyCuriosity(sim, id);

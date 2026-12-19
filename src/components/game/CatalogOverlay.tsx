@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { isSurprise } from "../../game/curiosities";
 import { CATALOG, CATEGORIES, CatId, isSeen, stageOf } from "../../game/catalog";
 import { DEMOS } from "../../game/demos";
-import { DoorIcon } from "./DoorIcon";
 import { FACE_HINTS } from "../../game/faces";
 import { Progress } from "../../game/storage";
 import { FEE_WORD, perDay, UPGRADES } from "../../game/game";
@@ -33,6 +31,8 @@ const TOP_H = HEAD_H + TABS_H; // all of it sticks to the top; the scene sticks 
 // what an empty card says it is, by category
 const UNSEEN: { [cat: string]: string } = { people: "A person", events: "An event", upgrades: "An upgrade", actions: "An action" };
 const allFaces = ALL_MOODS.filter(m => FACE_HINTS[m]);
+/** the cards of this category play a scene of the building next to the list (the people do not: their portraits move on the cards) */
+const hasScene = (cat: string): boolean => cat !== "people";
 
 /** "12/80": what the player has found out so far (faces and catalog entries) */
 export const catalogLabel = (progress: Progress): string => {
@@ -161,8 +161,10 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                         {(() => {
                             const inTab = CATALOG.filter(e => e.cat === catTab);
                             const isKnown = knownEntry;
-                            const chosen =
-                                inTab.find(e => e.id === demoId && isKnown(e)) ||
+                            // the people have no scene of the building: their portraits move on the cards (the lab plays any of them in the game)
+                            const chosen = !hasScene(catTab)
+                                ? undefined
+                                : inTab.find(e => e.id === demoId && isKnown(e)) ||
                                 inTab.find(isKnown);
                             return chosen ? (
                                 // sticky: the scene stays in view while the list scrolls (above it, or on the left of it on a wide screen)
@@ -201,7 +203,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                 const word = ({ people: "People", events: "Events", upgrades: "Upgrades", actions: "Actions" } as { [cat: string]: string })[catTab] || "Entries";
                                 return `${word} you have seen: ${inTab.filter(knownEntry).length}/${inTab.length}. `;
                             })()}
-                            🎬 in the corner of a card marks a little scene or surprise of the building: a spotlight shows where it is about to begin. What you have met in a run is written down here the moment you meet it. The cards with question marks are things you have not seen yet: they stay empty until you do.
+                            What you have met in a run is written down here the moment you meet it. The cards with question marks are things you have not seen yet: they stay empty until you do.
                         </Small>
                         <Faces style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))" }}>
                             {/* what the player has seen first; the rest are empty cards with question marks, nothing is told about them */}
@@ -209,32 +211,20 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                 .sort((a, b) => Number(knownEntry(b)) - Number(knownEntry(a)))
                                 .map(e => {
                                 const known = knownEntry(e);
-                                const picked = known && playing === e.id;
+                                const picked = known && hasScene(e.cat) && playing === e.id;
                                 return (
                                     <FaceCard
                                         key={e.id}
                                         data-playing={picked}
                                         seen={known}
-                                        onClick={known ? () => setDemoId(e.id) : undefined}
+                                        onClick={known && hasScene(e.cat) ? () => setDemoId(e.id) : undefined}
                                         style={{
                                             textAlign: "left",
-                                            cursor: known ? "pointer" : undefined,
+                                            cursor: known && hasScene(e.cat) ? "pointer" : undefined,
                                             outline: picked ? `2px solid ${T.lamp}` : undefined
                                         }}
                                     >
-                                        {known && isSurprise(e.id) ? (
-                                            <span title="A little scene or surprise of the building" style={{ position: "absolute", top: SP[2], right: SP[2], fontSize: 26, lineHeight: 1, zIndex: 1 }}>
-                                                🎬
-                                            </span>
-                                        ) : null}
                                         {e.cat === "people" ? <Portrait id={e.id} known={known} /> : null}
-                                        {e.id === "doors" && known ? (
-                                            <div style={{ display: "flex", gap: SP[2], marginBottom: SP[1] }}>
-                                                {[1, 2, 3].map(n => (
-                                                    <DoorIcon key={n} size={44} trim={n} />
-                                                ))}
-                                            </div>
-                                        ) : null}
                                         <b>{known ? shown(e).name : "???"}</b>
                                         <div style={{ margin: `${SP[1]}px 0` }}>
                                             {known ? forTouch(shown(e).text) : e.hint ? <i>{forTouch(e.hint)}</i> : `${UNSEEN[e.cat] || "Something"} you have not seen yet.`}

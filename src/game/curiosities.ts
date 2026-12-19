@@ -357,11 +357,6 @@ export const applyCuriosity = (sim: Sim, id: string): boolean => {
     return true;
 };
 
-/** the cards of the catalog marked with the clapperboard: every little surprise of the building (the scenes, and the guests with a story of their own); the
- *  man in the bowler hat is the "inspector" of the scheduler */
-export const isSurprise = (catalogId: string): boolean =>
-    catalogId === "bowler" || CURIOSITIES.some(c => c.id === catalogId && !c.manual && c.weight > 0 && c.kind !== "filler");
-
 export const isScene = (id: string) => (CURIOSITIES.find(c => c.id === id) || { kind: "" }).kind === "scene";
 
 /** where a scene happens: the painter on the stairs side, the lamp and the rest on either lobby. With `crowd` (how many people wait in a lobby) it

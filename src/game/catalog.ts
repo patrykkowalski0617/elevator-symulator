@@ -324,7 +324,7 @@ export const CATALOG: Entry[] = [
         id: "growth",
         cat: "events",
         name: "The tower grows",
-        text: "The owner adds one floor at a time, from floor 4 up to floor 10 at the top, and every new floor lets you choose one of three perks. The first floor comes after 4 minutes, then the gaps grow longer, up to 5 minutes. New tenants move in, and new trouble moves in with them: VIPs and breakdowns after 6 minutes; kids, furniture trolleys and double breakdowns after 12; fire alarms after 12. Salaries, subscriptions and the electricity of the cars rise 18% with every floor above floor 4. A new shelf opens in the shop five seconds after every new floor, and the next level of an upgrade opens 90 seconds after the one before. The first minute and a half is always calm.",
+        text: "The owner adds one floor at a time, from floor 4 up to floor 10 at the top, and every new floor lets you choose one of three perks. The first floor comes after 4 minutes, then the gaps grow longer, up to 5 minutes. New tenants move in, and new trouble moves in with them: VIPs and breakdowns after 6 minutes; kids and furniture trolleys after 12; fire alarms after 12. Salaries, subscriptions and the electricity of the cars rise 18% with every floor above floor 4. A new shelf opens in the shop five seconds after every new floor, and the next level of an upgrade opens 90 seconds after the one before. The first minute and a half is always calm.",
         where: "After 4, 8, 12.5, 17, 22 and 27 minutes of play",
         chance: "Six times a run; then the tower is complete.",
         hint: "Up, and up."
@@ -562,15 +562,6 @@ export const CATALOG: Entry[] = [
         where: "Any time, from 12 minutes of play",
         chance: "Very rare: a planned event, never twice within 12 minutes.",
         hint: "Eighteen seconds of darkness."
-    },
-    {
-        id: "double",
-        cat: "events",
-        name: "Two cars down",
-        text: "Sometimes one breakdown takes a second car down with it. Both finish their last trip, both need an engineer: click each one, or buy remote monitoring.",
-        where: "From 12 minutes of play, with 3+ cars",
-        chance: "30% of the breakdowns from 12 minutes on.",
-        hint: "Bad luck comes in pairs."
     },
     {
         id: "railing",

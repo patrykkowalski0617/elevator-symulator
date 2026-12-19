@@ -1,5 +1,5 @@
-import { MUSIC_PATIENCE, applyCuriosity, isScene, isSurprise } from "./curiosities";
-import { runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
+import { MUSIC_PATIENCE, applyCuriosity } from "./curiosities";
+import { runEvent, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
 import {
     Sim,
     Kind,
@@ -808,16 +808,6 @@ export const DEMOS: { [id: string]: Demo } = {
             }
         }
     },
-    double: {
-        floors: 5,
-        cars: 3,
-        lengthS: 60,
-        look: "Two cars go out of service at once. Both need an engineer.",
-        setup: sim => {
-            sim.cars.forEach(c => (c.pos = 2));
-            runBreakdown(sim, true);
-        }
-    },
     phone: {
         floors: 4,
         cars: 1,
@@ -909,25 +899,6 @@ export const DEMOS: { [id: string]: Demo } = {
 
 // the cards that show a scene of another card: the man in the bowler hat shuts the window, and the actions are done on the scenes
 // of what they act on (the broken car, the express doors, the dog walker)
-// The cards marked with the clapperboard begin with the spotlight: the scenes of the building light their own place; the guests with a story of their
-// own are lit where they wait (over the first of them, at the shafts).
-Object.keys(DEMOS)
-    .filter(id => isSurprise(id) && !isScene(id) && id !== "bowler")
-    .forEach(id => {
-        const d = DEMOS[id];
-        const tick = d.tick;
-        d.tick = (sim, ms, st) => {
-            if (!st.spotLit && ms >= 300 && sim.passengers.length) {
-                st.spotLit = true;
-                const p = sim.passengers[0];
-                const side = p.side === "right" ? "right" : "left";
-                window.dispatchEvent(new CustomEvent("lift-scene", { detail: { id: "light", floor: p.from, side, at: side === "left" ? 86 : 14, demo: true } }));
-            }
-            if (tick) {
-                tick(sim, ms, st);
-            }
-        };
-    });
 DEMOS.bowler = DEMOS.window;
 DEMOS.callengineer = DEMOS.breakdown;
 DEMOS.expressstop = DEMOS.express;

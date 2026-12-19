@@ -156,6 +156,22 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
         </Shop>
 );
 
+const LAB_DONE_KEY = "lift-lab-done";
+
+/** the lab chips for the guests and the events that are not in the list of surprises (every other person of the catalog is in CURIOSITIES) */
+export const LAB_GUEST_CHIPS: string[][] = [
+    ["guest", "Guest"],
+    ["vip", "VIP"],
+    ["late", "Latecomer"],
+    ["tech", "Engineer"],
+    ["overload", "Overload"],
+    ["rush", "Crowd"],
+    ["breakdown", "Breakdown"],
+    ["tour", "Flat viewing"],
+    ["delegation", "Delegation"],
+    ["heat", "Heat wave"]
+];
+
 export const TestLab: React.FC<{
     api: Api;
     toast: ToastFn;
@@ -165,6 +181,33 @@ export const TestLab: React.FC<{
     onFloors: (n: number) => void;
     onSurprise: (id: string) => void;
 }> = ({ api, toast, bought, onLevel, floors, onFloors, onSurprise }) => {
+    // what has been looked at in the lab: ticked by hand, kept in the browser
+    const [done, setDone] = useState<{ [id: string]: boolean }>(() => {
+        try {
+            return JSON.parse(window.localStorage.getItem(LAB_DONE_KEY) || "{}");
+        } catch (e) {
+            return {};
+        }
+    });
+    const tick = (id: string) => {
+        const next = { ...done, [id]: !done[id] };
+        if (!next[id]) {
+            delete next[id];
+        }
+        setDone(next);
+        window.localStorage.setItem(LAB_DONE_KEY, JSON.stringify(next));
+    };
+    const chipIds = [...LAB_GUEST_CHIPS.map(c => c[0]), ...CURIOSITIES.map(c => c.id)];
+    const chip = (id: string, label: React.ReactNode, onClick: () => void, title?: string) => (
+        <span key={id} data-done={done[id] ? "1" : undefined}>
+            <Btn small title={done[id] ? "Checked: click to untick" : "Tick when you have looked at it"} aria-label={"Tick " + id} onClick={() => tick(id)}>
+                {done[id] ? "☑" : "☐"}
+            </Btn>
+            <Btn small title={title} onClick={onClick}>
+                {label}
+            </Btn>
+        </span>
+    );
     const launch = (id: string) => {
         const msg = api.lab(id);
         if (msg) {
@@ -176,21 +219,7 @@ export const TestLab: React.FC<{
             <h3>Test lab</h3>
             <Small style={{ marginBottom: SP[2] }}>Everything appears at once, in the lobby. Lab guests count in the score.</Small>
             <LabChips>
-                {[
-                    ["guest", "Guest"],
-                    ["vip", "VIP"],
-                    ["late", "Latecomer"],
-                    ["overload", "Overload"],
-                    ["rush", "Crowd"],
-                    ["breakdown", "Breakdown"],
-                    ["tour", "Flat viewing"],
-                    ["delegation", "Delegation"],
-                    ["heat", "Heat wave"]
-                ].map(([id, label]) => (
-                    <Btn key={id} small onClick={() => launch(id)}>
-                        {label}
-                    </Btn>
-                ))}
+                {LAB_GUEST_CHIPS.map(([id, label]) => chip(id, label, () => launch(id)))}
             </LabChips>
             <h3>Floors</h3>
             <LabChips>
@@ -201,19 +230,22 @@ export const TestLab: React.FC<{
                 ))}
             </LabChips>
             <h3>Surprises</h3>
-            <Small style={{ marginBottom: SP[2] }}>{CURIOSITIES.length} in the catalog. ★ rare, ★★ very rare.</Small>
+            <Small style={{ marginBottom: SP[2] }}>
+                {CURIOSITIES.length} in the catalog. ★ rare, ★★ very rare. ☐ ticks what you have looked at ({chipIds.filter(id => done[id]).length}/{chipIds.length} so far).{" "}
+                <Btn small onClick={() => { setDone({}); window.localStorage.removeItem(LAB_DONE_KEY); }}>Clear the ticks</Btn>
+            </Small>
             <LabChips>
-                {CURIOSITIES.map(c => (
-                    <Btn
-                        key={c.id}
-                        small
-                        title={c.kind + (c.when === "any" ? "" : ", " + c.when) + (c.rarity === "veryrare" ? ", very rare" : c.rarity === "rare" ? ", rare" : "")}
-                        onClick={() => (c.manual && c.kind !== "filler" ? launch(c.id) : onSurprise(c.id))}
-                    >
-                        {c.name}
-                        {c.rarity === "veryrare" ? " ★★" : c.rarity === "rare" ? " ★" : ""}
-                    </Btn>
-                ))}
+                {CURIOSITIES.map(c =>
+                    chip(
+                        c.id,
+                        <>
+                            {c.name}
+                            {c.rarity === "veryrare" ? " ★★" : c.rarity === "rare" ? " ★" : ""}
+                        </>,
+                        () => (c.manual && c.kind !== "filler" ? launch(c.id) : onSurprise(c.id)),
+                        c.kind + (c.when === "any" ? "" : ", " + c.when) + (c.rarity === "veryrare" ? ", very rare" : c.rarity === "rare" ? ", rare" : "")
+                    )
+                )}
             </LabChips>
             <h3>Upgrades</h3>
             <Small style={{ marginBottom: SP[2] }}>Free, any level.</Small>

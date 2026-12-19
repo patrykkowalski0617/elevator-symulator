@@ -212,6 +212,18 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
                             ? "Needs two cars, and no other breakdown or alarm going on."
                             : `Car ${id + 1} is broken. Click its shaft to call the engineer.`;
                     }
+                    case "tech": {
+                        // the engineer: a broken car (the lab breaks one if none is) and him on his way to it
+                        let id = sim.cars.findIndex(c => c.oos && !c.asleep);
+                        if (id < 0) {
+                            const b = breakDown(sim, true);
+                            if (b === null) {
+                                return "Needs two cars, and no other breakdown or alarm going on.";
+                            }
+                            id = b;
+                        }
+                        return callEngineer(sim, id) ? `Car ${id + 1} is broken: the engineer is on his way.` : "Not now.";
+                    }
                     case "alarm":
                         startAlarm(sim);
                         return "Fire alarm!";
