@@ -98,7 +98,7 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
         <Shop>
             <Title className="shop-title">Shop</Title>
             {feeOf(g.bought, floors) > 0 ? (
-                <Payroll title="Salaries and subscriptions are paid every day of the clock on the wall, out of the rent, and they grow with the tower (18% for every floor above five). The number next to your coins already has them taken off.">
+                <Payroll title="Salaries and subscriptions are paid every day of the clock on the wall, out of the rent, and they grow with the tower (18% for every floor above floor 4). The number next to your coins already has them taken off.">
                     <span>Salaries and subscriptions</span>
                     <b>−{perDay(feeOf(g.bought, floors))} / day</b>
                 </Payroll>

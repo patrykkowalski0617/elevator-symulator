@@ -493,7 +493,7 @@ const Game: React.FC = () => {
     const labSetFloors = (n: number) => {
         labFloors.value = n;
         setNumberOfFloors(n);
-        toast(`Lab: ${n} floors.`, "surge");
+        toast(`Lab: top floor ${n - 1}.`, "surge");
         redraw();
     };
     // development only: ?floors=13&cars=4 in the address sets the size of the building (to see how a big one lays out on a phone)

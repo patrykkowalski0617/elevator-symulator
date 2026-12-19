@@ -52,8 +52,8 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "VIP",
         text: "A grey suit with a red tie, a briefcase and very little patience. A VIP counts the whole trip, waiting plus riding: under 40 seconds pays a fat tip (about 20 coins) and a lot of points, over 75 seconds and the boss hears about it.",
-        where: "From 6 minutes of play (7 floors)",
-        chance: "On average one every 60 seconds at 7 floors, 45 at 9, 40 at 11 and 35 at 13.",
+        where: "From 6 minutes of play (top floor 6)",
+        chance: "On average one every 60 seconds with top floor 6, 45 with top floor 8, 40 with top floor 10 and 35 with top floor 12.",
         hint: "Wears a tie and carries a briefcase."
     },
     {
@@ -88,7 +88,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Mover with a trolley",
         text: "A trolley of furniture: 3 of the 4 places, slow to board, and no stairs. Send it with a crowd and somebody stays behind.",
-        where: "From 12 minutes of play (9 floors), and on moving day",
+        where: "From 12 minutes of play (top floor 8), and on moving day",
         chance: "A third of the guests with special needs: about one every minute between rush hours.",
         hint: "Takes three places and never apologises."
     },
@@ -97,7 +97,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Naughty kid",
         text: "Gets in and presses four buttons at random. The dots in the corner of the cabin are the floors the car must now visit (one per floor, the top floors on top). A lollipop, a balloon and no remorse. Getting out, the kid sometimes lets go of the balloon: look up.",
-        where: "From 12 minutes of play (9 floors)",
+        where: "From 12 minutes of play (top floor 8)",
         chance: "About one every 70 seconds.",
         hint: "Small, quick, and fond of buttons."
     },
@@ -324,7 +324,7 @@ export const CATALOG: Entry[] = [
         id: "growth",
         cat: "events",
         name: "The tower grows",
-        text: "The owner adds one floor at a time, from 5 up to 11, and every new floor lets you choose one of three perks. The first floor comes after 4 minutes, then the gaps grow longer, up to 5 minutes. New tenants move in, and new trouble moves in with them: VIPs and breakdowns after 6 minutes; kids, furniture trolleys and double breakdowns after 12; fire alarms after 12. Salaries, subscriptions and the electricity of the cars rise 18% with every floor above five. A new shelf opens in the shop five seconds after every new floor, and the next level of an upgrade opens 90 seconds after the one before. The first minute and a half is always calm.",
+        text: "The owner adds one floor at a time, from floor 4 up to floor 10 at the top, and every new floor lets you choose one of three perks. The first floor comes after 4 minutes, then the gaps grow longer, up to 5 minutes. New tenants move in, and new trouble moves in with them: VIPs and breakdowns after 6 minutes; kids, furniture trolleys and double breakdowns after 12; fire alarms after 12. Salaries, subscriptions and the electricity of the cars rise 18% with every floor above floor 4. A new shelf opens in the shop five seconds after every new floor, and the next level of an upgrade opens 90 seconds after the one before. The first minute and a half is always calm.",
         where: "After 4, 8, 12.5, 17, 22 and 27 minutes of play",
         chance: "Six times a run; then the tower is complete.",
         hint: "Up, and up."
@@ -352,7 +352,7 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Fire alarm",
         text: "Red strobes on every floor. All cars go down to the ground floor, riders get out there, everybody waiting takes the stairs. When it is over, everybody carries on from wherever they ended up. Usually a drill; sometimes somebody at a house-warming has burnt the snacks. No penalty, and 20 coins for keeping calm.",
-        where: "From 18 minutes of play (11 floors)",
+        where: "From 18 minutes of play (top floor 10)",
         chance: "Rare: about once every 11 minutes, never twice within 8.",
         hint: "Everybody out!"
     },

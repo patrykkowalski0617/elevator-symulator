@@ -103,7 +103,7 @@ export const BriefingScreen: React.FC<{
                     <li key={line}>{forTouch(line)}</li>
                 ))}
             </HowTo>
-            <Small>Every four to five minutes the tower grows by a floor, from five up to eleven. If satisfaction hits zero, the run is over.</Small>
+            <Small>Every four to five minutes the tower grows by a floor, from floor 4 up to floor 10. If satisfaction hits zero, the run is over.</Small>
             <Row style={{ marginTop: SP[4] }}>
                 <Btn onClick={() => onBack()}>Back</Btn>
                 <Btn primary onClick={() => onStart()}>
@@ -190,7 +190,7 @@ export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id
     return (
     <Overlay style={{ background: "rgba(8,9,12,0.55)" }}>
         <Card>
-            <h2>{floors} floors</h2>
+            <h2>Top floor: {floors - 1}</h2>
             <Small style={{ marginBottom: SP[3] }}>The building grew. Choose one perk for the rest of the run.</Small>
             {offer.map(id => {
                 const p = PICKS.find(x => x.id === id)!;
@@ -204,7 +204,7 @@ export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id
                     </LevelCard>
                 );
             })}
-            <Small style={{ marginTop: SP[3], opacity: 0.8 }}>A taller tower costs more to run: salaries and subscriptions rise 18% with every floor above five, and so does the electricity of the cars.</Small>
+            <Small style={{ marginTop: SP[3], opacity: 0.8 }}>A taller tower costs more to run: salaries and subscriptions rise 18% with every floor above floor 4, and so does the electricity of the cars.</Small>
         </Card>
     </Overlay>
     );
