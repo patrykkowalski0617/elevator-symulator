@@ -112,6 +112,10 @@ export const LEAVE_MS = 1800; // walk to the stairs after losing patience...
 export const LEAVE_FAR_MS = 4200; // ...from the far side of the building
 export const STAIRS_UP_SPEED = 0.28; // floors / s on foot
 export const STAIRS_DOWN_SPEED = 0.38;
+const WAVE_S = 10; // three give-ups within ten seconds are a wave
+const WAVE_N = 3;
+const WAVE_RELIEF = 0.25;
+const waveOf = new WeakMap<object, number[]>();
 export const PATIENCE_BASE_MS = 22000;
 export const PATIENCE_PER_FLOOR_MS = 8500; // the further away, the longer they wait
 // An elevator needs about 5 s of doors and boarding, a flight of stairs 3 s: for
@@ -1049,7 +1053,7 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
             // carId / place stay: they tell where the walk out begins
             if (sim.alarmMs > 0 && leaving.to !== floor) {
                 leaving.evac = true; // evacuated: the trip goes on after the alarm
-                leaving.dest = leaving.to;
+                leaving.dest = leaving.to; // (p.to stays: it is the colour of their floor; the drawing puts an evacuee's exit on the ground floor)
             }
             if (leaving.kind === "tech" && leaving.fixCar >= 0 && !leaving.evac && leaving.to === floor && sim.cars[leaving.fixCar] && sim.cars[leaving.fixCar].oos) {
                 // the engineer came up in a free car: he walks to the doors of the broken one and works there
@@ -1580,6 +1584,17 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                 // the stairs are on the left: from the right it is a longer walk
                 p.timer = (p.side === "right" ? LEAVE_FAR_MS : LEAVE_MS) + (p.hop ? JUMP_MS : 0);
                 sim.gaveUp++;
+                // a wave of give-ups calms the rest: whoever still waits gets a quarter of his patience back (the crowd does not leave in one blow)
+                const times = (waveOf.get(sim) || []).filter(t => sim.time - t <= WAVE_S * 1000).concat(sim.time);
+                waveOf.set(sim, times);
+                if (times.length >= WAVE_N) {
+                    sim.passengers.forEach(q => {
+                        if (q.state === "waiting" && q !== p) {
+                            q.soothedMs += q.patienceMs * WAVE_RELIEF;
+                        }
+                    });
+                    waveOf.set(sim, []);
+                }
             }
         }
     });

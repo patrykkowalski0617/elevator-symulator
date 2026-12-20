@@ -1013,31 +1013,6 @@ export const ShopBtn = styled(Btn)<{ ready: boolean }>`
     }
 `;
 
-const alarmBlink = keyframes`
-    from { background: #8c0f0a; }
-    to { background: #d92b20; }
-`;
-
-// the fire alarm: a red strip across the top of the screen
-export const AlarmBanner = styled.div`
-    ${uiFont}
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 90;
-    padding: ${SP[2]}px ${SP[3]}px;
-    text-align: center;
-    font-size: ${FS.sm}px;
-    font-weight: 600;
-    color: #fff;
-    animation: ${alarmBlink} 0.5s ease-in-out infinite alternate;
-    pointer-events: none;
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
-        background: #b3201a;
-    }
-`;
 
 // a power cut: a gray strip at the top (the darkness itself is in the building: see Blackout; the rest of the screen stays as it is)
 export const PowerDim = styled.div`

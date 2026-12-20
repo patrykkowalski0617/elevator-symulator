@@ -65,9 +65,9 @@ export const LONG_PAY = 0.85;
 // the difficulties of the long game (tuned with the bots, see BALANCE_STUDY.md): Hard is what Normal used to be,
 // Normal is a little kinder (a first-time player has to be able to get through the first floors)
 // the values of the last studies (g9/g10 in BALANCE_STUDY.md): warmth is how much a good delivery warms the bar
-export const LONG_NORMAL = { crowd: 1.0, patience: 0.3, loss: 1.3, warmth: 0.77, coins: 1.0 };
+export const LONG_NORMAL = { crowd: 1.1, patience: 0.3, loss: 1.3, warmth: 0.77, coins: 1.0 };
 export const LONG_EASY = { crowd: 0.7, patience: 0.27, loss: 1.2, warmth: 0.8, coins: 1.0 }; // Easy is for the story and the secrets: few guests, a quiet tower, time to look around
-export const LONG_HARD = { crowd: 1.25, patience: 0.34, loss: 1.3, warmth: 0.68, coins: 1.0 };
+export const LONG_HARD = { crowd: 1.3, patience: 0.34, loss: 1.3, warmth: 0.68, coins: 1.0 };
 
 const PAY_ORIGINAL = ENDLESS_PAY;
 const HARD_ORIGINAL = { ...DIFFICULTIES.hard };

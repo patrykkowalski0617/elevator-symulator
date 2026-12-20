@@ -334,3 +334,6 @@ Values in the game (director.ts `LONG_*`): Normal crowd 1.0 / patience 0.3 / los
 Normal: win 81 % (target 55–75, a little high), green 67, yellow 30. Hard: win 55 %, green 44, yellow 53 (high). Easy: win 94 %.
 Open on Normal and Hard whatever loss/warmth is (they do not move with these numbers): give-up bursts in 10 s 11–12 (target ≤9), decision overload 30–36 % (≤24), worst fall 27 (≤26), first-era bar 65–67 (≥70).
 Tried and dropped: wider spread of patience (3600 ms step): it broke the "people take the stairs" engine test and was not proven; reverted.
+
+## g15 (the wave relief) and the state before the 3-day pause (1.8.0)
+engine.ts: three give-ups within 10 s soothe everybody still waiting by 25 % of his patience (`WAVE_*`). g15 (crowd 1.0 Normal / 1.25 Hard): give-ups in 10 s 7 / 8 / 7 (target <=9), Normal first era 70, worst fall 25; wins rose (Normal 80 %, Hard 64 %), so crowd went to 1.1 (Normal) and 1.3 (Hard) in the game. g16 (Normal 1.1, Hard 1.35 + warmth 0.75) was still running and is not in the game. Still open: decision overload 28-32 % (<=24), Hard yellow 54 %, Hard green 43 %.

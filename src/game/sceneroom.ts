@@ -39,7 +39,7 @@ export const lobbyCrowd = (sim: Sim, floor: number, side: "left" | "right"): num
     sim.passengers.filter(
         p =>
             ((p.state === "waiting" || p.state === "boarding" || p.state === "leaving" || p.state === "repairing") && p.from === floor && p.side === side) ||
-            (p.state === "exiting" && p.to === floor && p.exitSide === side)
+            (p.state === "exiting" && (p.evac ? 0 : p.to) === floor && p.exitSide === side)
     ).length;
 
 /**

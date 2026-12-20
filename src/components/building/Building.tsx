@@ -8,6 +8,7 @@ import BuildingSky from "./BuildingSky";
 import { Resolved } from "../../game/weather";
 import Roof from "../roof/Roof";
 import BuildingWeather from "./BuildingWeather";
+import { Gardener } from "../floor/Gardener";
 import { useXmas, XmasRoof, XmasWalls } from "../xmas/Xmas";
 import { FloorStyled, FloorBackdrop, FlatTint, EdgeShade } from "../floor/FloorStyled";
 import { floorColor, floorEdgeColor } from "../../style_mixin";
@@ -69,6 +70,7 @@ export const BuildingView: React.FC<{ demo?: number; bare?: boolean; wx?: Resolv
                     side="right"
                     floorWidth={floorWidth}
                 ></FloorsStack>
+                {bare ? null : <Gardener demo={!!demo} />}
             </Sky>
             {demo ? null : <BuildingWeather />}
         </BuildingStyled>

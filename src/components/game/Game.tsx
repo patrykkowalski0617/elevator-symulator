@@ -76,7 +76,6 @@ import {
     Btn,
     Toasts,
     Toast,
-    AlarmBanner,
     PowerDim
 } from "./GameStyled";
 
@@ -836,11 +835,6 @@ const Game: React.FC = () => {
                 <LabDock>
                     <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} floors={sim.floors} onFloors={labSetFloors} onSurprise={labSurprise} />
                 </LabDock>
-            ) : null}
-            {screen === "playing" && api.getSim().alarmMs > 0 ? (
-                <AlarmBanner>
-                    Fire alarm: the cars are returning to the ground floor. Everybody out by the stairs!
-                </AlarmBanner>
             ) : null}
             {screen === "playing" && api.getSim().powerMs > 0 ? (
                 <PowerDim>

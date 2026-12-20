@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
 import { Dude } from "./FloorStyled";
-import { PlantSpot, plantsIn, nextPlantLobby } from "../../game/plants";
+import { PlantSpot, plantsIn } from "../../game/plants";
+import { GardenPlan } from "../../game/gardener";
 import { isSoundFrozen, playAt, soundLength, stopSound, whistle } from "../../game/sound";
 import { StickManStyled, StickManHead, Hat, PaintKit, FlatCap, HeadGear, Gear, STAIR_X, stairW } from "../stickman/StickManStyled";
 import { lookFor } from "../../game/variety";
@@ -12,6 +13,8 @@ import { lookFor } from "../../game/variety";
 // The game (or the test lab) sends the event, the floor that is meant plays it.
 
 export const SCENE_EVENT = "lift-scene";
+/** the gardener has just watered the plant of this lobby: { floor, side, demo } */
+export const WATERED_EVENT = "lift-plant-watered";
 export type SceneId = "bulb" | "window" | "painter" | "mop" | "plant";
 export const SCENE_IDS: SceneId[] = ["bulb", "window", "painter", "mop", "plant"];
 export interface SceneCall {
@@ -22,8 +25,6 @@ export interface SceneCall {
     step?: "L" | "R" | "T"; // the cleaner: mops the left lobby, then the right one, then goes up the stairs
     kit?: "paint" | "mop"; // what the one who comes down in the elevator carries
     color?: string; // the painter: the color of this job (the first flight draws it, the next ones get it)
-    left?: number; // the gardener: how many more plants he waters after this one (he walks on to the next lobby that has one)
-    from?: "stairs" | "edge"; // the gardener: comes down the stairs of this floor, or from the edge of the lobby (he was in the lobby before)
     force?: boolean; // the test lab: play it again even if it has been played on this floor
     demo?: boolean; // meant for the small building of the catalog (the game ignores it; and the catalog ignores what is not marked)
 }
@@ -93,15 +94,7 @@ export const playScene = (call: SceneCall) => window.dispatchEvent(new CustomEve
 /** when the cleaner may whistle again (ms): the pause between his tunes goes on from one lobby to the next */
 let whistleNext = 0;
 const WHISTLE_PAUSE_S = 5;
-const DUR: { [id: string]: number } = { bulb: 30, window: 9, windowClose: 7, painter: 6.5, mopL: 9, mopR: 9, mopT: 8.5, plant: 14 };
-// The gardener waters 2 to 4 plants of the lobby, one after another: he walks in (3 s), and at every plant he stands (pour from 0.4 s to 3.4 s of its 4.6 s), then
-// steps to the next; after the last one he walks out (2.5 s). All the beats of the walk, the can and the water are placed on this one clock.
-export const GARDEN_IN_S = 3;
-export const GARDEN_STEP_S = 4.6;
-export const GARDEN_OUT_S = 2.5;
-export const gardenSeconds = (n: number): number => GARDEN_IN_S + n * GARDEN_STEP_S + GARDEN_OUT_S;
-/** the moment (s from the start) the gardener stands at his k-th plant */
-export const gardenAt = (k: number): number => GARDEN_IN_S + k * GARDEN_STEP_S;
+const DUR: { [id: string]: number } = { bulb: 30, window: 9, windowClose: 7, painter: 6.5, mopL: 9, mopR: 9, mopT: 8.5 };
 // the wet patch of the mop comes in seven shapes; most of the patches of a building have its main shape (game/variety.ts)
 export const PUDDLES = 7;
 const nextPuddle = (): number => lookFor("puddle", Math.random());
@@ -111,7 +104,7 @@ export const DUR_WINDOW = DUR.window;
 const WINDOW_OPEN_S: [number, number] = [70, 120]; // how long a window stays open before somebody closes it
 
 export interface FloorScene {
-    active: { id: string; key: number; at: number; to: number; atPx?: number; cross: number; color?: string; stops?: number[]; dur?: number; out?: string; guest?: number } | null;
+    active: { id: string; key: number; at: number; to: number; atPx?: number; cross: number; color?: string; guest?: number } | null;
     winOpen: number | null; // the window that is open now (0 or 1)
     paintColor: string | null; // the color of the railing of this flight (null: bare)
     signAt: number | null; // the "wet floor" sign of the cleaner (percent of the lobby)
@@ -157,19 +150,19 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
     stateRef.current = { windows, waiters };
 
     useEffect(() => {
-        const go = (id: string, at: number, to: number, atPx?: number, color?: string, extra?: { stops: number[]; dur: number; out?: string }, guest?: number) => {
+        const go = (id: string, at: number, to: number, atPx?: number, color?: string, guest?: number) => {
             // the lamp burning out is a recorded sample (nothing without it), the window is synthesized
             const heard = id === "bulb" ? "bulb" : "";
             if (heard) {
                 playAt(heard, side);
             }
             busy.current = true;
-            setActive({ id, key: ++key.current, at, to, atPx, cross: crossPx, color, guest, ...extra });
+            setActive({ id, key: ++key.current, at, to, atPx, cross: crossPx, color, guest });
             later(() => {
                 busy.current = false;
                 resumeRef.current = null;
                 setActive(null);
-            }, extra ? extra.dur : DUR[id]);
+            }, DUR[id]);
         };
         const onScene = (e: Event) => {
             const c = (e as CustomEvent).detail as SceneCall;
@@ -216,7 +209,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                     })
                 );
                 open.current = idx;
-                go("window", 4, w[idx], undefined, undefined, undefined, guest.id);
+                go("window", 4, w[idx], undefined, undefined, guest.id);
                 later(() => setWinOpen(idx), 3.2);
                 // the creak begins as the sash starts to slide up (the recording starts with the animation)
                 later(() => playAt("windowOpen", side), 3.2);
@@ -237,6 +230,26 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                 setWet(true);
                 later(() => setWet(false), DUR.painter + WET_PAINT_S);
                 later(() => setPaintColor(color), DUR.painter - 0.3);
+                // he whistles while he paints, like the cleaner: the tunes keep the same pause (one flight is 6.5 s, so a tune fits in it or waits for the next one)
+                const t0 = Date.now();
+                later(() => {
+                    const left = DUR.painter - (Date.now() - t0) / 1000;
+                    if (left < 2.5 || !whistle(Math.min(6, left - 0.3))) {
+                        return;
+                    }
+                    const sec = Math.min(6, left - 0.3);
+                    whistleNext = Date.now() + (sec + WHISTLE_PAUSE_S) * 1000;
+                    const until = Date.now() + sec * 1000;
+                    const flip = (on: boolean) => {
+                        if (Date.now() > until || isSoundFrozen()) {
+                            setPursed(false);
+                            return;
+                        }
+                        setPursed(on);
+                        later(() => flip(!on), on ? 0.2 + Math.random() * 0.35 : 0.15 + Math.random() * 0.25);
+                    };
+                    flip(true);
+                }, Math.max(0.3, (whistleNext - Date.now()) / 1000));
                 // on to the next flight; after the last one he walks to the elevator and rides down
                 later(() => {
                     if (floorNumber + 2 < floors) {
@@ -311,30 +324,6 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                         }
                     }, dur);
                 }
-            } else if (c.id === "plant") {
-                if (!plants.length) {
-                    return; // no plants in this lobby
-                }
-                // the gardener waters a plant: he goes to it, stands next to it and pours; the can tilts and the water runs. Then, if he has more
-                // to water (2 to 4 in all), he walks on to the next lobby that has a plant (up the stairs when it is on the next floor)
-                const toWater = c.left === undefined ? Math.floor(2 + Math.random() * 3) : c.left + 1; // plants to water, this one included
-                const next = toWater > 1 ? nextPlantLobby(floorNumber, side, floors, inDemo) : null;
-                const stairsIn = c.from === "stairs" && side === "left" && floorNumber > 0;
-                const from = stairsIn ? 3 : c.from === "edge" ? 3 : Math.random() < 0.5 ? 3 : 93;
-                const dur = gardenSeconds(1);
-                // on his way out: across the shaft block to the right lobby, or to the stairs (the next plant is on a higher floor)
-                const out = !next ? undefined : next.floor === floorNumber ? "calc(100% + " + crossPx + "px)" : side === "left" ? STAIR_X + stairW() + "px" : "-" + crossPx + "px";
-                go("plant", from, plants[0].at, stairsIn ? STAIR_X + stairW() : undefined, undefined, { stops: [plants[0].at], dur, out });
-                // the water is heard as it is poured (the can has tilted at 0.7 s); the plant perks up a moment later
-                later(() => playAt("plant", side), gardenAt(0) + 0.55);
-                later(() => setWatered(w => [(w[0] || 0) + 1]), gardenAt(0) + 1.2);
-                if (next) {
-                    const travel = 1.5 + 3 * next.gap;
-                    later(
-                        () => playScene({ demo: inDemo, id: "plant", floor: next.floor, side: next.side, chain: true, left: toWater - 2, from: next.floor === floorNumber ? "edge" : "stairs" }),
-                        dur + travel
-                    );
-                }
             }
         };
         const close = (idx: number) => {
@@ -405,7 +394,16 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
         window.addEventListener("lift-alarm-start", onAlarm);
         window.addEventListener("lift-alarm-over", onOver);
         window.addEventListener(SCENE_EVENT, onScene);
+        // the gardener walks the whole building as one man (components/floor/Gardener.tsx); the plant he has just watered perks up
+        const onWatered = (e: Event) => {
+            const d = (e as CustomEvent).detail;
+            if (d && d.floor === floorNumber && d.side === side && !!d.demo === inDemo) {
+                setWatered(w => [(w[0] || 0) + 1]);
+            }
+        };
+        window.addEventListener(WATERED_EVENT, onWatered);
         return () => {
+            window.removeEventListener(WATERED_EVENT, onWatered);
             window.removeEventListener("lift-alarm-start", onAlarm);
             window.removeEventListener("lift-alarm-over", onOver);
             window.removeEventListener(SCENE_EVENT, onScene);
@@ -459,46 +457,33 @@ const canHold = keyframes`
     38%, 66% { opacity: 1; transform: rotate(38deg); }
     76%, 100% { opacity: 1; transform: rotate(0); }
 `;
-// ---- the gardener: one clock for the walk, the can and the water (see gardenAt) ----
-const gp = (t: number, n: number) => ((t / gardenSeconds(n)) * 100).toFixed(2) + "%";
-const gardenWalks: { [n: number]: ReturnType<typeof keyframes> } = {};
-/** walks in from --a to the first plant (--b0), stands at each one (--b0 .. --b3) from the moment he is there until he has done pouring, and walks out to --a */
-const gardenWalk = (n: number) => {
-    if (!gardenWalks[n]) {
-        let body = `0% { left: var(--a); opacity: 0; } ${gp(0.4, n)} { opacity: 1; }`;
-        for (let k = 0; k < n; k++) {
-            body += ` ${gp(gardenAt(k), n)} { left: var(--b${k}); } ${gp(gardenAt(k) + 3.8, n)} { left: var(--b${k}); }`;
-        }
-        body += ` ${gp(gardenSeconds(n) - 0.4, n)} { opacity: 1; } 100% { left: var(--z, var(--a)); opacity: 0; }`;
-        gardenWalks[n] = keyframes`${body}`;
-    }
-    return gardenWalks[n];
-};
-const gardenCans: { [n: number]: ReturnType<typeof keyframes> } = {};
-/** the can: in his hand from the first plant on, tilted (to pour) from 0.4 s to 3.4 s at every plant */
-const gardenCan = (n: number) => {
-    if (!gardenCans[n]) {
-        let body = `0%, ${gp(gardenAt(0) - 0.6, n)} { opacity: 0; transform: rotate(0); } ${gp(gardenAt(0) - 0.4, n)} { opacity: 1; transform: rotate(0); }`;
-        for (let k = 0; k < n; k++) {
-            body += ` ${gp(gardenAt(k) + 0.4, n)} { transform: rotate(0); } ${gp(gardenAt(k) + 0.8, n)} { transform: rotate(40deg); } ${gp(gardenAt(k) + 3.2, n)} { transform: rotate(40deg); } ${gp(gardenAt(k) + 3.6, n)} { transform: rotate(0); }`;
-        }
+// ---- the gardener: the can and the water follow the clock of his walk (see game/gardener.ts) ----
+const gardenCans: { [key: string]: ReturnType<typeof keyframes> } = {};
+const gp = (t: number, plan: GardenPlan) => ((t / plan.total) * 100).toFixed(3) + "%";
+/** the can: in his hand all the way, tilted (to pour) from 0.4 s to 3.6 s at every plant */
+const gardenCan = (plan: GardenPlan) => {
+    if (!gardenCans[plan.key]) {
+        let body = "0% { opacity: 1; transform: rotate(0); }";
+        plan.pours.forEach(pour => {
+            body += ` ${gp(pour.t + 0.4, plan)} { transform: rotate(0); } ${gp(pour.t + 0.8, plan)} { transform: rotate(40deg); } ${gp(pour.t + 3.2, plan)} { transform: rotate(40deg); } ${gp(pour.t + 3.6, plan)} { transform: rotate(0); }`;
+        });
         body += " 100% { opacity: 1; transform: rotate(0); }";
-        gardenCans[n] = keyframes`${body}`;
+        gardenCans[plan.key] = keyframes`${body}`;
     }
-    return gardenCans[n];
+    return gardenCans[plan.key];
 };
-const gardenWaters: { [n: number]: ReturnType<typeof keyframes> } = {};
+const gardenWaters: { [key: string]: ReturnType<typeof keyframes> } = {};
 /** the water: runs only while the can is tilted (from 0.8 s to 3.2 s at every plant) */
-const gardenWater = (n: number) => {
-    if (!gardenWaters[n]) {
+const gardenWater = (plan: GardenPlan) => {
+    if (!gardenWaters[plan.key]) {
         let body = "0% { opacity: 0; }";
-        for (let k = 0; k < n; k++) {
-            body += ` ${gp(gardenAt(k) + 0.75, n)} { opacity: 0; } ${gp(gardenAt(k) + 0.85, n)} { opacity: 1; } ${gp(gardenAt(k) + 3.15, n)} { opacity: 1; } ${gp(gardenAt(k) + 3.25, n)} { opacity: 0; }`;
-        }
+        plan.pours.forEach(pour => {
+            body += ` ${gp(pour.t + 0.75, plan)} { opacity: 0; } ${gp(pour.t + 0.85, plan)} { opacity: 1; } ${gp(pour.t + 3.15, plan)} { opacity: 1; } ${gp(pour.t + 3.25, plan)} { opacity: 0; }`;
+        });
         body += " 100% { opacity: 0; }";
-        gardenWaters[n] = keyframes`${body}`;
+        gardenWaters[plan.key] = keyframes`${body}`;
     }
-    return gardenWaters[n];
+    return gardenWaters[plan.key];
 };
 const streamFlow = keyframes`
     from { background-position: 0 0; }
@@ -580,13 +565,13 @@ const revealLeft = keyframes`
     to { clip-path: inset(0 0 0 3px); }
 `;
 
-export const Walker = styled.div<{ s: number; mode: "errand" | "across" | "bulb" | "mop" | "garden"; p1?: string; p2?: string; stops?: number }>`
+export const Walker = styled.div<{ s: number; mode: "errand" | "across" | "bulb" | "mop"; p1?: string; p2?: string }>`
     position: absolute;
     bottom: 0;
     z-index: 3;
     pointer-events: none;
     margin-left: -5px;
-    ${props => css`animation: ${props.mode === "across" ? across : props.mode === "bulb" ? bulbTrip : props.mode === "mop" ? mopTrip : props.mode === "garden" ? gardenWalk(props.stops || 2) : errandFor(props.p1 || "28%", props.p2 || "70%")} ${props.s}s linear both;`}
+    ${props => css`animation: ${props.mode === "across" ? across : props.mode === "bulb" ? bulbTrip : props.mode === "mop" ? mopTrip : errandFor(props.p1 || "28%", props.p2 || "70%")} ${props.s}s linear both;`}
 `;
 
 // the ladder under the lamp: it is there while the lamp is being changed
@@ -722,11 +707,11 @@ export const PotKit = styled(Kit)`
         background: #43a047;
     }
 `;
-export const CanKit = styled(Kit)<{ pours?: number }>`
+export const CanKit = styled(Kit)<{ plan?: GardenPlan }>`
     left: 7px;
     opacity: 0;
     transform-origin: 30% 80%;
-    animation: ${props => (props.pours ? gardenCan(props.pours) : canHold)} ${props => props.s}s ease-in-out both;
+    animation: ${props => (props.plan ? gardenCan(props.plan) : canHold)} ${props => props.s}s ease-in-out both;
     &::before {
         content: "";
         position: absolute;
@@ -749,7 +734,7 @@ export const CanKit = styled(Kit)<{ pours?: number }>`
     }
 `;
 /** the water from the spout of the can onto the plant: a bright stream that runs down (stripes that move), with a splash at its foot; it runs only while the can is tilted */
-export const WaterStream = styled.i<{ s: number; pours: number }>`
+export const WaterStream = styled.i<{ s: number; plan: GardenPlan }>`
     position: absolute;
     left: 15px;
     top: 24px;
@@ -761,7 +746,7 @@ export const WaterStream = styled.i<{ s: number; pours: number }>`
     border-radius: 1px;
     background: repeating-linear-gradient(#bfe9ff 0 3px, #3fa7e8 3px 5px);
     box-shadow: 0 0 3px 1px rgba(111, 200, 255, 0.85);
-    animation: ${props => gardenWater(props.pours)} ${props => props.s}s linear both, ${streamFlow} 0.2s linear infinite;
+    animation: ${props => gardenWater(props.plan)} ${props => props.s}s linear both, ${streamFlow} 0.2s linear infinite;
     &::after {
         content: "";
         position: absolute;
@@ -1029,7 +1014,7 @@ export const Plant = styled.div<{ model: number; watered: number }>`
     }
 `;
 
-export const Figure: React.FC<{ color: string; kind?: "suit" | "engineer"; hat?: boolean; paint?: boolean; mop?: boolean; bucket?: number; pot?: number; can?: number; pours?: number; cap?: number; gear?: Gear; pursed?: boolean }> = ({ color, kind = "suit", hat, paint, mop, bucket, pot, can, pours, cap, gear, pursed }) => (
+export const Figure: React.FC<{ color: string; kind?: "suit" | "engineer"; hat?: boolean; paint?: boolean; mop?: boolean; bucket?: number; pot?: number; can?: number; plan?: GardenPlan; cap?: number; gear?: Gear; pursed?: boolean }> = ({ color, kind = "suit", hat, paint, mop, bucket, pot, can, plan, cap, gear, pursed }) => (
     <Dude kind={kind} style={{ display: "block" }}>
         <StickManStyled color={color}>
             <StickManHead>
@@ -1041,8 +1026,8 @@ export const Figure: React.FC<{ color: string; kind?: "suit" | "engineer"; hat?:
                 {mop ? <MopKit /> : null}
                 {bucket !== undefined ? <BucketHand s={bucket} /> : null}
                 {pot ? <PotKit s={pot} /> : null}
-                {can ? <CanKit s={can} pours={pours} /> : null}
-                {can && pours ? <WaterStream s={can} pours={pours} /> : null}
+                {can ? <CanKit s={can} plan={plan} /> : null}
+                {can && plan ? <WaterStream s={can} plan={plan} /> : null}
             </StickManHead>
         </StickManStyled>
         <s />
@@ -1054,7 +1039,7 @@ export const LobbyScene: React.FC<{ scene: FloorScene["active"]; pursed?: boolea
     if (!scene) {
         return null;
     }
-    const s = scene.dur || DUR[scene.id];
+    const s = DUR[scene.id];
     const vars = { "--a": scene.at + "%", "--b": scene.to + "%" } as React.CSSProperties;
     switch (scene.id) {
         case "bulb":
@@ -1098,24 +1083,6 @@ export const LobbyScene: React.FC<{ scene: FloorScene["active"]; pursed?: boolea
                     <Figure color="#2f8f9d" cap={3} mop bucket={0} />
                 </Walker>
             );
-        case "plant":
-            return (
-                <Walker
-                    data-scene="gardener"
-                    key={scene.key}
-                    s={s}
-                    mode="garden"
-                    stops={(scene.stops || [scene.to]).length}
-                    style={{
-                        ...vars,
-                        ...(scene.atPx !== undefined ? { "--a": scene.atPx + "px" } : {}),
-                        ...(scene.out ? { "--z": scene.out } : {}),
-                        ...Object.assign({}, ...(scene.stops || [scene.to]).map((at, k) => ({ ["--b" + k]: `calc(${at}% - 12px)` })))
-                    } as React.CSSProperties}
-                >
-                    <Figure color="#6a8f3a" gear="sun" can={s} pours={(scene.stops || [scene.to]).length} />
-                </Walker>
-            );
         case "window":
             return null; // the one who opens it is a guest of the queue: he walks as himself (Floor.tsx, StickManStyled)
         case "windowClose":
@@ -1131,7 +1098,7 @@ export const LobbyScene: React.FC<{ scene: FloorScene["active"]; pursed?: boolea
 };
 
 /** the painter on the stairs and the red railing behind him */
-export const StairScene: React.FC<{ scene: FloorScene["active"]; paintColor: string | null; wet: boolean; flip: boolean; Flight: React.ComponentType<any>; last: boolean }> = ({ scene, paintColor, wet, flip, Flight, last }) => {
+export const StairScene: React.FC<{ scene: FloorScene["active"]; paintColor: string | null; wet: boolean; pursed?: boolean; flip: boolean; Flight: React.ComponentType<any>; last: boolean }> = ({ scene, paintColor, wet, pursed, flip, Flight, last }) => {
     if (last) {
         return null;
     }
@@ -1168,7 +1135,7 @@ export const StairScene: React.FC<{ scene: FloorScene["active"]; paintColor: str
                 <Climber s={DUR.painter} up={flip} key={"p" + scene!.key}>
                     <i>
                         <span style={{ position: "absolute", left: -2, bottom: 0 }}>
-                            <Figure color="#f2f2f2" kind="engineer" paint gear="paper" />
+                            <Figure color="#f2f2f2" kind="engineer" paint gear="paper" pursed={pursed} />
                         </span>
                     </i>
                 </Climber>

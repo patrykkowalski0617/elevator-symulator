@@ -178,10 +178,11 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
                         : "wait-for-car"
             });
         } else if (p.state === "exiting" && p.exitSide === side) {
-            get(p.to).exiting.push({
+            const exitFloor = p.evac ? 0 : p.to; // an evacuee walks out in the lobby, but keeps the colour of their own floor
+            get(exitFloor).exiting.push({
                 ...base,
                 side,
-                floor: p.to,
+                floor: exitFloor,
                 destination: p.to,
                 lifeState: p.viaStairs ? (p.hop ? "landing" : "exiting-stairs") : "exiting"
             });
