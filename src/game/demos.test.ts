@@ -9,7 +9,7 @@ import { hasPortrait } from "../components/game/CatalogPortrait";
 import { SCENE_IDS } from "../components/floor/scenes";
 
 // entries with no scene on purpose: a number or a rule rather than something to watch
-const NO_SCENE = ["flow", "growth", "picks"];
+const NO_SCENE = ["flow", "growth", "picks", "overrun"]; // the overrun lobby is a rule with a counter (a scene for it comes with the counter of the UI)
 
 test("every catalog entry has a scene, except the ones that are only a rule", () => {
     CATALOG.filter(e => e.cat !== "faces").forEach(e => {
