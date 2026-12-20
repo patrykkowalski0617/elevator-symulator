@@ -5,10 +5,11 @@ import { doorsFor, headBeat, panOfPerson, hush, play, playAt, sampleLead, setCro
 import { currentWeather } from "../../game/weatherStore";
 import { isTouch } from "../../screen";
 
-// counts the beats (every 100 ms) so that the sky is looked at twice a second
-let wxTick = 0;
 import { sayZ } from "../stickman/sayOrder";
 import { coffeePhase, DOOR_CLOSE_MS, DOOR_OPEN_MS, isCalling, moodOf } from "../../simulation/engine";
+
+// counts the beats (every 100 ms) so that the sky is looked at twice a second
+let wxTick = 0;
 
 // how long after the game has moved on the screen shows it (the loop of the director, the drawing of the frame)
 const SNEEZE_DRAW_MS = 90;

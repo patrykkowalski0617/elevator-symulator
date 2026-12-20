@@ -4,6 +4,7 @@ import { Dude } from "./FloorStyled";
 import { PlantSpot, plantsIn, nextPlantLobby } from "../../game/plants";
 import { isSoundFrozen, playAt, soundLength, stopSound, whistle } from "../../game/sound";
 import { StickManStyled, StickManHead, Hat, PaintKit, FlatCap, HeadGear, Gear, STAIR_X, stairW } from "../stickman/StickManStyled";
+import { lookFor } from "../../game/variety";
 
 // SMALL SCENES IN THE BUILDING. A few of the little surprises (game/curiosities.ts) happen in the building itself: a lamp burns out
 // and somebody changes it, somebody opens a window (and somebody else closes it a minute later), somebody paints the stair railing
@@ -102,7 +103,6 @@ export const gardenSeconds = (n: number): number => GARDEN_IN_S + n * GARDEN_STE
 /** the moment (s from the start) the gardener stands at his k-th plant */
 export const gardenAt = (k: number): number => GARDEN_IN_S + k * GARDEN_STEP_S;
 // the wet patch of the mop comes in seven shapes; most of the patches of a building have its main shape (game/variety.ts)
-import { lookFor } from "../../game/variety";
 export const PUDDLES = 7;
 const nextPuddle = (): number => lookFor("puddle", Math.random());
 const WET_PAINT_S = 45; // how long the sign stays after the last stroke
