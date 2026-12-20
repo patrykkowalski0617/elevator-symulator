@@ -5,6 +5,7 @@ import { BuildingStyled } from "./BuildingStyled";
 import Shaft from "../shaft/Shaft";
 import { carW } from "../../layout";
 import BuildingSky from "./BuildingSky";
+import { Resolved } from "../../game/weather";
 import Roof from "../roof/Roof";
 import BuildingWeather from "./BuildingWeather";
 import { useXmas, XmasRoof, XmasWalls } from "../xmas/Xmas";
@@ -16,11 +17,13 @@ import { floorColor, floorEdgeColor } from "../../style_mixin";
  * @Sizes to be removed and used from BuildingContext
  */
 /** the building itself; the catalog shows small copies of it (demo = pixel height) */
-export const BuildingView: React.FC<{ demo?: number }> = ({ demo }) => {
+export const BuildingView: React.FC<{ demo?: number; bare?: boolean; wx?: Resolved }> = ({ demo, bare, wx }) => {
     const { numberOfFloors } = useContext(BuildingContext);
     const xmas = useXmas();
     // cars that are being taken out of service still stand in their shaft
-    const numberOfCars = useContext(CarCountContext);
+    // bare (the weather preview): a plain facade, no cars and no shaft
+    const carCount = useContext(CarCountContext);
+    const numberOfCars = bare ? 0 : carCount;
 
     // Sizes
     const carWidth: string = `${carW()}px`;
@@ -30,7 +33,7 @@ export const BuildingView: React.FC<{ demo?: number }> = ({ demo }) => {
     const Sky = BuildingSky;
     return (
         <BuildingStyled data-building="1" numberOfFloors={numberOfFloors} demo={demo}>
-            {demo ? null : <Roof />}
+            {demo && !bare ? null : <Roof wx={wx} compact={!!bare} />}
             <Sky>
                 {xmas ? <XmasWalls numberOfFloors={numberOfFloors} /> : null}
                 {xmas && !demo ? <XmasRoof /> : null}
@@ -55,11 +58,13 @@ export const BuildingView: React.FC<{ demo?: number }> = ({ demo }) => {
                     side="left"
                     floorWidth={floorWidth}
                 ></FloorsStack>
-                <Shaft
-                    numberOfCars={numberOfCars}
-                    carWidth={carWidth}
-                    numberOfFloors={numberOfFloors}
-                ></Shaft>
+                {bare ? null : (
+                    <Shaft
+                        numberOfCars={numberOfCars}
+                        carWidth={carWidth}
+                        numberOfFloors={numberOfFloors}
+                    ></Shaft>
+                )}
                 <FloorsStack
                     side="right"
                     floorWidth={floorWidth}

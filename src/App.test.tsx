@@ -28,9 +28,8 @@ test("the game opens at the menu with a Start button and the difficulties", () =
     expect(screen.getByText("Hard")).toBeTruthy();
 });
 
-test("the menu leads to the briefing and the briefing to the game with its shop", () => {
+test("the menu holds the rules and Start leads straight to the game with its shop", () => {
     render(<App />);
-    fireEvent.click(screen.getByText("Start"));
     expect(screen.getByText(/the tower grows by a floor/)).toBeTruthy();
     fireEvent.click(screen.getByText("Start"));
     expect(screen.getByText("Satisfaction")).toBeTruthy();
@@ -41,7 +40,6 @@ test("the heartbeat runs for a while without trouble: the first people arrive", 
     jest.useFakeTimers();
     try {
         render(<App />);
-        fireEvent.click(screen.getByText("Start"));
         fireEvent.click(screen.getByText("Start"));
         act(() => {
             jest.advanceTimersByTime(8000);

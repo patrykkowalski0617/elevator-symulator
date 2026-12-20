@@ -110,3 +110,26 @@ export const BEHAVIOURS: Behaviour[] = [
 ];
 /** can this behaviour start on a guest who already does `busy`? */
 export const canStack = (id: string, busy: string[]): boolean => busy.every(b => (BEHAVIOURS.find(x => x.id === id) || { together: [] as string[] }).together.includes(b));
+
+// SANTA CLAUS (December only, once an era). He is an ordinary guest with a body of his own (red, a sack, two places in a car), but a guest who is
+// Santa does only what Santa would do. Everything below is forbidden for him: the engine and the surprises skip him (his kind is "santa", not
+// "person"), the words he says are only Santa's (StickMan.tsx), and santa.test.ts checks that the list and the behaviours agree.
+export const SANTA_FORBIDDEN: { id: string; why: string }[] = [
+    { id: "quarrel", why: "never argues, scolds or curses: a cross Santa says 'Ho ho, patience...'" },
+    { id: "joke", why: "tells no jokes of the neighbors' kind: he only says 'Ho ho ho!'" },
+    { id: "chat", why: "no small talk with the line: he greets, and that is all" },
+    { id: "gas", why: "no smells, no puffs" },
+    { id: "sniffle", why: "no sneezing, no cold" },
+    { id: "phone", why: "no phone: Santa has a list, not a phone" },
+    { id: "headphones", why: "no headphones: he wants to hear the bells" },
+    { id: "charger", why: "no outlet, no flat battery" },
+    { id: "railing", why: "never jumps over the railing and never runs away from the line" },
+    { id: "window", why: "does not stand at the window waiting" },
+    { id: "oldman", why: "the 'no rush' speech belongs to the elder" },
+    { id: "coffee", why: "no coffee break in the lobby" },
+    { id: "pushy", why: "never squeezes into a full car" },
+    { id: "late", why: "never sprints for closing doors" },
+    { id: "fury", why: "never leaves angry: when the wait runs out he smiles and says 'It is nothing, I will take the stairs'; it costs no satisfaction and shows no bad face" }
+];
+/** may Santa do this? */
+export const santaMay = (id: string): boolean => !SANTA_FORBIDDEN.some(f => f.id === id);

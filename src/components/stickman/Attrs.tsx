@@ -16,6 +16,7 @@ export interface Attr {
     cap?: number; // a flat cap (its tone)
     bigCap?: boolean; // a big one, as wide as the head and a little more
     glasses?: boolean; // two rings and a bridge, drawn over the eyes
+    santa?: boolean; // Santa Claus: a red cap with a white band and a pompom, a white beard, a black belt (the sack is his gear)
     suit?: boolean; // a white shirt front, a red tie and lapels on a gray jacket (the VIP, the investors)
     props: Prop[];
 }
@@ -24,6 +25,7 @@ const CASE: Prop = { e: "💼", l: 6, t: 18 };
 
 export const ATTRS: { [key: string]: Attr } = {
     vip: { suit: true, props: [CASE] },
+    santa: { santa: true, props: [] },
     late: { props: [CASE] }, // the puff of speed above his head is the mood "rushing"
     tech: { hat: true, props: [{ e: "🔧", l: -10, t: 17, s: 11, r: -30 }] }, // the toolbox is his gear (Gear in StickManStyled)
     elder: { cap: 1, bigCap: true, glasses: true, props: [] },
@@ -38,7 +40,9 @@ export const ATTRS: { [key: string]: Attr } = {
 
 /** which table entry a person in the building has, if any */
 export const attrKey = (d: { kind?: string; vip?: boolean; look?: string; late?: boolean }): string | undefined =>
-    d.kind === "tech"
+    d.kind === "santa"
+        ? "santa"
+        : d.kind === "tech"
         ? "tech"
         : d.kind === "elder"
         ? "elder"
@@ -65,6 +69,33 @@ export const Attrs = ({ k, bow }: { k: string | undefined; bow?: React.CSSProper
     }
     return (
         <>
+            {a.santa ? (
+                <>
+                    <HeadWear bow={bow}>
+                        {/* the cap: red, drooping to the back, a white band over the brow and a white pompom */}
+                        <svg width="20" height="13" viewBox="0 0 20 13" style={{ position: "absolute", left: -2, top: -10.5, zIndex: 3, pointerEvents: "none", overflow: "visible" }}>
+                            <path d="M2.5 11 C2.5 5 6 1 10 1 C13 1 15 3 17 8 L17.5 11 Z" fill="#d11f2a" stroke="#8e1219" strokeWidth="0.5" />
+                            <rect x="1.5" y="9.4" width="16.5" height="3.2" rx="1.6" fill="#fff" stroke="#d9d9d9" strokeWidth="0.4" />
+                            <circle cx="17.6" cy="8.2" r="2" fill="#fff" stroke="#d9d9d9" strokeWidth="0.4" />
+                        </svg>
+                        {/* the beard: the cheeks and a long point under the chin, the middle of the face stays open (the face is the mood) */}
+                        <svg width="16" height="12" viewBox="0 0 16 12" style={{ position: "absolute", left: -1, top: 4.5, zIndex: 3, pointerEvents: "none", overflow: "visible" }}>
+                            <path
+                                fillRule="evenodd"
+                                fill="#fff"
+                                stroke="#cfcfcf"
+                                strokeWidth="0.4"
+                                d="M0.5 1 C0.5 6 2 9 4.5 10.5 L8 13.5 L11.5 10.5 C14 9 15.5 6 15.5 1 C13.5 3.5 12 4 11 4 L5 4 C4 4 2.5 3.5 0.5 1 Z"
+                            />
+                        </svg>
+                    </HeadWear>
+                    {/* the belt: black, with a gold buckle, round the waist */}
+                    <svg width="14" height="4" viewBox="0 0 14 4" style={{ position: "absolute", left: 0, top: 21, zIndex: 3, pointerEvents: "none" }}>
+                        <rect x="0" y="0.5" width="14" height="3" fill="#161616" />
+                        <rect x="5" y="0" width="4" height="4" rx="0.6" fill="none" stroke="#f2c230" strokeWidth="1" />
+                    </svg>
+                </>
+            ) : null}
             {a.hat || a.cap || a.glasses ? (
                 <HeadWear bow={bow}>
             {a.hat ? <Hat /> : null}

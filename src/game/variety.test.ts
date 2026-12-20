@@ -1,6 +1,7 @@
 import { VARIETY, TIER_TARGET, lookDeck, lookFor, resetVariety } from "./variety";
 import { WINDOW_LOOKS, SOCKET_LOOKS, CRACKS, STAINS } from "../components/floor/WallWear";
 import { PLANT_MODELS } from "./plants";
+import { ROOF_SNOW_LOOKS } from "../components/roof/Roof";
 
 const looks = (id: string) => (VARIETY.find(v => v.id === id) as any).looks;
 
@@ -11,6 +12,7 @@ describe("variety manager", () => {
         expect(looks("crack")).toBe(CRACKS);
         expect(looks("stain")).toBe(STAINS);
         expect(looks("plant")).toBe(PLANT_MODELS);
+        expect(looks("roofsnow")).toBe(ROOF_SNOW_LOOKS);
     });
     it("gives the little life of the place 7+ looks and the identity of the building very few", () => {
         VARIETY.filter(v => v.tier === "many").forEach(v => expect(v.target).toBeGreaterThanOrEqual(TIER_TARGET.many));

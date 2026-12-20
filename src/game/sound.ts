@@ -22,6 +22,7 @@ export type SoundId =
     | "sneeze"
     | "send"
     | "deny"
+    | "satLow"
     | "cheer"
     | "lift"
     | "drop"
@@ -44,6 +45,30 @@ export type SoundId =
     | "bat";
 
 export type Kit = { c: AudioContext; out: AudioNode; t: number };
+
+/** the "no" of the game: one short blip (a falling note with a buzz under it) three times over, driven hard into a clipper; `up` raises it in semitones, `clash` adds a second voice that many semitones above (1 = a minor second) */
+const denyBlips = (k: Kit, up: number, clash = 0) => {
+    const drive = k.c.createWaveShaper();
+    const curve = new Float32Array(1024);
+    for (let i = 0; i < curve.length; i++) {
+        const x = (i / (curve.length - 1)) * 2 - 1;
+        curve[i] = Math.max(-1, Math.min(1, x * 9)) * 0.8; // overdriven: nearly a square wave
+    }
+    drive.curve = curve;
+    const after = k.c.createGain();
+    after.gain.value = 0.45; // the clipped sound is much louder than the clean one: back to the same level
+    drive.connect(after);
+    after.connect(k.out);
+    const d = { ...k, out: drive };
+    [0, 0.17, 0.34].forEach(at => {
+        tone(d, { f: hz(E4 - 12 + up), to: hz(C4 - 24 + up), type: "triangle", at, d: 0.13, v: 0.1 });
+        tone(d, { f: hz(C4 - 12 + up), to: hz(C4 - 24 + up), type: "square", at, d: 0.12, v: 0.03 });
+        if (clash) {
+            // the same blip a semitone higher: the two notes rub against each other
+            tone(d, { f: hz(E4 - 12 + up + clash), to: hz(C4 - 24 + up + clash), type: "triangle", at, d: 0.13, v: 0.1 });
+        }
+    });
+};
 
 interface Def {
     id: SoundId;
@@ -274,26 +299,16 @@ export const SOUNDS: Def[] = [
         use: "The player asks for the car while the skill is still recharging or in use.",
         group: "act",
         gap: 0.8,
-        play: k => {
-            // "no": one blip, three times over, driven hard into a clipper
-            const drive = k.c.createWaveShaper();
-            const curve = new Float32Array(1024);
-            for (let i = 0; i < curve.length; i++) {
-                const x = (i / (curve.length - 1)) * 2 - 1;
-                curve[i] = Math.max(-1, Math.min(1, x * 9)) * 0.8; // overdriven: nearly a square wave
-            }
-            drive.curve = curve;
-            const after = k.c.createGain();
-            after.gain.value = 0.45; // the clipped sound is much louder than the clean one: back to the same level
-            drive.connect(after);
-            after.connect(k.out);
-            const d = { ...k, out: drive };
-            // ONE short blip (a falling note with a buzz under it), played three times at the same spacing
-            [0, 0.17, 0.34].forEach(at => {
-                tone(d, { f: hz(E4 - 12), to: hz(C4 - 24), type: "triangle", at, d: 0.13, v: 0.1 });
-                tone(d, { f: hz(C4 - 12), to: hz(C4 - 24), type: "square", at, d: 0.12, v: 0.03 });
-            });
-        }
+        play: k => denyBlips(k, 0)
+    },
+    {
+        id: "satLow",
+        gain: 0.7,
+        name: "Satisfaction low",
+        use: "The satisfaction bar turns red: the same three blips as \"Not now\", two octaves higher, as a minor second (two notes a semitone apart).",
+        group: "act",
+        gap: 0.8,
+        play: k => denyBlips(k, 24, 1)
     },
     {
         id: "cheer",
@@ -1508,11 +1523,14 @@ const WEATHER_LEVEL = APP_SOUND_LEVEL * 0.25;
 /** the level of a weather bed for an intensity 0..1: nearly the same all the time (the amplitude of it is minimal) */
 const steady = (intensity: number): number => WEATHER_LEVEL * (0.88 + 0.12 * Math.min(1, intensity));
 
+/** the rain alone is quieter than the other weather beds (the player asked: 65% down, then 30% down three times more: 0.35 * 0.7^3) */
+const RAIN_TRIM = 0.12005;
+
 /** the rain on the roof and the street: a wide hiss, rounder in a light rain and sharper in a heavy one. 0..1 */
 export const setRain = (level: number) =>
     setBed(
         "rain",
-        level <= 0.02 ? 0 : steady(level),
+        level <= 0.02 ? 0 : steady(level) * RAIN_TRIM,
         loopOf("rain", c => {
             const src = c.createBufferSource();
             src.buffer = noiseOf(c);

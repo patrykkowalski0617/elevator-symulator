@@ -37,7 +37,7 @@ export const VARIETY: Variety[] = [
     { id: "winterhat", name: "Woolly hat (cold weather)", tier: "many", looks: 24, main: 0.15, target: 24, note: "only for those with no hat of their own: 6 shapes x 4 toppers (pom-pom, big pom-pom, tassel), a fold or not. No stripes." },
     { id: "winterrule", name: "Rule for matching a hat and a scarf to the person", tier: "many", looks: 7, main: 0.2, target: 7, note: "monochrome, two neighbors on the wheel, complementary, charcoal, camel, a third away. A set is always one color family." },
     { id: "scarf", name: "Scarf (cold weather)", tier: "many", looks: 14, main: 0.15, target: 14, note: "7 patterns x 2 lengths, in the colors of the set." },
-    { id: "roofsnow", name: "Snow on the roof", tier: "many", looks: 7, main: 0, target: 7, note: "the lumpy lower edge of the snow. One per building: this building's roof." },
+    { id: "roofsnow", name: "Snow on the roof", tier: "many", looks: 22, main: 0, target: 22, note: "where the snow lies and its lumpy lower edge: 11 layouts (whole roof, a half, the middle, separate patches) x mirrored or not. One per building: this building's roof." },
     { id: "snowdrift", name: "Snowdrift at the foot", tier: "many", looks: 7, main: 0, target: 7, note: "the shape of the drift round the foot of the tower. One per building, drawn at the start of a run." },
     { id: "accessory", name: "What a guest carries (backpack, bag, glasses, suitcase, badge, satchel)", tier: "many", looks: 7, main: 0, target: 7, note: "ordinary guests only, about half of them carry something. The special characters carry nothing extra." },
     { id: "accessorycolor", name: "Color of a backpack, bag or suitcase", tier: "many", looks: 7, main: 0, target: 7, note: "seven muted colors." },

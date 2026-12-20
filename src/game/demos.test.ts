@@ -9,7 +9,7 @@ import { hasPortrait } from "../components/game/CatalogPortrait";
 import { SCENE_IDS } from "../components/floor/scenes";
 
 // entries with no scene on purpose: a number or a rule rather than something to watch
-const NO_SCENE = ["flow", "growth", "picks", "overrun"]; // the overrun lobby is a rule with a counter (a scene for it comes with the counter of the UI)
+const NO_SCENE = ["flow", "growth", "picks", "overrun", "santa"]; // Santa: only his portrait moves (like the people), the lab plays him // the overrun lobby is a rule with a counter (a scene for it comes with the counter of the UI)
 
 test("every catalog entry has a scene, except the ones that are only a rule", () => {
     CATALOG.filter(e => e.cat !== "faces").forEach(e => {
@@ -64,7 +64,7 @@ test("every scene is the standard 4 floors, unless its size is the point", () =>
 
 // the cards of the catalog: every person has a portrait; every little scene of the building is in the catalog (with its spotlight mark)
 test("every person of the catalog has a portrait, and every scene of the building has a card", () => {
-    CATALOG.filter(e => e.cat === "people" || e.cat === "behaviours").forEach(e => expect([e.id, hasPortrait(e.id)]).toEqual([e.id, true]));
+    CATALOG.filter(e => e.cat === "people" || e.cat === "behaviours" || e.cat === "xmas").forEach(e => expect([e.id, hasPortrait(e.id)]).toEqual([e.id, true]));
     // the lamp scene is told by the card of the inspector (the man in the bowler hat), who changes the bulb
     SCENE_IDS.forEach(id => expect([id, CATALOG.some(e => e.id === (id === "bulb" ? "bowler" : id))]).toEqual([id, true]));
 });
@@ -72,7 +72,7 @@ test("every person of the catalog has a portrait, and every scene of the buildin
 // the people have no scene in the catalog: the test lab is where each of them is seen in the building, so every one of them must be there
 test("every person of the catalog can be called from the test lab", () => {
     const lab = new Set([...LAB_GUEST_CHIPS.map(c => c[0]), ...CURIOSITIES.map(c => (c.id === "inspector" ? "bowler" : c.id))]);
-    CATALOG.filter(e => e.cat === "people" || e.cat === "behaviours").forEach(e => expect([e.id, lab.has(e.id)]).toEqual([e.id, true]));
+    CATALOG.filter(e => e.cat === "people" || e.cat === "behaviours" || e.cat === "xmas").forEach(e => expect([e.id, lab.has(e.id)]).toEqual([e.id, true]));
 });
 
 test("the lab surprises of the guests really bring somebody", () => {

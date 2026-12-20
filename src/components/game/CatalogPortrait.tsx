@@ -134,6 +134,7 @@ const FIGURES: { [id: string]: Figure[] } = {
     cart: [{ move: "push", color: "#5d8a4a", face: FACES.working, gear: "cart" }],
     kid: [{ move: "hop", color: "#d4793a", face: FACES.playful, small: true, gear: "kid", attr: "kid" }],
     tech: [{ move: "sway", color: "#e8791c", face: FACES.calm, gear: "tech", attr: "tech" }],
+    santa: [{ move: "sway", color: "#c8202a", face: FACES.happy, gear: "santa", attr: "santa" }],
     elder: [{ move: "slump", color: "#7b6a8f", face: FACES.calm, gear: "elder", attr: "elder" }],
     tour: [
         { move: "slow", color: "#2f8f9d", face: FACES.chatting, attr: "tourlead" },

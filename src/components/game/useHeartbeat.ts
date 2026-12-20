@@ -15,7 +15,7 @@ import {
     UPGRADES
 } from "../../game/game";
 import { weekdayAt } from "../../game/clock";
-import { RUN_S, growthAt, latecomerChance, mercyAt, senseAt, SCRUTINY_S, barBite, barLift, levelAt, planTick, deferGrowth, nearGrowth, resetGrowth } from "../../game/director";
+import { RUN_S, ERA_S, OPENING_S, growthAt, latecomerChance, mercyAt, senseAt, SCRUTINY_S, barBite, barLift, levelAt, planTick, deferGrowth, nearGrowth, resetGrowth } from "../../game/director";
 import { Progress, saveProgress } from "../../game/storage";
 import { RunPlan, isOpen, LEVEL_STEP_S } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
@@ -30,6 +30,7 @@ import { rec, sample } from "../../game/telemetry";
 import { moodOf, powerReady, spawn } from "../../simulation/engine";
 import { carLimit, starText, TICK_MS } from "./shared";
 import { play } from "../../game/sound";
+import { xmasOn } from "../xmas/Xmas";
 
 const SPECIAL_TOAST: { [k: string]: string } = {
     wheelchair: "A wheelchair user is waiting. No stairs for them, so be quick!",
@@ -53,6 +54,9 @@ export interface RunRef {
     room?: SceneRoom; // the room the scenes of the building need (sceneroom.ts)
     story?: Story; // what the events of this run remember of each other (runevents.ts)
     balloonAt?: number; // the last time a kid's balloon flew away
+    santaEra?: number; // the era (six minutes) in which Santa's moment was drawn (December only)
+    santaAt?: number; // the second of the run when Santa comes in that era
+    santaDone?: boolean; // he has come in that era
     lastWd?: number; // the weekday last announced (the week of the run: Saturday and Monday are told)
     fillerAt?: number; // when the next filler of the sky may fly (see FILLER_MAX_FLOORS)
 }
@@ -412,6 +416,24 @@ const beat = (d: HeartbeatDeps) => {
         rec("sp", "tour");
         markSeen("tour");
         toast("A apartment showing: an real estate agent and three buyers, all going the same way.", "surge");
+    }
+    // Santa Claus: December only (and only while the decorations are on), once in every era at a random moment: never in the opening, never in the middle of an
+    // alarm or a power cut. He is a guest with his own body and his own words (see SANTA_FORBIDDEN in tools.ts).
+    if (xmasOn() && t > OPENING_S) {
+        const era = Math.floor(t / ERA_S);
+        const rs = run.current;
+        if (rs.santaEra !== era) {
+            rs.santaEra = era;
+            rs.santaDone = false;
+            rs.santaAt = Math.max(era * ERA_S + 40 + Math.random() * 240, t + 5);
+        }
+        if (!rs.santaDone && t >= (rs.santaAt || 0) && sim.alarmMs <= 0 && sim.powerMs <= 0 && api.spawnSpecial("santa")) {
+            rs.santaDone = true;
+            rec("sp", "santa");
+            const first = !(progress.current.seen || {}).santa;
+            markSeen("santa");
+            toast(first ? "Ho ho ho! Santa Claus is in the building: two places in a car, and he waits for the elevator." : "Ho ho ho! Santa is in the lobby.", "surge");
+        }
     }
     // a kid gets out of the elevator, and now and then the balloon slips away and rises into the sky
     sim.passengers.forEach(p => {

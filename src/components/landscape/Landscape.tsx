@@ -1,6 +1,10 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
-import { BuildingContext, ShaftContext } from "../../context";
+import { BuildingContext, GameApiContext, ShaftContext } from "../../context";
+import BuildingContextProvider from "../../context/BuildingContext";
+import ShaftContextProvider from "../../context/ShaftContext";
+import { NoXmas } from "../xmas/Xmas";
+import { BuildingView } from "../building/Building";
 import { DESK_BW, DESK_TOP } from "../../layout";
 import { maxFloorPx } from "../building/BuildingStyled";
 import { hourAt } from "../../game/clock";
@@ -340,6 +344,25 @@ interface ViewProps {
     box?: { w: number; h: number };
 }
 
+/** the little tower of the catalog's sky */
+const PREVIEW_FLOORS = 4;
+const PreviewTower: React.FC<{ hour: number; px: number; wx: Resolved }> = ({ hour, px, wx }) => {
+    const api = useContext(GameApiContext);
+    // the windows and the hall lamps follow the hour of the sky (they are drawn only with a clock)
+    useEffect(() => {
+        api.getSim().clockH = hour;
+    }, [api, hour]);
+    // no plants either (they are the demo's own, see game/plants.ts)
+    return (
+        <NoXmas.Provider value={true}>
+            <div className="ls-bare">
+                <style>{`.ls-bare [title="A plant"] { display: none; }`}</style>
+                <BuildingView demo={px} bare wx={wx} />
+            </div>
+        </NoXmas.Provider>
+    );
+};
+
 export const LandscapeView: React.FC<ViewProps> = React.memo(({ hour, wx, box, floors = 6, strike = null }) => {
     const f = wx.fx;
     const quality = useWeatherSettings().quality;
@@ -384,7 +407,7 @@ export const LandscapeView: React.FC<ViewProps> = React.memo(({ hour, wx, box, f
         ? ({ position: "absolute", zIndex: 0, ["--vw" as any]: `${box.w / 100}px`, ["--vh" as any]: `${box.h / 100}px`, ["--vmin" as any]: `${Math.min(box.w, box.h) / 100}px`, ["--bz" as any]: box.w / 1200 } as React.CSSProperties)
         : ({ ["--vw" as any]: "1vw", ["--vh" as any]: "1vh", ["--vmin" as any]: "1vmin", ["--bz" as any]: 1 } as React.CSSProperties);
 
-    const gh = groundHeight(floors);
+    const gh = groundHeight(box ? PREVIEW_FLOORS : floors);
     const gc = groundColors(wx, f, lum);
 
     // the shadow: how far the sun is up decides its length, the side of the sky the sun is on decides where it falls
@@ -398,8 +421,8 @@ export const LandscapeView: React.FC<ViewProps> = React.memo(({ hour, wx, box, f
     const sunStrength = o.sun && !phone ? o.fade * (1 - hidden) * (1 - 0.5 * f.fog) * (1 - 0.6 * Math.min(1, f.rain)) : 0;
     const progress = (sh - 6) / 12; // 0 at sunrise (the sun is on the left), 1 at sunset
     const rightK = clamp01((0.56 - progress) / 0.12); // the shadow falls to the right while the sun is in the left of the sky
-    const bx = box ? "22%" : "var(--desk-x)";
-    const bw = box ? "36%" : DESK_BW;
+    const bx = box ? "30%" : "var(--desk-x)";
+    const bw = box ? "40%" : DESK_BW;
     // the sun is always BEHIND the tower, so its shadow falls on the ground toward the viewer AND away from the sun's side: from the foot of the tower
     // it runs down and to the right while the sun is in the left of the sky (and mirrored). The shadow is the footprint of the tower swept along that
     // direction: a polygon on the ground, as long as the sun is low.
@@ -504,8 +527,14 @@ export const LandscapeView: React.FC<ViewProps> = React.memo(({ hour, wx, box, f
                 <path d={GROUND_FRONT} fill="none" stroke={css(gc.rim, 0.55)} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
             </svg>
             {box ? (
-                // the catalog's sky has no tower: a small plain one stands in the ground, so that its shadow is seen
-                <div style={{ position: "absolute", left: bx, width: bw, bottom: "calc(5 * var(--vh))", height: "calc(52 * var(--vh))", borderRadius: "2px 2px 0 0", background: "repeating-linear-gradient(90deg, transparent 0 12%, rgba(255, 226, 150, 0.4) 12% 18%), linear-gradient(#454b59, #2a2e38)" }} />
+                // the catalog's sky has a real little tower (four floors, the same building as in the game) standing in the ground, so that its shadow is seen
+                <div style={{ position: "absolute", left: bx, width: bw, bottom: "calc(5 * var(--vh))" }}>
+                    <BuildingContextProvider floors={PREVIEW_FLOORS} cars={1} demo>
+                        <ShaftContextProvider demo>
+                            <PreviewTower hour={hour} px={Math.round(towerH)} wx={wx} />
+                        </ShaftContextProvider>
+                    </BuildingContextProvider>
+                </div>
             ) : null}
             {/* the shadow lies ON the ground, in front of the tower (the sun is behind it) */}
             <div style={{ position: "absolute", left: 0, bottom: 0, width: "100%", height: `calc(${gh} * 1.2)`, clipPath: "url(#ls-ground-clip)", pointerEvents: "none" }}>

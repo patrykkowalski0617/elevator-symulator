@@ -6,10 +6,10 @@ export const CATEGORIES: { id: CatId; name: string; icon: string }[] = [
     { id: "people", name: "People", icon: "🧍" },
     { id: "behaviours", name: "Behaviours", icon: "🎭" },
     { id: "actions", name: "Your actions", icon: "🖐" },
+    { id: "xmas", name: "Christmas", icon: "🎄" },
     { id: "upgrades", name: "Upgrades", icon: "🛠" },
     { id: "events", name: "Events", icon: "⚡" },
-    { id: "faces", name: "Emotions", icon: "😀" },
-    { id: "xmas", name: "Christmas", icon: "🎄" }
+    { id: "faces", name: "Emotions", icon: "😀" }
 ];
 
 export interface Entry {
@@ -26,7 +26,7 @@ export interface Entry {
 
 /** has the player seen it? What he does with his own hands (the actions) is known from the start: the rest is written down when he meets it */
 export const isSeen = (e: { id: string; cat: string; needs?: string }, seen: { [id: string]: boolean } | undefined): boolean =>
-    e.cat === "actions" ? !e.needs || !!(seen || {})[e.needs] : !!(seen || {})[e.id] || (SEEN_ALSO[e.id] || []).some(id => !!(seen || {})[id]);
+    e.cat === "xmas" ? true : e.cat === "actions" ? !e.needs || !!(seen || {})[e.needs] : !!(seen || {})[e.id] || (SEEN_ALSO[e.id] || []).some(id => !!(seen || {})[id]);
 
 // one card told by two sightings: the lamp scene ("bulb") is the inspector at work, so an old save that has only seen the lamp knows the card too
 const SEEN_ALSO: { [id: string]: string[] } = { bowler: ["bulb"] };
@@ -608,5 +608,15 @@ export const CATALOG: Entry[] = [
         where: "Wheelchairs, strollers and carts",
         chance: "Whenever such a guest runs out of patience (once per guest).",
         hint: "Somebody who could not walk away."
+    },
+    // ---- Christmas (December only) ----------------------------------------
+    {
+        id: "santa",
+        cat: "xmas",
+        name: "Santa Claus",
+        text: "A red coat, a red cap with a white pompom, a white beard, a black belt and a sack on his back. He takes two places in a car, like a wheelchair. When the wait runs out he does not storm off: he smiles, says 'It is nothing, I will take the stairs' and walks, and it costs the bar nothing. He says only Santa's words (Ho ho ho! Merry Christmas! Have you been good?). Teasing does not move him: a poke or a click only makes him laugh or say something kind, and only the waiting wears his patience down. He does nothing that Santa would not do: no arguing or cursing, no jokes, no smells, no sneezing, no phone, no headphones, no coffee, no jumping over the railing, no sprinting for doors, no squeezing into a full car, no anger. He is a plain visit: no bonus, no penalty.",
+        where: "December only (by the clock of your device), if the Christmas decorations are on",
+        chance: "Once in every era (six minutes), at a random moment, never in the first 90 seconds.",
+        hint: "Ho ho ho! Only in December."
     }
 ];

@@ -33,10 +33,10 @@ const HEAD_H = 52; // the title with the close button
 const TABS_H = 44; // the height of the row of categories
 const TOP_H = HEAD_H + TABS_H; // all of it sticks to the top; the scene sticks below it
 // what an empty card says it is, by category
-const UNSEEN: { [cat: string]: string } = { people: "A person", behaviours: "A behaviour", events: "An event", upgrades: "An upgrade", actions: "An action" };
+const UNSEEN: { [cat: string]: string } = { xmas: "A guest", people: "A person", behaviours: "A behaviour", events: "An event", upgrades: "An upgrade", actions: "An action" };
 const allFaces = ALL_MOODS.filter(m => FACE_HINTS[m]);
 /** the cards of this category play a scene of the building next to the list (the people do not: their portraits move on the cards) */
-const hasScene = (cat: string): boolean => cat !== "people" && cat !== "behaviours";
+const hasScene = (cat: string): boolean => cat !== "people" && cat !== "behaviours" && cat !== "xmas"; // (Santa moves on his portrait, like the people)
 
 /** "12/80": what the player has found out so far (faces and catalog entries) */
 export const catalogLabel = (progress: Progress): string => {
@@ -150,9 +150,10 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                         }}
                         style={{ marginTop: SP[3] }}
                     >
-                        Turn off the Christmas decorations
+                        Turn off the Christmas mode
                     </Check>
-                ) : catTab === "weather" ? (
+                ) : null}
+                {catTab === "weather" ? (
                     <WeatherPanel stickTop={TOP_H} />
                 ) : catTab === "glossary" ? (
                     <GlossaryPanel />
@@ -245,7 +246,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                             outline: picked ? `2px solid ${T.lamp}` : undefined
                                         }}
                                     >
-                                        {e.cat === "people" || e.cat === "behaviours" ? <Portrait id={e.id} known={known} /> : null}
+                                        {e.cat === "people" || e.cat === "behaviours" || e.cat === "xmas" ? <Portrait id={e.id} known={known} /> : null}
                                         <b>{known ? shown(e).name : "???"}</b>
                                         <div style={{ margin: `${SP[1]}px 0` }}>
                                             {known ? forTouch(shown(e).text) : e.hint ? <i>{forTouch(e.hint)}</i> : `${UNSEEN[e.cat] || "Something"} you have not seen yet.`}

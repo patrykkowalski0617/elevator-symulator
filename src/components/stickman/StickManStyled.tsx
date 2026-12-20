@@ -1197,6 +1197,41 @@ export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
                       border-bottom: 0;
                   }
               `
+            : props.kind === "santa"
+            ? css`
+                  /* Santa's sack on his back: a round brown bag tied at the top with a cord, lumpy with presents (mirrored with him when he goes left) */
+                  left: -10px;
+                  bottom: 8px;
+                  width: 13px;
+                  height: 15px;
+                  background: radial-gradient(circle at 35% 30%, #c9955a, #8c5f2e);
+                  border: 1px solid #5c3d1f;
+                  border-radius: 45% 45% 40% 40%;
+                  transform-origin: 15px 50%;
+                  ${props.faceLeft ? "transform: scaleX(-1);" : ""}
+                  &::before {
+                      content: "";
+                      position: absolute;
+                      left: 3px;
+                      top: -4px;
+                      width: 5px;
+                      height: 5px;
+                      border-radius: 50% 50% 0 0;
+                      background: #8c5f2e;
+                      border: 1px solid #5c3d1f;
+                      border-bottom: 0;
+                  }
+                  &::after {
+                      content: "";
+                      position: absolute;
+                      left: 2px;
+                      top: 0;
+                      width: 7px;
+                      height: 2px;
+                      background: #c8202a;
+                      border-radius: 1px;
+                  }
+              `
             : props.kind === "elder"
             ? css`
                   /* a walking stick */

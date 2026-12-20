@@ -58,6 +58,7 @@ const IN_CAR_SCALE_BACK = 0.86; // at the back of a crowded cabin: smaller still
 // what the head looks like for each mood
 export const FACES: { [mood: string]: string } = {
     calm: "🙂",
+    santastairs: "😊",
     bored: "😐",
     impatient: "😒",
     annoyed: "😠",
@@ -177,6 +178,7 @@ const SAYS: { [mood: string]: string | string[] } = {
     jumping: ["Geronimo!", "Wheee!", "Here I go!"],
     dizzy: ["Ouch... I am fine!", "Whoa, the room spins", "Nailed it... I think"],
     quitting: "Stairs, then.",
+    santastairs: ["It is nothing, I will take the stairs!", "No problem, the stairs are good for the reindeer legs!"], // Santa gives up with a smile (a mood of its own, drawn only for him)
     stormoff: "Taking the stairs!",
     cheered: ["Thanks, that helps!", "Oh, thanks!", "Nice of you!"],
     flattered: "Aww, thanks!",
@@ -199,12 +201,13 @@ const GREETINGS: { [who: string]: string[] } = {
     party: ["Party time!", "Is it this floor?", "I brought cake!"],
     cart: ["Mind your toes!", "Heavy one!"],
     shopper: ["The ice cream is melting!", "Groceries!"],
-    kid: ["Can I press the buttons?", "Weee!"]
+    kid: ["Can I press the buttons?", "Weee!"],
+    santa: ["Ho ho ho! Merry Christmas!", "Have you all been good?", "Ho ho ho! Presents for everybody!", "Is this the way to the chimney?", "Ho ho ho, I am a little late this year!", "Who wants a present?", "Ho ho, mind the sack, children!", "Merry Christmas, everybody!"]
 };
 export const greetingOf = (d: { vip?: boolean; kind?: string; look?: string; bags?: boolean; destination: number }, seed: number): string | undefined => {
     const who = d.vip
         ? "vip"
-        : d.kind === "elder" || d.kind === "kid" || d.kind === "cart"
+        : d.kind === "elder" || d.kind === "kid" || d.kind === "cart" || d.kind === "santa"
         ? d.kind
         : d.look === "night"
         ? d.destination === 0
@@ -238,8 +241,8 @@ const useGreeting = (fresh: boolean, line: string | undefined) => {
 
 // a speech bubble stays on for a good while after the words were said
 const SAY_HOLD_MS = 5000;
-export const useHeldSay = (mood: string | undefined, seed: number) => {
-    const now = say(mood, seed);
+export const useHeldSay = (mood: string | undefined, seed: number, kind?: string) => {
+    const now = say(mood, seed, kind);
     const [held, setHeld] = useState<string | undefined>(now);
     useEffect(() => {
         if (now) {
@@ -257,8 +260,27 @@ export const useHeldSay = (mood: string | undefined, seed: number) => {
     return now || held;
 };
 
-export const say = (mood: string | undefined, seed: number) => {
-    const s = mood ? SAYS[mood] : undefined;
+// Santa says only what Santa would say: wherever another guest would grumble, argue, sneeze or curse, he laughs or blesses (the moods that have no words stay silent)
+const SANTA_SAYS: { [mood: string]: string | string[] } = {
+    panic: ["Ho ho... hold on, everybody!", "Do not worry, the reindeer are near!", "Stay calm, children, I have a flashlight!", "Ho ho, the elves will fix it!"],
+    fleeing: ["Ho ho, mind the stairs!", "Easy, easy, children!", "Walk, do not run, ho ho!"],
+    complaining: ["Ho ho ho, I can wait.", "Patience, patience, ho ho.", "The sleigh was slower, ho ho!"],
+    irritated: ["Ho ho, there is room for everybody!", "Everybody gets a turn, ho ho!"],
+    arguing: ["Ho ho, peace on earth!", "Goodwill to all, ho ho!"],
+    // what he says when the player teases him: only laughter and kind words
+    laughing: ["Ho ho ho!", "Ho ho ho! Merry Christmas!", "Ha ha, you tickle my beard!", "Ho ho ho, what a joker!", "Ho ho, you made my belly shake!", "Ho ho ho, put it on the list!", "Ho ho, that is a good one!", "Ho ho ho! Even the reindeer laugh!"],
+    cheered: ["Ho ho ho, thank you!", "Merry Christmas to you too!", "What a kind soul, ho ho!", "You are on the nice list!", "Ho ho, bless you, dear!", "A present for you next year!", "Warms my heart, ho ho!", "Ho ho, the nicest elevator in town!"],
+    flattered: ["Ho ho, you are kind!", "Oh, you flatter an old man, ho ho!", "Ho ho, my beard blushes!", "Ho ho, I should write that down!", "You made my day, ho ho ho!", "Ho ho, the elves will hear of this!"],
+    crying: ["Ho... ho... it will be fine.", "Ho ho, do not be afraid, children."],
+    scolding: ["Ho ho, be good now!"],
+    cursing: ["Ho ho, be good now!"]
+};
+const SANTA_DEFAULT = ["Ho ho ho!", "Merry Christmas!", "Have you been good?", "Ho ho ho! Merry Christmas!", "Ho ho, what a lovely building!", "Is it snowing yet?", "Where did I park the sleigh?", "The reindeer are waiting on the roof!"];
+export const say = (mood: string | undefined, seed: number, kind?: string) => {
+    let s = mood ? SAYS[mood] : undefined;
+    if (kind === "santa" && s) {
+        s = SANTA_SAYS[mood as string] || (mood === "santastairs" ? s : SANTA_DEFAULT);
+    }
     return Array.isArray(s) ? s[seed % s.length] : s;
 };
 
@@ -342,6 +364,8 @@ const StickMan = ({ data, index }: StickManProps) => {
                 : (id !== undefined ? id : index) % 4 === 1
                 ? "yawning"
                 : "tired"
+            : data.kind === "santa" && (simMood === "quitting" || simMood === "stormoff")
+            ? "santastairs"
             : simMood;
     // looking at the phone, the head is bowed (and what is worn on it turns with it)
     const phoneNow = mood === "phone";
@@ -392,7 +416,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             playAt("yawn", panOfPerson(id));
         }
     }, [mood]);
-    const said = useHeldSay(mood, id !== undefined ? id : index);
+    const said = useHeldSay(mood, id !== undefined ? id : index, data.kind);
     // a role line when somebody walks in (only the characters: see GREETINGS)
     const greeting = useGreeting(lifeState === "wait-for-car", greetingOf(data, id !== undefined ? id : index));
     // the dialogue manager decides whether the words get a bubble now (see sayOrder.ts)
@@ -423,6 +447,8 @@ const StickMan = ({ data, index }: StickManProps) => {
     const color =
         data.kind === "tech"
             ? "#e8791c"
+            : data.kind === "santa"
+            ? "#c8202a" // Santa: a red coat (the hat, the beard and the belt are in Attrs, the sack is his gear)
             : data.vip
             ? "#3d4352" // the VIP and the investors: a gray suit, a red tie (Attrs) and a briefcase
             : (data.look && roleColor[data.look]) || (data.bags ? "#c98a2b" : vivid(floorColor({ numberOfFloors, floorNumber: destination })));
@@ -540,6 +566,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             data.kind === "cart" ||
             data.kind === "tech" ||
             data.kind === "elder" ||
+            data.kind === "santa" ||
             (data.kind === "kid" && !data.noBalloon) ? (
                 <Gear
                     kind={data.kind}

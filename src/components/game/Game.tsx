@@ -14,7 +14,7 @@ import {
     ShaftActionsContext
 } from "../../context";
 import { CatalogOverlay, catalogLabel } from "./CatalogOverlay";
-import { BriefingScreen, MenuScreen, PausedScreen, PickScreen, ResultScreen } from "./Screens";
+import { MenuScreen, PausedScreen, PickScreen, ResultScreen } from "./Screens";
 import { Chips, ShopPanel, TestLab } from "./Panels";
 import { IS_DEV, carLimit, fmt } from "./shared";
 import { RunRef, useHeartbeat } from "./useHeartbeat";
@@ -96,7 +96,7 @@ const ShopFlag: React.FC<{ on: boolean }> = ({ on }) => {
     return null;
 };
 
-type Screen = "off" | "menu" | "briefing" | "playing" | "paused" | "pick" | "result";
+type Screen = "off" | "menu" | "playing" | "paused" | "pick" | "result";
 type ToastItem = { id: number; text: string; tone: string };
 
 const Game: React.FC = () => {
@@ -133,7 +133,7 @@ const Game: React.FC = () => {
             play("pause");
         } else if (screen === "playing" && was === "paused") {
             play("start"); // going on sounds like beginning
-        } else if (screen === "playing" && was === "briefing") {
+        } else if (screen === "playing" && (was === "menu" || was === "result")) {
             play("start");
         }
     }, [screen]);
@@ -323,7 +323,7 @@ const Game: React.FC = () => {
             patienceScale: lv.patienceScale
         });
         rec("seed", seed);
-        setScreen("briefing");
+        setScreen("playing");
     };
 
     const finish = () => {
@@ -578,6 +578,22 @@ const Game: React.FC = () => {
         lastAffordable.current = affordableCount;
     }, [affordableCount]);
 
+    // the satisfaction bar turns red (crosses below 30): it shakes with a red ring and says "no", like the send chip asked for too early
+    const [satFlash, setSatFlash] = useState(false);
+    const satWasRed = useRef(false);
+    useEffect(() => {
+        const red = g.satisfaction <= 30;
+        if (red && !satWasRed.current) {
+            play("satLow");
+            setSatFlash(true);
+            const id = window.setTimeout(() => setSatFlash(false), 900);
+            satWasRed.current = true;
+            return () => window.clearTimeout(id);
+        }
+        satWasRed.current = red;
+        return undefined;
+    }, [g.satisfaction <= 30]);
+
     if (screen === "off") {
         return null;
     }
@@ -682,7 +698,7 @@ const Game: React.FC = () => {
                 /* a computer: on the left a column (the satisfaction over the send skill and the clock), on the right the buttons */
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: SP[4] }}>
                     <div style={{ display: "flex", flexDirection: "column", gap: SP[2], flex: "1 1 auto", minWidth: 0 }}>
-                        <LabeledMeter style={{ flex: "none", width: "100%" }}>
+                        <LabeledMeter flash={satFlash} style={{ flex: "none", width: "100%" }}>
                             <span className="label">
                                 <span>Satisfaction</span>
                                 <span>{Math.round(g.satisfaction)}%</span>
@@ -702,7 +718,7 @@ const Game: React.FC = () => {
                 </div>
             )}
             {phone ? <MiniRow>
-                <LabeledMeter>
+                <LabeledMeter flash={satFlash}>
                     <span className="label">
                         <span>Satisfaction</span>
                         <span>{Math.round(g.satisfaction)}%</span>
@@ -864,10 +880,6 @@ const Game: React.FC = () => {
                     onStart={() => openBriefing()}
                     onCatalog={openCatalog}
                 />
-            ) : null}
-
-            {screen === "briefing" ? (
-                <BriefingScreen level={level} difficulty={difficulty} seed={run.current.plan.seed} onBack={() => setScreen("menu")} onStart={() => setScreen("playing")} />
             ) : null}
 
             {screen === "paused" && !showFaces ? (

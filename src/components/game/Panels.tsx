@@ -170,6 +170,7 @@ export const LAB_GUEST_CHIPS: string[][] = [
     ["rush", "Rush hour"],
     ["breakdown", "Breakdown"],
     ["tour", "The real estate agent"],
+    ["santa", "Santa Claus"],
     ["delegation", "Delegation"],
     ["heat", "Heat wave"]
 ];

@@ -2,7 +2,6 @@ import React from "react";
 import { DoorIcon } from "./DoorIcon";
 import styled from "styled-components";
 import { DIFFICULTIES, Difficulty, GameState } from "../../game/game";
-import { Level } from "../../game/levels";
 import { Progress } from "../../game/storage";
 import { forTouch } from "../../screen";
 import { PICKS } from "../../game/runplan";
@@ -86,6 +85,48 @@ const DescPanel = styled.div<{ pos: number; count: number }>`
     }
 `;
 
+// how to play, one action per line, said once (the catalog has the details)
+const HOW_TO = [
+    "The cars run by themselves: residents call one and ride where they want.",
+    "Right-click a floor to send the nearest free car straight there. It recharges for 12 s.",
+    "The bar over a head is patience. Click a waiting person for a kind word: twice per person at most.",
+    "Every ride brings coins: spend them in the shop on more cars and upgrades.",
+    "A car with a yellow sign is broken: click it to call the engineer."
+];
+const HowTo = styled.ul`
+    margin: 0 0 ${SP[3]}px;
+    padding-left: ${SP[4]}px;
+    font-size: ${FS.sm}px;
+    line-height: 1.45;
+    li + li {
+        margin-top: ${SP[1]}px;
+    }
+`;
+
+const HowToToggle = styled.button`
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin: 0;
+    padding: ${SP[2]}px 0;
+    background: none;
+    border: 0;
+    border-top: 1px solid ${T.line};
+    color: ${T.text};
+    font: inherit;
+    font-size: ${FS.md}px;
+    font-weight: 600;
+    cursor: pointer;
+    span {
+        color: ${T.muted};
+        transition: transform 0.2s;
+    }
+    &[aria-expanded="true"] span {
+        transform: rotate(180deg);
+    }
+`;
+
 export const MenuScreen: React.FC<{
     difficulty: Difficulty;
     progress: Progress;
@@ -94,12 +135,15 @@ export const MenuScreen: React.FC<{
     onSeed: (text: string) => void;
     onStart: () => void;
     onCatalog: () => void;
-}> = ({ difficulty, progress, onDifficulty, seedText, onSeed, onStart, onCatalog }) => (
+}> = ({ difficulty, progress, onDifficulty, seedText, onSeed, onStart, onCatalog }) => {
+    // the rules are open for a player who has never played, and one tap away for everybody else
+    const [rules, setRules] = React.useState(!progress.coached);
+    return (
     <Overlay>
         <Card>
             <h1>Elevator Manager</h1>
             <Small style={{ marginBottom: SP[4], fontSize: FS.md }}>
-                You run the elevators of a residential tower that keeps growing. Get the residents where they are going before their patience runs out, and watch their faces: there is a lot to discover.
+                You run the elevators of a residential tower that keeps growing. Get the residents where they are going before their patience runs out, and watch their behaviours: there is a lot to discover.
             </Small>
             <SlidingSegmented role="radiogroup" aria-label="Difficulty" pos={levelKeys.indexOf(difficulty)} count={levelKeys.length}>
                 {(Object.keys(DIFFICULTIES) as Difficulty[]).map(d => (
@@ -121,7 +165,20 @@ export const MenuScreen: React.FC<{
             <Small style={{ textAlign: "center", margin: `${SP[2]}px 0 ${SP[4]}px` }}>
                 Best score {progress.best.long || 0} · {starText(progress.stars.long || 0)}
             </Small>
-            <Row style={{ margin: `0 0 ${SP[3]}px` }}>
+            <HowToToggle id="rules-toggle" aria-expanded={rules} aria-controls="rules" onClick={() => setRules(r => !r)}>
+                How to play <span aria-hidden>▾</span>
+            </HowToToggle>
+            {rules ? (
+                <div id="rules" style={{ paddingBottom: SP[2] }}>
+                    <HowTo>
+                        {HOW_TO.map(line => (
+                            <li key={line}>{forTouch(line)}</li>
+                        ))}
+                    </HowTo>
+                    <Small>Every four to five minutes the tower grows by a floor, from floor 4 up to floor 10. If satisfaction hits zero, the run is over.</Small>
+                </div>
+            ) : null}
+            <Row style={{ margin: `${SP[2]}px 0 ${SP[3]}px` }}>
                 <label htmlFor="seed" style={{ fontSize: FS.sm, color: T.muted }}>
                     Seed (the same seed plays the same run)
                 </label>
@@ -132,56 +189,8 @@ export const MenuScreen: React.FC<{
             </Btn>
         </Card>
     </Overlay>
-);
-
-// how to play, one action per line, said once (the catalog has the details)
-const HOW_TO = [
-    "The cars run by themselves: residents call one and ride where they want.",
-    "Right-click a floor to send the nearest free car straight there. It recharges for 12 s.",
-    "The bar over a head is patience. Click a waiting person for a kind word: twice per person at most.",
-    "Every ride brings coins: spend them in the shop on more cars and upgrades.",
-    "A car with a yellow sign is broken: click it to call the engineer."
-];
-const HowTo = styled.ul`
-    margin: 0 0 ${SP[3]}px;
-    padding-left: ${SP[4]}px;
-    font-size: ${FS.sm}px;
-    line-height: 1.45;
-    li + li {
-        margin-top: ${SP[1]}px;
-    }
-`;
-
-export const BriefingScreen: React.FC<{
-    level: Level;
-    difficulty: Difficulty;
-    seed: number;
-    onBack: () => void;
-    onStart: () => void;
-}> = ({ level, difficulty, seed, onBack, onStart }) => (
-    <Overlay>
-        <Card>
-            <h2>{level.name}</h2>
-            <Row style={{ justifyContent: "flex-start", margin: `0 0 ${SP[3]}px` }}>
-                <Pill tone={difficulty}>{DIFFICULTIES[difficulty].name}</Pill>
-                <Small>Seed {seed}</Small>
-            </Row>
-            <p>{level.blurb}</p>
-            <HowTo>
-                {HOW_TO.map(line => (
-                    <li key={line}>{forTouch(line)}</li>
-                ))}
-            </HowTo>
-            <Small>Every four to five minutes the tower grows by a floor, from floor 4 up to floor 10. If satisfaction hits zero, the run is over.</Small>
-            <Row style={{ marginTop: SP[4] }}>
-                <Btn onClick={() => onBack()}>Back</Btn>
-                <Btn primary onClick={() => onStart()}>
-                    <PlayIcon size={14} /> Start
-                </Btn>
-            </Row>
-        </Card>
-    </Overlay>
-);
+    );
+};
 
 export const PausedScreen: React.FC<{ onResume: () => void; onRestart: () => void; onMenu: () => void }> = ({ onResume, onRestart, onMenu }) => (
     <Overlay style={{ background: "rgba(8,9,12,0.5)" }}>

@@ -328,3 +328,9 @@ surprises (aim about 30 s), the passive player (Normal loses at about 5 min, Har
 the thermostat of the tension at 35% of its push, the Easy valve 16, a softer wave of give-ups (window 20 s, floor 0.15), a kinder start (+80%
 patience at the start), the new floor waits up to 45 s for an alarm, a power cut, a broken car, a quarrel or the lamp. Open: the win rate (Normal 91-98%,
 aim 65%) does not follow patience, loss or warmth; worst fall 30-34 (aim 26); give-ups in 10 s 11-14 (aim 9); overload 31-37 (aim 24).
+
+## Iterations g11–g13 (the state at the pause)
+Values in the game (director.ts `LONG_*`): Normal crowd 1.0 / patience 0.3 / loss 1.3 / warmth 0.77, Hard 1.25 / 0.34 / 1.3 / 0.68, Easy 0.7 / 0.27 / 1.2 / 0.8.
+Normal: win 81 % (target 55–75, a little high), green 67, yellow 30. Hard: win 55 %, green 44, yellow 53 (high). Easy: win 94 %.
+Open on Normal and Hard whatever loss/warmth is (they do not move with these numbers): give-up bursts in 10 s 11–12 (target ≤9), decision overload 30–36 % (≤24), worst fall 27 (≤26), first-era bar 65–67 (≥70).
+Tried and dropped: wider spread of patience (3600 ms step): it broke the "people take the stairs" engine test and was not proven; reverted.

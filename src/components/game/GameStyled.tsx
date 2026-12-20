@@ -245,9 +245,20 @@ export const Meter = styled.div`
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
 `;
 
+// asked for while it cannot be used: a red ring and a shake of the head ("no")
+const chargeFlash = keyframes`
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 90, 80, 0); transform: translateX(0); }
+    15% { box-shadow: 0 0 0 3px rgba(255, 90, 80, 0.9), 0 0 14px rgba(255, 90, 80, 0.7); transform: translateX(-4px); }
+    30% { transform: translateX(4px); }
+    45% { transform: translateX(-3px); }
+    60% { box-shadow: 0 0 0 3px rgba(255, 90, 80, 0.6); transform: translateX(2px); }
+    75% { transform: translateX(0); }
+`;
+
 // a bar with its name written on it (the phone has no room for a line above it)
-export const LabeledMeter = styled.div`
+export const LabeledMeter = styled.div<{ flash?: boolean }>`
     position: relative;
+    ${props => (props.flash ? css`animation: ${chargeFlash} 0.9s ease-out;` : "")}
     flex: 1;
     height: ${BAR.meter}px;
     border-radius: ${RAD.sm}px;
@@ -536,15 +547,6 @@ export const Tip = styled.div`
 const chargeStripes = keyframes`
     from { background-position: 0 0; }
     to { background-position: 16px 0; }
-`;
-// asked for while it cannot be used: a red ring and a shake of the head ("no")
-const chargeFlash = keyframes`
-    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 90, 80, 0); transform: translateX(0); }
-    15% { box-shadow: 0 0 0 3px rgba(255, 90, 80, 0.9), 0 0 14px rgba(255, 90, 80, 0.7); transform: translateX(-4px); }
-    30% { transform: translateX(4px); }
-    45% { transform: translateX(-3px); }
-    60% { box-shadow: 0 0 0 3px rgba(255, 90, 80, 0.6); transform: translateX(2px); }
-    75% { transform: translateX(0); }
 `;
 export const CarChip = styled.button<{ fill: number; holding: boolean; charging?: boolean; flash?: boolean }>`
     ${uiFont}

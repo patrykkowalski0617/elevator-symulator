@@ -254,6 +254,7 @@ export const winterColors = (body: string, rule: number): { [k: string]: string 
 const OWN_HAT_COLOR: { [k: string]: string } = {
     tech: "#ffd21f",
     elder: "#2e86c1",
+    santa: "#c8202a",
     bags: "#e3c16f",
     courier: "#f2b705",
     quarrel0: "#151515",
@@ -292,7 +293,7 @@ const hash = (n: number, salt: number): number => {
 // straw hat, the dog walker, the inspector, the party guests, the cleaner and the music lover's headphones
 const OWN_HEADWEAR = ["courier", "quarrel0", "quarrel1", "dog", "inspector", "party", "cleaner", "music"];
 export const hasOwnHeadwear = (d: { kind?: string; look?: string; bags?: boolean }): boolean =>
-    d.kind === "tech" || d.kind === "elder" || !!d.bags || (!!d.look && OWN_HEADWEAR.indexOf(d.look) >= 0);
+    d.kind === "tech" || d.kind === "elder" || d.kind === "santa" || !!d.bags || (!!d.look && OWN_HEADWEAR.indexOf(d.look) >= 0);
 
 /** the winter clothes of a person (nothing when it is not cold): a scarf for everybody, a hat for those who have none of their own; `color` is the color of his body */
 export const WinterWear: React.FC<{ id?: number; kind?: string; look?: string; bags?: boolean; bow?: React.CSSProperties; color?: string }> = ({ id = 0, kind, look, bags, bow, color = "#3a7bbf" }) => {
@@ -302,7 +303,7 @@ export const WinterWear: React.FC<{ id?: number; kind?: string; look?: string; b
     }
     // those who wear a hat all year round get only a scarf, in the color of that hat; the others get a hat and a scarf in one set, matched to the color of their body
     const own = hasOwnHeadwear({ kind, look, bags });
-    const ownKey = kind === "tech" ? "tech" : kind === "elder" ? "elder" : bags ? "bags" : look || "";
+    const ownKey = kind === "tech" ? "tech" : kind === "elder" ? "elder" : kind === "santa" ? "santa" : bags ? "bags" : look || "";
     const set = (own ? scarfForHat(OWN_HAT_COLOR[ownKey] || color) : winterColors(color, lookFor("winterrule", hash(id, 3)))) as React.CSSProperties;
     const hat = lookFor("winterhat", hash(id, 1));
     return (

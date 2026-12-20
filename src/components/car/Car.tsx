@@ -94,7 +94,7 @@ const RiderSpeech = ({
     mood: string;
     place: number;
 }) => {
-    const talk = stampSay(id, useHeldSay(mood, id), false, { mood, kind }, `car${carId}`);
+    const talk = stampSay(id, useHeldSay(mood, id, kind), false, { mood, kind }, `car${carId}`);
     if (!talk && !EXTRAS[mood]) {
         return null;
     }

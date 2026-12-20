@@ -149,7 +149,7 @@ export type PassengerState =
     | "stairs"; // climbing / descending on foot
 
 /** who is waiting: some people take more room or behave differently */
-export type Kind = "person" | "wheelchair" | "stroller" | "cart" | "kid" | "tech" | "elder";
+export type Kind = "person" | "wheelchair" | "stroller" | "cart" | "kid" | "tech" | "elder" | "santa";
 
 /** how much room somebody takes in a cabin (a cabin holds CAR_CAPACITY) */
 export const SIZE_OF: { [k in Kind]: number } = {
@@ -159,6 +159,7 @@ export const SIZE_OF: { [k in Kind]: number } = {
     stroller: 2,
     cart: 3,
     elder: 1, // slow on the doorstep, but patient
+    santa: 2, // Santa Claus (December only) and his sack: two places, like a wheelchair
     tech: 1 // the engineer who repairs an elevator
 };
 
@@ -1099,7 +1100,7 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
             if (boarder.kind === "stroller") {
                 boarder.pushyMs = 2800;
                 waitingAt(sim, floor).forEach(q => {
-                    if (q !== boarder && q.id < boarder.id && dirOf(q) === dirOf(boarder)) {
+                    if (q !== boarder && q.kind !== "santa" && q.id < boarder.id && dirOf(q) === dirOf(boarder)) {
                         q.tease += 0.8;
                         q.pokeMood = "irritated";
                         q.pokeMs = 2800;
@@ -1144,7 +1145,7 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
         // a full car, and somebody tries to squeeze in as the fifth
         const pusher =
             loadOf(sim, car.id) >= CAR_CAPACITY && sim.alarmMs <= 0
-                ? waitingAt(sim, floor).find(p => !p.pushed && (p.eager || coin(p.id, 17)) && canRide(sim, car, p))
+                ? waitingAt(sim, floor).find(p => !p.pushed && p.kind !== "santa" && (p.eager || coin(p.id, 17)) && canRide(sim, car, p))
                 : undefined;
         if (pusher) {
             // one try per stop: everybody standing here has seen that the car is full, and nobody here tries again
@@ -1410,6 +1411,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                 // as long as no car is about to take them anyway
                 if (
                     !p.coffeed &&
+                    p.kind !== "santa" && // Santa does not stop for a coffee (SANTA_FORBIDDEN in tools.ts)
                     sim.perks.coffee > 0 &&
                     coffeeAt(sim.perks.coffee, p.from) &&
                     patienceLeft(p, sim) < 0.4 &&
@@ -1544,7 +1546,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                 p.patienceMs ||
                 p.tease >= STORM_OFF_TEASE)
         ) {
-            if (p.size > 1) {
+            if (p.size > 1 && p.kind !== "santa") {
                 // nobody on wheels takes the stairs: they stay, and complain
                 if (!p.complained) {
                     p.complained = true;
@@ -1552,6 +1554,10 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                         sim.log.push({ kind: "complaint", time: sim.time, id: p.id });
                     }
                 }
+            } else if (p.kind === "santa") {
+                // Santa has waited long enough: "it is nothing, I will take the stairs". Nothing is counted (no give-up, no complaint, no bad face: see StickMan.tsx "santastairs")
+                p.state = "leaving";
+                p.timer = LEAVE_MS;
             } else if (p.kind === "tech") {
                 // the engineer has waited long enough: he climbs the stairs to the broken car (he is at work, not a guest who gives up: nothing is counted)
                 p.state = "leaving";
@@ -2405,7 +2411,7 @@ const plainMoodOf = (sim: Sim, p: Passenger): Mood => {
         p.state !== "stairs"
     ) {
         if (p.held) {
-            return "lifted";
+            return p.kind === "santa" ? "laughing" : "lifted"; // Santa laughs when he is picked up
         }
         if (p.pokeMs > 0 && p.pokeMood) {
             return p.pokeMood;
@@ -2672,6 +2678,7 @@ const teaseLevel = (tease: number) =>
     tease < 1.6 ? 0 : tease < 3.2 ? 1 : tease < 5 ? 2 : tease < 7 ? 3 : 4;
 
 /** the user clicked, picked up or put down somebody */
+const SANTA_POKE_MOODS: Mood[] = ["laughing", "cheered", "flattered", "laughing"];
 export const poke = (sim: Sim, id: number, action: PokeAction): Mood | null => {
     const p = sim.passengers.find(q => q.id === id);
     if (
@@ -2681,6 +2688,15 @@ export const poke = (sim: Sim, id: number, action: PokeAction): Mood | null => {
         p.state === "stairs"
     ) {
         return null;
+    }
+    // Santa takes everything with a laugh and a kind word: teasing never touches his patience (only the waiting does), nobody scolds him, he is not cheered up either (nothing to soothe)
+    if (p.kind === "santa") {
+        p.pokes++;
+        p.held = action === "lift";
+        p.heldMs = 0;
+        p.pokeMood = action === "lift" ? null : SANTA_POKE_MOODS[(p.id * 3 + p.pokes) % SANTA_POKE_MOODS.length];
+        p.pokeMs = action === "lift" ? 0 : REACTION_MS;
+        return action === "lift" ? "laughing" : p.pokeMood;
     }
     if (action === "lift") {
         p.held = true;

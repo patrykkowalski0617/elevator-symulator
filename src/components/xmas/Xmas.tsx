@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import styled, { keyframes } from "styled-components";
 
 /**
@@ -34,7 +34,10 @@ export const setXmasOff = (off: boolean) => {
     listeners.forEach(f => f());
 };
 /** are the decorations on (rerenders the component when the player switches them) */
+/** a part of the page that never has decorations (the little tower of the weather preview) */
+export const NoXmas = React.createContext(false);
 export const useXmas = (): boolean => {
+    const none = useContext(NoXmas);
     const [on, setOn] = useState(xmasOn);
     useEffect(() => {
         const f = () => setOn(xmasOn());
@@ -44,7 +47,7 @@ export const useXmas = (): boolean => {
             listeners.delete(f);
         };
     }, []);
-    return on;
+    return on && !none;
 };
 
 const COLORS = ["#ff3b3b", "#ffd23b", "#3bd16f", "#3b9bff", "#ff5fd0", "#ff9a2e"];
