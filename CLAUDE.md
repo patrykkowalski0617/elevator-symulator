@@ -15,3 +15,6 @@ to the user (what was done, which files) and leave the commit to the lead. Do no
 - The game steers the satisfaction bar with the tools of `tools.ts` (each has a group, a gap with a random extra, an effect); hidden levers stay
   below 15% of the game (the study measures it).
 - Answers to the user are in Polish and short.
+- **When you write a prompt for another instance, start it with who you are**, e.g. "Od: szef projektu (gameplay i balans)", "Od: instancja UI",
+  "Od: instancja katalogu", "Od: instancja dźwięku", "Od: instancja pogody". The reader must know at once who is asking and what that instance owns.
+  Put every text meant to be pasted in its own code block, so that the user can copy it.

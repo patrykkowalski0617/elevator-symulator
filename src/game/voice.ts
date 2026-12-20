@@ -1,4 +1,4 @@
-import { Kit, gate, noise, panOfPerson, stage, tone } from "./sound";
+import { Kit, gate, noise, panOf, panOfPerson, stage, tone } from "./sound";
 
 // The people do not talk, but their speech bubbles babble: a little run of syllables, like the blips of a game character. The syllables
 // follow the TEXT (one for every syllable of the words, the vowel of each decides its color, s, t, k and h give it a bit of noise in front),
@@ -396,7 +396,7 @@ export const speak = (text: string, voice: Voice) => {
     const t0 = now + 0.02;
     // the pan follows where the speaker stands on the screen (the side of the floor is the fallback)
     const where = panOfPerson(voice.id);
-    const pan = where !== null ? where : voice.side === "left" ? -0.4 : voice.side === "right" ? 0.4 : 0;
+    const pan = where !== null ? where : panOf(voice.side);
     let out: AudioNode = st.out;
     if (pan && (c as any).createStereoPanner) {
         const sp = (c as any).createStereoPanner();

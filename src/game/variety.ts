@@ -39,6 +39,9 @@ export const VARIETY: Variety[] = [
     { id: "scarf", name: "Scarf (cold weather)", tier: "many", looks: 14, main: 0.15, target: 14, note: "7 patterns x 2 lengths, in the colors of the set." },
     { id: "roofsnow", name: "Snow on the roof", tier: "many", looks: 7, main: 0, target: 7, note: "the lumpy lower edge of the snow. One per building: this building's roof." },
     { id: "snowdrift", name: "Snowdrift at the foot", tier: "many", looks: 7, main: 0, target: 7, note: "the shape of the drift round the foot of the tower. One per building, drawn at the start of a run." },
+    { id: "accessory", name: "What a guest carries (backpack, bag, glasses, suitcase, badge, satchel)", tier: "many", looks: 7, main: 0, target: 7, note: "ordinary guests only, about half of them carry something. The special characters carry nothing extra." },
+    { id: "accessorycolor", name: "Color of a backpack, bag or suitcase", tier: "many", looks: 7, main: 0, target: 7, note: "seven muted colors." },
+    { id: "umbrella", name: "Umbrella (rain)", tier: "many", looks: 7, main: 0, target: 7, note: "a closed one, seven colors; about 6 in 10 ordinary guests in the rain." },
     { id: "joke", name: "Jokes and chats", tier: "many", looks: 120, main: 0, target: 120, note: "the words only." },
 
     // ---- some: things people notice and compare (3-4 looks) ----

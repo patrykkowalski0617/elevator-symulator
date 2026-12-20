@@ -284,7 +284,13 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
             <h3 style={heading}>Elevator music</h3>
             <Small>
                 Pick the piece the elevators play (it plays once the Elevator music upgrade is bought). The upgrade has two levels, and the higher the level, the
-                calmer: slower, softer, fewer voices.
+                calmer: slower, softer, fewer voices. In stereo: the bass line is in the centre, doubled an octave higher to the left, and the tune of the
+                right hand sits to the right (a gentle lean: the louder channel is about 2.8 times the quieter).
+            </Small>
+            <Small>
+                Where things are heard: whoever makes a sound (a sneeze, a bark, a laugh, a talk) is heard where they stand, from far left at the left wall of the
+                building through the centre at the shafts to far right at the right wall (strongly: the louder channel is several times the quieter), and the pan follows them as they walk; people in a cabin, the cars, the doors, the
+                bell and the alarm are in the centre; the birds, the saucer, the bat and the balloon cross the stereo picture as they cross the sky.
             </Small>
             <div style={{ display: "flex", gap: SP[1], margin: `${SP[2]}px 0`, flexWrap: "wrap" }}>
                 <Btn small primary={level === 1} onClick={() => listen(1)}>
@@ -354,7 +360,10 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
             })}
 
             <h3 style={heading}>Voices</h3>
-            <Small>The people do not talk in words, they babble in low, soft notes of the same key. Every press plays another conversation.</Small>
+            <Small>
+                The people do not talk in words, they babble in low, soft notes of the same key. Every press plays another conversation. The first speaks from the left, the second from the
+                right (in the game the pan follows where the speaker stands; in a cabin it is the centre).
+            </Small>
             <VoiceDemo />
         </div>
     );

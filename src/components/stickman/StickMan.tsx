@@ -1,6 +1,7 @@
 import { stampSay, sayZ, setSayOwner, sayEdge, lively } from "./sayOrder";
 import { WinterWear } from "./Winter";
-import { isSoundFrozen, play, whistle } from "../../game/sound";
+import { Carry } from "./Carry";
+import { isSoundFrozen, panOfPerson, playAt, whistle } from "../../game/sound";
 
 import { Attrs, attrKey, HeadWear } from "./Attrs";
 import React, { useContext, useEffect, useRef, useState } from "react";
@@ -361,7 +362,7 @@ const StickMan = ({ data, index }: StickManProps) => {
         const rest = () => later(begin, 9000 + Math.random() * 16000);
         const begin = () => {
             const sec = 5 + Math.random() * 3;
-            const heard = whistle(sec);
+            const heard = whistle(sec, () => panOfPerson(id) || 0);
             const until = Date.now() + sec * 1000;
             const pucker = (on: boolean) => {
                 setPursed(on);
@@ -388,7 +389,7 @@ const StickMan = ({ data, index }: StickManProps) => {
     // a yawn is heard (a recorded one, when there is one) as it begins
     useEffect(() => {
         if (mood === "yawning") {
-            play("yawn");
+            playAt("yawn", panOfPerson(id));
         }
     }, [mood]);
     const said = useHeldSay(mood, id !== undefined ? id : index);
@@ -610,6 +611,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                                 {data.look === "party" ? <PartyHat /> : null}
                                 {data.look === "cleaner" ? <FlatCap tone={3} /> : null}
                                 <WinterWear id={data.id} kind={data.kind} look={data.look} bags={data.bags} bow={bowStyle} color={color} />
+                            <Carry id={data.id} plain={!data.look && !data.vip && !data.late && !data.bags && !data.parcel && !data.paint && (!data.kind || data.kind === "person")} side={side} bow={bowStyle} />
                             </HeadWear>
                             {data.look === "dog" ? <DogPet barking={data.barking}><b /><s />{data.barking ? <Woof>Woof!</Woof> : null}</DogPet> : null}
                             {/* looking at the phone, the head is bowed: the headphones and notes turn with it, the same angle as the face below */}

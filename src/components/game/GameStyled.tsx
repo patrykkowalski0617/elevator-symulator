@@ -765,8 +765,9 @@ export const Toasts = styled.div`
     transform: translateX(-50%);
     width: min(560px, ${DESK_BW});
     min-width: 330px;
-    /* the roof stands on the building: 95vh minus the height of the building, a little above */
-    top: calc(var(--roof-top, 70px) + 3px);
+    /* --roof-top = 20px above the building; the roof itself is 30px tall, so the message (about 30px) stands right above the roof:
+       building top - 62px. The room above the tallest building (DESK_TOP - bar = 62px) is made for exactly this. */
+    top: calc(var(--roof-top, 70px) - 42px);
     z-index: 70;
     display: flex;
     flex-direction: column;

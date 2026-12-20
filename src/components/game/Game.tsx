@@ -454,7 +454,7 @@ const Game: React.FC = () => {
         const up = UPGRADES.find(u => u.id === upId)!;
         const sim = api.getSim();
         const price = priceOf(g, up, sim.cars.length, carLimit());
-        if (price === null || g.coins < price || !isOpen(run.current.plan, up, g.bought[up.id] || 0, sim.time / 1000)) {
+        if (price === null || g.coins < price || !isOpen(run.current.plan, up, g.bought[up.id] || 0, Math.min(sim.time / 1000, run.current.lastT))) {
             return;
         }
         g.coins -= price;
@@ -557,7 +557,9 @@ const Game: React.FC = () => {
 
     const g = game.current;
     const sim = api.getSim();
-    const t = sim.time / 1000;
+    // the shelves of the shop follow the beat that announces them ("New in the shop"), not the clock of the sim, which runs up to a beat ahead:
+    // otherwise the item can be bought a moment before the message about it arrives
+    const t = Math.min(sim.time / 1000, run.current.lastT);
     const affordableCount = UPGRADES.filter(up => {
         if (!isOpen(run.current.plan, up, g.bought[up.id] || 0, t)) {
             return false;

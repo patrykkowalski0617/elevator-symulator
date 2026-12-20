@@ -1,7 +1,7 @@
 // Who spoke last stands in front: every new speech bubble gets a layer above
 // all the earlier ones (the layers run in a small cycle, so they never climb
 // over the panels and messages of the game).
-import { hasSample, play } from "../../game/sound";
+import { hasSample, panOfPerson, playAt } from "../../game/sound";
 import { Voice, speak } from "../../game/voice";
 
 const BASE = 12;
@@ -130,7 +130,7 @@ export const stampSay = (id: number, text: string | undefined, priority = false,
         if (voice) {
             // the recorded "hello" is the concierge's alone (Floor.tsx); a child who walks in giggles (the child laughing sample); everything else is babbled
             if (voice.mood === "greeting" && voice.kind === "kid" && hasSample("laugh")) {
-                play("laugh");
+                playAt("laugh", panOfPerson(id));
             } else {
                 speak(text, { ...voice, id, priority });
             }

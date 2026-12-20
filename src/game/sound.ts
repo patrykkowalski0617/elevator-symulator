@@ -1181,7 +1181,7 @@ export const flyBy = (id: string, seconds: number, panNow?: () => number): boole
 /** a piece of the whistled tune (the sample is long: any part of it will do), faded in and out, very soft; nothing without the sample.
  * Returns false when there is no sample or one is whistling already. */
 let whistlingUntil = 0;
-export const whistle = (sec: number): boolean => {
+export const whistle = (sec: number, panNow?: () => number): boolean => {
     const c = running();
     const buf = samples.whistle;
     if (!c || !master || !buf || soundFrozen || c.currentTime < whistlingUntil) {
@@ -1200,7 +1200,23 @@ export const whistle = (sec: number): boolean => {
     g.gain.setValueAtTime(v, t + len - 0.5);
     g.gain.linearRampToValueAtTime(0.0001, t + len);
     src.connect(g);
-    g.connect(master);
+    // the whistler may walk: the pan follows the place (refreshed four times a second)
+    if (panNow && (c as any).createStereoPanner) {
+        const sp = (c as any).createStereoPanner() as StereoPannerNode;
+        sp.pan.value = panNow();
+        g.connect(sp);
+        sp.connect(master);
+        const tick = window.setInterval(() => {
+            try {
+                sp.pan.setTargetAtTime(panNow(), c.currentTime, 0.12);
+            } catch (e) {
+                // the context is gone
+            }
+        }, 250);
+        window.setTimeout(() => window.clearInterval(tick), len * 1000 + 200);
+    } else {
+        g.connect(master);
+    }
     track(c, g, src, "whistle");
     src.start(t, from, len);
     whistlingUntil = t + len + 1;
@@ -1306,7 +1322,8 @@ export const setSoundFrozen = (frozen: boolean) => {
 };
 
 /** the stereo place of an event: the left half of the building 40% to the left, the right half 40% to the right, the middle (cars, shafts) in the centre */
-export const PAN_SIDE = 0.4;
+// (0.4 was too little to hear in the game: the people stand between the shafts and the walls, so the pan seldom reaches the wall's value)
+export const PAN_SIDE = 0.9;
 export const panOf = (side?: string | null): number => (side === "left" ? -PAN_SIDE : side === "right" ? PAN_SIDE : 0);
 
 /**
@@ -1331,7 +1348,8 @@ export const panOfPerson = (pid: number | undefined | null): number | null => {
         return null;
     }
     const x = (a.left + a.width / 2 - (b.left + b.width / 2)) / (b.width / 2);
-    return Math.max(-1, Math.min(1, x)) * PAN_SIDE;
+    // the floors are only the half of the way from the shafts to the wall: the picture is stretched, so that a person in the middle of a floor is already far to a side
+    return Math.max(-1, Math.min(1, x * 1.6)) * PAN_SIDE;
 };
 
 /** where a thing in the sky is heard now: from -PAN_SIDE at the left edge of the window to +PAN_SIDE at the right one (0 when it is not on the screen) */
@@ -1480,14 +1498,21 @@ export const setMotion = (n: number) =>
 // Beds like the hum of the motors (they follow the sky: see useSoundDirector), made of noise. They are not in the Sounds tab of the catalog (they are
 // not sounds to look at one by one), and they are not played on a phone (the director does not call them there).
 
-/** the weather is heard at half of the loudness it was first made at (the other sounds of the game stay as they were) */
-const WEATHER_VOLUME = 0.5;
+/**
+ * How loud the weather is: a quarter of the average sound of the app (it was half; the player asked for another half down). The tones of the game peak at about 0.04 to 0.2 (most near 0.08) and the hum of the motors
+ * sits at 0.05 to 0.12, so the average is taken as 0.08 and the weather is 0.02. And it hardly changes: a heavier rain or a stronger wind is only a little louder,
+ * the gusts only breathe a little, so that the weather is a quiet background and never an event.
+ */
+const APP_SOUND_LEVEL = 0.08;
+const WEATHER_LEVEL = APP_SOUND_LEVEL * 0.25;
+/** the level of a weather bed for an intensity 0..1: nearly the same all the time (the amplitude of it is minimal) */
+const steady = (intensity: number): number => WEATHER_LEVEL * (0.88 + 0.12 * Math.min(1, intensity));
 
 /** the rain on the roof and the street: a wide hiss, rounder in a light rain and sharper in a heavy one. 0..1 */
 export const setRain = (level: number) =>
     setBed(
         "rain",
-        level <= 0.02 ? 0 : WEATHER_VOLUME * (0.02 + 0.16 * Math.min(1, level) ** 1.2),
+        level <= 0.02 ? 0 : steady(level),
         loopOf("rain", c => {
             const src = c.createBufferSource();
             src.buffer = noiseOf(c);
@@ -1522,7 +1547,7 @@ export const setRain = (level: number) =>
 export const setWind = (level: number) =>
     setBed(
         "wind",
-        level <= 0.05 ? 0 : WEATHER_VOLUME * (0.015 + 0.14 * Math.min(1, level)),
+        level <= 0.05 ? 0 : steady(level),
         loopOf("wind", c => {
             const src = c.createBufferSource();
             src.buffer = noiseOf(c);
@@ -1533,19 +1558,19 @@ export const setWind = (level: number) =>
             bp.frequency.value = 420;
             bp.Q.value = 0.9;
             const gust = c.createGain(); // the gusts: the loudness swells and sinks, and the pitch of the roar goes up and down with it
-            gust.gain.value = 0.6;
+            gust.gain.value = 0.94;
             const g = c.createGain();
             g.gain.value = 0.0001;
             const lfo = c.createOscillator();
             lfo.frequency.value = 0.13;
             const depth = c.createGain();
-            depth.gain.value = 0.4;
+            depth.gain.value = 0.06;
             lfo.connect(depth);
             depth.connect(gust.gain);
             const lfo2 = c.createOscillator();
             lfo2.frequency.value = 0.31;
             const sweep = c.createGain();
-            sweep.gain.value = 170;
+            sweep.gain.value = 35;
             lfo2.connect(sweep);
             sweep.connect(bp.frequency);
             src.connect(bp);
@@ -1572,7 +1597,7 @@ export const setWind = (level: number) =>
 export const setSnowHush = (level: number) =>
     setBed(
         "snowhush",
-        level <= 0.05 ? 0 : WEATHER_VOLUME * (0.012 + 0.03 * Math.min(1, level)),
+        level <= 0.05 ? 0 : WEATHER_LEVEL * 0.5,
         loopOf("snowhush", c => {
             const src = c.createBufferSource();
             src.buffer = noiseOf(c);
@@ -1604,7 +1629,7 @@ export const thunder = (km = 3) => {
     }
     const now = c.currentTime;
     const near = Math.max(0, 1 - km / 3.5);
-    const peak = WEATHER_VOLUME * (0.14 + 0.2 / (1 + km * 0.5));
+    const peak = WEATHER_LEVEL * 1.15 * (0.9 + 0.1 / (1 + km * 0.5)); // (a roll swells and dies away by its nature; its peak is about the level of the weather)
     const len = Math.min(6.5, 2.8 + km * 0.55);
     const src = c.createBufferSource();
     src.buffer = noiseOf(c);
@@ -1688,9 +1713,9 @@ const muzakStop = () => {
 };
 
 /** a soft electric piano: the tone and a quiet octave above it; the bass a plain soft triangle */
-// the left hand (the bass line, it plays low) stays in the centre and is doubled an octave higher, 20% to the left; the right hand (the melody)
-// is 20% to the right (a piece without hands: the notes below middle C count as the left hand)
-const HAND_PAN = 0.2;
+// the left hand (the bass line, it plays low) stays in the centre and is doubled an octave higher, to the left; the right hand (the melody)
+// is to the right (HAND_PAN) (a piece without hands: the notes below middle C count as the left hand)
+const HAND_PAN = 0.38; // twice the difference between the channels that 0.2 gave (5.5 dB instead of 2.8)
 const OCTAVE_V = 0.5; // how loud the octave above is, next to the note itself
 const muzakNote = (c: AudioContext, bus: AudioNode, t0: number, n: NoteOut) => {
     const right = n.hand !== undefined ? n.hand === 1 : n.midi >= 60;

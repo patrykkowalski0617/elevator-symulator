@@ -4,6 +4,7 @@ import {
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
 import { newGame, applyEvent, perksFor, priceOf, UPGRADES, hourAt, isNight, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
+import { newOverrun, stepOverrun } from "./overrun";
 import { ERA_S, ERAS, RUN_S, eraIndexAt, growthAt, levelAt, latecomerChance, mercyAt, senseAt, SCRUTINY_S, barBite, barLift, planTick, deferGrowth, resetGrowth, nearGrowth, tensionAt, crowdValve, earlyEase } from "./director";
 import { makeRunPlan, isUnlocked, isOpen } from "./runplan";
 import { AttentionEvent, AttentionSummary, loadAt, makeNovelty, summarize } from "./attention";
@@ -21,6 +22,8 @@ export interface LongResult {
     status: string; // won (the whole run and the whole shop), lost, cap
     t: number;
     fullAt: number; // when the last thing of the shop was bought, -1 = never
+    stars: number; // the stars at the end of the thirty minutes (1 survived, +1 a bar of 50, +1 the whole shop), 0 = lost before
+    overrun: number; // 1 = the week ended with an overrun lobby
     minSat: number;
     shopPct: number;
     ops: number[]; // new things to decide per minute, for every era
@@ -78,6 +81,9 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     let downSince = -1;
     let era = 0;
     let fullAt = -1;
+    let stars = 0;
+    let overrun = 0;
+    const ov = newOverrun();
     const prev: string[] = [];
     const pace = newPace();
     const cur = newCuriosities();
@@ -496,8 +502,14 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             status = "lost";
             break;
         }
-        if (t >= RUN_S && fullAt >= 0) {
-            status = "won";
+        if (stepOverrun(ov, sim, t, diff).lost >= 0) {
+            status = "lost";
+            overrun = 1;
+            break;
+        }
+        if (t >= RUN_S) {
+            stars = 1 + (g.satisfaction >= 50 ? 1 : 0) + (fullAt >= 0 ? 1 : 0);
+            status = stars >= 2 ? "won" : "weak"; // two stars or more is a win
             break;
         }
     }
@@ -556,6 +568,8 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         status,
         t: Math.round(end),
         fullAt: Math.round(fullAt),
+        stars,
+        overrun,
         minSat: Math.round(minSat),
         shopPct: Math.round((100 * spent) / UPGRADES.reduce((n, u) => n + u.prices.reduce((x, y) => x + y, 0), 0)),
         ops: perEra,

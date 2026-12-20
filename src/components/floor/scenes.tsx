@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
 import { Dude } from "./FloorStyled";
 import { PlantSpot, plantsIn, nextPlantLobby } from "../../game/plants";
-import { isSoundFrozen, play, soundLength, stopSound, whistle } from "../../game/sound";
+import { isSoundFrozen, playAt, soundLength, stopSound, whistle } from "../../game/sound";
 import { StickManStyled, StickManHead, Hat, PaintKit, FlatCap, HeadGear, Gear, STAIR_X, stairW } from "../stickman/StickManStyled";
 
 // SMALL SCENES IN THE BUILDING. A few of the little surprises (game/curiosities.ts) happen in the building itself: a lamp burns out
@@ -161,7 +161,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
             // the lamp burning out is a recorded sample (nothing without it), the window is synthesized
             const heard = id === "bulb" ? "bulb" : "";
             if (heard) {
-                play(heard);
+                playAt(heard, side);
             }
             busy.current = true;
             setActive({ id, key: ++key.current, at, to, atPx, cross: crossPx, color, guest, ...extra });
@@ -219,7 +219,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                 go("window", 4, w[idx], undefined, undefined, undefined, guest.id);
                 later(() => setWinOpen(idx), 3.2);
                 // the creak begins as the sash starts to slide up (the recording starts with the animation)
-                later(() => play("windowOpen"), 3.2);
+                later(() => playAt("windowOpen", side), 3.2);
                 // much later somebody else closes it
                 later(() => {
                     if (busy.current) {
@@ -326,7 +326,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                 const out = !next ? undefined : next.floor === floorNumber ? "calc(100% + " + crossPx + "px)" : side === "left" ? STAIR_X + stairW() + "px" : "-" + crossPx + "px";
                 go("plant", from, plants[0].at, stairsIn ? STAIR_X + stairW() : undefined, undefined, { stops: [plants[0].at], dur, out });
                 // the water is heard as it is poured (the can has tilted at 0.7 s); the plant perks up a moment later
-                later(() => play("plant"), gardenAt(0) + 0.55);
+                later(() => playAt("plant", side), gardenAt(0) + 0.55);
                 later(() => setWatered(w => [(w[0] || 0) + 1]), gardenAt(0) + 1.2);
                 if (next) {
                     const travel = 1.5 + 3 * next.gap;
@@ -351,7 +351,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
             setActive({ id: "windowClose", key: ++key.current, at: 96, to: w[idx] ?? 50, cross: crossPx });
             later(() => setWinOpen(null), 3.2);
             // the sash slides down for 1.6 s from 3.2 s: the recording ends when it has shut (and begins as early as it needs to for that)
-            later(() => play("windowClose"), Math.max(0, 4.8 - soundLength("windowClose")));
+            later(() => playAt("windowClose", side), Math.max(0, 4.8 - soundLength("windowClose")));
             later(() => {
                 busy.current = false;
                 open.current = null;

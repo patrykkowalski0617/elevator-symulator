@@ -1,9 +1,9 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
 import { ShaftContext } from "../../context";
 import { snowCover, roll } from "../../game/weather";
 import { lastStrike, onStrike, useWeather } from "../../game/weatherStore";
-import { setCold } from "../../game/winterwear";
+import { setWear } from "../../game/winterwear";
 import { runLook } from "../../game/variety";
 
 /**
@@ -79,9 +79,19 @@ const BuildingWeather: React.FC = () => {
     useEffect(() => onStrike(s => setStrokeN(s.n)), []);
     const snow = snowCover(wx.season, f);
     // hats and scarves (the people ask winterwear.ts)
+    // (and an umbrella in the rain, snow on the head, sunglasses in the sun: the same store)
+    // by the data of the weather (wx.cond): an umbrella from a light rain up, snow on the head in a snowfall, sunglasses where the UV index is 6 or more; the cold
+    // has a margin (puts on at feels-like 8 degrees or less, takes off above 10) so that the day's swing of a few degrees does not make everybody dress and undress
+    const c = wx.cond;
+    const coldOn = useRef(false);
+    coldOn.current = coldOn.current ? c.feelsC <= 10 : c.feelsC <= 8;
+    const rainy = c.precip === "rain" && c.precipLevel !== "drizzle";
+    const snowy = c.precip === "snow";
+    const sunny = c.sunny && c.uvIndex >= 6;
+    const dressed = coldOn.current;
     useEffect(() => {
-        setCold(wx.cold);
-    }, [wx.cold]);
+        setWear({ cold: dressed, rain: rainy, snow: snowy, sun: sunny });
+    }, [dressed, rainy, snowy, sunny]);
     const layers: string[] = [];
     const fog = tenth(f.fog);
     const gray = tenth(f.rain * 0.9 + f.deck * 0.35);

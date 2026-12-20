@@ -47,7 +47,7 @@ export const CATALOG: Entry[] = [
         id: "guest",
         cat: "people",
         name: "Resident",
-        text: "Lives in the tower, or visits somebody who does. Calls an elevator and waits. The body color is the floor they want, the bar over the head is their patience, the pink number is how many kind words they will still take (gray: too cross to listen).",
+        text: "Lives in the tower, or visits somebody who does. Calls an elevator and waits. The body color is the floor they want, the bar over the head is their patience, the pink number is how many kind words they will still take (gray: too cross to listen). About half carry something of their own (a backpack, a bag, glasses, a suitcase, a badge), and the temperature dresses all of them, for everybody in the building has just come in or is about to go out: hats and scarves in the cold, sunglasses in the sun, a closed umbrella in the hand when it rains. No rain, snow or wind falls inside.",
         where: "Everywhere",
         chance: "Always: most of the crowd.",
         hint: "Most of the crowd. You meet them first."
@@ -581,6 +581,15 @@ export const CATALOG: Entry[] = [
             { text: "Him again. He rides the elevator without a word, writing in a little notebook. What is he counting?" },
             { name: "The inspector", text: "Now you know: the building inspector. Every new floor, every open window, every slow elevator goes into the notebook. He shuts the windows. And when a lobby lamp sputters at night, flares up and dies in one white flash, the glass cracked, he is the one who comes after a long dark wait with a ladder, changes the bulb without a word and goes. He has been here from the start." }
         ]
+    },
+    {
+        id: "overrun",
+        cat: "events",
+        name: "The overrun lobby",
+        text: "When too many people stand in one lobby for too long (Easy 14 people for a minute, Normal 12 for 40 seconds, Hard 11 for 35), the building is closed and the week is over. A warning comes at 20, 10 and 5 seconds to the end, and the count starts again as soon as the lobby clears. Whoever does nothing meets it within minutes. Send cars there, cheer people up, dispatch.",
+        where: "In a lobby that is full for too long",
+        chance: "Only when the lobby is not served.",
+        hint: "A lobby that is too full."
     },
     {
         id: "gaveup",

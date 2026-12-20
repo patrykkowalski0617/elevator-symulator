@@ -64,9 +64,10 @@ export const LONG_PAY = 0.85;
 
 // the difficulties of the long game (tuned with the bots, see BALANCE_STUDY.md): Hard is what Normal used to be,
 // Normal is a little kinder (a first-time player has to be able to get through the first floors)
-export const LONG_NORMAL = { crowd: 1.0, patience: 0.34, loss: 1.3, coins: 1.0 };
-export const LONG_EASY = { crowd: 0.7, patience: 0.7, loss: 0.9, coins: 1.0 }; // Easy is for the story and the secrets: few guests, a quiet tower, time to look around
-export const LONG_HARD = { crowd: 1.25, patience: 0.42, loss: 1.3, coins: 1.0 };
+// the values of the last studies (g9/g10 in BALANCE_STUDY.md): warmth is how much a good delivery warms the bar
+export const LONG_NORMAL = { crowd: 1.0, patience: 0.3, loss: 1.3, warmth: 0.75, coins: 1.0 };
+export const LONG_EASY = { crowd: 0.7, patience: 0.27, loss: 1.2, warmth: 0.8, coins: 1.0 }; // Easy is for the story and the secrets: few guests, a quiet tower, time to look around
+export const LONG_HARD = { crowd: 1.25, patience: 0.34, loss: 1.35, warmth: 0.6, coins: 1.0 };
 
 const PAY_ORIGINAL = ENDLESS_PAY;
 const HARD_ORIGINAL = { ...DIFFICULTIES.hard };
@@ -108,7 +109,7 @@ const NIGHT = 0.08; // 1:00-5:00 of the clock on the wall
  */
 export const tension = { on: true }; // the studies are tuned with it on (BALANCE_STUDY.md); LONG_NOTENSION=1 switches it off there
 // the thermostat is an invisible lever (see the detectability in the study): only this share of its push is used, the characters (tools.ts) do the rest
-export const TENSION_SHARE = 0.35;
+export const TENSION_SHARE = 0.2;
 const TENSION_RAMP_S = 420; // the push of the green builds up over the first seven minutes: the first era is gentler
 export const tensionAt = (sat: number, t: number = TENSION_RAMP_S): number => {
     const raw = tensionRaw(sat);
@@ -147,7 +148,7 @@ export const senseAt = (t: number, scrutinyUntil: number): { loss: number; warmt
 /** the first minutes are kinder: new guests are up to 50% more patient at the start of the run, down to the usual after EARLY_EASE_S seconds
  *  (the first era of the bots: the bar 59-63 against a target of 70, though the lobbies were nearly empty and the guests simply left too quickly) */
 export const EARLY_EASE_S = 600;
-export const earlyEase = (t: number): number => 1 + 0.8 * Math.max(0, 1 - t / EARLY_EASE_S);
+export const earlyEase = (t: number): number => 1 + 0.6 * Math.max(0, 1 - t / EARLY_EASE_S);
 export const mercyAt = (sat: number, diff: string, t: number = EARLY_EASE_S): number => {
     if (!mercy.on) {
         return earlyEase(t);

@@ -1,4 +1,5 @@
 import React, { MutableRefObject, useEffect, useRef } from "react";
+import { OverrunState, newOverrun, stepOverrun } from "../../game/overrun";
 import { GameApiContext } from "../../context";
 import { FACE_HINTS } from "../../game/faces";
 import {
@@ -42,6 +43,7 @@ export interface RunRef {
     mem: AutoMemory; // what the automatic helpers remember
     lastT: number; // the time of the previous beat (for the new shelves of the shop)
     scrutinyUntil?: number; // the man in the bowler hat is about until then: the complaints weigh more
+    overrun?: OverrunState; // the lobbies that hold too many people for too long (overrun.ts)
     liftAt?: number; // when the old man last said "no rush"
     biteAt?: number; // when the dog walker last came to dent a bar that was too green
     quietUntil?: number; // no little surprises until then: the player is deciding what to buy
@@ -123,6 +125,7 @@ const beat = (d: HeartbeatDeps) => {
     const t = sim.time / 1000;
     const lv = levelAt(t);
     if (t < 0.5) {
+        run.current.overrun = undefined;
         resetGrowth();
     }
     // the floor waits for what must be finished (see deferGrowth)
@@ -477,6 +480,17 @@ const beat = (d: HeartbeatDeps) => {
 
     sample(sim, g);
     checkEnd(g);
+    if (g.status === "playing") {
+        const ov = run.current.overrun || (run.current.overrun = newOverrun());
+        const r = stepOverrun(ov, sim, t, g.diff);
+        if (r.warn >= 0) {
+            toast(`The lobby of floor ${r.warn} is overcrowded! ${Math.max(1, Math.ceil(r.left))} s and the week is over.`, "bad");
+        }
+        if (r.lost >= 0) {
+            g.status = "lost";
+            g.why = `The lobby of floor ${r.lost} was overrun: too many people waited too long and the building was closed.`;
+        }
+    }
     if (g.status === "playing" && t >= RUN_S && !run.current.done) {
         // everything planned has been reached: three stars for a happy house and a complete shop.
         // The game is never stopped: the tower goes on until the guests are fed up.

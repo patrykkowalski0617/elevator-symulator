@@ -4,3 +4,8 @@ Changes: the files are unchanged; the game shows them through a CSS filter (warm
 Any file here that is edited in the future must stay under CC BY-SA 4.0 and say so.
 
 own/bird.svg: drawn for this game (not OpenMoji), a bird seen from above with the wings spread.
+
+The weather and the seasons (the weather tab of the catalog, the test lab) use these 15 OpenMoji icons, CC BY-SA 4.0, files unchanged:
+1f384 (Christmas tree), 2600 (sun), 2601 (cloud), 1f327 (cloud with rain), 26c8 (cloud with lightning and rain), 1f32b (fog),
+1f328 (cloud with snow), 1f976 (cold face), 1f3dc (desert), 1f326 (sun behind rain cloud), 1f30a (water wave), 2744 (snowflake),
+1f338 (cherry blossom), 1f342 (fallen leaf), 1f334 (palm tree).

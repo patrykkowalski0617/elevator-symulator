@@ -398,30 +398,42 @@ export const LandscapeView: React.FC<ViewProps> = React.memo(({ hour, wx, box, f
     const sunStrength = o.sun && !phone ? o.fade * (1 - hidden) * (1 - 0.5 * f.fog) * (1 - 0.6 * Math.min(1, f.rain)) : 0;
     const progress = (sh - 6) / 12; // 0 at sunrise (the sun is on the left), 1 at sunset
     const rightK = clamp01((0.56 - progress) / 0.12); // the shadow falls to the right while the sun is in the left of the sky
-    const shadowScale = Math.round((shadowLen / (0.4 * W)) * 50) / 50;
     const bx = box ? "22%" : "var(--desk-x)";
     const bw = box ? "36%" : DESK_BW;
-    const shadow = (right: boolean, k: number) =>
-        k * sunStrength > 0.02 ? (
-            <div
-                key={right ? "r" : "l"}
-                style={{
-                    position: "absolute",
-                    bottom: "calc(1 * var(--vh))",
-                    height: `calc(${gh} * 0.8 - 1 * var(--vh))`,
-                    // the top edge melts into the ground (no hard flat line where the shadow ends)
-                    WebkitMaskImage: "linear-gradient(180deg, transparent 0, #000 45%)",
-                    maskImage: "linear-gradient(180deg, transparent 0, #000 45%)",
-                    width: "calc(40 * var(--vw))",
-                    ...(right ? { left: `calc(${bx} + ${bw} - 3px)`, transformOrigin: "0 50%" } : { right: `calc(100% - ${bx} + 3px)`, transformOrigin: "100% 50%" }),
-                    transform: `scaleX(${shadowScale})`,
-                    opacity: Math.round(k * sunStrength * 0.85 * 50) / 50,
-                    background: `linear-gradient(${right ? 90 : 270}deg, ${SHADOW_COL} 0.55) 0, ${SHADOW_COL} 0.32) 45%, ${SHADOW_COL} 0) 100%)`,
-                    clipPath: right ? "polygon(0 0, 100% 28%, 100% 100%, 0 100%)" : "polygon(100% 0, 0 28%, 0 100%, 100% 100%)",
-                    filter: "blur(calc(4px * var(--bz)))"
-                }}
-            />
-        ) : null;
+    // the sun is always BEHIND the tower, so its shadow falls on the ground toward the viewer AND away from the sun's side: from the foot of the tower
+    // it runs down and to the right while the sun is in the left of the sky (and mirrored). The shadow is the footprint of the tower swept along that
+    // direction: a polygon on the ground, as long as the sun is low.
+    const sgn = Math.max(-1, Math.min(1, 2 * clamp01(rightK) - 1)); // +1: the shadow runs right, -1: left
+    const dx = sgn * shadowLen * 0.7;
+    const dy = shadowLen * 0.3 + 0.01 * H;
+    const depth = 0.03 * H; // the back of the footprint, hidden behind the front wall
+    const X = (v: string) => `calc(${bx} ${v})`;
+    const x0 = X("+ 0px");
+    const x1 = X(`+ ${bw}`);
+    const px = (v: number) => `${v.toFixed(1)}px`;
+    const poly =
+        dx >= 0
+            ? `polygon(${x0} 0, ${x1} 0, calc(${bx} + ${bw} + ${px(dx)}) ${px(dy)}, calc(${bx} + ${bw} + ${px(dx)}) ${px(depth + dy)}, calc(${bx} + ${px(dx)}) ${px(depth + dy)}, ${x0} ${px(depth)})`
+            : `polygon(${x0} 0, ${x1} 0, ${x1} ${px(depth)}, calc(${bx} + ${bw} + ${px(dx)}) ${px(depth + dy)}, calc(${bx} + ${px(dx)}) ${px(depth + dy)}, calc(${bx} + ${px(dx)}) ${px(dy)})`;
+    const fade =
+        dx >= 0
+            ? `linear-gradient(90deg, transparent ${x0}, ${SHADOW_COL} 0.5) ${x0}, ${SHADOW_COL} 0.4) ${x1}, ${SHADOW_COL} 0) calc(${bx} + ${bw} + ${px(Math.max(8, dx))}))`
+            : `linear-gradient(90deg, ${SHADOW_COL} 0) calc(${bx} - ${px(Math.max(8, -dx))}), ${SHADOW_COL} 0.4) ${x0}, ${SHADOW_COL} 0.5) ${x1}, transparent ${x1})`;
+    const shadow = (
+        <div
+            style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: `calc(5 * var(--vh) + 6px * var(--bz) + ${px(depth)})`,
+                opacity: Math.round(sunStrength * 0.8 * 50) / 50,
+                background: fade,
+                clipPath: poly,
+                filter: "blur(calc(2px * var(--bz)))"
+            }}
+        />
+    );
 
     return (
         <Root aria-hidden="true" style={unit}>
@@ -482,6 +494,11 @@ export const LandscapeView: React.FC<ViewProps> = React.memo(({ hour, wx, box, f
                 <WeatherFront fx={quantized(f)} season={wx.season} lum={Math.round(lum * 8) / 8} fogCol={fogCol.map(Math.round)} lite={lite} dir={wx.windDir} />
             </div>
             <svg viewBox="0 0 1000 100" preserveAspectRatio="none" style={{ position: "absolute", left: 0, bottom: 0, width: "100%", height: `calc(${gh} * 1.2)`, overflow: "visible" }}>
+                <defs>
+                    <clipPath id="ls-ground-clip" clipPathUnits="objectBoundingBox">
+                        <path d={GROUND_BACK} transform="scale(0.001, 0.01)" />
+                    </clipPath>
+                </defs>
                 <path d={GROUND_BACK} fill={css(gc.back)} />
                 <path d={GROUND_FRONT} fill={css(gc.front)} />
                 <path d={GROUND_FRONT} fill="none" stroke={css(gc.rim, 0.55)} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
@@ -490,8 +507,10 @@ export const LandscapeView: React.FC<ViewProps> = React.memo(({ hour, wx, box, f
                 // the catalog's sky has no tower: a small plain one stands in the ground, so that its shadow is seen
                 <div style={{ position: "absolute", left: bx, width: bw, bottom: "calc(5 * var(--vh))", height: "calc(52 * var(--vh))", borderRadius: "2px 2px 0 0", background: "repeating-linear-gradient(90deg, transparent 0 12%, rgba(255, 226, 150, 0.4) 12% 18%), linear-gradient(#454b59, #2a2e38)" }} />
             ) : null}
-            {shadow(true, rightK)}
-            {shadow(false, 1 - rightK)}
+            {/* the shadow lies ON the ground, in front of the tower (the sun is behind it) */}
+            <div style={{ position: "absolute", left: 0, bottom: 0, width: "100%", height: `calc(${gh} * 1.2)`, clipPath: "url(#ls-ground-clip)", pointerEvents: "none" }}>
+                {sunStrength > 0.02 ? shadow : null}
+            </div>
             <StrikeLayer strike={strike} />
         </Root>
     );

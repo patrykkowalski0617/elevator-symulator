@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { play } from "../../game/sound";
+import { playAt } from "../../game/sound";
 import {
     FloorStyled,
     FloorNumber,
@@ -209,7 +209,7 @@ const Floor = ({
                 conciergeWavesSince = helloEvery(); // the first wave always says it
             }
             if (conciergeWavesSince >= helloEvery()) {
-                play("greet");
+                playAt("greet", side);
                 conciergeWavesSince = 0;
             }
             conciergeWavesSince++;
