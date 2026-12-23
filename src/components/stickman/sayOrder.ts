@@ -196,7 +196,7 @@ export const intense = (color: string): string => {
     return `hsl(${Math.round(h)}, ${gray ? Math.round(s * 100) : Math.round(Math.min(0.9, s * 1.25 + 0.2) * 100)}%, ${gray ? 55 : Math.round(Math.min(0.58, Math.max(0.46, l + 0.12)) * 100)}%)`;
 };
 
-/** the color of a person: the hue of the wall of their floor, in the egg-yellow family of the faces (palette.ts: personColor) */
+/** the color of a person: exactly the hue of the wall of their floor, saturated (palette.ts: personColor) */
 export const lively = (color: string): string => {
     const hsl = toHsl(color);
     return hsl ? personColor(hsl[0]) : color;

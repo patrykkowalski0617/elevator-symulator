@@ -7,7 +7,7 @@ test("the edge of a bubble is the owner's color, more intense", () => {
     expect(sayEdge(7)).toEqual({ "--say-edge": "hsl(200, 57%, 46%)" });
     expect(sayEdge(99)).toEqual({});
 });
-import { lively } from "./sayOrder"; test("people are lively", () => expect(lively("hsla(60, 30%, 30%, 0.7)")).toBe("#fad514"));
+import { lively } from "./sayOrder"; test("people are lively", () => expect(lively("hsla(60, 30%, 30%, 0.7)")).toBe("hsl(60, 85%, 50%)"));
 
 import { stampSay, resetSays, tierOf } from "./sayOrder";
 

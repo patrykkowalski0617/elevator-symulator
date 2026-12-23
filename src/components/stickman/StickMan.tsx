@@ -47,7 +47,7 @@ import {
     spotVars
 } from "./StickManStyled";
 
-// people wear lively colors: the hue of their floor, livelier than the dull wall and warmed so it fits the warm building
+// people wear the exact hue of the wall of their floor, saturated (the wall is the pale one)
 const vivid = lively;
 
 // people are a little bigger than their layout box (the boxes and slots stay as they are)
