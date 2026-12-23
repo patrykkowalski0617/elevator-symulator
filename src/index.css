@@ -60,7 +60,8 @@ body {
     [style*="taskPulse"] { animation: none !important; }
 }
 
-/* every emoji of the game (see src/emoji.tsx): OpenMoji, warmed up to an egg-yolk yellow by the filter (the SVG files are not changed) */
+/* every emoji of the game (see src/emoji.tsx): OpenMoji, warmed up to an egg-yolk yellow by the filter (the SVG files are not changed).
+   The same filter colors the bodies of the people (src/palette.ts: EMOJI_FILTER): change both together. */
 img.emo {
     display: inline-block;
     width: 1.2em;
@@ -70,4 +71,11 @@ img.emo {
     pointer-events: none;
     -webkit-user-drag: none;
     user-select: none;
+}
+
+/* A slow device (see the frame watch in context/ShaftContext.tsx) stops the decorations that only move for the eye: the sky (stars, clouds, weather)
+   and the lights of the building. Everything that carries the game (the people, the cars, the lamps of the calls) keeps moving. */
+html[data-lite] .deco,
+html[data-lite] .deco * {
+    animation: none !important;
 }

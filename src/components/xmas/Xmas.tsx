@@ -108,7 +108,7 @@ const Phase = styled.div`
     }
 `;
 
-const Layer = styled.div`
+const Layer = styled.div.attrs({ className: "deco" })`
     position: absolute;
     pointer-events: none;
     opacity: var(--xmas, 1);

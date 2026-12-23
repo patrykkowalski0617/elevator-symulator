@@ -264,10 +264,12 @@ export const LabeledMeter = styled.div<{ flash?: boolean }>`
     }
 `;
 
-export const MeterFill = styled.div<{ pct: number; color: string }>`
+// (the width and the color are inline: the bar moves with every beat, and a style rule per value would fill the stylesheet with thousands of rules,
+// each of them making the browser look at the whole page again)
+export const MeterFill = styled.div.attrs<{ pct: number; color: string }>(props => ({
+    style: { width: `${Math.max(0, Math.min(100, props.pct))}%`, background: props.color }
+}))<{ pct: number; color: string }>`
     height: 100%;
-    width: ${props => Math.max(0, Math.min(100, props.pct))}%;
-    background: ${props => props.color};
     border-radius: ${RAD.sm}px;
     transition: width 0.3s, background 0.3s;
 `;

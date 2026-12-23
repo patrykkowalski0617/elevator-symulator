@@ -23,16 +23,13 @@ export const FloorStyled = styled.div<{
     position: relative;
 `;
 
-const waitingAnimationColor = "#999";
+// (the waiting call lamp pulses its opacity, which the compositor does: animating a box-shadow repaints the page on every frame while any call waits)
 const waitingForCarAnimationFrames = keyframes`
-  0% {
-    box-shadow: 1px 1px 0px  ${waitingAnimationColor}, -1px -1px 0px  ${waitingAnimationColor};
+  0%, 100% {
+    opacity: 0.6;
   }
   50% {
-    box-shadow: 0px 0px 0px  ${waitingAnimationColor}, 0px 0px 0px  ${waitingAnimationColor};
-  }
-  100% {
-    box-shadow: 1px 1px 0px  ${waitingAnimationColor}, -1px -1px 0px  ${waitingAnimationColor};
+    opacity: 0.95;
   }
 `;
 

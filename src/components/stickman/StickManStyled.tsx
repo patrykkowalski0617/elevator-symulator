@@ -753,9 +753,10 @@ export const StickManHead = styled.div<{ nod?: boolean; laugh?: boolean; yawn?: 
     }
 `;
 
+// (the glow is a layer of its own that fades in and out: animating a box-shadow itself repaints the person on every frame, for as long as he looks at the phone)
 const phoneGlow = keyframes`
-    from { box-shadow: 0 0 2px rgba(130, 200, 255, 0.5); }
-    to { box-shadow: 0 0 6px rgba(160, 220, 255, 0.95); }
+    from { opacity: 0.25; }
+    to { opacity: 1; }
 `;
 // the phone in the hands, in front of the chest, turned about 45 degrees (the screen faces the face)
 export const PhoneHeld = styled.i<{ left: boolean }>`
@@ -769,8 +770,15 @@ export const PhoneHeld = styled.i<{ left: boolean }>`
     border: 1px solid #1c1f26;
     background: linear-gradient(#bfe6ff, #7fb8e0);
     transform: rotate(${props => (props.left ? -45 : 45)}deg);
-    animation: ${phoneGlow} 0.9s ease-in-out infinite alternate;
     pointer-events: none;
+    &::after {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        border-radius: 1px;
+        box-shadow: 0 0 6px rgba(160, 220, 255, 0.95);
+        animation: ${phoneGlow} 0.9s ease-in-out infinite alternate;
+    }
 `;
 
 // the shopping: a bag in each hand

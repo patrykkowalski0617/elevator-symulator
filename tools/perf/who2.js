@@ -1,0 +1,7 @@
+const { serve, launch, sleep } = require("./cdp");
+(async () => { const s = await serve(); const b = await launch({ dir: "C:/Users/patry/elevator-symulator/tools/perf/out/prof_who" });
+ await b.send("Page.enable"); await b.send("Page.navigate", { url: "http://127.0.0.1:5055/?perf" + (process.env.Q || "") }); await sleep(3000);
+ const click = t => b.evalJs(`(()=>{const x=[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(${JSON.stringify(t)}));if(x)x.click()})()`);
+ await click("Normal"); await sleep(500); await click("Start"); await sleep(4000);
+ console.log(await b.evalJs(`(()=>{const rows=[];document.getAnimations().forEach(a=>{const t=a.effect&&a.effect.target;if(!t)return;const r=t.getBoundingClientRect();const cs=getComputedStyle(t);let props=new Set();try{a.effect.getKeyframes().forEach(k=>Object.keys(k).forEach(p=>{if(!['offset','easing','composite','computedOffset'].includes(p))props.add(p)}))}catch(e){}rows.push({n:a.animationName||a.transitionProperty,cls:(t.tagName+'.'+String(t.className)).slice(0,48),x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height),kids:t.children.length,props:[...props].join(','),wc:cs.willChange,dur:cs.animationDuration,par:(t.parentElement?String(t.parentElement.className).slice(0,30):'')})});const m={};rows.forEach(r=>{const k=r.n+'|'+r.cls;(m[k]=m[k]||{...r,c:0}).c++});return JSON.stringify(Object.values(m).sort((a,b)=>b.c-a.c).slice(0,22))})()`));
+ b.close(); s.close(); process.exit(0); })();

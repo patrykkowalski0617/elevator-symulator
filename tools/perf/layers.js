@@ -1,0 +1,13 @@
+const { serve, launch, sleep } = require("./cdp");
+(async () => { const s = await serve(); const b = await launch({ dir: "C:/Users/patry/elevator-symulator/tools/perf/out/prof_layers" });
+ let layers = null; b.on(d => { if (d.method === "LayerTree.layerTreeDidChange" && d.params.layers) layers = d.params.layers; });
+ await b.send("Page.enable"); await b.send("DOM.enable"); await b.send("LayerTree.enable"); await b.send("Page.navigate", { url: "http://127.0.0.1:5055/?perf" + (process.env.Q || "") }); await sleep(3000);
+ const click = t => b.evalJs(`(()=>{const x=[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(${JSON.stringify(t)}));if(x)x.click()})()`);
+ await click("Normal"); await sleep(500); await click("Start"); await sleep(1500);
+ await b.evalJs(`(()=>{const p=window.__perf;p.floors(8);p.api.getSim().patienceScale=40;for(let i=0;i<3;i++)p.level('car',1);setInterval(()=>{const s=p.api.getSim();if(s.passengers.length<30){p.api.lab('guest');p.api.lab('guest')}},300)})()`);
+ await sleep(15000);
+ const L = layers || []; const area = L.reduce((a, l) => a + l.width * l.height, 0);
+ console.log("layers", L.length, "total area Mpx", (area / 1e6).toFixed(1), "drawsContent", L.filter(l => l.drawsContent).length);
+ console.log(L.sort((a, b) => b.width * b.height - a.width * a.height).slice(0, 14).map(l => `${l.width}x${l.height} ${l.drawsContent ? "draws" : "-"} ${l.backendNodeId || ""}`).join("\n"));
+ const small = L.filter(l => l.width * l.height < 2500).length; console.log("tiny (<50x50):", small);
+ b.close(); s.close(); process.exit(0); })();

@@ -85,8 +85,9 @@ export const CarCountContext = createContext(0);
 // those do not render again with every frame of the cars
 export const ShaftSlowContext = createContext({} as Sim);
 const SLOW_MS = 250;
-// how long a render of the whole building may take before the picture is refreshed less often than the simulation runs (see the frame loop)
-const RENDER_BUDGET_MS = 8;
+// The picture of the building is refreshed about 30 times a second at most (the cars glide between two refreshes: see --draw-ms in CarStyled), and
+// less often when drawing it is slow: twice as long as one drawing takes, so that the page always has time left for everything else.
+const MIN_REFRESH_MS = 33;
 const MAX_REFRESH_MS = 120;
 export const GameApiContext = createContext({} as IGameApi);
 
@@ -112,16 +113,45 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
         let last = performance.now();
         let lastDraw = 0;
         let lastSlow = 0;
+        let shown = 0;
+        // The frame watch: when the page cannot keep up (the average time between two frames stays over 36 ms for 3 s, a short while after the start),
+        // the decorations that only move for the eye are stopped (index.css, html[data-lite]). It stays so until the page is loaded again.
+        const born = performance.now();
+        let rafPrev = born;
+        let gapAvg = 16;
+        let slowSince = 0;
+        let lite = false;
         // the cost of drawing the building (a moving average): a heavy building (many people, many cars) is drawn less often than every frame,
         // the simulation itself still runs on every frame, so the game keeps its speed and does not freeze while it paints
         let cost = 0;
         const frame = (now: number) => {
             const dt = Math.max(0, Math.min(now - last, MAX_FRAME_MS));
             last = now;
+            if (!props.demo && !lite) {
+                const gap = now - rafPrev;
+                if (gap < 250) {
+                    gapAvg = gapAvg * 0.97 + gap * 0.03;
+                }
+                if (now - born > 10000 && gapAvg > 36) {
+                    slowSince = slowSince || now;
+                    if (now - slowSince > 3000) {
+                        lite = true;
+                        document.documentElement.setAttribute("data-lite", "1");
+                    }
+                } else {
+                    slowSince = 0;
+                }
+            }
+            rafPrev = now;
             if (!pausedRef.current) {
                 step(simRef.current, dt);
-                const every = cost > RENDER_BUDGET_MS ? Math.min(MAX_REFRESH_MS, cost * 2) : 0;
-                if (now - lastDraw >= every) {
+                const every = Math.min(MAX_REFRESH_MS, Math.max(MIN_REFRESH_MS, cost * 2));
+                // 4 ms of slack: a frame that comes a hair early is not skipped (that would make 33 ms into 50)
+                if (now - lastDraw >= every - 4) {
+                    if (!props.demo && Math.abs(every - shown) > 4) {
+                        shown = every;
+                        document.documentElement.style.setProperty("--draw-ms", `${Math.round(every * 1.25)}ms`);
+                    }
                     lastDraw = now;
                     const snap = snapshot(simRef.current);
                     const slowDue = now - lastSlow >= SLOW_MS;

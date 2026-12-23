@@ -15,7 +15,7 @@ const [throttle, warm, secs, query, label] = [Number(process.argv[2] || 1), Numb
     if (process.env.CSS) await b.evalJs(`(()=>{const e=document.createElement("style");e.textContent=${JSON.stringify(process.env.CSS)};document.head.appendChild(e)})()`);
     await sleep(warm * 1000);
     await b.send("Tracing.start", { traceConfig: { includedCategories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "blink", "cc", "gpu", "v8"], recordMode: "recordAsMuchAsPossible" }, transferMode: "ReportEvents" });
-    const people = await b.evalJs("window.__perf.api.getSim().passengers.length");
+    
     await sleep(secs * 1000);
     const done = new Promise(r => b.on(d => d.method === "Tracing.tracingComplete" && r()));
     await b.send("Tracing.end"); await done;
@@ -29,7 +29,7 @@ const [throttle, warm, secs, query, label] = [Number(process.argv[2] || 1), Numb
     const other = {}; // other threads busy time
     for (const e of events.filter(e => e.ph === "X" && !main.includes(e.pid + ":" + e.tid))) { const th = names.find(n => n.pid === e.pid && n.tid === e.tid); const k = (th ? th.args.name : "?") ; other[k] = (other[k] || 0) + (e.dur || 0); }
     const rows = Object.entries(sums).sort((a, b) => b[1] - a[1]).slice(0, 28).map(([k, v]) => `${(v / 1000).toFixed(0).padStart(7)} ms ${(100 * v / dtotal).toFixed(0).padStart(4)}%  n=${cnt[k]}  ${k}`);
-    console.log("people", people, "main threads", main.join(","), "\nMAIN THREAD (self+nested; names overlap)\n" + rows.join("\n"));
+    console.log("people", "?", "main threads", main.join(","), "\nMAIN THREAD (self+nested; names overlap)\n" + rows.join("\n"));
     console.log("OTHER THREADS busy ms (slices):", JSON.stringify(Object.fromEntries(Object.entries(other).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => [k, Math.round(v / 1000)]))));
     fs.writeFileSync(`C:/Users/patry/elevator-symulator/tools/perf/out/trace_${label}.json`, JSON.stringify(events));
     b.close(); s.close(); process.exit(0);

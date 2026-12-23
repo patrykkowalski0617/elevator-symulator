@@ -45,7 +45,7 @@ const stat = a => { if (!a.length) return {}; const s = [...a].sort((x, y) => x 
         const cur = await b.send("Performance.getMetrics"); const a = m(prev), c = m(cur); prev = cur;
         const dt = c.Timestamp - a.Timestamp;
         const row = { t: Math.round((Date.now() - t0) / 1000), frame: stat(f.f), longtasks: f.l.length, nodes: f.nodes, say: f.say, anims: f.anims, heapMB: f.heap, over: f.over, people: f.people, cars: f.cars, floors: f.floors,
-            scriptPct: +(100 * (c.ScriptDuration - a.ScriptDuration) / dt).toFixed(0), layoutPct: +(100 * (c.LayoutDuration - a.LayoutDuration) / dt).toFixed(0), stylePct: +(100 * (c.RecalcStyleDuration - a.RecalcStyleDuration) / dt).toFixed(0), taskPct: +(100 * (c.TaskDuration - a.TaskDuration) / dt).toFixed(0), layouts_s: +((c.LayoutCount - a.LayoutCount) / dt).toFixed(0), recalcs_s: +((c.RecalcStyleCount - a.RecalcStyleCount) / dt).toFixed(0) };
+            scriptPct: +(100 * (c.ScriptDuration - a.ScriptDuration) / dt).toFixed(0), layoutPct: +(100 * (c.LayoutDuration - a.LayoutDuration) / dt).toFixed(0), stylePct: +(100 * (c.RecalcStyleDuration - a.RecalcStyleDuration) / dt).toFixed(0), taskPct: +(100 * (c.TaskDuration - a.TaskDuration) / dt).toFixed(0), cpuPct: +(100 * (c.ThreadTime - a.ThreadTime) / dt).toFixed(1), layouts_s: +((c.LayoutCount - a.LayoutCount) / dt).toFixed(0), recalcs_s: +((c.RecalcStyleCount - a.RecalcStyleCount) / dt).toFixed(0) };
         rows.push(row); console.log(JSON.stringify(row));
     }
     if (!process.env.NOPROF) await profile("end");

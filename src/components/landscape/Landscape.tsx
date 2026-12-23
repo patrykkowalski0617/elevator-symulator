@@ -105,7 +105,7 @@ const twinkle = keyframes`
     50% { opacity: 1; }
 `;
 
-const Root = styled.div`
+const Root = styled.div.attrs({ className: "deco" })`
     position: fixed;
     inset: 0;
     z-index: -1;
@@ -121,15 +121,36 @@ const Orb = styled.div`
     width: calc(110 * var(--vmin));
     height: calc(110 * var(--vmin));
     margin: calc(-55 * var(--vmin)) 0 0 calc(-55 * var(--vmin));
-    transition: left 0.8s linear, top 0.8s linear, opacity 0.8s linear;
+    /* the sun and the moon glide on a layer of their own (left / top would paint the big blurred disc again on every frame of the glide) */
+    left: 0;
+    top: 0;
+    will-change: transform, opacity;
+    transition: transform 0.8s linear, opacity 0.8s linear;
     filter: blur(calc(5px * var(--bz)));
+`;
+/**
+ * The stars twinkle in a few groups, not one by one: a hundred separate animations cost the browser a style update each, every frame
+ * (measured: about half of the main thread at night), while a group is one layer whose opacity the compositor animates.
+ */
+const STAR_GROUPS = 3;
+const StarGroup = styled.div`
+    /* the stars are in the upper half of the sky: a layer of that size only (a full-screen layer for each group is a lot to blend every frame) */
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 50%;
+    will-change: opacity;
+    animation: ${twinkle} 6s ease-in-out infinite;
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
 `;
 const Star = styled.i`
     position: absolute;
     display: block;
     border-radius: 50%;
     background: #f4f1ee;
-    animation: ${twinkle} 6s ease-in-out infinite;
 `;
 const Cloud = styled.div`
     position: absolute;
@@ -463,12 +484,16 @@ export const LandscapeView: React.FC<ViewProps> = React.memo(({ hour, wx, box, f
             <Sky style={{ background: `linear-gradient(180deg, ${css(top)} 0%, ${css(mid)} 52%, ${css(bot)} 82%)` }} />
             {stars > 0.02 ? (
                 <div style={{ position: "absolute", inset: 0, opacity: stars * 0.85 }}>
-                    {STARS.map((s, i) => (
-                        <Star key={i} style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s, height: s.s, opacity: s.o, animationDelay: `-${s.d}s`, animationDuration: `${5 + s.d}s` }} />
+                    {Array.from({ length: STAR_GROUPS }, (_, g) => (
+                        <StarGroup key={g} style={{ animationDuration: `${5 + g * 0.9}s`, animationDelay: `-${g * 1.7}s` }}>
+                            {STARS.map((s, i) =>
+                                i % STAR_GROUPS !== g ? null : <Star key={i} style={{ left: `${s.x}%`, top: `${s.y * 2}%`, width: s.s, height: s.s, opacity: s.o }} />
+                            )}
+                        </StarGroup>
                     ))}
                 </div>
             ) : null}
-            <Orb style={{ filter: o.sun ? undefined : "blur(calc(0.6px * var(--bz)))", left: `${o.x}%`, top: `${o.y}%`, opacity: o.fade * (1 - hidden), background: orbBg }} />
+            <Orb style={{ filter: o.sun ? undefined : "blur(calc(0.6px * var(--bz)))", transform: `translate(calc(${o.x.toFixed(2)} * var(--vw)), calc(${o.y.toFixed(2)} * var(--vh)))`, opacity: o.fade * (1 - hidden), background: orbBg }} />
             {f.deck > 0.02 ? <Deck deck={f.deck} col={deckCol} /> : null}
             <div style={{ position: "absolute", inset: 0, transform: wx.windDir < 0 ? "scaleX(-1)" : undefined }}>
                 {CLOUDS.map((c, i) => (
