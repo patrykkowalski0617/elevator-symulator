@@ -1,5 +1,6 @@
 import { makeRunPlan } from "./runplan";
-import { isNight, ARRIVAL_RATE } from "./game";
+import { isNight, ARRIVAL_RATE, hourAt, isHushed } from "./game";
+import { WEEK_END_S, nightAt } from "./week";
 import { ERA_S, ERAS, GROWTH_AT, floorsAt, rhythmAt, OPENING_S, RUN_S, crowdLong, eraAt, eraIndexAt, latecomerChance, levelAt, planTick, DayState } from "./director";
 
 // a small deterministic random generator
@@ -37,22 +38,23 @@ const run = (from: number, seconds: number, seed = 1) => {
     return total;
 };
 
-test("the run is thirty minutes: five eras of six, the building grows by one floor at a time", () => {
-    expect(RUN_S).toBe(1800);
-    expect(ERAS).toHaveLength(5);
+test("the run is one week: seven days of four minutes, the building grows by one floor in every night but Sunday's", () => {
+    expect(ERA_S).toBe(240);
+    expect(ERAS).toHaveLength(7);
+    expect(RUN_S).toBe(WEEK_END_S);
     expect(floorsAt(0)).toBe(5);
     expect(floorsAt(GROWTH_AT[0] - 0.1)).toBe(5);
-    expect(floorsAt(GROWTH_AT[0])).toBe(6); // the first after four minutes
-    const gaps = GROWTH_AT.map((at, i) => at - (i ? GROWTH_AT[i - 1] : 0));
-    expect(gaps[0]).toBe(240);
-    expect(gaps[gaps.length - 1]).toBe(300); // the last after five
-    gaps.slice(1).forEach((g, i) => expect(g).toBeGreaterThan(gaps[i])); // the gaps only grow
+    expect(floorsAt(GROWTH_AT[0])).toBe(6);
+    GROWTH_AT.forEach((at, i) => {
+        expect(at).toBe(nightAt(i)); // at 01:00 of the night of day i, when the building is empty
+        expect(isHushed(hourAt(at))).toBe(true);
+    });
     expect(floorsAt(RUN_S)).toBe(11);
     expect(floorsAt(RUN_S + 600)).toBe(11);
     expect(eraIndexAt(0)).toBe(0);
     expect(eraIndexAt(ERA_S - 0.1)).toBe(0);
     expect(eraIndexAt(ERA_S)).toBe(1);
-    expect(eraIndexAt(RUN_S + 600)).toBe(ERAS.length - 1); // after the end the last era goes on
+    expect(eraIndexAt(RUN_S + 600)).toBe(ERAS.length - 1); // after the end the last day goes on
     expect(levelAt(GROWTH_AT[2]).floors).toBe(8);
 });
 
@@ -66,7 +68,7 @@ test("the opening is calm: only ordinary people, no VIPs, no special guests, no 
     expect(latecomerChance(OPENING_S + 1)).toBeGreaterThan(0);
 });
 
-test("things come in their era: breakdowns from the second, kids from the third, alarms from the third", () => {
+test("things come in their day: breakdowns from Tuesday, kids from Wednesday, alarms from Thursday", () => {
     const sum = (era: number) => {
         let t = { vip: 0, special: 0, kid: 0, breakdown: 0, alarm: 0 };
         for (let seed = 1; seed <= 6; seed++) {
@@ -86,8 +88,8 @@ test("things come in their era: breakdowns from the second, kids from the third,
     expect(sum(1).breakdown).toBeGreaterThan(0);
     expect(sum(1).kid + sum(1).alarm).toBe(0);
     expect(sum(2).kid).toBeGreaterThan(0);
-    expect(sum(1).alarm).toBe(0);
-    expect(sum(2).alarm).toBeGreaterThan(0);
+    expect(sum(2).alarm).toBe(0);
+    expect(sum(3).alarm + sum(4).alarm + sum(5).alarm).toBeGreaterThan(0);
     expect(sum(4).vip).toBeGreaterThan(sum(1).vip);
 });
 

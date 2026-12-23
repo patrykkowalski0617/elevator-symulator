@@ -15,22 +15,22 @@ import {
     UPGRADES
 } from "../../game/game";
 import { weekdayAt } from "../../game/clock";
-import { towerComplete } from "../../game/finale";
+import { DayReport, DayStart, NIGHT_WAIT_S, WEEK_DAYS, dayIndexAt, dayStartOf, nightAt, reportOf } from "../../game/week";
 import { buildingThroughput } from "../../game/throughput";
-import { RUN_S, ERA_S, OPENING_S, growthAt, latecomerChance, senseAt, SCRUTINY_S, barBite, barLift, levelAt, planTick, deferGrowth, nearGrowth, resetGrowth } from "../../game/director";
+import { ERA_S, OPENING_S, growthAt, latecomerChance, senseAt, SCRUTINY_S, oldManDue, levelAt, planTick, deferGrowth, nearGrowth, resetGrowth } from "../../game/director";
 import { Progress, saveProgress } from "../../game/storage";
 import { RunPlan, isOpen, LEVEL_STEP_S } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
-import { CuriosityState, canApplyCuriosity, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget } from "../../game/curiosities";
+import { CuriosityState, SURPRISE_GAP, canApplyCuriosity, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget } from "../../game/curiosities";
 import { launchSurprise } from "./surprises";
-import { SceneRoom, newSceneRoom, lobbyCrowd, windowCrowd, roomBlocks, roomThin, SCENE_ROOM_S, EXEMPT } from "../../game/sceneroom";
+import { SceneRoom, newSceneRoom, lobbyCrowd, windowCrowd, roomBlocks, SCENE_ROOM_S, SEEK_GIVE_UP_S, EXEMPT } from "../../game/sceneroom";
 import { AutoMemory, Story, newStory, callOldMan, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
 import { AMBIENT_EVENT, pickAmbient } from "./AmbientLife";
 import { flies } from "../../game/weather";
 import { currentWeather } from "../../game/weatherStore";
 import { rec, sample } from "../../game/telemetry";
 import { moodOf, powerReady, spawn } from "../../simulation/engine";
-import { carLimit, starText, TICK_MS } from "./shared";
+import { carLimit, TICK_MS } from "./shared";
 import { play } from "../../game/sound";
 import { xmasOn } from "../xmas/Xmas";
 
@@ -48,10 +48,11 @@ export interface RunRef {
     scrutinyUntil?: number; // the man in the bowler hat is about until then: the complaints weigh more
     overrun?: OverrunState; // the lobbies that hold too many people for too long (overrun.ts)
     liftAt?: number; // when the old man last said "no rush"
-    biteAt?: number; // when the dog walker last came to dent a bar that was too green
     quietUntil?: number; // no little surprises until then: the player is deciding what to buy
-    done: boolean; // the thirty minutes are behind us (the game goes on)
-    complete?: boolean; // every floor is built and the shop is bought out: the dialog has been shown
+    done: boolean; // the week is over (won on Sunday night)
+    nightShown?: number; // the last day whose night closing has been shown (week.ts)
+    pendingPick?: string[]; // the perks of the floor built this night: offered on the night screen
+    dayStart?: DayStart; // the counters of the game at the morning of this day (the night tells what the day alone brought)
     pace?: PaceState; // what the pacer has handed out (pacing.ts)
     cur?: CuriosityState; // the little surprises (curiosities.ts)
     room?: SceneRoom; // the room the scenes of the building need (sceneroom.ts)
@@ -66,8 +67,6 @@ export interface RunRef {
 
 /** the sky has fillers only while the tower is this low (5 and 6 floors: the first two levels) */
 export const FILLER_MAX_FLOORS = 6;
-/** Easy is for the story and the secrets: something interesting about every 30 s on average (never a fixed beat) */
-export const EASY_SURPRISE_GAP = 29; // the scheduler draws 0.6-1.5 of it each time: 17-44 s, about 30 on average
 /** the night has more room in the sky (the tower is dark) and fewer things on the ground, so the fillers fly up to 7 floors, and more often */
 export const FILLER_MAX_FLOORS_NIGHT = 7;
 
@@ -119,14 +118,14 @@ export interface HeartbeatDeps {
     toast: (text: string, tone: string) => void;
     markSeen: (id: string) => void;
     onPick: (offer: string[]) => void; // a new floor: the player chooses one of three perks
-    onComplete: () => void; // every floor built and the shop bought out: the dialog (go on / new game)
+    onNight: (report: DayReport, offer: string[] | null) => void; // the night closes the day (week.ts): the summary, the perks of the new floor, the shop
     finish: () => void;
     redraw: () => void;
 }
 
 /** one beat of the game: events of the building are scored, the day brings what the director planned, the end is checked */
 const beat = (d: HeartbeatDeps) => {
-    const { api, spawnPassengers, setNumberOfFloors, toast, markSeen, onPick, onComplete, finish, redraw } = d;
+    const { api, spawnPassengers, setNumberOfFloors, toast, markSeen, onPick, onNight, finish, redraw } = d;
     const { game, progress, couldBuy, prevPhase, lastAlarmAt, wasAlarm, era: eraRef, run } = d.refs;
     const g = game.current;
     const sim = api.getSim();
@@ -163,7 +162,13 @@ const beat = (d: HeartbeatDeps) => {
         markSeen("growth");
         if (eraRef.current >= 1 && run.current.plan.picks[eraRef.current - 1]) {
             markSeen("picks");
-            onPick(run.current.plan.picks[eraRef.current - 1]);
+            // the floor is built in the night: its choice of a strategy is on the night screen (if the night was already shown, it comes on its own)
+            const offer = run.current.plan.picks[eraRef.current - 1];
+            if (run.current.nightShown === dayIndexAt(t)) {
+                onPick(offer);
+            } else {
+                run.current.pendingPick = offer;
+            }
         }
     }
 
@@ -180,7 +185,7 @@ const beat = (d: HeartbeatDeps) => {
     }
 
     // the first things a player meets: the guests, the day, and everything the shop shows
-    ["guest", "flow"].forEach(markSeen);
+    ["guest", "flow", "week"].forEach(markSeen);
     // the behaviours are written down the moment a guest does them, however they came about (everyday phone use, the elevator group's headphones, a lab guest)
     sim.passengers.forEach(p => {
         if (p.phoneMs > 0) {
@@ -277,16 +282,11 @@ const beat = (d: HeartbeatDeps) => {
     // the little surprises: a bird, the phone, the jumper; mostly in the first minutes
     const pace = run.current.pace || (run.current.pace = newPace());
     const cur = run.current.cur || (run.current.cur = newCuriosities());
-    curiosityTune.gap = g.diff === "easy" ? EASY_SURPRISE_GAP : 0;
+    curiosityTune.gap = SURPRISE_GAP[g.diff] || SURPRISE_GAP.normal;
     g.sense = senseAt(t, run.current.scrutinyUntil || 0);
     const seenBefore = (id: string) => !!(progress.current.seen || {})["cur:" + id];
     const curId = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isNight(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), seenBefore, g.satisfaction);
-    if (barBite(g.satisfaction, t, run.current.biteAt === undefined ? -9999 : run.current.biteAt, TICK_MS, Math.random) && canApplyCuriosity(sim, "dogwalker")) {
-        run.current.biteAt = t;
-        launchSurprise(sim, "dogwalker", Math.random);
-        markSeen("dogwalker");
-    }
-    if (barLift(g.satisfaction, t, run.current.liftAt === undefined ? -9999 : run.current.liftAt, TICK_MS, Math.random)) {
+    if (oldManDue(t, run.current.liftAt === undefined ? -9999 : run.current.liftAt, TICK_MS, Math.random)) {
         // the elevator group: the old man "no rush", or a guest who puts on headphones and listens until he leaves
         const phones = Math.random() < 0.35 && canApplyCuriosity(sim, "headphones");
         if (phones) {
@@ -342,7 +342,9 @@ const beat = (d: HeartbeatDeps) => {
         if (!sk.spot || crowd(best.floor, best.side) < crowd(sk.spot.floor, sk.spot.side)) {
             sk.spot = best;
         }
-        if (crowd(sk.spot.floor, sk.spot.side) === 0) {
+        if (t - sk.since > SEEK_GIVE_UP_S) {
+            room.seeking = undefined; // no fitting place for a minute: this scene does not happen now (the building is never emptied for it)
+        } else if (crowd(sk.spot.floor, sk.spot.side) === 0) {
             launchSurprise(sim, sk.id, Math.random, false, sk.spot);
             room.floor = sk.spot.floor;
             room.until = t + (SCENE_ROOM_S[sk.id] || 15);
@@ -350,8 +352,15 @@ const beat = (d: HeartbeatDeps) => {
             room.seeking = undefined;
         }
     }
-    if (plan.arrival && (roomBlocks(room, t, plan.arrival.from) || Math.random() > roomThin(room, t))) {
-        plan.arrival = null; // room for the scenes
+    if (plan.arrival && roomBlocks(room, t, plan.arrival.from)) {
+        // the lobby of a scene stays free: the guest lives on another floor (as many people come as ever)
+        const a = plan.arrival;
+        const other = 1 + Math.floor(Math.random() * Math.max(1, sim.floors - 1));
+        if (a.from > 0 && other !== a.to && !roomBlocks(room, t, other)) {
+            a.from = other;
+        } else {
+            plan.arrival = null;
+        }
     }
     if (plan.arrival) {
         const a = plan.arrival;
@@ -386,7 +395,7 @@ const beat = (d: HeartbeatDeps) => {
     sim.cars.forEach((c, i) => {
         const was = prevPhase.current[i];
         prevPhase.current[i] = c.phase;
-        if (c.phase === "open" && was !== "open" && Math.random() < latecomerChance(t, g.satisfaction)) {
+        if (c.phase === "open" && was !== "open" && Math.random() < latecomerChance(t)) {
             if (api.spawnLate()) {
                 rec("late");
                 markSeen("late");
@@ -431,7 +440,7 @@ const beat = (d: HeartbeatDeps) => {
         if (rs.santaEra !== era) {
             rs.santaEra = era;
             rs.santaDone = false;
-            rs.santaAt = Math.max(era * ERA_S + 40 + Math.random() * 240, t + 5);
+            rs.santaAt = Math.max(era * ERA_S + 30 + Math.random() * 140, t + 5); // by day, before the evening
         }
         if (!rs.santaDone && t >= (rs.santaAt || 0) && sim.alarmMs <= 0 && sim.powerMs <= 0 && api.spawnSpecial("santa")) {
             rs.santaDone = true;
@@ -512,39 +521,43 @@ const beat = (d: HeartbeatDeps) => {
         const ov = run.current.overrun || (run.current.overrun = newOverrun());
         const r = stepOverrun(ov, sim, t, g.diff);
         if (r.warn >= 0) {
-            toast(`The lobby of floor ${r.warn} is overcrowded! ${Math.max(1, Math.ceil(r.left))} s and the week is over.`, "bad");
+            toast(`The lobby of floor ${r.warn} is overcrowded! ${Math.max(1, Math.ceil(r.left))} s and the day is lost.`, "bad");
         }
         if (r.lost >= 0) {
             g.status = "lost";
             g.why = `The lobby of floor ${r.lost} was overrun: too many people waited too long and the building was closed.`;
         }
     }
-    if (g.status === "playing" && t >= RUN_S && !run.current.done) {
-        // everything planned has been reached: three stars for a happy house and a complete shop.
-        // The game is never stopped: the tower goes on until the guests are fed up.
-        run.current.done = true;
-        const shopDone = UPGRADES.every(u => (g.bought[u.id] || 0) >= u.prices.length);
-        g.stars = 1 + (g.satisfaction >= 50 ? 1 : 0) + (shopDone ? 1 : 0);
-        const p = progress.current;
-        p.stars.long = Math.max(p.stars.long || 0, g.stars);
-        p.best.long = Math.max(p.best.long || 0, g.score);
-        saveProgress(p);
-        rec("milestone", [g.stars, Math.round(g.score)]);
-        // a complete tower and shop has its own dialog (below), so there is no message for it
-        if (!shopDone) {
-            toast(`🏆 Thirty minutes, and the tower stands! ${starText(g.stars)} There is still more to buy. The day goes on.`, "good");
-        }
+    // THE NIGHT CLOSES THE DAY (week.ts): at 01:00, when the building has emptied out and the new floor is built, the game stops on the night screen:
+    // the stars of the day, the choice of a strategy, the shop. Sunday night ends the week.
+    const day = dayIndexAt(t);
+    if (!run.current.dayStart) {
+        run.current.dayStart = dayStartOf(g);
     }
-    if (g.status === "playing" && !run.current.complete && towerComplete(eraRef.current, g.bought, hour, sim.passengers.length)) {
-        // every floor is built, the shop is bought out, and the night has emptied the building (finale.ts): the dialog asks whether to go on or to begin again
-        run.current.complete = true;
-        g.stars = Math.max(g.stars, 1 + (g.satisfaction >= 50 ? 1 : 0) + 1);
+    const at = nightAt(day);
+    const late = t > at + NIGHT_WAIT_S;
+    const built = day >= WEEK_DAYS - 1 || eraRef.current >= day + 1;
+    if (g.status === "playing" && run.current.nightShown !== day && t >= at && (built || late) && (sim.passengers.length === 0 || late)) {
+        run.current.nightShown = day;
+        const report = reportOf(day, g, run.current.dayStart, sim.floors, day < WEEK_DAYS - 1 && built);
+        g.days = (g.days || []).slice(0, day).concat([report.stars]);
+        g.stars = g.days.reduce((a, b) => a + b, 0);
+        run.current.dayStart = dayStartOf(g);
         const p = progress.current;
-        p.stars.long = Math.max(p.stars.long || 0, g.stars);
         p.best.long = Math.max(p.best.long || 0, g.score);
+        if (day >= WEEK_DAYS - 1) {
+            run.current.done = true;
+            g.status = "won";
+            g.why = "The week is over, and the tenants are staying.";
+            p.stars.long = Math.max(p.stars.long || 0, g.stars);
+        }
         saveProgress(p);
-        rec("complete", [g.stars, Math.round(g.score), Math.round(t)]);
-        onComplete();
+        rec("night", [day, report.stars, report.sat, report.gaveUp]);
+        const offer = run.current.pendingPick || null;
+        run.current.pendingPick = undefined;
+        onNight(report, g.status === "won" ? null : offer);
+        redraw();
+        return;
     }
     if (g.status !== "playing") {
         finish();

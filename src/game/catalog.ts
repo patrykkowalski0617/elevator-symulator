@@ -57,7 +57,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "VIP",
         text: "A gray suit with a red tie, a briefcase and very little patience. A VIP counts the whole trip, waiting plus riding: under 40 seconds pays a fat tip (about 20 coins) and a lot of points, over 75 seconds and the boss hears about it.",
-        where: "From 6 minutes of play (top floor 6)",
+        where: "From Tuesday",
         chance: "On average one every 60 seconds with top floor 6, 45 with top floor 8, 40 with top floor 10 and 35 with top floor 12.",
         hint: "Wears a tie and carries a briefcase."
     },
@@ -93,7 +93,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Mover with a cart",
         text: "A cart of furniture: 3 of the 4 places, slow to board, and no stairs. Send it with a crowd and somebody stays behind.",
-        where: "From 12 minutes of play (top floor 8), and on moving day",
+        where: "From Wednesday, and on moving day",
         chance: "A third of the guests with special needs: about one every minute between rush hours.",
         hint: "Takes three places and never apologises."
     },
@@ -102,7 +102,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Naughty kid",
         text: "Gets in and presses four buttons at random. The dots in the corner of the cabin are the floors the car must now visit (one per floor, the top floors on top). A balloon high over his head and no remorse. Getting out, the kid sometimes lets go of the balloon: look up.",
-        where: "From 12 minutes of play (top floor 8)",
+        where: "From Wednesday",
         chance: "About one every 70 seconds.",
         hint: "Small, quick, and fond of buttons."
     },
@@ -121,7 +121,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Elderly guest",
         text: "Every run has its own regular, with a name and a home floor: off to the shops, back home again. Walks with a stick and takes almost twice as long on the doorstep, but waits half as long again before giving up. Can manage the stairs.",
-        where: "From the start or from 6 minutes (the seed decides)",
+        where: "From Monday or from Tuesday (the seed decides)",
         chance: "A new visitor (the elderly regular or a apartment showing) about every 55 seconds after the opening; with both around, half and half.",
         hint: "Lives on the same floor every day. Never in a hurry."
     },
@@ -130,7 +130,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The real estate agent",
         text: "An real estate agent with a clipboard and three buyers with cameras, all to the same floor: up from the lobby to see an apartment, or back down after it. They fill a car exactly; split them and the sale is in danger. The agent keeps them chatting, so they wait a little longer than most.",
-        where: "From 6, 12 or 18 minutes (the seed decides)",
+        where: "From Tuesday, Wednesday or Thursday (the seed decides)",
         chance: "Shares the 55-second draw with the elderly regular.",
         hint: "Four people, one set of keys."
     },
@@ -309,9 +309,9 @@ export const CATALOG: Entry[] = [
     {
         id: "picks",
         cat: "upgrades",
-        name: "A perk for every new floor",
-        text: "Every time the building grows, the game stops and offers three of seven perks; you keep one for the rest of the run: patient tenants (+12% patience), higher rent (+15% pay), a forgiving building (15% less satisfaction lost), greased doors (10% faster boarding), a direct line (send a car twice as often), soundproofing (20% less bother), a gentle door sensor (held doors stay open 50% longer). Four perks a run; the seed decides which ones you are offered.",
-        where: "After 6, 12, 18 and 24 minutes of play",
+        name: "A strategy for every new floor",
+        text: "Every night from Monday to Saturday a new floor is built, and the night screen offers three of seven strategies; you keep one for the rest of the week: patient tenants (+12% patience), higher rent (+15% pay), a forgiving building (15% less satisfaction lost), greased doors (10% faster boarding), a direct line (send a car twice as often), soundproofing (20% less bother), a gentle door sensor (held doors stay open 50% longer). Six a week; the seed decides which ones you are offered.",
+        where: "The night screen, Monday to Saturday",
         hint: "A gift with every new floor."
     },
 
@@ -320,18 +320,27 @@ export const CATALOG: Entry[] = [
         id: "flow",
         cat: "events",
         name: "Rush hours",
-        text: "A day passes every four minutes; the clock in the top bar keeps the time. 6-9: everybody leaves for work and the crowd heads down to the lobby. 15-18: everybody comes home and heads up. In a rush hour the clock turns red. From 1:00 to 5:00 the house sleeps: hardly anybody rides, a good moment to shop. After dark the hall lamps come on.",
+        text: "A day passes every four minutes; the clock in the top bar keeps the time. 6-9: everybody leaves for work and the crowd heads down to the lobby. 15-18: everybody comes home and heads up. In a rush hour the clock turns red. Saturday and Sunday have no morning rush; Friday evening is the busiest of the week. From midnight the house sleeps: nobody new comes in, the building empties, and at one the night closes the day. After dark the hall lamps come on.",
         where: "Always: watch the clock",
         chance: "Every day, again and again.",
         hint: "Tick, tock."
     },
     {
+        id: "week",
+        cat: "events",
+        name: "One week in the tower",
+        text: "A game is one week, Monday to Sunday, and every day is a level. Get through the day to the night: one star. Two if the satisfaction is at 50% or more at the end of the day, three at 75% or more; the top bar says where you stand. At one in the night the building is empty and the night screen closes the day: its stars, the new floor, a strategy for tomorrow, and a quiet hour for the shop. If the satisfaction hits zero or a lobby is overrun, the day is lost and you play it again from the night before. Get through Sunday and the week is won: up to 21 stars. The next week can be harder.",
+        where: "Always: the top bar",
+        chance: "Every game.",
+        hint: "Seven days, seven nights."
+    },
+    {
         id: "growth",
         cat: "events",
         name: "The tower grows",
-        text: "The owner adds one floor at a time, from floor 4 up to floor 10 at the top, and every new floor lets you choose one of three perks. The first floor comes after 4 minutes, then the gaps grow longer, up to 5 minutes. New tenants move in, and new trouble moves in with them: VIPs and breakdowns after 6 minutes; kids and furniture carts after 12; fire alarms after 12. Salaries, subscriptions and the electricity of the cars rise 18% with every floor above floor 4. A new shelf opens in the shop five seconds after every new floor, and the next level of an upgrade opens 90 seconds after the one before. The first minute and a half is always calm.",
-        where: "After 4, 8, 12.5, 17, 22 and 27 minutes of play",
-        chance: "Six times a run; then the tower is complete.",
+        text: "The builders come at night, when the building is empty: every night from Monday to Saturday the owner adds one floor, from floor 4 up to floor 10 at the top, and you choose one of three strategies for it. New tenants move in, and new trouble moves in with them, one thing a day: VIPs and breakdowns from Tuesday, kids and furniture carts from Wednesday, fire alarms from Thursday. Salaries, subscriptions and the electricity of the cars rise 18% with every floor above floor 4. A new shelf opens in the shop with every new floor, and the next level of an upgrade a minute after the one before. The first minute and a half of Monday is always calm.",
+        where: "Every night, Monday to Saturday",
+        chance: "Six times a week; then the tower is complete.",
         hint: "Up, and up."
     },
     {
@@ -348,8 +357,8 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Breakdown",
         text: "No warning. The car finishes its last trip under a yellow LAST TRIP strip, then stops. Click it to call the engineer; the sign on it tells you how it goes. Without a contract he takes his time. Left alone, the car comes back by itself... eventually.",
-        where: "From 6 minutes of play, with 2+ cars",
-        chance: "About one every 75 seconds (112 with a maintenance contract, 150 at its level 2). One car at a time, and never within a minute of a repair.",
+        where: "From Tuesday, with 2+ cars",
+        chance: "Rare: about one every two and a half minutes (almost four with a maintenance contract, five at its level 2), once or twice a day. One car at a time, and never within a minute of a repair.",
         hint: "Everything breaks eventually."
     },
     {
@@ -357,8 +366,8 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Fire alarm",
         text: "Red strobes on every floor. All cars go down to the ground floor, riders get out there, everybody waiting takes the stairs (the concierge too). When it is over, everybody carries on from wherever they ended up. Usually a drill; sometimes somebody at a house-warming has burnt the snacks. No penalty, and 20 coins for keeping calm.",
-        where: "From 18 minutes of play (top floor 10)",
-        chance: "Rare: about once every 11 minutes, never twice within 8.",
+        where: "From Thursday",
+        chance: "Rare: a few times a week at most, never twice within 8 minutes.",
         hint: "Everybody out!"
     },
     {
@@ -366,8 +375,8 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Moving day",
         text: "Somebody is moving out: three carts of furniture on one upper floor, all bound for the lobby. Each takes three of the four places, so each needs a car to itself. The apartment will not stay empty for long.",
-        where: "By day, from about 4:20 of play",
-        chance: "A planned event: one every 2-3 minutes from about 4:20 of play, each at its own time of day. Every kind comes once before any comes again.",
+        where: "By day, from Tuesday",
+        chance: "A planned event: one every 2-3 minutes from Tuesday, each at its own time of day. Every kind comes once before any comes again.",
         hint: "Everything must go."
     },
     {
@@ -375,8 +384,8 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "New tenants",
         text: "New tenants move in: two carts of furniture wait in the lobby, bound for the apartment that was left empty on moving day (or for one of the newest floors). Each takes three of the four places. Their house-warming is next.",
-        where: "By day, from about 4:20 of play",
-        chance: "A planned event: one every 2-3 minutes from about 4:20 of play, each at its own time of day. Every kind comes once before any comes again.",
+        where: "By day, from Tuesday",
+        chance: "A planned event: one every 2-3 minutes from Tuesday, each at its own time of day. Every kind comes once before any comes again.",
         hint: "Everything must come in."
     },
     {
@@ -384,8 +393,8 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The party guests",
         text: "New tenants celebrate: six people in party hats and bow ties, all going to the same floor. They arrive as one crowd and, later, leave as one. Send a car. Or two. And keep an eye on the snacks.",
-        where: "In the evening, from about 4:20 of play",
-        chance: "A planned event: one every 2-3 minutes from about 4:20 of play, each at its own time of day. Every kind comes once before any comes again.",
+        where: "In the evening, from Tuesday",
+        chance: "A planned event: one every 2-3 minutes from Tuesday, each at its own time of day. Every kind comes once before any comes again.",
         hint: "Bring a bottle."
     },
     {
@@ -393,8 +402,8 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The investors",
         text: "The owner shows the tower to investors: three VIPs in the lobby at once, three suits that arrive together, ride to one floor together and leave together, three short tempers.",
-        where: "Late in the morning, from 6 minutes of play",
-        chance: "A planned event: one every 2-3 minutes from about 4:20 of play, each at its own time of day. Every kind comes once before any comes again.",
+        where: "Late in the morning, from Tuesday",
+        chance: "A planned event: one every 2-3 minutes from Tuesday, each at its own time of day. Every kind comes once before any comes again.",
         hint: "The owner has guests."
     },
     {
@@ -402,8 +411,8 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Heat wave",
         text: "For 90 seconds everybody who arrives has only 80% of their usual patience. Those already waiting keep theirs.",
-        where: "Around midday, from about 4:20 of play",
-        chance: "A planned event: one every 2-3 minutes from about 4:20 of play, each at its own time of day. Every kind comes once before any comes again.",
+        where: "Around midday, from Tuesday",
+        chance: "A planned event: one every 2-3 minutes from Tuesday, each at its own time of day. Every kind comes once before any comes again.",
         hint: "Somebody open a window."
     },
     {
@@ -555,8 +564,8 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Power cut",
         text: "18 seconds of darkness. It always strikes while a car is moving with riders inside. The breaker slams, every lamp in the building goes out (by day the sun still shines through the windows, so it only dims; at night the building goes dark) and every car stops where it is. The riders shut inside scream and panic, and the people waiting keep losing patience. Whoever is in a car with its doors still open runs for the stairs; people on wheels stay inside. Then the tubes flicker, the breaker slams back in, a bell rings, and everything picks up where it left off.",
-        where: "Any time, from 12 minutes of play",
-        chance: "Very rare: a planned event, never twice within 12 minutes.",
+        where: "By day, from Thursday",
+        chance: "Very rare: a planned event, once or twice a week, never twice within 15 minutes.",
         hint: "Eighteen seconds of darkness."
     },
     {
@@ -586,7 +595,7 @@ export const CATALOG: Entry[] = [
         id: "overrun",
         cat: "events",
         name: "The overrun lobby",
-        text: "When too many people stand in one lobby for too long (Easy 14 people for a minute, Normal 12 for 40 seconds, Hard 11 for 35), the building is closed and the week is over. A warning comes at 20, 10 and 5 seconds to the end, and the count starts again as soon as the lobby clears. Whoever does nothing meets it within minutes. Send cars there, cheer people up, dispatch.",
+        text: "When too many people stand in one lobby for too long (Easy 14 people for a minute, Normal 12 for 40 seconds, Hard 11 for 35), the building is closed and the day is lost: you play it again from the night before. A warning comes at 20, 10 and 5 seconds to the end, and the count starts again as soon as the lobby clears. Whoever does nothing meets it within minutes. Send cars there, cheer people up, dispatch.",
         where: "In a lobby that is full for too long",
         chance: "Only when the lobby is not served.",
         hint: "A lobby that is too full."
@@ -616,7 +625,7 @@ export const CATALOG: Entry[] = [
         name: "Santa Claus",
         text: "A red coat, a red cap with a white pompom, a white beard, a black belt and a sack on his back. He takes two places in a car, like a wheelchair. When the wait runs out he does not storm off: he smiles, says 'It is nothing, I will take the stairs' and walks, and it costs the bar nothing. He says only Santa's words (Ho ho ho! Merry Christmas! Have you been good?). Teasing does not move him: a poke or a click only makes him laugh or say something kind, and only the waiting wears his patience down. He does nothing that Santa would not do: no arguing or cursing, no jokes, no smells, no sneezing, no phone, no headphones, no coffee, no jumping over the railing, no sprinting for doors, no squeezing into a full car, no anger. He is a plain visit: no bonus, no penalty.",
         where: "December only (by the clock of your device), if the Christmas decorations are on",
-        chance: "Once in every era (six minutes), at a random moment, never in the first 90 seconds.",
+        chance: "Once a day, by day, at a random moment, never in the first 90 seconds.",
         hint: "Ho ho ho! Only in December."
     }
 ];

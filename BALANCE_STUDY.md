@@ -342,3 +342,17 @@ engine.ts: three give-ups within 10 s soothe everybody still waiting by 25 % of 
 Removed: the thermostat of the arrivals (tensionAt), the valve (crowdValve), the kinder start (earlyEase / mercy), the forgiving of give-up waves, the wave relief of g15. One rule thins the people now: `throughput.ts` (people in the building < cars' throughput x 30 s / 60; at night the same arithmetic empties the building before the hush; the hush is 23:54-4:12). Rides between two upper floors: 8 % (was about 60 %).
 g18 (old parameters, no levers): wins 19 / 22 / 42 %: the old numbers lived on the levers. g19 (patience 0.42 / 0.42 / 0.40): Normal 72 %, Hard 66 %, Easy 92 %, empty nights 96-98 %, the shop never complete (coins too few with so few deliveries) -> g20 raises coins (1.5 / 1.3 / 1.5) and softens loss (1.2 / 1.25 / 1.1).
 The old targets for lobbies (waiting per floor, packed) are obsolete: the user wants far fewer people.
+
+## w1-w3: the week (1.10.0, GAME_PROFILE.md)
+A game is a week, a day is a level (week.ts): the night (01:00) closes the day with its stars (1 survived, 2 at a bar of 50, 3 at 75), the floor is built in the
+night, the perks are picked there, every shelf of the shop opens in a night, a lost day is played again from the night before (the bots do not retry: a loss ends
+the run). The rubber band is gone: no tool comes more or less often because of the bar (groupWeight, barBite, barLift, alarmRelief, the latecomer's bar factor),
+the scenes no longer thin the arrivals (roomThin). The demand follows the reference building of the day (`REF_BUILDING` in throughput.ts), the player's own
+cars are a safety cap (1.6x) and the measure of the night. Breakdowns rarer (`BREAKDOWN_MS` 150 s, was 75), the old man "no rush" every 150 s or more.
+New study fields: `days` (stars per day), `dayLost`, `muRatio` (the bot's throughput over the reference at noon), `scenes`; `study/week.js` prints them.
+- w1 (reference 1/2/2/3/3/4/4 cars): Tuesday killed (losses on day 1), from Thursday the bots were 1.5x over the reference and the week got easier.
+- w2 (reference raised later, 1.75 on Tuesday): too hard, Normal 36 % wins, losses on Wednesday.
+- w3 (reference 1 / 1.5 / 2.3+doors / 4.1+doors / 4.8+speed+doors / 4.85 / 5.05+2 speed, breakdowns 150 s): Normal novice 50, casual 50, mixed 81,
+  human 81 %; Hard 19 / 31 / 75 / 63; Easy 81 / 100 / 100 / 100. Passive loses on Tuesday everywhere (Normal at 5.5 min, Hard 5, Easy 8.5): what the player
+  does decides. A good bot is 1.0-1.1x the reference from Thursday on: the end of the week is level, not easy. Stars per day about 2 after Monday.
+  Open: worst fall of the bar in 20 s 36-39 (<=26), the mean bar on Wednesday 40-48, Hard surprises per run 23 (short runs).

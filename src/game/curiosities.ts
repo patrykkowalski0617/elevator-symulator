@@ -1,7 +1,7 @@
 import { plantLobbies } from "./plants";
 import { BOOST_BELOW, HOLD_ABOVE } from "./pacing";
 import { CHARGE_MS, QUARREL_MS, Passenger, Sim } from "../simulation/engine";
-import { gapOf, groupWeight, TOOLS } from "./tools";
+import { gapOf, TOOLS } from "./tools";
 import { CHATS, jokeTotalMs, JOKES } from "./jokes";
 
 // LITTLE SURPRISES. Rare, harmless, charming things that make the world look alive: a bird crossing the sky, somebody
@@ -92,6 +92,9 @@ export const FIRST_AT = 0; // the first one happens the moment the game starts
 export const EARLY_END = 300;
 /** Easy is for the story and the secrets: a base gap (seconds) between surprises for the whole run (the scheduler still draws 0.6-1.5 of it, so never a fixed beat), new and known alike, whatever the load. 0 = the usual curve. */
 export const curiosityTune = { gap: 0 };
+/** the base gap of the surprises on every difficulty, for the whole week (the user: the tower must live all the time, the rare things rare and the everyday
+ *  things everyday; the catalog's rarity and the gap of every tool decide which one): Easy is for the story, Hard for survival */
+export const SURPRISE_GAP: { [diff: string]: number } = { easy: 24, normal: 30, hard: 34 };
 export const newCuriosities = (): CuriosityState => ({ next: FIRST_AT, lastAt: {}, history: [], count: 0 });
 
 /** seconds between two surprises at this moment of the run (before the random 0.6 to 1.5): short at the beginning, long later */
@@ -137,7 +140,7 @@ export const planCuriosity = (st: CuriosityState, t: number, night: boolean, rnd
         return null;
     }
     const weights = list.map(c => {
-        let w = c.weight * RARITY_WEIGHT[c.rarity || "common"] * groupWeight(c.id, sat);
+        let w = c.weight * RARITY_WEIGHT[c.rarity || "common"];
         if (st.history[st.history.length - 1] === c.id) {
             w *= 0.05;
         } else if (st.history.slice(-3).includes(c.id)) {

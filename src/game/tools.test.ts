@@ -1,4 +1,5 @@
-import { TOOLS, gapOf, groupWeight, toolReady, alarmRelief } from "./tools";
+import { TOOLS, gapOf, toolReady } from "./tools";
+import { CURIOSITIES } from "./curiosities";
 
 test("every tool waits its own random gap: never the base alone, never more than base*(1+jitter)", () => {
     const seen = new Set<number>();
@@ -12,9 +13,10 @@ test("every tool waits its own random gap: never the base alone, never more than
     expect(toolReady("alarm", 100, 100 + TOOLS.alarm.gap - 1)).toBe(false);
 });
 
-test("the alarm is rare and the phone is common; the bar picks the group", () => {
+test("the alarm is rare and the phone is common; nothing comes more or less often because of the bar", () => {
     expect(TOOLS.alarm.gap).toBeGreaterThan(TOOLS.phone.gap * 4);
-    expect(groupWeight("dogwalker", 90)).toBeGreaterThan(groupWeight("dogwalker", 40));
-    expect(groupWeight("oldman", 40)).toBeGreaterThan(groupWeight("oldman", 90));
-    expect(alarmRelief(30, 24, 50)).toBeGreaterThan(alarmRelief(5, 24, 50));
+    // the dog is rare, the phone is everyday (the catalog says so, and nothing else changes it)
+    const rarity = (id: string) => (CURIOSITIES.find(c => c.id === id) || { rarity: undefined }).rarity;
+    expect(rarity("dogwalker")).toBe("rare");
+    expect(rarity("phone")).toBeUndefined();
 });

@@ -5,7 +5,8 @@
 //   lift   : lengthens the bar (people calm down)
 //   relief : clears the lobbies without a penalty (the fire alarm)
 //   story  : only for the eyes and the story, no effect on the result
-// The game picks the group from the bar: too green -> dents, too low -> lifts, a crowded building -> relief.
+// How often a tool comes is how often such a thing happens in life (the gap and the rarity of the catalog), NEVER what the bar says: the game does not
+// punish a green bar or rescue a red one (no rubber band, GAME_PROFILE.md). What the player builds and does decides the bar.
 
 export type ToolGroup = "dent" | "lift" | "relief" | "story";
 
@@ -27,13 +28,13 @@ export const TOOLS: { [id: string]: ToolSpec } = {
     inspector: { group: "dent", gap: 600, jitter: 0.6, effect: "For 40 s every complaint weighs 1.5 times as much." },
     vip: { group: "dent", gap: 40, jitter: 1.0, effect: "Slow and demanding: a VIP kept waiting hurts a lot." },
     // lifts
-    oldman: { group: "lift", gap: 50, jitter: 1.2, effect: "Says 'no rush': the neighbors get 45% of their patience back." },
+    oldman: { group: "lift", gap: 150, jitter: 1.2, effect: "Says 'no rush': the neighbors get 45% of their patience back." },
     joke: { group: "lift", gap: 120, jitter: 1.0, effect: "Two guests laugh and the neighbors calm down by 30%." },
     chat: { group: "lift", gap: 140, jitter: 1.0, effect: "A small talk calms the neighbors by 20%." },
     headphones: { group: "lift", gap: 200, jitter: 1.0, effect: "A guest puts on headphones and listens until he leaves: 50% more patience." },
     phone: { group: "story", gap: 70, jitter: 1.5, effect: "Common and harmless: only for the eyes." },
     // relief
-    alarm: { group: "relief", gap: 330, jitter: 0.8, effect: "Everybody leaves the building by the stairs, without a penalty: the corridors are free again. Rare." },
+    alarm: { group: "relief", gap: 480, jitter: 0.8, effect: "Everybody leaves the building by the stairs, without a penalty: the corridors are free again. Rare." },
     // story
     power: { group: "story", gap: 400, jitter: 0.5, effect: "Cars stop for a while: a survival moment." },
     shopper: { group: "story", gap: 110, jitter: 1.0, effect: "None." },
@@ -60,21 +61,6 @@ export const gapOf = (id: string, lastAt: number): number => {
 };
 
 export const toolReady = (id: string, lastAt: number, t: number): boolean => t - lastAt >= gapOf(id, lastAt);
-
-/** which tools belong to which group for the bar: the scheduler gives the dents a push while the bar is too green and the lifts while it is low */
-export const groupWeight = (id: string, sat: number): number => {
-    const g = TOOLS[id] ? TOOLS[id].group : "story";
-    if (g === "dent") {
-        return sat >= 80 ? 2.2 : sat >= 70 ? 1.3 : sat < 55 ? 0.35 : 1;
-    }
-    if (g === "lift") {
-        return sat < 55 ? 2.5 : sat < 65 ? 1.5 : sat >= 80 ? 0.5 : 1;
-    }
-    return 1;
-};
-
-/** a crowded building with a low bar is when the alarm helps: how many times likelier it is then */
-export const alarmRelief = (waiting: number, soft: number, sat: number): number => (waiting >= soft * 0.9 && sat < 60 ? 4 : waiting >= soft * 0.7 && sat < 70 ? 2 : 1);
 
 const CATALOG_TOOL: { [catalogId: string]: string } = { late: "latecomer", bowler: "inspector", elder: "oldman" };
 const GROUP_TEXT: { [g: string]: string } = { dent: "shortens the bar", lift: "lengthens the bar", relief: "clears the lobbies", story: "only for the story" };

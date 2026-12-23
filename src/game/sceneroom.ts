@@ -1,21 +1,17 @@
 import { Sim } from "../simulation/engine";
 
-// ROOM FOR THE SCENES. The little scenes of the building (a lamp changed, the painter, the cleaner, the gardener, a window) must never play in a crowd of
-// other people, at every difficulty (the user: "a necessary condition"). So:
-//  1. a scene looks for the emptiest lobby, and from then on nobody new comes to that floor and the building lets fewer people in;
-//  2. it starts only when nobody stands in that lobby, and it always happens: the longer the place stays full, the fewer people the building lets in
-//     (the user: "scenes must not drop out, you make room for them");
-//  3. while it plays, nobody new comes to that floor and fewer people come to the building.
+// ROOM FOR THE SCENES. The little scenes of the building (a lamp changed, the gardener, a window) play in random places where the scene fits (the user:
+// "in random places, if the scene allows it": the lamp in an empty lobby, the window with a guest of the queue). They NEVER change how many people come
+// to the building (no thinning of the arrivals: that was a hidden lever, GAME_PROFILE.md). So:
+//  1. a scene looks for a fitting lobby, a random one among the fitting ones; it starts the moment there is one;
+//  2. while it plays, nobody new comes to that one lobby (the people go to the other floors, the building lets in as many as ever);
+//  3. if no lobby fits for SEEK_GIVE_UP_S, the scene does not happen this time (the next one may be another scene).
 // (the exceptions: EXEMPT)
 
 /** how long a scene needs its place (seconds) */
 export const SCENE_ROOM_S: { [id: string]: number } = { bulb: 30, window: 11, painter: 20, mop: 27, plant: 24 };
-/** after this long without an empty lobby the building lets almost nobody in */
-export const SEEKING_HARD_AFTER_S = 15;
-export const THIN_SEEKING_HARD = 0.05;
-/** the share of the usual arrivals while a scene looks for a place / while it plays */
-export const THIN_SEEKING = 0.3;
-export const THIN_PLAYING = 0.6;
+/** a scene that finds no fitting place for this long is let go (the building is not emptied for it) */
+export const SEEK_GIVE_UP_S = 60;
 /**
  * The exceptions, which do not wait for an empty lobby and keep no room: the painter and the cleaner walk through the whole building, past the
  * queues, as such people do (the wet floor sign and the wet paint sign keep the guests away themselves). The gardener and the lamp are NOT exceptions
@@ -54,10 +50,6 @@ export const windowCrowd = (sim: Sim, floor: number, side: "left" | "right"): nu
     );
     return n >= 1 && n <= 2 && ordinary ? 0 : n === 0 ? 3 : n + 2;
 };
-
-/** the share of the usual arrivals that may come now */
-export const roomThin = (r: SceneRoom, t: number): number =>
-    r.seeking ? (t - r.seeking.since > SEEKING_HARD_AFTER_S ? THIN_SEEKING_HARD : THIN_SEEKING) : t < r.until ? THIN_PLAYING : 1;
 
 /** nobody new comes to the floor where a scene plays or is waiting for its place */
 export const roomBlocks = (r: SceneRoom, t: number, from: number): boolean =>

@@ -1,7 +1,7 @@
 # Profil gry: o co chodzi w Elevator Manager (szkic, 23.12.2026)
 
 Dokument dla użytkownika i wszystkich instancji. Najpierw stan obecny (co gra robi dziś), potem diagnoza, potem propozycja profilu.
-Decyzje do podjęcia są na końcu (Q0–Q4). Nic z tego nie jest jeszcze w kodzie.
+Decyzje są w sekcji 5. **Stan: wdrożone w 1.10.0** (week.ts, throughput.ts REF_BUILDING, ekran nocy, powtórka dnia); wyjątek: zapowiedź szczytu w HUD (3.4) jeszcze nie.
 
 ---
 

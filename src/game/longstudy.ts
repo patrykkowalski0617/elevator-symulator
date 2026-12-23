@@ -8,15 +8,16 @@ import { isHushed, ENDLESS_S_PER_H, DAY_START_H, HUSH_FROM_H } from "./clock";
 
 /** the number of the night a moment belongs to (a hush lasts over midnight: both halves are one night) */
 const nightOf = (timeS: number): number => Math.floor((DAY_START_H + 1 + timeS / ENDLESS_S_PER_H + (24 - HUSH_FROM_H)) / 24);
-import { buildingThroughput } from "./throughput";
+import { buildingThroughput, refThroughput } from "./throughput";
+import { WEEK_DAYS, dayIndexAt, dayStars, nightAt } from "./week";
 import { newOverrun, stepOverrun } from "./overrun";
-import { ERA_S, ERAS, RUN_S, eraIndexAt, growthAt, levelAt, latecomerChance, senseAt, SCRUTINY_S, barBite, barLift, planTick, deferGrowth, resetGrowth, nearGrowth } from "./director";
+import { ERA_S, ERAS, RUN_S, eraIndexAt, growthAt, levelAt, latecomerChance, senseAt, SCRUTINY_S, oldManDue, planTick, deferGrowth, resetGrowth, nearGrowth } from "./director";
 import { makeRunPlan, isUnlocked, isOpen } from "./runplan";
 import { AttentionEvent, AttentionSummary, loadAt, makeNovelty, summarize } from "./attention";
 import { callOldMan, runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
 import { seeded, Profile } from "./study";
 import { newPace, noted, paceLoad } from "./pacing";
-import { applyCuriosity, canApplyCuriosity, curiosityTune, newCuriosities, planCuriosity } from "./curiosities";
+import { SURPRISE_GAP, applyCuriosity, canApplyCuriosity, curiosityTune, isScene, newCuriosities, planCuriosity } from "./curiosities";
 
 // The one long game, played by a bot (see DESIGN_LONG_GAME.md and BALANCE_STUDY.md).
 
@@ -29,7 +30,11 @@ export interface LongResult {
     fullAt: number; // when the last thing of the shop was bought, -1 = never
     nightLeft: string[];
     nights: number[]; // [nights of the run, nights the building was completely empty in]
-    stars: number; // the stars at the end of the thirty minutes (1 survived, +1 a bar of 50, +1 the whole shop), 0 = lost before
+    stars: number; // the stars of the week: the sum of the stars of the days closed by their night (week.ts)
+    days: number[]; // the stars of every day closed by its night
+    dayLost: number; // the day the run was lost on (-1: not lost)
+    muRatio: number[]; // the throughput of the bot's building over the reference building (throughput.ts), at noon of every day
+    scenes: number; // the scenes of the building that were played (curiosities of kind "scene")
     overrun: number; // 1 = the week ended with an overrun lobby
     minSat: number;
     shopPct: number;
@@ -63,7 +68,6 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     sim.collect = true;
     const g: GameState = newGame(LEVELS[LEVELS.length - 1], diff);
     let scrutinyUntil = 0;
-    let biteAt = -9999;
     let liftAt = -9999;
     const plan0 = makeRunPlan(seed);
     const mem = newAutoMemory();
@@ -89,6 +93,10 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     let era = 0;
     let fullAt = -1;
     let stars = 0;
+    const days: number[] = [];
+    const muRatio: number[] = [];
+    let dayLost = -1;
+    let scenes = 0;
     let overrun = 0;
     const ov = newOverrun();
     const prev: string[] = [];
@@ -190,12 +198,8 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 ev("vip_result");
             }
         });
-        curiosityTune.gap = diff === "easy" ? 29 : 0;
-        if (barBite(g.satisfaction, t, biteAt, TICK, rnd) && canApplyCuriosity(sim, "dogwalker")) {
-            biteAt = t;
-            applyCuriosity(sim, "dogwalker");
-        }
-        if (barLift(g.satisfaction, t, liftAt, TICK, rnd) && callOldMan(sim, rnd) > 0) {
+        curiosityTune.gap = SURPRISE_GAP[diff] || SURPRISE_GAP.normal;
+        if (oldManDue(t, liftAt, TICK, rnd) && callOldMan(sim, rnd) > 0) {
             liftAt = t;
         }
         g.sense = senseAt(t, scrutinyUntil);
@@ -204,6 +208,9 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             const done = applyCuriosity(sim, cid);
             if (done && cid === "inspector") {
                 scrutinyUntil = t + SCRUTINY_S;
+            }
+            if (done && isScene(cid)) {
+                scenes++;
             }
             if (studyHooks.curiosity) {
                 studyHooks.curiosity(cid, t, done);
@@ -255,7 +262,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         }
         g.coins = Math.max(0, g.coins + (netPerSecond(g, sim.cars.length, sim.floors) * TICK) / 1000);
         sim.cars.forEach((c, i) => {
-            if (c.phase === "open" && prev[i] !== "open" && rnd() < latecomerChance(t, g.satisfaction)) {
+            if (c.phase === "open" && prev[i] !== "open" && rnd() < latecomerChance(t)) {
                 spawnLatecomer(sim, rnd);
             }
             prev[i] = c.phase;
@@ -522,16 +529,27 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         }
         if (g.satisfaction <= 0) {
             status = "lost";
+            dayLost = dayIndexAt(t);
             break;
         }
         if (stepOverrun(ov, sim, t, diff).lost >= 0) {
             status = "lost";
+            dayLost = dayIndexAt(t);
             overrun = 1;
             break;
         }
-        if (t >= RUN_S) {
-            stars = 1 + (g.satisfaction >= 50 ? 1 : 0) + (fullAt >= 0 ? 1 : 0);
-            status = stars >= 2 ? "won" : "weak"; // two stars or more is a win
+        // the night closes the day (week.ts): its stars; Sunday night wins the week
+        const dNow = dayIndexAt(t);
+        if (days.length === dNow && t >= nightAt(dNow)) {
+            days.push(dayStars(g.satisfaction));
+            stars = days.reduce((a, b) => a + b, 0);
+        }
+        if (muRatio.length === dNow && hourAt(t) >= 12 && hourAt(t) < 13) {
+            const own = buildingThroughput(sim.cars.length, sim.floors, sim.perks.speed || 0, sim.perks.boardScale, sim.perks.parking);
+            muRatio.push(Math.round((100 * own) / refThroughput(dNow, sim.floors)) / 100);
+        }
+        if (t >= RUN_S || days.length >= WEEK_DAYS) {
+            status = "won";
             break;
         }
     }
@@ -591,6 +609,10 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         t: Math.round(end),
         fullAt: Math.round(fullAt),
         stars,
+        days,
+        dayLost,
+        muRatio,
+        scenes,
         nights: [nightsSeen.size, nightsEmpty.size],
         nightLeft,
         overrun,

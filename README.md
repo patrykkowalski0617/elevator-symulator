@@ -4,19 +4,19 @@ A game about keeping the guests of a growing tower happy. You cheer people up, s
 
 ## The game in short
 
-One run is **The Tower**: an endless game that ends only when the satisfaction hits zero. It lasts a week on the clock, from Monday to Sunday (the weekend has no morning rush), and has a milestone at 30 minutes. The full design is in [DESIGN_LONG_GAME.md](DESIGN_LONG_GAME.md).
+The profile of the game (what it is about, the role of the player and of the game) is [GAME_PROFILE.md](GAME_PROFILE.md).
 
-- **Growth.** The building grows by itself from 5 to 11 floors, one floor at a time (after 4:00, 8:12, 12:36, 17:12, 22:00 and 27:00), with a perk at each. Salaries, subscriptions and electricity cost +18% per floor above five.
-- **Shop.** A new shelf appears five seconds after every new floor. The higher levels of an upgrade come one minute after the level before it.
-- **Crowd.**
-  - The crowd breathes in waves, and most guests come alone.
-  - Nobody new comes when too many people already wait in the building (`crowdValve`).
-  - The patience of new guests follows the satisfaction bar quietly (`mercyAt` in the director).
-- **Scenes.** The scenes of the building never play in a crowd (`sceneroom.ts`):
-  - A scene takes the emptiest lobby, and fewer people come meanwhile.
-  - A scene is never dropped: it waits, and the building lets fewer people in.
-  - Only the painter and the cleaner are exceptions.
-- **Events.** Alarms start at the 12th minute. When the player is bored, VIPs, breakdowns and alarms come up to 2.5x more often.
+- **One game is one week** (`src/game/week.ts`), Monday to Sunday, about 28 minutes. **A day is a level** of four minutes: two rushes and a quiet midday.
+- **The goal of the day** is in the top bar: get through to the night (★), with the satisfaction at 50% or more (★★), at 75% or more (★★★), measured when the night closes the day.
+- **The night closes the day.** From 23:54 nobody new comes in, the building empties, and at 01:00 the game stops on the night screen: the stars of the day,
+  the new floor (built in the night, 5 to 11 floors), a strategy for tomorrow (one of three perks). Then the quiet rest of the night is time for the shop.
+- **A lost day** (satisfaction 0, or an overrun lobby) is played again from the night before. **Sunday night wins the week** (up to 21 stars); the next week can be harder.
+- **Every day adds one thing:** Monday the basics, Tuesday VIPs and breakdowns, Wednesday carts and kids, Thursday fire alarms, Friday the heaviest evening,
+  the weekend without a morning rush. Every new shelf of the shop opens in a night.
+- **Crowd.** The demand follows the building a sensible manager has that day (`REF_BUILDING` in `throughput.ts`), not the player's own cars: who builds better has
+  shorter queues, who falls behind (or leaves a car broken) has longer ones. The player's own throughput is only a safety cap and the measure of the empty night.
+- **No rubber band.** Characters and events come as often as such things happen in life (`tools.ts`, the rarity of the catalog), never because the bar is high or low.
+- **Scenes** play in random places where they fit (`sceneroom.ts`); they keep only their own lobby free and never change how many people come.
 
 ## Where things are
 

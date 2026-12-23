@@ -1,6 +1,7 @@
 import { createSim, spawn } from "../simulation/engine";
 import { sceneTarget } from "./curiosities";
-import { EXEMPT, SEEKING_HARD_AFTER_S, THIN_PLAYING, THIN_SEEKING, THIN_SEEKING_HARD, lobbyCrowd, windowCrowd, newSceneRoom, roomBlocks, roomThin } from "./sceneroom";
+import { EXEMPT, lobbyCrowd, windowCrowd, newSceneRoom, roomBlocks } from "./sceneroom";
+import * as room from "./sceneroom";
 
 
 test("a scene chooses an empty lobby when there is one, on every floor and both sides", () => {
@@ -33,25 +34,19 @@ test("the painter and the cleaner always begin in the lobby at the bottom, the o
     expect(floors.size).toBe(7);
 });
 
-test("while a scene looks for its place or plays, fewer people come and nobody comes to its floor", () => {
+test("a scene keeps only its own lobby free: the building lets in as many people as ever (no thinning)", () => {
     const r = newSceneRoom();
-    expect(roomThin(r, 10)).toBe(1);
     expect(roomBlocks(r, 10, 3)).toBe(false);
     r.seeking = { id: "bulb", since: 10, spot: { floor: 3, side: "left" } };
-    expect(roomThin(r, 12)).toBe(THIN_SEEKING);
     expect(roomBlocks(r, 12, 3)).toBe(true);
     expect(roomBlocks(r, 12, 2)).toBe(false);
     r.seeking = undefined;
     r.floor = 3;
     r.until = 40;
-    expect(roomThin(r, 20)).toBe(THIN_PLAYING);
     expect(roomBlocks(r, 20, 3)).toBe(true);
     expect(roomBlocks(r, 20, 1)).toBe(false);
     expect(roomBlocks(r, 41, 3)).toBe(false);
-    // a scene is never dropped: the longer it waits for its place, the fewer people come
-    expect(roomThin(r, 100)).toBe(1);
-    r.seeking = { id: "bulb", since: 10, spot: { floor: 3, side: "left" } };
-    expect(roomThin(r, 10 + SEEKING_HARD_AFTER_S + 1)).toBe(THIN_SEEKING_HARD);
+    expect((room as { [k: string]: unknown }).roomThin).toBeUndefined();
     // the lamp, the window and the gardener need room; the painter and the cleaner are the only exceptions
     expect(EXEMPT).toEqual(["painter", "mop"]);
 });

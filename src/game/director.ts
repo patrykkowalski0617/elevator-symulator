@@ -1,19 +1,20 @@
-import { alarmRelief, toolReady } from "./tools";
+import { toolReady } from "./tools";
 import { Level, LEVELS } from "./levels";
 import { Kind } from "../simulation/engine";
-import { admit } from "./throughput";
+import { admitDemand, refThroughput } from "./throughput";
 import { secondsToHush } from "./clock";
 import { isHushed, flowAt, isNight, hourAt, newArrival, ARRIVAL_RATE, DIFFICULTIES, setEndlessPay, ENDLESS_PAY } from "./game";
 import { EventId, GROWTH_AT, RunPlan } from "./runplan";
 import { isWeekend, weekdayAt } from "./clock";
 import { BORED_BELOW } from "./attention";
+import { DAY_S, WEEK_END_S, dayIndexAt } from "./week";
 import { PaceState, HOLD_ABOVE, canStart, noted, paceLoad, pickVaried, rate, started } from "./pacing";
 
 // The director of the one long game (see DESIGN_LONG_GAME.md): it decides, from the
 // time of the run alone, how big the building is, how many people come and which
 // things may happen. Pure functions: the simulation and the bots use the same ones.
 
-export const ERA_S = 360; // one era: six minutes
+export const ERA_S = DAY_S; // one era is one day of the week (week.ts): a day is a level
 
 export interface Era {
     perFloor: number; // groups of people per minute for every floor
@@ -27,12 +28,16 @@ export interface Era {
 // the first ninety seconds of every run are the same and calm: nothing but ordinary people
 export const OPENING_S = 90;
 
+// What every day of the week brings (a day is a level, week.ts): Monday teaches, every next day adds one thing, Friday evening is the peak of the
+// week, the weekend has no morning rush (rhythmAt) and Sunday evening is the finale.
 export const ERAS: Era[] = [
-    { perFloor: 3.0, vip: 0, specials: ["wheelchair", "stroller"], kids: false, breakdowns: false, alarms: false },
-    { perFloor: 4.08, vip: 60, specials: ["wheelchair", "stroller"], kids: false, breakdowns: true, alarms: false },
-    { perFloor: 4.43, vip: 45, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true },
-    { perFloor: 4.48, vip: 40, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true },
-    { perFloor: 4.15, vip: 35, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true }
+    { perFloor: 3.0, vip: 0, specials: ["wheelchair", "stroller"], kids: false, breakdowns: false, alarms: false }, // Monday: the basics
+    { perFloor: 3.8, vip: 60, specials: ["wheelchair", "stroller"], kids: false, breakdowns: true, alarms: false }, // Tuesday: VIPs and breakdowns
+    { perFloor: 4.1, vip: 50, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: false }, // Wednesday: carts and kids
+    { perFloor: 4.3, vip: 45, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true }, // Thursday: the fire alarm
+    { perFloor: 4.45, vip: 40, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true }, // Friday: the heaviest evening
+    { perFloor: 4.3, vip: 40, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true }, // Saturday
+    { perFloor: 4.3, vip: 35, specials: ["wheelchair", "stroller", "cart"], kids: true, breakdowns: true, alarms: true } // Sunday: the finale
 ];
 
 /**
@@ -59,7 +64,7 @@ export const deferGrowth = (timeS: number, busy: boolean, built: number): void =
 export const nearGrowth = (timeS: number): boolean => GROWTH_AT.some((at, i) => timeS > at + growthLate[i] - GROWTH_QUIET_S && timeS < at + growthLate[i]);
 export const floorsAt = (timeS: number): number => FLOORS_START + growthAt(timeS);
 
-export const RUN_S = ERAS.length * ERA_S; // the whole run: thirty minutes
+export const RUN_S = WEEK_END_S; // the whole run: one week, won on Sunday night (week.ts)
 
 // what every delivery pays in the long game (tuned with the bots: the whole shop is bought after 20-25 minutes)
 export const LONG_PAY = 0.85;
@@ -162,21 +167,11 @@ export const LOBBY_CAP = 6;
 export const floorHasRoom = (waiting: number[] | undefined, floor: number): boolean => !waiting || (waiting[floor] || 0) < (floor === 0 ? LOBBY_CAP : FLOOR_CAP);
 
 export const BORED_BOOST = 2.5;
-/** A latecomer sprints for a car that opens its doors; a bar that is too green brings more of them, and they are in such a hurry that they have hardly any patience
- *  (a story-reason for a dent in the bar instead of a secret rule) */
-export const latecomerChance = (timeS: number, sat: number = 70): number => (timeS > OPENING_S ? 0.28 * (sat >= 85 ? 2.2 : sat >= 75 ? 1.5 : 1) : 0);
+/** A latecomer sprints for a car that opens its doors: an everyday thing, as often whatever the bar says (no rubber band, GAME_PROFILE.md) */
+export const latecomerChance = (timeS: number): number => (timeS > OPENING_S ? 0.33 : 0);
 
-/** A bar that is too low brings the old man who says "no rush": the people next to him calm down (the quiet cheat of the mercy becomes a character). */
-export const LIFT_BELOW = 55;
-export const LIFT_GAP_S = 50;
-export const barLift = (sat: number, t: number, lastAt: number, tickMs: number, rnd: () => number): boolean =>
-    t > OPENING_S && sat < LIFT_BELOW && toolReady("oldman", lastAt, t) && rnd() < tickMs / 8000;
-
-/** A bar that sits at the top for too long brings the dog walker: the dog barks and the people next to it give up. The game chooses the moment. */
-export const BITE_ABOVE = 85;
-export const BITE_GAP_S = 90;
-export const barBite = (sat: number, t: number, lastAt: number, tickMs: number, rnd: () => number): boolean =>
-    t > OPENING_S && sat >= BITE_ABOVE && toolReady("dogwalker", lastAt, t) && rnd() < tickMs / 20000;
+/** The old man who says "no rush" (the people next to him calm down): a regular of the house, now and then, whatever the bar says. */
+export const oldManDue = (t: number, lastAt: number, tickMs: number, rnd: () => number): boolean => t > OPENING_S && toolReady("oldman", lastAt, t) && rnd() < tickMs / 40000;
 
 export interface DayState {
     t: number; // seconds of the run
@@ -210,6 +205,8 @@ export interface DayPlan {
 
 // the fire alarm and the power cut are the two building-wide emergencies: they keep at least this far apart (the user saw them back to back)
 export const APART_S = 150;
+/** a car breaks down about this often (ms, without the maintenance contract): a rare thing, once or twice a day, not every minute */
+export const BREAKDOWN_MS = 150000;
 
 export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     const { t, tickMs } = s;
@@ -225,7 +222,10 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     }
     // THE THROUGHPUT (throughput.ts): one more person comes in only when the cars can serve him; this is the only rule that thins the arrivals
     const toHush = secondsToHush(t);
-    const room = (count = 1): boolean => s.people === undefined || s.mu === undefined || admit(s.people, s.mu, toHush, count);
+    // the demand comes from the building a sensible manager has today (refThroughput), not from the player's own: a player who built better than that
+    // has shorter queues, one who fell behind has longer ones (his own cars are only a safety cap and the measure of the night)
+    const muRef = refThroughput(dayIndexAt(t), level.floors);
+    const room = (count = 1): boolean => s.people === undefined || s.mu === undefined || admitDemand(s.people, muRef, s.mu, toHush, count);
     if (t < 0.6 || rnd() < ((crowdLong(t) * s.crowd * ARRIVAL_RATE) / 60000) * tickMs) {
         plan.arrival = newArrival(level, rnd, t);
         if (t >= 0.6 && (!room(plan.arrival.count) || !floorHasRoom(s.floorWaiting, plan.arrival.from))) {
@@ -259,7 +259,7 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
         plan.kid = true;
         mark("kid");
     }
-    plan.breakdown = !calm && toHush > 45 && !nearGrowth(t) && era.breakdowns && !s.broken && rnd() < (tickMs * bored) / (75000 * (1 + 0.5 * s.maintenance)) && (!pace || paceLoad(pace, t) < HOLD_ABOVE + 1);
+    plan.breakdown = !calm && toHush > 45 && !nearGrowth(t) && era.breakdowns && !s.broken && rnd() < (tickMs * bored) / (BREAKDOWN_MS * (1 + 0.5 * s.maintenance)) && (!pace || paceLoad(pace, t) < HOLD_ABOVE + 1);
     const ei = eraIndexAt(t);
     if (!calm && rnd() < (tickMs / 55000) * mult) {
         const kinds = [] as string[];
@@ -288,7 +288,7 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
             noted(pace, next.id, t);
         }
     }
-    plan.alarm = era.alarms && toHush > 45 && !nearGrowth(t) && !s.alarmActive && t > 60 && !s.plan.events.some(e => e.id === "power" && Math.abs(e.t - t) < APART_S) && toolReady("alarm", s.lastAlarmAt, t) && rnd() < (tickMs * bored * alarmRelief(s.waiting === undefined ? 0 : s.waiting, softOf(s.crowd), s.sat === undefined ? 70 : s.sat)) / 150000 && (!pace || paceLoad(pace, t) < HOLD_ABOVE || alarmRelief(s.waiting === undefined ? 0 : s.waiting, softOf(s.crowd), s.sat === undefined ? 70 : s.sat) > 1);
+    plan.alarm = era.alarms && toHush > 45 && !nearGrowth(t) && !s.alarmActive && t > 60 && !s.plan.events.some(e => e.id === "power" && Math.abs(e.t - t) < APART_S) && toolReady("alarm", s.lastAlarmAt, t) && rnd() < (tickMs * bored) / 150000 && (!pace || paceLoad(pace, t) < HOLD_ABOVE);
     if (pace && plan.alarm) {
         noted(pace, "alarm", t);
     }

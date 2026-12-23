@@ -59,3 +59,47 @@ export const admit = (people: number, mu: number, secondsToHush: number, count =
     // the night: everybody inside must be carried away before the hush (plus a few seconds for the walk out)
     return DRAIN_SAFETY * drainSeconds(people + count, mu) + DRAIN_WALK_S <= secondsToHush;
 };
+
+// THE PROMISE OF THE BUILDING (GAME_PROFILE.md, Q0). The demand does not follow the player's own cars (then every car bought brought its own crowd, and the
+// wait stayed at 30 s whatever he did): it follows the building a sensible manager has on that day of the week. A player who built better than that has
+// shorter queues and a greener bar; one who fell behind (or whose car stands broken) has longer ones. His own throughput is only a safety cap, so that a
+// building that is far behind gets a hard day and not an avalanche, and it is what the night measures (everybody must be carried away before the hush).
+
+/** the reference building of every day (Monday = 0): cars, levels of the drives, levels of the doors. It grows at night, when the shop is visited. */
+// (cars may be a fraction: the reference is a measure, not a building; tuned by the bots so that a sensible player is a little ahead of it early in the
+// week and level with it at the end: the week gets harder, BALANCE_STUDY.md "the week")
+export const REF_BUILDING: { cars: number; speed: number; doors: number }[] = [
+    { cars: 1, speed: 0, doors: 0 }, // Monday
+    { cars: 1.5, speed: 0, doors: 0 },
+    { cars: 2.3, speed: 0, doors: 1 },
+    { cars: 4.1, speed: 0, doors: 1 },
+    { cars: 4.8, speed: 1, doors: 2 },
+    { cars: 4.85, speed: 1, doors: 2 },
+    { cars: 5.05, speed: 2, doors: 2 } // Sunday
+];
+export const DOOR_STEP = 0.8; // one level of the door operators (perksFor in game.ts)
+
+/** the throughput (people per minute) of the reference building on this day, at this height */
+export const refThroughput = (day: number, floors: number): number => {
+    const r = REF_BUILDING[Math.max(0, Math.min(REF_BUILDING.length - 1, day))];
+    return buildingThroughput(r.cars, floors, r.speed, Math.pow(DOOR_STEP, r.doors));
+};
+
+/** a building that is behind the reference still gets at most this many times the people its own cars are built for */
+export const SAFETY_CAP = 1.6;
+
+/**
+ * Does one more person (or group) come in now?
+ * @param people everybody in the building now
+ * @param muRef the throughput of the reference building today (the demand)
+ * @param muOwn the throughput of the player's working cars (the safety cap and the night)
+ */
+export const admitDemand = (people: number, muRef: number, muOwn: number, secondsToHush: number, count = 1): boolean => {
+    if (secondsToHush <= 0) {
+        return false;
+    }
+    if (people + count > Math.min(maxPeople(muRef), SAFETY_CAP * maxPeople(muOwn))) {
+        return false;
+    }
+    return DRAIN_SAFETY * drainSeconds(people + count, muOwn) + DRAIN_WALK_S <= secondsToHush;
+};

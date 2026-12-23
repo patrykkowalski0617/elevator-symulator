@@ -10,6 +10,7 @@ import { Btn, Disclosure, Segmented, TextField } from "../ui";
 import { catalogLabel } from "./CatalogOverlay";
 import { BookIcon, PlayIcon } from "./icons";
 import { fmt, starText } from "./shared";
+import { DAY_NAMES, DayReport, STAR_BAR, WEEK_DAYS, starLine } from "../../game/week";
 import { T, SP, FS, R } from "./theme";
 
 const seedInput: React.CSSProperties = { width: 104, textAlign: "right" };
@@ -132,7 +133,7 @@ export const MenuScreen: React.FC<{
                 <PlayIcon size={15} /> Start
             </Btn>
             <Small style={{ textAlign: "center", margin: `${SP[2]}px 0 ${SP[4]}px` }}>
-                Best score {progress.best.long || 0} · {starText(progress.stars.long || 0)}
+                Best week ★ {progress.stars.long || 0} of {WEEK_DAYS * 3} · best score {progress.best.long || 0}
             </Small>
             <Disclosure id="rules-toggle" aria-expanded={rules} aria-controls="rules" onClick={() => setRules(r => !r)}>
                 How to play <span aria-hidden>▾</span>
@@ -144,7 +145,11 @@ export const MenuScreen: React.FC<{
                             <li key={line}>{forTouch(line)}</li>
                         ))}
                     </HowTo>
-                    <Small>Every four to five minutes the tower grows by a floor, from floor 4 up to floor 10. If satisfaction hits zero, the run is over.</Small>
+                    <Small>
+                        One game is one week, Monday to Sunday, and every day is a level of about four minutes. Get through the day to the night: one star, two with
+                        the satisfaction at {STAR_BAR[0]}% or more at the end of the day, three at {STAR_BAR[1]}%. Every night the building empties, a new floor is built and you choose a
+                        strategy for tomorrow. Get through Sunday and the week is won. If satisfaction hits zero, you play that day again.
+                    </Small>
                 </div>
             ) : null}
             <Row style={{ margin: `${SP[2]}px 0 ${SP[3]}px` }}>
@@ -180,25 +185,6 @@ export const PausedScreen: React.FC<{ onResume: () => void; onRestart: () => voi
     </Overlay>
 );
 
-/** every floor is built and the shop is bought out: keep playing, or begin a new game (the start screen) */
-export const CompleteScreen: React.FC<{ stars: number; floors: number; onContinue: () => void; onNewGame: () => void }> = ({ stars, floors, onContinue, onNewGame }) => (
-    <Overlay style={{ background: "rgba(8,9,12,0.6)" }}>
-        <Card style={{ maxWidth: 360, textAlign: "center" }} role="dialog" aria-modal="true" aria-labelledby="complete-title">
-            <h2 id="complete-title">The tower is complete</h2>
-            <Stars>{starText(stars)}</Stars>
-            <Small style={{ margin: `${SP[2]}px 0 ${SP[4]}px` }}>
-                Every floor is built (the top one is {floors - 1}), the shop is bought out, and the building is quiet for the night. The owner is impressed.
-            </Small>
-            <Btn primary style={{ width: "100%", marginBottom: SP[2] }} onClick={() => onContinue()}>
-                <PlayIcon size={14} /> Keep playing
-            </Btn>
-            <Btn style={{ width: "100%" }} onClick={() => onNewGame()}>
-                New game
-            </Btn>
-        </Card>
-    </Overlay>
-);
-
 const Stat: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
     <div style={{ background: T.plate, border: `1px solid ${T.line}`, borderRadius: R.md, padding: `${SP[2]}px ${SP[2]}px`, textAlign: "left" }}>
         <div style={{ fontSize: FS.xs, color: T.muted }}>{label}</div>
@@ -211,15 +197,20 @@ export const ResultScreen: React.FC<{
     progress: Progress;
     t: number;
     seed: number;
+    day: number;
+    onRetryDay: () => void;
     onAgain: () => void;
     onMenu: () => void;
-}> = ({ g, progress, t, seed, onAgain, onMenu }) => (
+}> = ({ g, progress, t, seed, day, onRetryDay, onAgain, onMenu }) => (
     <Overlay style={{ background: "rgba(8,9,12,0.6)" }}>
         <Card style={{ textAlign: "center" }}>
-            <h1>Game over</h1>
+            <h1>{DAY_NAMES[Math.min(day, WEEK_DAYS - 1)]} is lost</h1>
             <Small style={{ marginBottom: SP[3] }}>{g.why}</Small>
-            {g.stars > 0 ? <Stars>{starText(g.stars)}</Stars> : null}
-            {g.stars > 0 ? <Small style={{ marginBottom: SP[2] }}>You made it past thirty minutes, and kept going.</Small> : null}
+            <Stars>{starLine(g.stars, WEEK_DAYS * 3)}</Stars>
+            <Small style={{ marginBottom: SP[2] }}>The stars of the week so far: {g.stars} of {WEEK_DAYS * 3}.</Small>
+            <Btn primary style={{ width: "100%", margin: `${SP[2]}px 0 ${SP[3]}px` }} onClick={() => onRetryDay()}>
+                <PlayIcon size={14} /> Play {DAY_NAMES[Math.min(day, WEEK_DAYS - 1)]} again
+            </Btn>
             <Display big>{g.score}</Display>
             <Small style={{ margin: `${SP[1]}px 0 ${SP[3]}px` }}>Score · best {progress.best.long || 0}</Small>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: SP[2], marginBottom: SP[3] }}>
@@ -235,8 +226,8 @@ export const ResultScreen: React.FC<{
                 <Btn style={{ flex: 1 }} onClick={() => onMenu()}>
                     Menu
                 </Btn>
-                <Btn primary style={{ flex: 1 }} onClick={() => onAgain()}>
-                    Try again
+                <Btn style={{ flex: 1 }} onClick={() => onAgain()}>
+                    New week
                 </Btn>
             </Row>
         </Card>
@@ -275,3 +266,96 @@ export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id
     </Overlay>
     );
 };
+
+/** THE NIGHT CLOSES THE DAY (week.ts): what the day was like, its stars, the new floor and the choice of a strategy for tomorrow */
+export const NightScreen: React.FC<{ report: DayReport; week: number[]; offer: string[] | null; onNext: (pick: string | null) => void }> = ({ report, week, offer, onNext }) => {
+    const [pick, setPick] = React.useState<string | null>(null);
+    const [armed, setArmed] = React.useState(false);
+    React.useEffect(() => {
+        const id = window.setTimeout(() => setArmed(true), PICK_ARM_MS);
+        return () => window.clearTimeout(id);
+    }, []);
+    const tomorrow = DAY_NAMES[Math.min(WEEK_DAYS - 1, report.day + 1)];
+    return (
+        <Overlay style={{ background: "rgba(8,9,12,0.6)" }}>
+            <Card style={{ textAlign: "center" }} role="dialog" aria-modal="true" aria-labelledby="night-title">
+                <Small style={{ letterSpacing: "0.08em", textTransform: "uppercase" }}>Night · day {report.day + 1} of {WEEK_DAYS}</Small>
+                <h2 id="night-title" style={{ margin: `${SP[1]}px 0` }}>{DAY_NAMES[report.day]} is over</h2>
+                <Stars>{starLine(report.stars)}</Stars>
+                <Small style={{ marginBottom: SP[3] }}>
+                    Satisfaction at the end of the day: <b style={{ color: T.text }}>{report.sat}%</b>
+                    {report.stars < 3 ? ` · ${report.stars < 2 ? STAR_BAR[0] : STAR_BAR[1]}% would have been one more star` : " · a perfect day"}
+                </Small>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: SP[2], marginBottom: SP[3] }}>
+                    <Stat label="Delivered" value={report.delivered} />
+                    <Stat label="Stairs taken" value={report.gaveUp} />
+                    <Stat label="Average wait" value={`${report.avgWaitS} s`} />
+                    <Stat label="VIPs delivered / lost" value={`${report.vipOk} / ${report.vipLost}`} />
+                </div>
+                <Small style={{ marginBottom: SP[3] }}>
+                    The week: {week.map((n, i) => <span key={i} title={DAY_NAMES[i]} style={{ marginRight: SP[1] }}>{DAY_NAMES[i].slice(0, 2)} {starLine(n)}</span>)}
+                </Small>
+                {offer ? (
+                    <>
+                        <h3 style={{ margin: `${SP[2]}px 0 0` }}>{report.newFloor ? `A new floor was built tonight: the top one is ${report.floors - 1}` : "A strategy for tomorrow"}</h3>
+                        <Small style={{ marginBottom: SP[2] }}>Choose one, for the rest of the week.</Small>
+                        {offer.map(id => {
+                            const p = PICKS.find(x => x.id === id)!;
+                            return (
+                                <LevelCard
+                                    key={id}
+                                    locked={false}
+                                    aria-pressed={pick === id}
+                                    onClick={() => armed && setPick(id)}
+                                    style={{ margin: `${SP[2]}px 0`, width: "100%", display: "flex", gap: SP[3], alignItems: "center", textAlign: "left", ...(pick === id ? { borderColor: T.lamp, boxShadow: `0 0 0 1px ${T.lamp}` } : {}) }}
+                                >
+                                    <span style={{ fontSize: FS.h2, width: 34, textAlign: "center" }}>{p.id === "doors" ? <DoorIcon size={30} trim={1} /> : p.icon}</span>
+                                    <span>
+                                        <b>{p.name}</b>
+                                        <Small>{p.desc}</Small>
+                                    </span>
+                                </LevelCard>
+                            );
+                        })}
+                    </>
+                ) : null}
+                <Btn primary disabled={!!offer && !pick} style={{ width: "100%", marginTop: SP[3] }} onClick={() => onNext(pick)}>
+                    <PlayIcon size={14} /> {offer && !pick ? "Choose a strategy first" : `On to ${tomorrow}`}
+                </Btn>
+                <Small style={{ marginTop: SP[2], opacity: 0.8 }}>The building stays quiet until the morning: a good time for the shop.</Small>
+            </Card>
+        </Overlay>
+    );
+};
+
+/** Sunday night: the week is won */
+export const WeekScreen: React.FC<{ g: GameState; progress: Progress; seed: number; harder: string | null; onNextWeek: () => void; onMenu: () => void }> = ({ g, progress, seed, harder, onNextWeek, onMenu }) => (
+    <Overlay style={{ background: "rgba(8,9,12,0.6)" }}>
+        <Card style={{ textAlign: "center" }} role="dialog" aria-modal="true" aria-labelledby="week-title">
+            <h1 id="week-title">The week is won</h1>
+            <Small style={{ marginBottom: SP[3] }}>{g.why}</Small>
+            <Display big>
+                ★ {g.stars} <span style={{ fontSize: FS.lg, color: T.muted }}>of {WEEK_DAYS * 3}</span>
+            </Display>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: SP[1], margin: `${SP[3]}px 0` }}>
+                {(g.days || []).map((n, i) => (
+                    <div key={i} style={{ background: T.plate, border: `1px solid ${T.line}`, borderRadius: R.md, padding: SP[1] }}>
+                        <div style={{ fontSize: FS.xs, color: T.muted }}>{DAY_NAMES[i].slice(0, 3)}</div>
+                        <div style={{ fontSize: FS.sm, color: T.lamp }}>{"★".repeat(n) || "–"}</div>
+                    </div>
+                ))}
+            </div>
+            <Small style={{ marginBottom: SP[3] }}>
+                Score {g.score} · best week ★ {progress.stars.long || 0} · seed {seed}
+            </Small>
+            <Row>
+                <Btn style={{ flex: 1 }} onClick={() => onMenu()}>
+                    Menu
+                </Btn>
+                <Btn primary style={{ flex: 1 }} onClick={() => onNextWeek()}>
+                    {harder ? `Next week: ${harder}` : "Another week"}
+                </Btn>
+            </Row>
+        </Card>
+    </Overlay>
+);

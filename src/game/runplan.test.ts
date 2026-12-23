@@ -13,7 +13,8 @@ test("the same seed gives the same plan, different seeds give different ones", (
     const plans = [1, 2, 3, 4, 5, 6, 7, 8].map(s => JSON.stringify(makeRunPlan(s)));
     expect(new Set(plans).size).toBe(plans.length);
     const orders = new Set([1, 2, 3, 4, 5, 6].map(s => Object.keys(makeRunPlan(s).unlock).sort((a, b) => makeRunPlan(s).unlock[a] - makeRunPlan(s).unlock[b]).join()));
-    expect(orders.size).toBeGreaterThan(2);
+    // every shelf opens in a night (week.ts): the nights are fixed, only the two cheap items swap their nights
+    expect(orders.size).toBeGreaterThanOrEqual(2);
 });
 
 test("the opening is the same for every seed: nothing new in the shop, no event, in the first ninety seconds", () => {
@@ -35,7 +36,7 @@ test("every shop item is on a shelf in the plan, and the whole shop is open befo
     for (let seed = 1; seed <= 40; seed++) {
         const plan = makeRunPlan(seed);
         UPGRADES.forEach(u => expect(plan.unlock[u.id]).toBeDefined());
-        UPGRADES.forEach(u => expect(isUnlocked(plan, u.id, 5 * ERA_S)).toBe(true));
+        UPGRADES.forEach(u => expect(isUnlocked(plan, u.id, GROWTH_AT[GROWTH_AT.length - 1] + SHELF_AFTER_S + 4)).toBe(true));
         // the traps of the first minutes: the express car and the fast drives are never among the first things to appear
         const first = Object.keys(plan.unlock).filter(id => plan.unlock[id] > 0).sort((a, b) => plan.unlock[a] - plan.unlock[b]).slice(0, 4);
         ["express", "speed", "dispatcher"].forEach(id => expect(first).not.toContain(id));
@@ -73,8 +74,8 @@ test("events: one about every two to three minutes, the late ones only late, eve
         events.forEach((e, i) => {
             if (i) {
                 expect(e.t - events[i - 1].t).toBeGreaterThanOrEqual(130);
-                // an event that would fall into the night waits for the morning (the night and the early morning: 80 s at most)
-                expect(e.t - events[i - 1].t).toBeLessThanOrEqual(181 + 80);
+                // an event that would fall into the night waits for the morning (the night and the early morning: 90 s at most)
+                expect(e.t - events[i - 1].t).toBeLessThanOrEqual(181 + 90);
             }
             // nobody moves house at three in the morning, and a house-warming is an evening thing
             expect(fitsHour(e.id, hourAt(e.t))).toBe(true);

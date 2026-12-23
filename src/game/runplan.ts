@@ -6,13 +6,15 @@
 
 import { hourAt } from "./clock";
 import { UPGRADES } from "./game";
+import { DAY_S, nightAt } from "./week";
 
 export const OPENING = 90; // seconds that are never touched by the plan
 /** the seconds of the run when the tower grows by one floor (the director builds the floors from it): a new shelf of the shop opens at every one of them */
 export const LEVEL_STEP_S = 60; // the levels of one upgrade come at least this far apart
 export const SHELF_AFTER_S = 5; // the new shelf appears this long after the new floor
-export const GROWTH_AT = [240, 492, 756, 1032, 1320, 1620];
-const ERA = 360; // the same as ERA_S of the director (it imports this file, not the other way round)
+/** the tower grows in the NIGHT (week.ts): at 01:00 of Monday ... Saturday night, while the building is empty; Sunday night ends the week */
+export const GROWTH_AT = [0, 1, 2, 3, 4, 5].map(nightAt);
+const ERA = DAY_S; // a day is a level (week.ts): the same as ERA_S of the director (it imports this file, not the other way round)
 
 /** a small deterministic random generator */
 export const rngFor = (seed: number) => {
@@ -83,8 +85,8 @@ export const modsOf = (picks: string[]): Mods => {
 export type EventId = "moving" | "tenants" | "party" | "delegation" | "heat" | "power";
 
 // the first era in which an event may happen
-const POWER_GAP_S = 720;
-const EVENT_FROM: { [id in EventId]: number } = { moving: 0, tenants: 0, party: 0, heat: 0, delegation: 1, power: 2 };
+const POWER_GAP_S = 900; // a power cut is a once-or-twice-a-week thing
+const EVENT_FROM: { [id in EventId]: number } = { moving: 0, tenants: 0, party: 0, heat: 0, delegation: 1, power: 3 }; // the day (week.ts) an event may come from
 
 // The hours of the clock (hourAt) when each event may be planned, so that the day tells a story: nobody moves house or brings
 // investors at three in the morning, a house-warming is an evening thing. The ends leave room for the pacer, which may hold an
@@ -92,7 +94,7 @@ const EVENT_FROM: { [id in EventId]: number } = { moving: 0, tenants: 0, party: 
 export const EVENT_HOURS: { [id in EventId]: [number, number] } = {
     moving: [7, 18],
     tenants: [7, 18],
-    party: [17, 25], // until one in the morning
+    party: [17, 22], // an evening thing, over before the night closes the day
     delegation: [8, 15],
     heat: [9, 16],
     power: [0, 24]
@@ -131,25 +133,27 @@ export const makeRunPlan = (seed: number): RunPlan => {
     // car, the fast drives, the dispatcher and the service elevator need money and cars: they come in the last four slots, never at the start.
     const unlock: { [id: string]: number } = {};
     FROM_START.forEach(id => (unlock[id] = 0));
-    const jitter = () => Math.round(rnd() * 20);
     // The order matters where an item needs something to be there (the user's other instance measured: only 13% of the runs had a sensible order):
     // the cheap indicator and sensor go in the early slots in a drawn order; the VIP key comes with the first VIPs (era 1), group control when there are
     // two cars, the concierge in era 2; the drives first among the heavy ones, then the service lift and the express car in a drawn order, the dispatcher
     // last. The last slot (g5, about 27 min) is for single-level items only: the next level of a drive or an express car would open after the end of the run.
     const [g0, g1, g2, g3, g4, g5] = GROWTH_AT.map(at => at + SHELF_AFTER_S + Math.round(rnd() * 3));
+    // Every new shelf opens in the night (the shop is visited at the night closing of a day, week.ts), never in the middle of a rush:
+    // Monday night the VIP key (VIPs come from Tuesday), the maintenance contract (breakdowns come from Tuesday) and one cheap item; Tuesday night the
+    // group control and the remote monitoring; Wednesday night the concierge and the other cheap item; Thursday night the drives; Friday night the
+    // service lift and the express car; Saturday night the dispatcher.
     const cheap = shuffled(["indicator", "sensor"], rnd);
-    unlock[cheap[0]] = 120 + jitter();
+    unlock[cheap[0]] = g0;
     unlock.vipkey = g0;
+    unlock.maintenance = g0;
     unlock.parking = g1;
-    unlock[cheap[1]] = 890 + jitter();
+    unlock.engineer = g1;
+    unlock[cheap[1]] = g2;
     unlock.concierge = g2;
     unlock.speed = g3;
-    const mid = shuffled(["service", "express"], rnd);
-    unlock[mid[0]] = 1170 + jitter();
-    unlock[mid[1]] = g4;
+    unlock.service = g4;
+    unlock.express = g4;
     unlock.dispatcher = g5;
-    unlock.maintenance = Math.round((g0 + g1) / 2) + jitter(); // 6:00 or so
-    unlock.engineer = Math.round((g1 + g2) / 2) + jitter() + 45;
     const picks: string[][] = [];
     for (let e = 1; e < 7; e++) {
         picks.push(shuffled(PICKS.map(p => p.id), rnd).slice(0, 3));

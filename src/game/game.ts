@@ -40,7 +40,8 @@ export interface GameState {
     waitTotalMs: number;
     bought: { [upgradeId: string]: number };
     picks: string[]; // the perks chosen at the new floors
-    stars: number;
+    stars: number; // the stars of the week so far: the sum of the stars of the days (week.ts)
+    days?: number[]; // the stars of every day closed by its night (0 = Monday)
     sense?: { loss: number; warmth: number }; // the sensitivity of the bar right now (director.ts senseAt): the game quietly bends it to the circumstances
 }
 

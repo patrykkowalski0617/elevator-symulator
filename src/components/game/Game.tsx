@@ -14,7 +14,7 @@ import {
     ShaftActionsContext
 } from "../../context";
 import { CatalogOverlay, catalogLabel } from "./CatalogOverlay";
-import { CompleteScreen, MenuScreen, PausedScreen, PickScreen, ResultScreen } from "./Screens";
+import { MenuScreen, NightScreen, PausedScreen, PickScreen, ResultScreen, WeekScreen } from "./Screens";
 import { Chips, ShopPanel, TestLab } from "./Panels";
 import { IS_DEV, carLimit, fmt } from "./shared";
 import { RunRef, useHeartbeat } from "./useHeartbeat";
@@ -24,7 +24,8 @@ import { newAutoMemory } from "../../game/runevents";
 import { rec, startRun, endRun, abandonRun, setClock } from "../../game/telemetry";
 import { patienceLeft } from "../../simulation/engine";
 import { LEVELS, Level } from "../../game/levels";
-import { RUN_S, labFloors, levelAt, setLongRules } from "../../game/director";
+import { growthLate, labFloors, levelAt, setLongRules } from "../../game/director";
+import { DAY_NAMES, DayReport, WEEK_DAYS, dayIndexAt, goalText } from "../../game/week";
 import {
     GameState,
     newGame,
@@ -94,7 +95,32 @@ const ShopFlag: React.FC<{ on: boolean }> = ({ on }) => {
     return null;
 };
 
-type Screen = "off" | "menu" | "playing" | "paused" | "pick" | "result" | "complete";
+type Screen = "off" | "menu" | "playing" | "paused" | "pick" | "result" | "night" | "week";
+
+/** the building as it was when the player started the night before (week.ts): a lost day is played again from here */
+interface DayCheckpoint {
+    sim: unknown;
+    game: GameState;
+    run: RunRef;
+    era: number;
+    growthLate: number[];
+    lastAlarmAt: number;
+    floors: number;
+    cars: number;
+}
+
+/** a copy of plain data (numbers, Infinity, arrays, objects) that shares nothing with the original */
+const deepCopy = <T,>(x: T): T => {
+    if (Array.isArray(x)) {
+        return (x.map(v => deepCopy(v)) as unknown) as T;
+    }
+    if (x && typeof x === "object") {
+        const out: { [k: string]: unknown } = {};
+        Object.keys(x as unknown as object).forEach(k => (out[k] = deepCopy((x as unknown as { [k: string]: unknown })[k])));
+        return (out as unknown) as T;
+    }
+    return x;
+};
 type ToastItem = { id: number; text: string; tone: string };
 
 const Game: React.FC = () => {
@@ -183,6 +209,7 @@ const Game: React.FC = () => {
         const d = loadProgress().difficulty;
         return d === "easy" || d === "hard" ? d : "normal";
     });
+    const chosenDifficulty = difficulty;
     const phone = usePhone();
     const [toasts, setToasts] = useState<ToastItem[]>([]);
     const [, redraw] = useReducer((n: number) => n + 1, 0);
@@ -201,7 +228,9 @@ const Game: React.FC = () => {
     const [pickOffer, setPickOffer] = useState<string[]>([]);
     const wasAlarm = useRef(false);
     const level: Level = levelAt(api.getSim().time / 1000);
-    const durS = RUN_S;
+    // the night closing of a day (week.ts) and the checkpoint a lost day is played again from
+    const [night, setNight] = useState<{ report: DayReport; offer: string[] | null } | null>(null);
+    const checkpoint = useRef<DayCheckpoint | null>(null);
 
     // phone: the flashes of a purchase wait until the shop drawer is closed (it hides the building)
     useEffect(() => {
@@ -281,10 +310,13 @@ const Game: React.FC = () => {
         setSayFrozen(frozen); // nobody babbles again because the screen was drawn again during the pause
     }, [screen, setPaused, phone, shopOpen]);
 
-    const openBriefing = () => {
+    const openBriefing = (diffNow: Difficulty | null = null, seedNow: number | null = null) => {
         setLongRules(true);
         eraRef.current = 0;
-        const seed = parseSeed(seedText) || newSeed();
+        checkpoint.current = null;
+        setNight(null);
+        const difficulty = diffNow || chosenDifficulty;
+        const seed = seedNow || parseSeed(seedText) || newSeed();
         run.current = { plan: makeRunPlan(seed), eventIdx: 0, mem: newAutoMemory(), lastT: 0, done: false };
         const lv = levelAt(0);
         labFloors.value = null;
@@ -324,7 +356,7 @@ const Game: React.FC = () => {
         setScreen("playing");
     };
 
-    const finish = () => {
+    const finish = (won = false) => {
         const gg = game.current;
         endRun({
             status: gg.status,
@@ -349,8 +381,56 @@ const Game: React.FC = () => {
             p.stars.long = Math.max(p.stars.long || 0, g.stars);
         }
         saveProgress(p);
-        setScreen("result");
+        setScreen(won ? "week" : "result");
     };
+
+    // THE NIGHT: the player starts the next day. The building as it is now (empty, the new floor built) is the checkpoint a lost day is played again from.
+    const nextDay = (pickId: string | null) => {
+        if (pickId) {
+            game.current.picks.push(pickId);
+            api.setPerks(perksFor(game.current.bought, game.current.picks));
+            rec("pick", pickId);
+            play("pickOk");
+        }
+        const sim = api.getSim();
+        checkpoint.current = {
+            sim: deepCopy(sim),
+            game: deepCopy(game.current),
+            run: { ...run.current, mem: deepCopy(run.current.mem), story: deepCopy(run.current.story), pace: undefined, cur: deepCopy(run.current.cur), room: undefined, overrun: undefined },
+            era: eraRef.current,
+            growthLate: growthLate.slice(),
+            lastAlarmAt: lastAlarmAt.current,
+            floors: sim.floors,
+            cars: sim.cars.length
+        };
+        setNight(null);
+        setScreen("playing");
+    };
+    // a lost day: back to the night before it, with the building and the coins of that night (Monday: the week starts again with the same seed)
+    const retryDay = () => {
+        const cp = checkpoint.current;
+        if (!cp) {
+            openBriefing(difficulty, run.current.plan.seed);
+            return;
+        }
+        game.current = deepCopy(cp.game);
+        run.current = { ...cp.run, mem: deepCopy(cp.run.mem), story: deepCopy(cp.run.story), cur: deepCopy(cp.run.cur) };
+        eraRef.current = cp.era;
+        cp.growthLate.forEach((v, i) => (growthLate[i] = v));
+        lastAlarmAt.current = cp.lastAlarmAt;
+        wasAlarm.current = false;
+        prevPhase.current = [];
+        couldBuy.current = false;
+        setToasts([]);
+        setNumberOfFloors(cp.floors);
+        setNnmberOfCars(cp.cars);
+        setBought({ ...game.current.bought });
+        api.resetSim({ floors: cp.floors, cars: cp.cars, patienceScale: LEVELS[0].patienceScale * DIFFICULTIES[game.current.diff].patience, perks: perksFor(game.current.bought, game.current.picks), collect: true });
+        Object.assign(api.getSim(), deepCopy(cp.sim));
+        rec("retry", dayIndexAt(api.getSim().time / 1000));
+        setScreen("playing");
+    };
+    const harderOf = (d: Difficulty): Difficulty | null => (d === "easy" ? "normal" : d === "normal" ? "hard" : null);
 
     // play log: where the player pauses, and when the tab is closed mid-level
     useEffect(() => {
@@ -385,7 +465,14 @@ const Game: React.FC = () => {
             setPickOffer(offer);
             setScreen("pick");
         },
-        onComplete: () => setScreen("complete"),
+        onNight: (report, offer) => {
+            if (game.current.status === "won") {
+                finish(true);
+                return;
+            }
+            setNight({ report, offer });
+            setScreen("night");
+        },
         setNumberOfFloors,
         toast,
         markSeen,
@@ -619,6 +706,8 @@ const Game: React.FC = () => {
 
 
     const catalogCount = catalogLabel(progress.current); // one place counts the discoveries
+    // the day in the HUD: after its night screen the rest of the night already belongs to tomorrow
+    const hudDay = Math.min(WEEK_DAYS - 1, dayIndexAt(t) + (run.current.nightShown === dayIndexAt(t) ? 1 : 0));
     // what the opening teaches right now (the first five minutes only)
     if (t < 1) {
         learned.current = newLearned();
@@ -691,9 +780,13 @@ const Game: React.FC = () => {
                     justifyContent: "space-between"
                 }}
             >
-                <span>
-                    <span style={{ color: T.muted, fontWeight: 400 }}>Difficulty:</span>{" "}
-                    {DIFFICULTIES[difficulty].name}
+                <span title="The day of the week (a day is a level) and its goal: get through to the night, with the bar at 50% or more for two stars, 75% for three">
+                    {phone ? DAY_NAMES[hudDay].slice(0, 3) : DAY_NAMES[hudDay]}{" "}
+                    <span style={{ color: T.muted, fontWeight: 400 }}>{hudDay + 1}/{WEEK_DAYS}</span>
+                    {" · "}
+                    <span style={{ color: T.lamp }}>{goalText(g.satisfaction)}</span>
+                    {phone ? null : <span style={{ color: T.muted, fontWeight: 400 }}>{` · week ★${g.stars} · `}</span>}
+                    {phone ? null : DIFFICULTIES[difficulty].name}
                 </span>
                 <span title="The name and the version of the game" style={{ color: T.muted, fontWeight: 400 }}>
                     {GAME_NAME} v{VERSION}
@@ -831,7 +924,7 @@ const Game: React.FC = () => {
     );
 
     // the building stands in the middle until the shop appears (on a computer), then it slides aside
-    const hudShown = screen === "playing" || screen === "paused" || screen === "complete" || (screen === "result" && !phone);
+    const hudShown = screen === "playing" || screen === "paused" || screen === "night" || screen === "week" || (screen === "result" && !phone);
     return (
         <>
             <ShopFlag on={hudShown} />
@@ -886,12 +979,28 @@ const Game: React.FC = () => {
                 <PausedScreen onResume={() => setScreen("playing")} onRestart={() => openBriefing()} onMenu={() => setScreen("menu")} />
             ) : null}
 
-            {screen === "complete" ? (
-                <CompleteScreen stars={g.stars} floors={sim.floors} onContinue={() => setScreen("playing")} onNewGame={() => setScreen("menu")} />
+            {screen === "night" && night ? <NightScreen report={night.report} week={g.days || []} offer={night.offer} onNext={nextDay} /> : null}
+
+            {screen === "week" ? (
+                <WeekScreen
+                    g={g}
+                    progress={progress.current}
+                    seed={run.current.plan.seed}
+                    harder={harderOf(g.diff) ? DIFFICULTIES[harderOf(g.diff) as Difficulty].name : null}
+                    onNextWeek={() => {
+                        const next = harderOf(g.diff) || g.diff;
+                        setDifficultyState(next);
+                        progress.current.difficulty = next;
+                        saveProgress(progress.current);
+                        setSeedText("");
+                        openBriefing(next, newSeed());
+                    }}
+                    onMenu={() => setScreen("menu")}
+                />
             ) : null}
 
             {screen === "result" ? (
-                <ResultScreen g={g} progress={progress.current} t={t} seed={run.current.plan.seed} onAgain={() => openBriefing()} onMenu={() => setScreen("menu")} />
+                <ResultScreen g={g} progress={progress.current} t={t} seed={run.current.plan.seed} day={hudDay} onRetryDay={retryDay} onAgain={() => openBriefing(difficulty, newSeed())} onMenu={() => setScreen("menu")} />
             ) : null}
 
             {screen === "pick" ? (
