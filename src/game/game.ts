@@ -146,11 +146,7 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
     g.gaveUp++;
     // walking one or two floors is no disaster; a long climb is
     const far = e.floors <= 1 ? 0.4 : e.floors === 2 ? 0.6 : e.floors <= 4 ? 0.85 : 1;
-    // the tenants forgive a crowd: when many give up within a few seconds, each next one hurts less (a wave must not end the game in one blow)
-    const recent = (g.gaveTimes || []).filter(t => e.time - t <= 20000);
-    g.gaveTimes = recent.concat(e.time);
-    const crowd = Math.max(0.15, 1 - satTune.burst * recent.length);
-    g.satisfaction = clamp(g.satisfaction - (e.angry ? 9 : 6) * loss * far * crowd);
+    g.satisfaction = clamp(g.satisfaction - (e.angry ? 9 : 6) * loss * far);
     g.score = Math.max(0, g.score - 20);
     if (e.vip) {
         g.vipLost++;
@@ -318,13 +314,15 @@ const randomInt = (rnd: () => number, min: number, max: number) =>
     Math.floor(rnd() * (max - min + 1)) + min;
 
 // ---- the day: see clock.ts ---------------------------------------------
-export { DAY_START_H, ENDLESS_S_PER_H, MORNING_RUSH, EVENING_RUSH, hourAt, rushAt, isNight, flowAt } from "./clock";
+export { DAY_START_H, ENDLESS_S_PER_H, MORNING_RUSH, EVENING_RUSH, hourAt, rushAt, isNight, isHushed, flowAt } from "./clock";
 
 // Most arrivals are one person; a rush hour raises how OFTEN somebody comes, not how many come at once (people who are a group by
 // nature - a family, a tour, a party - are made elsewhere). The user: "in the rush hours a whole crowd drops in at once; too many".
 export const SINGLE_SHARE = 0.85;
 /** how much more often a person comes now that the groups are smaller (the mean group was 1.6, it is 1.15 now; singles are harder for the cars to serve than groups, so the rate was calibrated by the bots) */
 export const ARRIVAL_RATE = 1.15;
+/** a residential building: nearly every ride starts or ends in the lobby; this share is the visits between two upper floors (the user: it is odd when somebody rides from the 4th to the 3rd) */
+export const INTERFLOOR_SHARE = 0.08;
 
 /** a new group of people: where they stand and where they want to go */
 export const newArrival = (level: Level, rnd: () => number, timeS = 0) => {
@@ -332,16 +330,21 @@ export const newArrival = (level: Level, rnd: () => number, timeS = 0) => {
     const flow = flowAt(timeS);
     const lobbyUp = flow === "evening" ? 0.7 : flow === "morning" ? 0.03 : level.lobbyUp;
     const lobbyDown = flow === "morning" ? 0.7 : flow === "evening" ? 0.05 : level.lobbyDown;
-    let from = randomInt(rnd, 0, floors - 1);
-    let to = randomInt(rnd, 0, floors - 1);
-    const r = rnd();
-    if (r < lobbyUp) {
+    let from: number;
+    let to: number;
+    if (floors > 2 && rnd() < INTERFLOOR_SHARE) {
+        // somebody visits a neighbour: the only kind of ride between two upper floors (a residential building)
+        from = randomInt(rnd, 1, floors - 1);
+        to = randomInt(rnd, 1, floors - 1);
+        if (to === from) {
+            to = from === floors - 1 ? 1 : from + 1;
+        }
+    } else if (rnd() < lobbyUp / Math.max(0.01, lobbyUp + lobbyDown)) {
         from = 0;
-    } else if (r < lobbyUp + lobbyDown) {
+        to = randomInt(rnd, 1, floors - 1);
+    } else {
+        from = randomInt(rnd, 1, floors - 1);
         to = 0;
-    }
-    if (to === from) {
-        to = (from + randomInt(rnd, 1, floors - 1)) % floors;
     }
     return { from, to, count: rnd() < SINGLE_SHARE ? 1 : 2 };
 };

@@ -337,3 +337,8 @@ Tried and dropped: wider spread of patience (3600 ms step): it broke the "people
 
 ## g15 (the wave relief) and the state before the 3-day pause (1.8.0)
 engine.ts: three give-ups within 10 s soothe everybody still waiting by 25 % of his patience (`WAVE_*`). g15 (crowd 1.0 Normal / 1.25 Hard): give-ups in 10 s 7 / 8 / 7 (target <=9), Normal first era 70, worst fall 25; wins rose (Normal 80 %, Hard 64 %), so crowd went to 1.1 (Normal) and 1.3 (Hard) in the game. g16 (Normal 1.1, Hard 1.35 + warmth 0.75) was still running and is not in the game. Still open: decision overload 28-32 % (<=24), Hard yellow 54 %, Hard green 43 %.
+
+## g18-g20: the hidden levers are gone, the throughput governor is in (1.9.0)
+Removed: the thermostat of the arrivals (tensionAt), the valve (crowdValve), the kinder start (earlyEase / mercy), the forgiving of give-up waves, the wave relief of g15. One rule thins the people now: `throughput.ts` (people in the building < cars' throughput x 30 s / 60; at night the same arithmetic empties the building before the hush; the hush is 23:54-4:12). Rides between two upper floors: 8 % (was about 60 %).
+g18 (old parameters, no levers): wins 19 / 22 / 42 %: the old numbers lived on the levers. g19 (patience 0.42 / 0.42 / 0.40): Normal 72 %, Hard 66 %, Easy 92 %, empty nights 96-98 %, the shop never complete (coins too few with so few deliveries) -> g20 raises coins (1.5 / 1.3 / 1.5) and softens loss (1.2 / 1.25 / 1.1).
+The old targets for lobbies (waiting per floor, packed) are obsolete: the user wants far fewer people.

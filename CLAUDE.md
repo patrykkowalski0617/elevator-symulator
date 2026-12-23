@@ -12,8 +12,10 @@ to the user (what was done, which files) and leave the commit to the lead. Do no
 - The catalog (`src/game/catalog.ts`, `demos.ts`) changes together with the feature it describes.
 - Characters have a body of their own; behaviours (headphones, the phone, the window, the quarrel...) are put on an ordinary guest from the queue
   (`src/game/tools.ts`: `BEHAVIOURS`). A guest does one thing at a time, except the pairs listed there.
-- The game steers the satisfaction bar with the tools of `tools.ts` (each has a group, a gap with a random extra, an effect); hidden levers stay
-  below 15% of the game (the study measures it).
+- The game steers the satisfaction bar ONLY with the tools of `tools.ts` (each has a group, a gap with a random extra, an effect, a character the player can see).
+  There are NO hidden levers: no thermostat of the arrivals, no valve, no kinder start, no quiet help of the patience, no forgiving of waves of give-ups
+  (all removed in 1.9.0). The number of people is governed by the throughput of the cars (`src/game/throughput.ts`, the wait it is built for is FROZEN).
+- **Small UI controls (button, slider, select, checkbox, text field, tile, segmented, disclosure) live only in `src/components/ui/`** and are imported from `../ui`. Never draw a raw `<button>`/`<input>`/`<select>` or a one-off styled copy in a panel; a new kind of control is added there.
 - Answers to the user are in Polish and short.
 - **When you write a prompt for another instance, start it with who you are**, e.g. "Od: szef projektu (gameplay i balans)", "Od: instancja UI",
   "Od: instancja katalogu", "Od: instancja dźwięku", "Od: instancja pogody". The reader must know at once who is asking and what that instance owns.

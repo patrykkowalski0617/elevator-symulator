@@ -1,7 +1,9 @@
 import { alarmRelief, toolReady } from "./tools";
 import { Level, LEVELS } from "./levels";
 import { Kind } from "../simulation/engine";
-import { flowAt, isNight, hourAt, newArrival, ARRIVAL_RATE, DIFFICULTIES, setEndlessPay, ENDLESS_PAY } from "./game";
+import { admit } from "./throughput";
+import { secondsToHush } from "./clock";
+import { isHushed, flowAt, isNight, hourAt, newArrival, ARRIVAL_RATE, DIFFICULTIES, setEndlessPay, ENDLESS_PAY } from "./game";
 import { EventId, GROWTH_AT, RunPlan } from "./runplan";
 import { isWeekend, weekdayAt } from "./clock";
 import { BORED_BELOW } from "./attention";
@@ -65,9 +67,9 @@ export const LONG_PAY = 0.85;
 // the difficulties of the long game (tuned with the bots, see BALANCE_STUDY.md): Hard is what Normal used to be,
 // Normal is a little kinder (a first-time player has to be able to get through the first floors)
 // the values of the last studies (g9/g10 in BALANCE_STUDY.md): warmth is how much a good delivery warms the bar
-export const LONG_NORMAL = { crowd: 1.1, patience: 0.3, loss: 1.3, warmth: 0.77, coins: 1.0 };
-export const LONG_EASY = { crowd: 0.7, patience: 0.27, loss: 1.2, warmth: 0.8, coins: 1.0 }; // Easy is for the story and the secrets: few guests, a quiet tower, time to look around
-export const LONG_HARD = { crowd: 1.3, patience: 0.34, loss: 1.3, warmth: 0.68, coins: 1.0 };
+export const LONG_NORMAL = { crowd: 1.1, patience: 0.38, loss: 1.25, warmth: 0.77, coins: 1.3 };
+export const LONG_EASY = { crowd: 0.7, patience: 0.4, loss: 1.1, warmth: 0.8, coins: 1.3 }; // Easy is for the story and the secrets: few guests, a quiet tower, time to look around
+export const LONG_HARD = { crowd: 1.35, patience: 0.36, loss: 1.3, warmth: 0.75, coins: 1.3 };
 
 const PAY_ORIGINAL = ENDLESS_PAY;
 const HARD_ORIGINAL = { ...DIFFICULTIES.hard };
@@ -100,63 +102,6 @@ const WARM_UP_S = 150;
 const RUSH = 1.8;
 const QUIET = 0.7;
 const NIGHT = 0.08; // 1:00-5:00 of the clock on the wall
-
-/**
- * The tension director: the bar of satisfaction is the dramaturgy. While the tenants are content (a green bar) the building asks
- * more of you: more people come. In the yellow it pushes only a little, carefully, and in the red it eases, so that a bad moment
- * can be survived and the bar never sits at the top for the whole run. A multiplier on the arrivals, from 0.7 to 1.3.
- * (the studies switch it off with `tension.on = false` to see the building without it)
- */
-export const tension = { on: true }; // the studies are tuned with it on (BALANCE_STUDY.md); LONG_NOTENSION=1 switches it off there
-// the thermostat is an invisible lever (see the detectability in the study): only this share of its push is used, the characters (tools.ts) do the rest
-export const TENSION_SHARE = 0.2;
-const TENSION_RAMP_S = 420; // the push of the green builds up over the first seven minutes: the first era is gentler
-export const tensionAt = (sat: number, t: number = TENSION_RAMP_S): number => {
-    const raw = tensionRaw(sat);
-    return raw > 1 ? 1 + (raw - 1) * TENSION_SHARE * Math.min(1, 0.25 + (0.75 * t) / TENSION_RAMP_S) : raw;
-};
-const tensionRaw = (sat: number): number =>
-    !tension.on
-        ? 1
-        : sat >= 85
-        ? 1.3
-        : sat >= 60
-        ? 1.12 + (0.18 * (sat - 60)) / 25 // green: the push grows with the contentment
-        : sat >= 30
-        ? 1 + (0.12 * (sat - 30)) / 30 // yellow: a careful push
-        : sat >= 15
-        ? 0.8 + (0.2 * (sat - 15)) / 15 // red: it eases
-        : 0.7;
-
-/**
- * The quiet help: the patience of the people who arrive now follows the bar. A building in trouble gets guests who wait a little longer
- * (up to +12%), a building where all is well gets guests a little less patient (down to -5%). Nobody sees it: it is a few seconds of a wait.
- * Stronger on Easy, weaker on Hard; it only shapes new arrivals, and it never reaches below the base or above 1.12 x strength.
- */
-export const MERCY_STRENGTH = { easy: 1.5, normal: 1, hard: 0.5 } as { [diff: string]: number };
-export const mercy = { on: false }; // the quiet help of the patience is gone: only the kinder start (earlyEase) is left
-/**
- * THE BAR AND THE CHARACTERS. The difficulty is not changed by secret rules but by characters whom the game calls when the story needs them (the user: "drama
- * with the plot, not with hidden cheats"): the old man who says "no rush" and the jokes lift the bar when it is low, the dog, the latecomer, the smelly
- * guest and the quarrel dent it when it is too green (barLift, barBite, the weights of the surprises in curiosities.ts). The one rule left on the bar itself
- * is the man in the bowler hat: while he is about, the complaints weigh half as much again.
- */
-export const SCRUTINY_LOSS = 1.5;
-export const SCRUTINY_S = 40;
-export const senseAt = (t: number, scrutinyUntil: number): { loss: number; warmth: number } => ({ loss: t < scrutinyUntil ? SCRUTINY_LOSS : 1, warmth: 1 });
-
-/** the first minutes are kinder: new guests are up to 50% more patient at the start of the run, down to the usual after EARLY_EASE_S seconds
- *  (the first era of the bots: the bar 59-63 against a target of 70, though the lobbies were nearly empty and the guests simply left too quickly) */
-export const EARLY_EASE_S = 600;
-export const earlyEase = (t: number): number => 1 + 0.6 * Math.max(0, 1 - t / EARLY_EASE_S);
-export const mercyAt = (sat: number, diff: string, t: number = EARLY_EASE_S): number => {
-    if (!mercy.on) {
-        return earlyEase(t);
-    }
-    const k = MERCY_STRENGTH[diff] ?? 1;
-    const d = sat < 30 ? 0.12 * Math.min(1, (30 - sat) / 30 + 0.35) : sat < 60 ? (0.04 * (60 - sat)) / 30 : sat >= 85 ? -0.05 * Math.min(1, (sat - 85) / 15 + 0.4) : 0;
-    return (1 + d * k) * earlyEase(t);
-};
 
 /**
  * groups of people per minute: it grows with the size of the building, and a little
@@ -198,26 +143,25 @@ export const crowdLong = (timeS: number): number => {
     return floorsAt(timeS) * era.perFloor * (0.85 + 0.3 * within) * rhythm * warmUp * waveAt(timeS);
 };
 
-// ---- what happens in one tick -------------------------------------------------------------
-// The game (Game.tsx) and the bots (longstudy.ts) both ask this one function, so that they play by the same rules.
-
-/** a car that opens its doors lets a latecomer sprint to it with this chance (never in the calm opening) */
-export const BORED_BOOST = 2.5;
 /**
- * The valve of the building: when many people already wait in the lobbies, fewer new ones arrive. The limit is for the whole building (not per floor).
- * Up to SOFT people nothing changes; beyond that the arrivals thin out and stop at twice SOFT. The easier the level, the lower the limit
- * (the user, Easy, 8 floors, 14:50: about ten people on every floor).
+ * THE BAR AND THE CHARACTERS. The difficulty is not changed by secret rules but by characters whom the game calls when the story needs them (the user: "drama
+ * with the plot, not with hidden cheats"): the old man who says "no rush" and the jokes lift the bar when it is low, the dog, the latecomer, the smelly
+ * guest and the quarrel dent it when it is too green (barLift, barBite, the weights of the surprises in curiosities.ts). The one rule left on the bar itself
+ * is the man in the bowler hat: while he is about, the complaints weigh half as much again.
  */
-/** Easy is for the story and the scenes: no crowds there, the valve closes much earlier (the user: "remember, Easy is for the story, no crowds") */
-export const VALVE = { on: true, base: 20, perCrowd: 20, easy: 16 };
-export const softOf = (crowd: number): number => (crowd <= 0.8 ? VALVE.easy : VALVE.base + VALVE.perCrowd * (crowd - 0.8));
-export const crowdValve = (waiting: number, crowd: number): number => {
-    if (!VALVE.on) {
-        return 1;
-    }
-    const soft = softOf(crowd);
-    return Math.max(0, Math.min(1, 2 - waiting / soft));
-};
+export const SCRUTINY_LOSS = 1.5;
+export const SCRUTINY_S = 40;
+export const senseAt = (t: number, scrutinyUntil: number): { loss: number; warmth: number } => ({ loss: t < scrutinyUntil ? SCRUTINY_LOSS : 1, warmth: 1 });
+
+/** the lobbies are crowded beyond this many waiting people (the reference of the alarm relief, no longer a valve on the arrivals) */
+export const softOf = (crowd: number): number => (crowd <= 0.8 ? 16 : 20 + 20 * (crowd - 0.8));
+
+/** the most people who wait on one floor before the next one is sent elsewhere (the lobby, where everybody starts, may be fuller) */
+export const FLOOR_CAP = 3;
+export const LOBBY_CAP = 6;
+export const floorHasRoom = (waiting: number[] | undefined, floor: number): boolean => !waiting || (waiting[floor] || 0) < (floor === 0 ? LOBBY_CAP : FLOOR_CAP);
+
+export const BORED_BOOST = 2.5;
 /** A latecomer sprints for a car that opens its doors; a bar that is too green brings more of them, and they are in such a hurry that they have hardly any patience
  *  (a story-reason for a dent in the bar instead of a secret rule) */
 export const latecomerChance = (timeS: number, sat: number = 70): number => (timeS > OPENING_S ? 0.28 * (sat >= 85 ? 2.2 : sat >= 75 ? 1.5 : 1) : 0);
@@ -238,8 +182,11 @@ export interface DayState {
     t: number; // seconds of the run
     tickMs: number;
     crowd: number; // the multiplier of the difficulty
-    sat?: number; // the satisfaction of the tenants now (0-100): the tension director reads it
-    waiting?: number; // how many people stand in the lobbies now: new arrivals thin out when the lobbies are full (crowdValve)
+    sat?: number; // the satisfaction of the tenants now (the alarm relief reads it)
+    waiting?: number; // how many people stand in the lobbies now (the alarm relief reads it)
+    people?: number; // everybody who is in the building now (sim.passengers): the throughput governor reads it
+    floorWaiting?: number[]; // how many people wait on every floor now: no floor gets more than FLOOR_CAP of them
+    mu?: number; // the throughput of the building now, people per minute (throughput.ts); without it nothing is thinned (the tests)
     broken: boolean; // a car is already out of service
     alarmActive: boolean;
     lastAlarmAt: number; // seconds of the run, -9999 = never
@@ -271,8 +218,19 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     const calm = t < OPENING_S;
     const plan: DayPlan = { arrival: null, vip: null, special: null, guest: null, kid: false, breakdown: false, alarm: false, event: null };
 
-    if (t < 0.6 || rnd() < ((crowdLong(t) * s.crowd * ARRIVAL_RATE * crowdValve(s.waiting === undefined ? 0 : s.waiting, s.crowd) * tensionAt(s.sat === undefined ? 70 : s.sat, t)) / 60000) * tickMs) {
+    // the empty night: nobody new comes while the hush is on (and before it the throughput lets in only whoever the cars can still carry away in time)
+    if (!calm && isHushed(hourAt(t))) {
+        plan.breakdown = false;
+        return plan;
+    }
+    // THE THROUGHPUT (throughput.ts): one more person comes in only when the cars can serve him; this is the only rule that thins the arrivals
+    const toHush = secondsToHush(t);
+    const room = (count = 1): boolean => s.people === undefined || s.mu === undefined || admit(s.people, s.mu, toHush, count);
+    if (t < 0.6 || rnd() < ((crowdLong(t) * s.crowd * ARRIVAL_RATE) / 60000) * tickMs) {
         plan.arrival = newArrival(level, rnd, t);
+        if (t >= 0.6 && (!room(plan.arrival.count) || !floorHasRoom(s.floorWaiting, plan.arrival.from))) {
+            plan.arrival = null;
+        }
     }
     // the pacer (pacing.ts) decides when a notable guest may start and which one: irregular gaps, variety, and the attention of the player
     const pace = s.pace;
@@ -301,7 +259,7 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
         plan.kid = true;
         mark("kid");
     }
-    plan.breakdown = !calm && !nearGrowth(t) && era.breakdowns && !s.broken && rnd() < (tickMs * bored) / (75000 * (1 + 0.5 * s.maintenance)) && (!pace || paceLoad(pace, t) < HOLD_ABOVE + 1);
+    plan.breakdown = !calm && toHush > 45 && !nearGrowth(t) && era.breakdowns && !s.broken && rnd() < (tickMs * bored) / (75000 * (1 + 0.5 * s.maintenance)) && (!pace || paceLoad(pace, t) < HOLD_ABOVE + 1);
     const ei = eraIndexAt(t);
     if (!calm && rnd() < (tickMs / 55000) * mult) {
         const kinds = [] as string[];
@@ -324,15 +282,22 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     }
     const next = s.plan.events[s.eventIdx];
     // a planned event waits (up to 30 s) while the player has more than enough to do
-    if (next && t >= next.t && !s.alarmActive && !(next.id === "power" && nearGrowth(t)) && !(next.id === "power" && (t - s.lastAlarmAt < APART_S || s.powerReady === false)) && (!pace || paceLoad(pace, t) < HOLD_ABOVE || t > next.t + 30)) {
+    if (next && t >= next.t && toHush > 45 && !s.alarmActive && !(next.id === "power" && nearGrowth(t)) && !(next.id === "power" && (t - s.lastAlarmAt < APART_S || s.powerReady === false)) && (!pace || paceLoad(pace, t) < HOLD_ABOVE || t > next.t + 30)) {
         plan.event = next.id;
         if (pace) {
             noted(pace, next.id, t);
         }
     }
-    plan.alarm = era.alarms && !nearGrowth(t) && !s.alarmActive && t > 60 && !s.plan.events.some(e => e.id === "power" && Math.abs(e.t - t) < APART_S) && toolReady("alarm", s.lastAlarmAt, t) && rnd() < (tickMs * bored * alarmRelief(s.waiting === undefined ? 0 : s.waiting, softOf(s.crowd), s.sat === undefined ? 70 : s.sat)) / 150000 && (!pace || paceLoad(pace, t) < HOLD_ABOVE || alarmRelief(s.waiting === undefined ? 0 : s.waiting, softOf(s.crowd), s.sat === undefined ? 70 : s.sat) > 1);
+    plan.alarm = era.alarms && toHush > 45 && !nearGrowth(t) && !s.alarmActive && t > 60 && !s.plan.events.some(e => e.id === "power" && Math.abs(e.t - t) < APART_S) && toolReady("alarm", s.lastAlarmAt, t) && rnd() < (tickMs * bored * alarmRelief(s.waiting === undefined ? 0 : s.waiting, softOf(s.crowd), s.sat === undefined ? 70 : s.sat)) / 150000 && (!pace || paceLoad(pace, t) < HOLD_ABOVE || alarmRelief(s.waiting === undefined ? 0 : s.waiting, softOf(s.crowd), s.sat === undefined ? 70 : s.sat) > 1);
     if (pace && plan.alarm) {
         noted(pace, "alarm", t);
+    }
+    // the people the pacer sent are people of the building too: they come in only when the cars can serve them
+    if (!room()) {
+        plan.vip = null;
+        plan.special = null;
+        plan.guest = null;
+        plan.kid = false;
     }
     return plan;
 };

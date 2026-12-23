@@ -217,6 +217,17 @@ test("the engineer on duty calls himself, the dispatcher sends a car, the concie
     }
     expect(con.concierge!.pos).toBeGreaterThanOrEqual(0);
     expect(con.concierge!.pos).toBeLessThanOrEqual(5);
+    // a fire alarm: he walks down the stairs to the lobby like everybody else
+    con.concierge!.pos = 4;
+    con.alarmMs = 20000;
+    for (let t = 0; t < 10000; t += 250) {
+        runAutomatics(con, { concierge: 1 }, 250, memC);
+        con.alarmMs -= 250;
+    }
+    expect(con.concierge!.pos).toBe(0);
+    con.alarmMs = 0;
+    runAutomatics(con, { concierge: 1 }, 250, memC);
+    expect(con.concierge!.evac).toBe(false);
     runAutomatics(con, {}, 250, memC);
     expect(con.concierge).toBeNull();
 });
@@ -225,7 +236,7 @@ test("the second express car is the third level of the express upgrade: its own 
     const g = newGame(LEVELS[0]);
     expect(UPGRADES.some(u => u.id === "express2")).toBe(false); // not a shop item of its own
     const up = UPGRADES.find(u => u.id === "express")!;
-    expect(priceOf(g, up, 1, 6)).toBeNull(); // the first express car needs two cars
+    expect(priceOf(g, up, 1, 6)).toBeNull(); // the first express car needs two cars (the shop says so, the item stays)
     expect(priceOf(g, up, 2, 6)).toBe(up.prices[0]);
     g.bought.express = 2;
     expect(priceOf(g, up, 2, 6)).toBeNull(); // the second one needs three cars
@@ -415,16 +426,19 @@ test("a house-warming that cannot start (fire alarm, full lobby) dresses nobody 
     expect(sim.passengers.some(p => p.party)).toBe(false);
 });
 
-test("the next level of an upgrade comes to the shop a minute after the one before it, the cars are not delayed", () => {
-    const plan = makeRunPlan(5);
-    const up = { id: "speed", prices: [10, 20, 30] };
-    const at = plan.unlock.speed;
-    expect(isOpen(plan, up, 0, at)).toBe(true);
-    expect(isOpen(plan, up, 1, at + LEVEL_STEP_S - 1)).toBe(false);
-    expect(isOpen(plan, up, 1, at + LEVEL_STEP_S)).toBe(true);
-    expect(isOpen(plan, up, 2, at + 2 * LEVEL_STEP_S - 1)).toBe(false);
-    expect(isOpen(plan, up, 3, at + 2 * LEVEL_STEP_S)).toBe(true); // maxed out: "Complete" stays on the shelf
-    expect(isOpen(plan, { id: "car", prices: [10, 20] }, 1, plan.unlock.car)).toBe(true);
+test("the next level of an upgrade comes to the shop at its own time, at least a minute after the one before it; only the shelf decides, never the money or the cars", () => {
+    for (let seed = 1; seed <= 50; seed++) {
+        const plan = makeRunPlan(seed);
+        const up = { id: "speed", prices: [10, 20, 30, 40] };
+        const at = plan.levelAt.speed;
+        expect(at[0]).toBe(plan.unlock.speed);
+        for (let i = 1; i < at.length; i++) {
+            expect(at[i]).toBeGreaterThanOrEqual(at[i - 1] + LEVEL_STEP_S);
+            expect(isOpen(plan, up, i, at[i] - 1)).toBe(false);
+            expect(isOpen(plan, up, i, at[i])).toBe(true);
+        }
+        expect(plan.levelAt.car[1]).toBeLessThan(plan.unlock.service); // the cars come before what needs them
+    }
 });
 
 test("the shop order makes sense in every run: the VIP key with the first VIPs, group control and the concierge after it, the dispatcher last, the drives early", () => {

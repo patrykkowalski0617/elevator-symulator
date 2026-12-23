@@ -5,9 +5,11 @@
 // Pure functions, no randomness besides the seed: the game and the bots read the same plan.
 
 import { hourAt } from "./clock";
+import { UPGRADES } from "./game";
 
 export const OPENING = 90; // seconds that are never touched by the plan
 /** the seconds of the run when the tower grows by one floor (the director builds the floors from it): a new shelf of the shop opens at every one of them */
+export const LEVEL_STEP_S = 60; // the levels of one upgrade come at least this far apart
 export const SHELF_AFTER_S = 5; // the new shelf appears this long after the new floor
 export const GROWTH_AT = [240, 492, 756, 1032, 1320, 1620];
 const ERA = 360; // the same as ERA_S of the director (it imports this file, not the other way round)
@@ -118,6 +120,8 @@ export interface RunPlan {
     events: ScheduledEvent[];
     elderEra: number; // the era when the elders start to come
     tourEra: number; // the era when the tour groups start to come
+    /** when every level of every upgrade comes to the shop (seconds): the shelves of one building level hold the same number of things */
+    levelAt: { [id: string]: number[] };
 }
 
 export const makeRunPlan = (seed: number): RunPlan => {
@@ -183,9 +187,51 @@ export const makeRunPlan = (seed: number): RunPlan => {
         events.push({ t, id });
         t += 130 + rnd() * 50;
     }
+    // EVERY LEVEL of every upgrade has a time of its own, and the levels are spread evenly over the building levels (a new floor opens
+    // a new shelf): the shop is never empty while there is money, and what is on the shelf can always be bought (only the price and the
+    // coins decide, no timer on a button). The levels of one upgrade come one after the other, never more than one at once.
+    const slots = [0, g0, g1, g2, g3, g4, g5];
+    const slotOf = (tt: number) => slots.reduce((b, st, i) => (tt >= st ? i : b), 0);
+    const counts = slots.map(() => 0);
+    const levelAt: { [id: string]: number[] } = {};
+    const when = (slot: number) => (slot === 0 ? 0 : slots[slot] + Math.round(rnd() * 3));
+    const ids = Object.keys(unlock);
+    const slotsOfItem: { [id: string]: number[] } = {};
+    ids.forEach(id => {
+        const sl = slotOf(unlock[id]);
+        slotsOfItem[id] = [sl];
+        counts[sl]++;
+    });
+    const maxLevels = Math.max(...UPGRADES.map(u => u.prices.length));
+    for (let k = 2; k <= maxLevels; k++) {
+        shuffled(ids, rnd).forEach(id => {
+            const up = UPGRADES.find(u => u.id === id);
+            if (!up || up.prices.length < k) {
+                return;
+            }
+            const prev = slotsOfItem[id][k - 2];
+            // the extra cars come early: the express car and the service elevator need them
+            let lo = id === "car" ? Math.max(k - 1, prev) : prev;
+            lo = Math.min(lo, slots.length - 1);
+            let best = lo;
+            for (let i = lo; id !== "car" && i < slots.length; i++) {
+                if (counts[i] < counts[best]) {
+                    best = i;
+                }
+            }
+            slotsOfItem[id][k - 1] = best;
+            counts[best]++;
+        });
+    }
+    ids.forEach(id => {
+        const at: number[] = [];
+        slotsOfItem[id].forEach((sl, i) => at.push(i === 0 ? unlock[id] : Math.max(when(sl), at[i - 1] + LEVEL_STEP_S)));
+        levelAt[id] = at;
+    });
     return {
         seed,
         unlock,
+        levelAt,
         picks,
         events,
         elderEra: Math.floor(rnd() * 2),
@@ -195,9 +241,10 @@ export const makeRunPlan = (seed: number): RunPlan => {
 
 /** every level after the first of an upgrade (not the cars) comes to the shop LEVEL_STEP_S later than the one before: a rich player meets the lower
  *  levels one by one. It is the shelf that decides, not a timer on the button: the next level is simply not in the shop yet. */
-export const LEVEL_STEP_S = 60;
-export const isOpen = (plan: RunPlan, up: { id: string; prices: number[] }, have: number, timeS: number): boolean =>
-    isUnlocked(plan, up.id, timeS - (up.id === "car" ? 0 : Math.min(have, up.prices.length - 1) * LEVEL_STEP_S));
+export const isOpen = (plan: RunPlan, up: { id: string; prices: number[] }, have: number, timeS: number): boolean => {
+    const at = plan.levelAt?.[up.id]?.[Math.min(have, up.prices.length - 1)];
+    return at === undefined ? isUnlocked(plan, up.id, timeS) : timeS >= at;
+};
 
 export const isUnlocked = (plan: RunPlan, id: string, timeS: number): boolean => {
     const at = plan.unlock[id];

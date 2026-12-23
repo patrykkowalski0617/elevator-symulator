@@ -25,5 +25,19 @@ export const rushAt = (hour: number): "morning" | "evening" | null =>
 /** the dead of the night: from 1:00 to 5:00 hardly anybody uses the elevator */
 export const isNight = (hour: number): boolean => hour >= 1 && hour < 5;
 
+/** THE EMPTY NIGHT: from 23:54 to 4:12 (about 40 s) nobody new comes in (no arrivals, no guests, no events with people), so that every night the building empties out
+ *  completely, for a moment at least (that is when the group control sends the cars home): a rule of the game on every difficulty. */
+export const HUSH_FROM_H = 23.9;
+export const HUSH_TO_H = 4.2;
+export const isHushed = (hour: number): boolean => hour >= HUSH_FROM_H || hour < HUSH_TO_H;
+/** the seconds of the clock left before the hush starts (0 while it is on) */
+export const secondsToHush = (timeS: number): number => {
+    const hour = hourAt(timeS);
+    if (isHushed(hour)) {
+        return 0;
+    }
+    return (HUSH_FROM_H - hour) * ENDLESS_S_PER_H;
+};
+
 /** morning: everybody leaves for work, evening: everybody comes home */
 export const flowAt = (timeS: number): "morning" | "day" | "evening" => rushAt(hourAt(timeS)) || "day";

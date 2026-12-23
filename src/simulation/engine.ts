@@ -112,10 +112,6 @@ export const LEAVE_MS = 1800; // walk to the stairs after losing patience...
 export const LEAVE_FAR_MS = 4200; // ...from the far side of the building
 export const STAIRS_UP_SPEED = 0.28; // floors / s on foot
 export const STAIRS_DOWN_SPEED = 0.38;
-const WAVE_S = 10; // three give-ups within ten seconds are a wave
-const WAVE_N = 3;
-const WAVE_RELIEF = 0.25;
-const waveOf = new WeakMap<object, number[]>();
 export const PATIENCE_BASE_MS = 22000;
 export const PATIENCE_PER_FLOOR_MS = 8500; // the further away, the longer they wait
 // An elevator needs about 5 s of doors and boarding, a flight of stairs 3 s: for
@@ -322,7 +318,6 @@ export interface Sim {
     gaveUp: number; // how many people took the stairs instead
     perks: Perks;
     patienceScale: number; // level difficulty: < 1 means grumpier people
-    mercy: number; // a quiet correction of the patience of new arrivals (the director: a little more when the tenants are unhappy, a little less when all is well); 1 = none
     collect: boolean; // record events in `log`
     log: SimEvent[];
     alarmMs: number; // fire alarm: all cars go down, everybody leaves
@@ -330,7 +325,7 @@ export interface Sim {
     heatMs: number; // heat wave: the people who arrive now are less patient
     dispatchMs: number; // the dispatcher has just sent a car (the lamp in the lobby)
     // the concierge picks the busiest floor, walks the stairs to it, cheers up a few guests, then picks the next
-    concierge: { pos: number; dir: number; waveMs: number; last: number; target: number; left: number } | null;
+    concierge: { pos: number; dir: number; waveMs: number; last: number; target: number; left: number; evac?: boolean; back?: number; backLeft?: number } | null;
     priority: { floor: number; ms: number; car: number } | null; // the player has sent a car to this floor
     priorityCd: number; // before the next priority call: counted down once the last one has been carried out
     regroupMs: number; // after the alarm: cars wait in the lobby for the crowd that comes back
@@ -375,7 +370,6 @@ export const createSim = (floors: number, numberOfCars: number): Sim => ({
     gaveUp: 0,
     perks: { ...DEFAULT_PERKS },
     patienceScale: 1,
-    mercy: 1,
     collect: false,
     log: [],
     alarmMs: 0,
@@ -1584,17 +1578,6 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                 // the stairs are on the left: from the right it is a longer walk
                 p.timer = (p.side === "right" ? LEAVE_FAR_MS : LEAVE_MS) + (p.hop ? JUMP_MS : 0);
                 sim.gaveUp++;
-                // a wave of give-ups calms the rest: whoever still waits gets a quarter of his patience back (the crowd does not leave in one blow)
-                const times = (waveOf.get(sim) || []).filter(t => sim.time - t <= WAVE_S * 1000).concat(sim.time);
-                waveOf.set(sim, times);
-                if (times.length >= WAVE_N) {
-                    sim.passengers.forEach(q => {
-                        if (q.state === "waiting" && q !== p) {
-                            q.soothedMs += q.patienceMs * WAVE_RELIEF;
-                        }
-                    });
-                    waveOf.set(sim, []);
-                }
             }
         }
     });
@@ -1971,7 +1954,6 @@ export const spawn = (
                     PATIENCE_PER_FLOOR_MS * Math.abs(to - from) +
                     (7000 + (((sim.nextId * 7919) % 15) - 7) * 3000)) *
                 sim.patienceScale *
-                sim.mercy *
                 sim.perks.patience *
                 (vip ? 0.7 : 1) *
                 (kind === "elder" ? 1.5 : 1) *
@@ -2408,7 +2390,13 @@ const musicMood = (sim: Sim, p: Passenger, mood: Mood): Mood => {
 };
 
 /** how a person feels right now; drives faces and body language */
-export const moodOf = (sim: Sim, p: Passenger): Mood => musicMood(sim, p, plainMoodOf(sim, p));
+export const moodOf = (sim: Sim, p: Passenger): Mood => santaMood(p, musicMood(sim, p, plainMoodOf(sim, p)));
+
+// Santa is never shown with a negative face: whatever the wait or the ride would do to anybody else, he stays cheerful or at least calm.
+// ("quitting"/"stormoff" stay: StickMan.tsx draws them as the smiling "santastairs")
+const SANTA_NEGATIVE: Mood[] = MUSIC_NEGATIVE.concat(["frustrated", "furious", "sleepy", "yawning", "offended", "arguing", "glaring", "pushy", "cutting", "naughty", "panic", "crying", "fleeing", "stink", "toot", "embarrassed", "lifted", "balloon"] as Mood[]).filter(m => m !== "quitting" && m !== "stormoff");
+const santaMood = (p: Passenger, mood: Mood): Mood =>
+    p.kind === "santa" && SANTA_NEGATIVE.indexOf(mood) >= 0 ? (p.id % 2 === 0 ? "happy" : "calm") : mood;
 
 const plainMoodOf = (sim: Sim, p: Passenger): Mood => {
     if (p.role === "gas" && p.pokeMood === "toot" && p.pokeMs > 0) {
@@ -2420,6 +2408,8 @@ const plainMoodOf = (sim: Sim, p: Passenger): Mood => {
     if (p.kind === "tech" && (p.state === "repairing" || p.state === "stairs" || p.state === "leaving")) {
         return "working";
     }
+    // the engineer is on his way to work, not a guest on a long ride: no boredom, no yawning, no sleep
+    const techBusy = p.kind === "tech" && p.state !== "outside";
     if (
         p.state !== "leaving" &&
         p.state !== "exiting" &&
@@ -2431,6 +2421,9 @@ const plainMoodOf = (sim: Sim, p: Passenger): Mood => {
         if (p.pokeMs > 0 && p.pokeMood) {
             return p.pokeMood;
         }
+    }
+    if (techBusy && p.reactMs <= 0 && p.arriveMs <= 0) {
+        return "working";
     }
     // a power cut: the people in the dead cars panic, and the ones who run out are still frightened
     if (p.fled && (p.state === "leaving" || p.state === "stairs") && p.stairFloors < 2) {

@@ -4,8 +4,10 @@ import {
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
 import { newGame, applyEvent, perksFor, priceOf, UPGRADES, hourAt, isNight, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
+import { dayAt, isHushed } from "./clock";
+import { buildingThroughput } from "./throughput";
 import { newOverrun, stepOverrun } from "./overrun";
-import { ERA_S, ERAS, RUN_S, eraIndexAt, growthAt, levelAt, latecomerChance, mercyAt, senseAt, SCRUTINY_S, barBite, barLift, planTick, deferGrowth, resetGrowth, nearGrowth, tensionAt, crowdValve, earlyEase } from "./director";
+import { ERA_S, ERAS, RUN_S, eraIndexAt, growthAt, levelAt, latecomerChance, senseAt, SCRUTINY_S, barBite, barLift, planTick, deferGrowth, resetGrowth, nearGrowth } from "./director";
 import { makeRunPlan, isUnlocked, isOpen } from "./runplan";
 import { AttentionEvent, AttentionSummary, loadAt, makeNovelty, summarize } from "./attention";
 import { callOldMan, runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
@@ -22,6 +24,8 @@ export interface LongResult {
     status: string; // won (the whole run and the whole shop), lost, cap
     t: number;
     fullAt: number; // when the last thing of the shop was bought, -1 = never
+    nightLeft: string[];
+    nights: number[]; // [nights of the run, nights the building was completely empty in]
     stars: number; // the stars at the end of the thirty minutes (1 survived, +1 a bar of 50, +1 the whole shop), 0 = lost before
     overrun: number; // 1 = the week ended with an overrun lobby
     minSat: number;
@@ -122,6 +126,10 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     let overTicks = 0;
     // DETECTABILITY: how much the invisible levers (the thermostat of the tension, the valve of the crowd, the kinder start) bend the game, a mean share by day
     const hid = { sum: 0, n: 0 };
+    const nightsSeen = new Set<number>(); // the nights of the week and the ones the building was completely empty in
+    const nightsEmpty = new Set<number>();
+    const nightLeft: string[] = []; // who was still in the building at the end of a hush that was never empty (the diagnosis of the empty night)
+    let hushWas = false;
     const funLog = { sur: [] as number[], shop: [] as number[] }; // seconds of the surprises, and of every purchase or pick of a perk
     const service = { vipOk: 0, vipLost: 0, complaints: 0, downS: 0, breakdowns: 0 };
     const wasDown = new Set<number>();
@@ -187,7 +195,6 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         if (barLift(g.satisfaction, t, liftAt, TICK, rnd) && callOldMan(sim, rnd) > 0) {
             liftAt = t;
         }
-        sim.mercy = mercyAt(g.satisfaction, diff, t);
         g.sense = senseAt(t, scrutinyUntil);
         const cid = planCuriosity(cur, t, isNight(hourAt(t)), rnd, paceLoad(pace, t), id => canApplyCuriosity(sim, id) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), () => false, g.satisfaction);
         if (cid) {
@@ -202,10 +209,19 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             funLog.sur.push(t);
             noted(pace, "curiosity", t);
         }
-        if (t > 120 && !isNight(hourAt(t))) {
-            const arrivals = tensionAt(g.satisfaction, t) * crowdValve(sim.passengers.filter(p => p.state === "waiting").length, DIFFICULTIES[diff].crowd);
-            hid.sum += Math.abs(1 - arrivals) + (earlyEase(t) - 1);
-            hid.n++;
+        const hushNow = isHushed(hourAt(t));
+        if (t > 120 && hushWas && !hushNow && !nightsEmpty.has(dayAt(t - 1))) {
+            nightLeft.push("alarm" + (sim.alarmMs > 0) + " oos" + sim.cars.some(c => c.oos) + " h" + hourAt(t).toFixed(1) + " " + sim.passengers.map(p => p.kind + ":" + p.state + (p.viaStairs ? ":stairs" : "") + ":" + p.from + ">" + p.to).join(","));
+        }
+        if (t > 120 && hushWas && !hushNow) {
+            nightsSeen.add(dayAt(t - 1)); // a night counts when it is over (a game that ended in the middle of one does not)
+        }
+        hushWas = hushNow;
+        if (t > 120 && isHushed(hourAt(t))) {
+            const night = dayAt(t);
+            if (sim.passengers.length === 0) {
+                nightsEmpty.add(night);
+            }
         }
         const plan = planTick(
             {
@@ -214,6 +230,9 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 crowd: DIFFICULTIES[diff].crowd,
                 sat: g.satisfaction,
                 waiting: sim.passengers.filter(p => p.state === "waiting").length,
+                people: sim.passengers.length,
+                floorWaiting: sim.passengers.reduce((a: number[], p) => { if (p.state === "waiting") { a[p.from] = (a[p.from] || 0) + 1; } return a; }, []),
+                mu: buildingThroughput(sim.cars.filter(c => !c.oos).length, sim.floors, sim.perks.speed || 0),
                 broken: sim.cars.some(c => c.oos),
                 alarmActive: sim.alarmMs > 0,
                 lastAlarmAt: lastAlarm,
@@ -569,6 +588,8 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         t: Math.round(end),
         fullAt: Math.round(fullAt),
         stars,
+        nights: [nightsSeen.size, nightsEmpty.size],
+        nightLeft,
         overrun,
         minSat: Math.round(minSat),
         shopPct: Math.round((100 * spent) / UPGRADES.reduce((n, u) => n + u.prices.reduce((x, y) => x + y, 0), 0)),
