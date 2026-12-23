@@ -66,7 +66,7 @@ export const Gardener: React.FC<{ demo: boolean }> = ({ demo }) => {
         let going: { stops: GardenStop[]; plan: GardenPlan; t0: number } | null = null;
         let alarm = false;
         let waiting: GardenStop[] = []; // what he still has to water when the alarm is over
-        const later = (fn: () => void, sec: number) => timers.push(sceneAfter(fn, sec));
+        const later = (fn: () => void, sec: number) => timers.push(sceneAfter(fn, sec, demo));
         const clear = () => {
             timers.forEach(sceneCancel);
             timers = [];

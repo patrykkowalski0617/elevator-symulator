@@ -15,14 +15,13 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number
     width: ${DESK_BW};
     margin: calc(95vh - var(--building-h)) 0 5vh ${DESK_X};
     /* it slides only once the page has settled (ShopFlag sets data-ready): never on load */
-    :root[data-ready] & {
+    html[data-ready] & {
         transition: margin-left 0.6s ease-in-out;
     }
-    /* the game is frozen (paused, a menu): so are the little scenes and every walk in the building (see setSceneFrozen) */
-    :root[data-frozen] &,
-    :root[data-frozen] & * {
-        animation-play-state: paused !important;
-    }
+    /* the game is frozen (paused, a menu, the catalog): so are the little scenes and every walk in the building (see setSceneFrozen). Only the
+       building of the game: the small buildings of the catalog go on playing while it is open. (Not ":root[data-frozen] &": styled-components
+       wrote that as ".x:root[...]", which never matched, so the gardener walked on during a pause while his watering waited for the end of it.) */
+    ${props => (props.demo ? "" : "html[data-frozen] &, html[data-frozen] & * { animation-play-state: paused !important; }")}
     background: #222;
     color: ${INK};
     position: relative;

@@ -55,10 +55,10 @@ export const Cleaner: React.FC<{ demo: boolean }> = ({ demo }) => {
             setLeg({ key: ++counter, step: d.step, dur: d.dur, frames: routeFrames(id, points, d.dur, floors, n * carW()) });
             if (d.last) {
                 // into the elevator queue (the game gives him a place in it and the ride down), or out of a building of one floor
-                timers.push(sceneAfter(gone, d.dur));
+                timers.push(sceneAfter(gone, d.dur, demo));
             } else {
                 // he waits where he is while the next lobby is busy (somebody at the window); a job that has been called off lets him go
-                timers.push(sceneAfter(gone, d.dur + 40));
+                timers.push(sceneAfter(gone, d.dur + 40, demo));
             }
         };
         const onLips = (e: Event) => {

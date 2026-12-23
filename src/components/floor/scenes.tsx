@@ -69,8 +69,14 @@ const arm = (t: SceneTimer) => {
         t.fn();
     }, t.left);
 };
-export const sceneAfter = (fn: () => void, s: number): SceneTimer => {
+/** `demo`: a scene of the catalog's small buildings. It never waits for the freeze (the catalog freezes the game while it is open, and its
+ *  buildings go on playing: their CSS is not paused, so their timers must not be either) */
+export const sceneAfter = (fn: () => void, s: number, demo = false): SceneTimer => {
     const t: SceneTimer = { fn, left: s * 1000, at: 0, h: 0 };
+    if (demo) {
+        arm(t);
+        return t;
+    }
     liveTimers.add(t);
     if (!sceneFrozen) {
         arm(t);
@@ -154,7 +160,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
     const open = useRef<number | null>(null);
     const timers = useRef<SceneTimer[]>([]);
     const key = useRef(0);
-    const later = (fn: () => void, s: number) => timers.current.push(sceneAfter(fn, s));
+    const later = (fn: () => void, s: number) => timers.current.push(sceneAfter(fn, s, inDemo));
     const stateRef = useRef<{ windows: number[]; waiters: Waiter[] }>({ windows, waiters });
     stateRef.current = { windows, waiters };
     // the height of the building now (it grows between the stages: a floor that was the top one when it was built is not the top for ever)
