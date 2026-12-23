@@ -679,7 +679,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 1,
         bought: { concierge: 1 },
         lengthS: 40,
-        look: "The concierge sees the guest waiting on the third floor, walks the stairs up to there and waves at them: the patience bar grows.",
+        look: "The concierge sees the guest waiting on the third floor, walks the stairs up to there and waves at them: the patience bar grows. Then the fire alarm goes off and he walks down the stairs with everybody else (afterwards only sometimes does he go back to what he was doing).",
         setup: (sim, st) => {
             st.mem = newAutoMemory();
             sim.cars[0].pos = 0;
@@ -687,7 +687,10 @@ export const DEMOS: { [id: string]: Demo } = {
             guest(sim, 3, 0);
             hurry(sim, 10000);
         },
-        tick: (sim, ms, st) => runAutomatics(sim, { concierge: 1 }, 264, st.mem)
+        tick: (sim, ms, st) => {
+            once(st, "alarm", ms, 9500, () => startAlarm(sim, 9000));
+            return runAutomatics(sim, { concierge: 1 }, 264, st.mem);
+        }
     },
 
     service: {
@@ -791,24 +794,19 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 2,
         lengthS: 40,
         sky: true,
-        look: "Late in the evening, with the lamps on: the breaker slams and every lamp goes out. The cars freeze between the floors, the riders shut inside scream and cry, the one in a car with open doors runs for the stairs, and the guests in the lobbies keep waiting in the dark. After eighteen seconds the tubes flicker, the breaker slams back in, a bell rings and the lamps are lit again.",
+        look: "Late in the evening, with the lamps on: a group gets into a car and the car starts. Then the breaker slams and every lamp goes out. The car freezes between the floors, the riders shut inside scream and cry, and the guests in the lobbies keep waiting in the dark. After eighteen seconds the tubes flicker, the breaker slams back in, a bell rings and the lamps are lit again.",
         setup: sim => {
             sim.clockH = 22; // the lamps are on, so that it is seen when they go out
-            guest(sim, 0, 3, 3); // a full car on its way up: it stops between the floors
-            guest(sim, 0, 2, 2);
-            guest(sim, 3, 0, 2); // the line upstairs, losing patience in the dark
-            guest(sim, 1, 3, 1);
+            guest(sim, 0, 3, 2); // the only trip before the cut: they get in, the car starts, and that is all
         },
-        // the breaker goes when one car is really between two floors with people inside AND another stands at a floor with open doors and
-        // somebody in it (they run for the stairs); 16 s is the fallback
+        // the shortest way to the cut: the breaker goes the moment a car is really between two floors with people inside (no other rides
+        // before it); 12 s is the fallback
         tick: (sim, ms, st) => {
-            const riders = (id: number) => sim.passengers.some(p => p.state === "riding" && p.carId === id);
             const between = sim.cars.some(c => {
                 const f = c.pos - Math.floor(c.pos);
-                return f > 0.15 && f < 0.85 && riders(c.id);
+                return f > 0.15 && f < 0.85 && sim.passengers.some(p => p.state === "riding" && p.carId === c.id);
             });
-            const open = sim.cars.some(c => c.phase === "open" && Math.abs(c.pos - Math.round(c.pos)) < 0.05 && riders(c.id));
-            if ((between && open) || ms >= 16000) {
+            if (between || ms >= 12000) {
                 once(st, "power", ms, 0, () => {
                     runEvent(sim, "power", () => 0.5);
                     // the lobbies: the people who come now wait in the dark, and their patience runs down
@@ -935,4 +933,13 @@ DEMOS.bowler = {
 // of what they act on (the broken car, the express doors, the dog walker)
 DEMOS.callengineer = DEMOS.breakdown;
 DEMOS.expressstop = DEMOS.express;
-DEMOS.calmdog = DEMOS.dogwalker;
+// the action card is played as the game plays it: the dog barks, the scene stops, and it goes on when the player has hushed the dog
+DEMOS.calmdog = {
+    ...DEMOS.dogwalker,
+    look: "The dog barks and annoys whoever stands next to its owner. A click on the dog walker hushes the dog (🤫, no barking for half a minute); the owner's patience does not change.",
+    task: "Your turn: click the dog walker to hush the dog.",
+    hint: { floor: 0, text: "Click the dog walker" },
+    done: sim => sim.passengers.some(p => p.role === "dog" && p.calmMs > 0),
+    ready: (sim, st, ms) => ms >= 3500,
+    lengthS: 40
+};

@@ -1,6 +1,5 @@
-import React, { useContext, useRef } from "react";
+import React, { useContext } from "react";
 import { ShaftContext } from "../../context";
-import { Blackout } from "./BuildingStyled";
 import { useWeather } from "../../game/weatherStore";
 
 /**
@@ -55,17 +54,9 @@ const BuildingSky: React.FC = ({ children }) => {
     const out = sim.powerMs > 0;
     // by day the windows (the sun) do not need power: only the lamps die, the daylight stays
     const daylight = sim.clockH >= 6.3 && sim.clockH < 17.7;
-    // "": never was dark, "out": dark, "back": the power has come back (the lights flicker on)
-    const state = useRef("");
-    if (out) {
-        state.current = "out";
-    } else if (state.current === "out") {
-        state.current = "back";
-    }
     return (
         <div style={{ display: "contents", ...skyVars(sim.clockH, gloom), ...(out ? (daylight ? { ...deadVars, "--day": 1 } : deadVars) : null) }}>
             {children}
-            <Blackout data-state={state.current} data-day={daylight ? "1" : undefined} />
         </div>
     );
 };

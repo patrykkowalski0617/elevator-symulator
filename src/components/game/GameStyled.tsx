@@ -1,6 +1,7 @@
 import styled, { createGlobalStyle, css, keyframes } from "styled-components";
 import { BAR, BODY, DISPLAY, FS, H, R as RAD, SP, T } from "./theme";
 import { BUILDING_MAX_W, DESK_BAR, DESK_BW, DESK_GAP_CSS, DESK_GROUP, DESK_PANEL_W, DESK_X, DESK_X_ALONE, DESK_X_SHOP } from "../../layout";
+import { Btn, focusRing, uiFont } from "../ui";
 
 const fadeIn = keyframes`
     from { opacity: 0; }
@@ -15,14 +16,6 @@ const slideIn = keyframes`
     0% { opacity: 0; transform: translateX(-10px); }
     8%, 86% { opacity: 1; transform: none; }
     100% { opacity: 0; transform: translateY(-6px); }
-`;
-
-// the universal reset of the page sets a face on every element, so the panels set theirs again inside
-const uiFont = css`
-    &,
-    & * {
-        font-family: ${BODY};
-    }
 `;
 
 // numbers and titles: the narrow face of elevator panels
@@ -49,16 +42,6 @@ const panelCss = css`
     font-size: ${FS.md}px;
     line-height: 1.45;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-`;
-
-const focusRing = css`
-    &:focus {
-        outline: none;
-    }
-    &:focus-visible {
-        outline: 2px solid ${T.lamp};
-        outline-offset: 2px;
-    }
 `;
 
 // left column: how the game is going
@@ -325,93 +308,6 @@ export const Tile = styled.div`
     }
     .sub.neg {
         color: ${T.alarm};
-    }
-`;
-
-export const Btn = styled.button<{ primary?: boolean; small?: boolean }>`
-    ${uiFont}
-    ${focusRing}
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: ${SP[1]}px;
-    cursor: pointer;
-    color: ${props => (props.primary ? T.lampInk : T.text)};
-    background: ${props => (props.primary ? T.lamp : T.plate)};
-    border: 1px solid ${props => (props.primary ? "#ffc878" : T.line)};
-    box-sizing: border-box;
-    border-radius: ${RAD.md}px;
-    min-height: ${props => (props.small ? H.control + "px" : H.touch + "px")};
-    padding: ${props => (props.small ? "0 " + SP[3] + "px" : "0 " + SP[4] + "px")};
-    font-size: ${props => (props.small ? FS.md + "px" : FS.lg + "px")};
-    font-weight: 600;
-    line-height: 1.2;
-    white-space: nowrap;
-    transition: background 0.15s, border-color 0.15s, transform 0.08s;
-    /* only a real pointer hovers: on a touch screen :hover sticks to whatever the finger last left (e.g. after a swipe) */
-    @media (hover: hover) {
-        &:hover:not(:disabled) {
-            background: ${props => (props.primary ? "#ffc268" : T.plateHi)};
-            border-color: ${props => (props.primary ? "#ffd69b" : "#46505e")};
-        }
-    }
-    &:active:not(:disabled) {
-        transform: translateY(1px);
-    }
-    &:disabled {
-        opacity: 0.45;
-        cursor: default;
-    }
-`;
-
-// a round button with just an icon
-export const IconBtn = styled.button`
-    ${uiFont}
-    ${focusRing}
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: ${H.control}px;
-    height: ${H.control}px;
-    flex: none;
-    cursor: pointer;
-    color: ${T.text};
-    background: ${T.plate};
-    border: 1px solid ${T.line};
-    border-radius: ${RAD.md}px;
-    &:hover {
-        background: ${T.plateHi};
-    }
-`;
-
-// a set of choices side by side: the chosen one is lit
-export const Segmented = styled.div`
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    gap: ${SP[1]}px;
-    padding: ${SP[1]}px;
-    background: #12141a;
-    border: 1px solid ${T.line};
-    border-radius: ${RAD.md}px;
-    button {
-        ${uiFont}
-        ${focusRing}
-        cursor: pointer;
-        padding: ${SP[2]}px ${SP[2]}px;
-        border-radius: ${RAD.sm}px;
-        border: 0;
-        background: transparent;
-        color: ${T.muted};
-        font-size: ${FS.md}px;
-        font-weight: 600;
-        &:hover {
-            color: ${T.text};
-        }
-        &.on {
-            background: ${T.lamp};
-            color: ${T.lampInk};
-        }
     }
 `;
 
@@ -755,8 +651,19 @@ export const FaceCard = styled.div<{ seen: boolean }>`
     }
     .face {
         font-size: ${props => (props.seen ? "26px" : "22px")};
-        filter: ${props => (props.seen ? "none" : "grayscale(1) brightness(0.5)")};
+        filter: ${props => (props.seen ? "none" : "brightness(0) opacity(0.5)")};
     }
+`;
+
+/** what stands in the place of a name that is not known yet: a faded bar, never a question mark (the same hiding as the dark shapes of the pictures) */
+export const Veil = styled.span`
+    display: inline-block;
+    width: 4.5em;
+    height: 0.8em;
+    border-radius: 3px;
+    background: ${T.line};
+    opacity: 0.6;
+    vertical-align: middle;
 `;
 
 // notifications live on the roof of the building: one line, the newest message
@@ -1014,7 +921,7 @@ export const ShopBtn = styled(Btn)<{ ready: boolean }>`
 `;
 
 
-// a power cut: a gray strip at the top (the darkness itself is in the building: see Blackout; the rest of the screen stays as it is)
+// a power cut: a gray strip at the top
 export const PowerDim = styled.div`
     ${uiFont}
     position: fixed;

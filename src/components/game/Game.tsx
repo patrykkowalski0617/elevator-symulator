@@ -14,7 +14,7 @@ import {
     ShaftActionsContext
 } from "../../context";
 import { CatalogOverlay, catalogLabel } from "./CatalogOverlay";
-import { MenuScreen, PausedScreen, PickScreen, ResultScreen } from "./Screens";
+import { CompleteScreen, MenuScreen, PausedScreen, PickScreen, ResultScreen } from "./Screens";
 import { Chips, ShopPanel, TestLab } from "./Panels";
 import { IS_DEV, carLimit, fmt } from "./shared";
 import { RunRef, useHeartbeat } from "./useHeartbeat";
@@ -61,7 +61,6 @@ import {
     LabeledMeter,
     LabDock,
     Display,
-    IconBtn,
     Pill,
     Tip,
     MiniBar,
@@ -73,11 +72,11 @@ import {
     Row,
     Meter,
     MeterFill,
-    Btn,
     Toasts,
     Toast,
     PowerDim
 } from "./GameStyled";
+import { Btn, IconBtn } from "../ui";
 
 /** tells the page whether the shop is on the screen (the building makes room for it, see DeskVars) */
 const ShopFlag: React.FC<{ on: boolean }> = ({ on }) => {
@@ -95,7 +94,7 @@ const ShopFlag: React.FC<{ on: boolean }> = ({ on }) => {
     return null;
 };
 
-type Screen = "off" | "menu" | "playing" | "paused" | "pick" | "result";
+type Screen = "off" | "menu" | "playing" | "paused" | "pick" | "result" | "complete";
 type ToastItem = { id: number; text: string; tone: string };
 
 const Game: React.FC = () => {
@@ -386,6 +385,7 @@ const Game: React.FC = () => {
             setPickOffer(offer);
             setScreen("pick");
         },
+        onComplete: () => setScreen("complete"),
         setNumberOfFloors,
         toast,
         markSeen,
@@ -825,7 +825,7 @@ const Game: React.FC = () => {
     );
 
     // the building stands in the middle until the shop appears (on a computer), then it slides aside
-    const hudShown = screen === "playing" || screen === "paused" || (screen === "result" && !phone);
+    const hudShown = screen === "playing" || screen === "paused" || screen === "complete" || (screen === "result" && !phone);
     return (
         <>
             <ShopFlag on={hudShown} />
@@ -878,6 +878,10 @@ const Game: React.FC = () => {
 
             {screen === "paused" && !showFaces ? (
                 <PausedScreen onResume={() => setScreen("playing")} onRestart={() => openBriefing()} onMenu={() => setScreen("menu")} />
+            ) : null}
+
+            {screen === "complete" ? (
+                <CompleteScreen stars={g.stars} floors={sim.floors} onContinue={() => setScreen("playing")} onNewGame={() => setScreen("menu")} />
             ) : null}
 
             {screen === "result" ? (

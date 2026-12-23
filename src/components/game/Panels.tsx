@@ -8,7 +8,8 @@ import { GameApiContext } from "../../context";
 import { expressCarId, PRIORITY_CD_MS, Sim } from "../../simulation/engine";
 import { FEE_WORD, feeOf, perDay, GameState, carsNeeded, nextText, priceOf, UPGRADES } from "../../game/game";
 import { RunPlan, isOpen, isUnlocked } from "../../game/runplan";
-import { Btn, CarChip, SendStatus, LabBox, Payroll, LabChips, LabStep, Locked, Row, Shop, ShopItem, Small, Title } from "./GameStyled";
+import { CarChip, SendStatus, LabBox, Payroll, LabChips, LabStep, Locked, Row, Shop, ShopItem, Small, Title } from "./GameStyled";
+import { Btn } from "../ui";
 import { CoinIcon, LockIcon, SendIcon } from "./icons";
 import { carLimit } from "./shared";
 import { SEASONS, WEATHERS } from "../../game/weather";
@@ -105,9 +106,11 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
                     <b>−{perDay(feeOf(g.bought, floors))} / day</b>
                 </Payroll>
             ) : null}
-            {UPGRADES.filter(up => isOpen(plan, up, g.bought[up.id] || 0, t)).map(up => {
-                const price = priceOf(g, up, cars, carLimit());
+            {UPGRADES.filter(up => (g.bought[up.id] || 0) > 0 || isOpen(plan, up, 0, t)).map(up => {
+                // a thing that has been on the shelf never leaves it: when its next level is not in the shop yet (or cars are missing), the shelf says so
                 const have = g.bought[up.id] || 0;
+                const later = have < up.prices.length && !isOpen(plan, up, have, t);
+                const price = later ? null : priceOf(g, up, cars, carLimit());
                 const levels = up.prices.length;
                 return (
                     <ShopItem
@@ -119,7 +122,7 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
                             <span>{up.name}</span>
                             {price === null ? (
                                 <span className="price plain">
-                                    {have >= levels ? "Complete" : up.id === "express" || up.id === "service" ? `Needs ${carsNeeded(g.bought, up.id)} cars` : "Needs 2 cars"}
+                                    {have >= levels ? "Complete" : later ? "Next level: with the next floor" : up.id === "express" || up.id === "service" ? `Needs ${carsNeeded(g.bought, up.id)} cars` : "Needs 2 cars"}
                                 </span>
                             ) : (
                                 <span className="price">

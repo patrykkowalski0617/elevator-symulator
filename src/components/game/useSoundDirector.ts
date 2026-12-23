@@ -6,7 +6,7 @@ import { currentWeather } from "../../game/weatherStore";
 import { isTouch } from "../../screen";
 
 import { sayZ } from "../stickman/sayOrder";
-import { coffeePhase, DOOR_CLOSE_MS, DOOR_OPEN_MS, isCalling, moodOf } from "../../simulation/engine";
+import { coffeePhase, DOOR_CLOSE_MS, DOOR_OPEN_MS, isCalling, moodOf, repairMs } from "../../simulation/engine";
 
 // counts the beats (every 100 ms) so that the sky is looked at twice a second
 let wxTick = 0;
@@ -186,7 +186,7 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                     playAt("bark", at);
                 }
                 // the engineer at work: the recorded repair (once through, and again if the work goes on)
-                if (p.kind === "tech" && p.state === "repairing" && sim.time - repairAt > Math.max(1100, soundLength("repair") * 1000 + 300)) {
+                if (p.kind === "tech" && p.state === "repairing" && p.timer <= repairMs(sim) && sim.time - repairAt > Math.max(1100, soundLength("repair") * 1000 + 300)) {
                     repairAt = sim.time;
                     playAt("repair", at);
                 }

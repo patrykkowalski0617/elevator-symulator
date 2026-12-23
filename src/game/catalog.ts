@@ -1,4 +1,4 @@
-// The catalog: everything the game can do, in categories. One simple rule: only what the player has seen is filled in; the rest are empty cards with question marks (an entry is written down the
+// The catalog: everything the game can do, in categories. One simple rule: only what the player has seen is filled in; the rest are faded, empty cards (an entry is written down the
 // moment it is met in a run: see markSeen in useHeartbeat.ts). The total in "12/98" tells how much there is still to find.
 export type CatId = "people" | "behaviours" | "actions" | "upgrades" | "events" | "faces" | "xmas";
 
@@ -302,7 +302,7 @@ export const CATALOG: Entry[] = [
         id: "concierge",
         cat: "upgrades",
         name: "Concierge",
-        text: "A man in a suit walks the stairs to the floor where kind words are needed most (VIPs first, then the longest waits), waves at two people and cheers them up, then moves on. With nobody to cheer he waits in the lobby. Level 2: almost twice as fast, four people a stop, and he dresses up: a low black hat. His kind words use up theirs, just like yours. He is on the payroll: a salary of 8 coins a day, 16 on level 2.",
+        text: "A man in a suit walks the stairs to the floor where kind words are needed most (VIPs first, then the longest waits), waves at two people and cheers them up, then moves on. With nobody to cheer he waits in the lobby. In a fire alarm he walks down the stairs like everybody else; afterwards only sometimes does he go back to the guest he was on his way to, otherwise he picks a new one from the lobby. Level 2: almost twice as fast, four people a stop, and he dresses up: a low black hat. His kind words use up theirs, just like yours. He is on the payroll: a salary of 8 coins a day, 16 on level 2.",
         where: "Shop",
         hint: "A suit with a kind word."
     },
@@ -356,7 +356,7 @@ export const CATALOG: Entry[] = [
         id: "alarm",
         cat: "events",
         name: "Fire alarm",
-        text: "Red strobes on every floor. All cars go down to the ground floor, riders get out there, everybody waiting takes the stairs. When it is over, everybody carries on from wherever they ended up. Usually a drill; sometimes somebody at a house-warming has burnt the snacks. No penalty, and 20 coins for keeping calm.",
+        text: "Red strobes on every floor. All cars go down to the ground floor, riders get out there, everybody waiting takes the stairs (the concierge too). When it is over, everybody carries on from wherever they ended up. Usually a drill; sometimes somebody at a house-warming has burnt the snacks. No penalty, and 20 coins for keeping calm.",
         where: "From 18 minutes of play (top floor 10)",
         chance: "Rare: about once every 11 minutes, never twice within 8.",
         hint: "Everybody out!"

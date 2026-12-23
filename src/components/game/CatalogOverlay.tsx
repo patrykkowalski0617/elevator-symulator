@@ -11,9 +11,9 @@ import { FACES } from "../stickman/StickMan";
 import { forTouch, isWideCatalog } from "../../screen";
 import DemoStage from "./DemoStage";
 import { Portrait } from "./CatalogPortrait";
-import { Btn, Card, IconBtn, FaceCard, Faces, Overlay, Row, Small } from "./GameStyled";
+import { Card, FaceCard, Faces, Overlay, Row, Small, Veil } from "./GameStyled";
 import { T, SP, FS } from "./theme";
-import { Check } from "./Check";
+import { Btn, Check, IconBtn } from "../ui";
 import { IS_DEV } from "./shared";
 import { GlossaryPanel } from "./GlossaryPanel";
 import { WeatherPanel } from "./WeatherPanel";
@@ -154,7 +154,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                     </Check>
                 ) : null}
                 {catTab === "weather" ? (
-                    <WeatherPanel stickTop={TOP_H} />
+                    <WeatherPanel stickTop={TOP_H} wide={wide} />
                 ) : catTab === "glossary" ? (
                     <GlossaryPanel />
                 ) : catTab === "sounds" ? (
@@ -170,8 +170,8 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                 const known = revealAll || !!progress.faces[m];
                                 return (
                                     <FaceCard key={m} seen={known}>
-                                        <div className="face">{known ? FACES[m] : "?"}</div>
-                                        <b>{known ? FACE_HINTS[m].name : "???"}</b>
+                                        <div className="face">{FACES[m]}</div>
+                                        <b>{known ? FACE_HINTS[m].name : <Veil />}</b>
                                         <div>{forTouch(FACE_HINTS[m].hint)}</div>
                                     </FaceCard>
                                 );
@@ -225,10 +225,10 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                 const word = ({ people: "People", behaviours: "Behaviours", events: "Events", upgrades: "Upgrades", actions: "Actions" } as { [cat: string]: string })[catTab] || "Entries";
                                 return `${word} you have seen: ${inTab.filter(knownEntry).length}/${inTab.length}. `;
                             })()}
-                            What you have met in a run is written down here the moment you meet it. The cards with question marks are things you have not seen yet: they stay empty until you do.
+                            What you have met in a run is written down here the moment you meet it. The faded cards are things you have not seen yet: they stay empty until you do.
                         </Small>
                         <Faces style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))" }}>
-                            {/* what the player has seen first; the rest are empty cards with question marks, nothing is told about them */}
+                            {/* what the player has seen first; the rest are faded cards, nothing is told about them */}
                             {CATALOG.filter(e => e.cat === catTab)
                                 .sort((a, b) => Number(knownEntry(b)) - Number(knownEntry(a)))
                                 .map(e => {
@@ -247,7 +247,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                         }}
                                     >
                                         {e.cat === "people" || e.cat === "behaviours" || e.cat === "xmas" ? <Portrait id={e.id} known={known} /> : null}
-                                        <b>{known ? shown(e).name : "???"}</b>
+                                        <b>{known ? shown(e).name : <Veil />}</b>
                                         <div style={{ margin: `${SP[1]}px 0` }}>
                                             {known ? forTouch(shown(e).text) : e.hint ? <i>{forTouch(e.hint)}</i> : `${UNSEEN[e.cat] || "Something"} you have not seen yet.`}
                                         </div>

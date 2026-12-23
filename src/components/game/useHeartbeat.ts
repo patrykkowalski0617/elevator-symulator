@@ -15,7 +15,9 @@ import {
     UPGRADES
 } from "../../game/game";
 import { weekdayAt } from "../../game/clock";
-import { RUN_S, ERA_S, OPENING_S, growthAt, latecomerChance, mercyAt, senseAt, SCRUTINY_S, barBite, barLift, levelAt, planTick, deferGrowth, nearGrowth, resetGrowth } from "../../game/director";
+import { towerComplete } from "../../game/finale";
+import { buildingThroughput } from "../../game/throughput";
+import { RUN_S, ERA_S, OPENING_S, growthAt, latecomerChance, senseAt, SCRUTINY_S, barBite, barLift, levelAt, planTick, deferGrowth, nearGrowth, resetGrowth } from "../../game/director";
 import { Progress, saveProgress } from "../../game/storage";
 import { RunPlan, isOpen, LEVEL_STEP_S } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
@@ -49,6 +51,7 @@ export interface RunRef {
     biteAt?: number; // when the dog walker last came to dent a bar that was too green
     quietUntil?: number; // no little surprises until then: the player is deciding what to buy
     done: boolean; // the thirty minutes are behind us (the game goes on)
+    complete?: boolean; // every floor is built and the shop is bought out: the dialog has been shown
     pace?: PaceState; // what the pacer has handed out (pacing.ts)
     cur?: CuriosityState; // the little surprises (curiosities.ts)
     room?: SceneRoom; // the room the scenes of the building need (sceneroom.ts)
@@ -116,13 +119,14 @@ export interface HeartbeatDeps {
     toast: (text: string, tone: string) => void;
     markSeen: (id: string) => void;
     onPick: (offer: string[]) => void; // a new floor: the player chooses one of three perks
+    onComplete: () => void; // every floor built and the shop bought out: the dialog (go on / new game)
     finish: () => void;
     redraw: () => void;
 }
 
 /** one beat of the game: events of the building are scored, the day brings what the director planned, the end is checked */
 const beat = (d: HeartbeatDeps) => {
-    const { api, spawnPassengers, setNumberOfFloors, toast, markSeen, onPick, finish, redraw } = d;
+    const { api, spawnPassengers, setNumberOfFloors, toast, markSeen, onPick, onComplete, finish, redraw } = d;
     const { game, progress, couldBuy, prevPhase, lastAlarmAt, wasAlarm, era: eraRef, run } = d.refs;
     const g = game.current;
     const sim = api.getSim();
@@ -256,6 +260,9 @@ const beat = (d: HeartbeatDeps) => {
             crowd: DIFFICULTIES[g.diff].crowd,
             sat: g.satisfaction,
             waiting: sim.passengers.filter(p => p.state === "waiting").length,
+            people: sim.passengers.length,
+            floorWaiting: sim.passengers.reduce((a: number[], p) => { if (p.state === "waiting") { a[p.from] = (a[p.from] || 0) + 1; } return a; }, []),
+            mu: buildingThroughput(sim.cars.filter(c => !c.oos).length, sim.floors, sim.perks.speed || 0),
             broken: sim.cars.some(c => c.oos),
             alarmActive: sim.alarmMs > 0,
             lastAlarmAt: lastAlarmAt.current,
@@ -271,7 +278,6 @@ const beat = (d: HeartbeatDeps) => {
     const pace = run.current.pace || (run.current.pace = newPace());
     const cur = run.current.cur || (run.current.cur = newCuriosities());
     curiosityTune.gap = g.diff === "easy" ? EASY_SURPRISE_GAP : 0;
-    sim.mercy = mercyAt(g.satisfaction, g.diff, t);
     g.sense = senseAt(t, run.current.scrutinyUntil || 0);
     const seenBefore = (id: string) => !!(progress.current.seen || {})["cur:" + id];
     const curId = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isNight(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), seenBefore, g.satisfaction);
@@ -524,12 +530,21 @@ const beat = (d: HeartbeatDeps) => {
         p.best.long = Math.max(p.best.long || 0, g.score);
         saveProgress(p);
         rec("milestone", [g.stars, Math.round(g.score)]);
-        toast(
-            shopDone
-                ? `🏆 Thirty minutes, and every upgrade in place! ${starText(g.stars)} The owner is impressed. The day goes on.`
-                : `🏆 Thirty minutes, and the tower stands! ${starText(g.stars)} There is still more to buy. The day goes on.`,
-            "good"
-        );
+        // a complete tower and shop has its own dialog (below), so there is no message for it
+        if (!shopDone) {
+            toast(`🏆 Thirty minutes, and the tower stands! ${starText(g.stars)} There is still more to buy. The day goes on.`, "good");
+        }
+    }
+    if (g.status === "playing" && !run.current.complete && towerComplete(eraRef.current, g.bought, hour, sim.passengers.length)) {
+        // every floor is built, the shop is bought out, and the night has emptied the building (finale.ts): the dialog asks whether to go on or to begin again
+        run.current.complete = true;
+        g.stars = Math.max(g.stars, 1 + (g.satisfaction >= 50 ? 1 : 0) + 1);
+        const p = progress.current;
+        p.stars.long = Math.max(p.stars.long || 0, g.stars);
+        p.best.long = Math.max(p.best.long || 0, g.score);
+        saveProgress(p);
+        rec("complete", [g.stars, Math.round(g.score), Math.round(t)]);
+        onComplete();
     }
     if (g.status !== "playing") {
         finish();

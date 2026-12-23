@@ -148,7 +148,7 @@ const Glasses: React.FC<{ look: number; sun: boolean }> = ({ look, sun }) => {
     const stroke = sun ? "#101014" : "#1b1b1b";
     const fill = sun ? "#101014" : "none";
     return (
-        <svg width="14" height="12" viewBox="0 0 14 12" style={{ position: "absolute", left: 1.5, top: 0.5, zIndex: 3, pointerEvents: "none" }}>
+        <svg width="14" height="12" viewBox="0 0 14 12" style={{ position: "absolute", left: -0.4, top: -0.6, zIndex: 3, pointerEvents: "none" }}>
             <g fill={fill} stroke={stroke} strokeWidth="0.9">
                 {look === 3 || sun ? (
                     <>

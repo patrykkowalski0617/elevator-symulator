@@ -1,15 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
-import styled from "styled-components";
 import { PIECES } from "../../game/muzak";
 import { SOUNDS, getPiece, getVolume, hasSample, isHeard, isMuted, loadSamples, onSoundChange, play, preview, soundLength, stopSounds, setMusic, setMuted, setPiece, setVolume } from "../../game/sound";
-import { Btn, Small } from "./GameStyled";
+import { Small, Veil } from "./GameStyled";
+import { Btn, SliderField, Tile } from "../ui";
 import { BoltIcon, BookIcon, CartIcon, CoinIcon, LockIcon, MoonIcon, PauseIcon, PlayIcon, SpeakerIcon, StarIcon, SunIcon } from "./icons";
 import { DoorIcon } from "./DoorIcon";
 import { SkyWindow } from "../floor/FloorStyled";
 import { Portrait, StillStyle } from "./CatalogPortrait";
 import { FACES } from "../stickman/StickMan";
 import { VoiceDemo } from "./VoiceDemo";
-import { R, SP, T, FS } from "./theme";
+import { SP, T, FS } from "./theme";
 
 // The sounds tab of the catalog, for everybody: the volume, the elevator music to choose from, every sound of the game as a tile to press,
 // and the babble of the people.
@@ -140,75 +140,6 @@ export const HEARABLE: string[] = GROUPS.flatMap(g => g.ids).filter(id => id !==
 
 const heading: React.CSSProperties = { margin: `${SP[5]}px 0 ${SP[2]}px`, fontSize: FS.lg, fontWeight: 600, color: T.text };
 const grid = (min: number): React.CSSProperties => ({ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))`, gap: SP[2] });
-// the volume: a slim track that fills with the lamp color up to the knob, as short as a slider should be (never the width of the page)
-const Slider = styled.input`
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    height: 20px;
-    margin: 0;
-    background: transparent;
-    cursor: pointer;
-    &:focus {
-        outline: none;
-    }
-    &::-webkit-slider-runnable-track {
-        height: 6px;
-        border-radius: 3px;
-        background: linear-gradient(to right, ${T.lamp} 0, ${T.lamp} var(--fill, 0%), ${T.line} var(--fill, 0%), ${T.line} 100%);
-    }
-    &::-moz-range-track {
-        height: 6px;
-        border-radius: 3px;
-        background: ${T.line};
-    }
-    &::-moz-range-progress {
-        height: 6px;
-        border-radius: 3px;
-        background: ${T.lamp};
-    }
-    &::-webkit-slider-thumb {
-        -webkit-appearance: none;
-        width: 16px;
-        height: 16px;
-        margin-top: -5px;
-        border-radius: 50%;
-        background: ${T.plateHi};
-        border: 2px solid ${T.lamp};
-        box-shadow: 0 0 6px ${T.lampGlow};
-    }
-    &::-moz-range-thumb {
-        width: 12px;
-        height: 12px;
-        border-radius: 50%;
-        background: ${T.plateHi};
-        border: 2px solid ${T.lamp};
-        box-shadow: 0 0 6px ${T.lampGlow};
-    }
-    &:focus-visible::-webkit-slider-thumb {
-        box-shadow: 0 0 0 3px ${T.lampGlow};
-    }
-`;
-
-const tile = (on: boolean, lit: boolean): React.CSSProperties => ({
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: SP[1],
-    padding: `${SP[3]}px ${SP[2]}px`,
-    borderRadius: R.lg,
-    background: lit ? T.plateHi : T.plate,
-    border: `1px solid ${on ? T.lamp : T.line}`,
-    boxShadow: on ? `0 0 0 1px ${T.lamp}, 0 0 14px ${T.lampGlow}` : "none",
-    color: T.text,
-    cursor: "pointer",
-    font: "inherit",
-    textAlign: "center",
-    transition: "background 0.15s, border-color 0.15s, transform 0.1s",
-    transform: lit ? "scale(0.97)" : "none"
-});
-
 export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) => {
     const [, redraw] = useState(0);
     useEffect(() => {
@@ -267,19 +198,18 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
                 <Btn small onClick={() => setMuted(!isMuted())}>
                     <SpeakerIcon off={isMuted()} /> {isMuted() ? "Unmute" : "Mute"}
                 </Btn>
-                <label style={{ display: "flex", alignItems: "center", gap: SP[2], fontSize: FS.sm, color: T.muted, width: 260, maxWidth: "100%" }}>
-                    Volume
-                    <Slider
-                        type="range"
-                        min={0}
-                        max={1}
-                        step={0.05}
-                        value={getVolume()}
-                        style={{ ["--fill" as any]: Math.round(getVolume() * 100) + "%" }}
-                        onChange={e => setVolume(parseFloat(e.target.value))}
-                    />
-                    <span style={{ minWidth: 34, textAlign: "right" }}>{Math.round(getVolume() * 100)}%</span>
-                </label>
+                <SliderField
+                    caption="Volume"
+                    ariaLabel="Volume"
+                    value={getVolume()}
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    readout={Math.round(getVolume() * 100) + "%"}
+                    readoutWidth={34}
+                    style={{ width: 260 }}
+                    onChange={setVolume}
+                />
             </div>
 
             <h3 style={heading}>Elevator music</h3>
@@ -308,9 +238,10 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
                 {PIECES.map(p => {
                     const on = getPiece() === p.id;
                     return (
-                        <button
+                        <Tile
                             key={p.id}
-                            style={{ ...tile(on, false), alignItems: "flex-start", textAlign: "left", gap: SP[1] }}
+                            on={on}
+                            style={{ alignItems: "flex-start", textAlign: "left" }}
                             onClick={() => {
                                 setPiece(p.id);
                                 if (!level) {
@@ -323,7 +254,7 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
                             <span style={{ fontWeight: 600, fontSize: FS.md }}>{p.name}</span>
                             <span style={{ fontSize: FS.sm, color: T.muted, lineHeight: 1.35 }}>{p.about}</span>
                             <span style={{ fontSize: FS.xs, color: on ? T.lamp : T.dim, marginTop: "auto" }}>{on ? "Playing in the elevators" : "Press to choose and listen"}</span>
-                        </button>
+                        </Tile>
                     );
                 })}
             </div>
@@ -338,21 +269,21 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
                         <h3 style={heading}>{g.title}</h3>
                         <div style={grid(104)}>
                             {ids.map(id => {
-                                // a sound the player has not heard yet is a dark shape with a question mark (as the people of the catalog are)
+                                // a sound the player has not heard yet is a dark shape (as the people of the catalog are)
                                 const known = !!revealAll || isHeard(id);
                                 return (
-                                    <button
+                                    <Tile
                                         key={id}
                                         title={known ? (synth(id) ? synth(id)!.use : nameOf(id)) : "You have not heard this one yet"}
-                                        style={{ ...tile(false, lit === id), cursor: known ? "pointer" : "default" }}
+                                        lit={lit === id}
                                         disabled={!known}
                                         onClick={() => press(id)}
                                     >
                                         <span style={{ height: 58, display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1, filter: known ? "none" : "brightness(0) opacity(0.45)" }}>
                                             {SYMBOL[id] || <span style={{ fontSize: 28 }}>{ICON[id] || "🔊"}</span>}
                                         </span>
-                                        <span style={{ fontSize: FS.sm, color: T.muted, lineHeight: 1.25 }}>{known ? nameOf(id) : "?"}</span>
-                                    </button>
+                                        <span style={{ fontSize: FS.sm, color: T.muted, lineHeight: 1.25 }}>{known ? nameOf(id) : <Veil />}</span>
+                                    </Tile>
                                 );
                             })}
                         </div>

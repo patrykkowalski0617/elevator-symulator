@@ -1,6 +1,6 @@
 import React from "react";
 import styled from "styled-components";
-import { FS, R, SP, T } from "./theme";
+import { FS, R, SP, T } from "../game/theme";
 
 // The one checkbox of the game: a square plate like the buttons, a lamp-colored fill with a tick when it is on. The real input stays
 // (invisible, but it keeps the keyboard, the focus and the screen reader).

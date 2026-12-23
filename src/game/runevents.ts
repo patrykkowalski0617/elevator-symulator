@@ -203,8 +203,36 @@ export const runAutomatics = (
     mem: AutoMemory
 ): string[] => {
     const done: string[] = [];
+    const con = sim.concierge;
     if (sim.alarmMs > 0) {
+        if (bought.concierge && con) {
+            // like everybody else he leaves by the stairs, at his own pace (and stops waving)
+            if (!con.evac) {
+                con.evac = true;
+                // only some go back to the task they were on: the rest pick a new one in the lobby (a coin of the clock)
+                const resume = con.target >= 0 && con.left > 0 && (Math.floor(sim.time / 1000) * 2654435761 >>> 0) % 2 === 0;
+                con.back = resume ? con.target : -1;
+                con.backLeft = resume ? con.left : 0;
+                con.target = 0;
+                con.left = 0;
+            }
+            con.waveMs = 0;
+            const step = ((bought.concierge >= 2 ? CONCIERGE_FAST : CONCIERGE_SLOW) * dtMs) / 1000;
+            if (con.pos > 0) {
+                con.dir = -1;
+                con.pos = Math.max(0, con.pos - step);
+            }
+        }
         return done;
+    }
+    if (con && con.evac) {
+        // the alarm is over: back to the task, or (most often) to waiting for the next one
+        con.evac = false;
+        con.target = con.back !== undefined ? con.back : -1;
+        con.left = con.backLeft || 0;
+        if (con.target < 0) {
+            con.last = -1;
+        }
     }
     if (bought.engineer) {
         sim.cars.forEach(c => {

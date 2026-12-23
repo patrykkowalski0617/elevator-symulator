@@ -1,4 +1,4 @@
-import { createSim, step } from "../simulation/engine";
+import { createSim, poke, step } from "../simulation/engine";
 import { CATALOG } from "./catalog";
 import { DEMOS } from "./demos";
 import { perksFor } from "./game";
@@ -85,4 +85,44 @@ test("the lab surprises of the guests really bring somebody", () => {
         const ok = launchSurprise(sim, c.id, Math.random, true);
         expect([c.id, ok, sim.passengers.length > 0]).toEqual([c.id, true, true]);
     });
+});
+
+// the catalog entry shows what the game does: the action "calm the dog" is played by the player, who is asked ("Your turn") and whose click hushes the dog
+test("calm the dog: the scene stops for the click, and the click really hushes the dog", () => {
+    const d = DEMOS.calmdog;
+    expect(d.task).toMatch(/^Your turn/);
+    const sim = createSim(d.floors, d.cars);
+    const st: { [k: string]: any } = {};
+    d.setup(sim, st);
+    let ms = 0;
+    while (!d.ready!(sim, st, ms)) {
+        step(sim, 250);
+        ms += 250;
+        d.tick && d.tick(sim, ms, st);
+    }
+    const dog = sim.passengers.find(p => p.role === "dog")!;
+    expect(d.done!(sim, st)).toBe(false);
+    expect(poke(sim, dog.id, "click")).toBe("shush");
+    expect(dog.calmMs).toBeGreaterThan(0);
+    expect(d.done!(sim, st)).toBe(true);
+    // while the dog is quiet a click does nothing
+    expect(poke(sim, dog.id, "click")).toBeNull();
+});
+
+// the power cut is the shortest it can be: a group gets into a car, the car starts, the cut comes; nobody is carried about before it
+test("power cut: the breaker goes as soon as the first car is on its way with riders", () => {
+    const d = DEMOS.power;
+    const sim = createSim(d.floors, d.cars);
+    const st: { [k: string]: any } = {};
+    d.setup(sim, st);
+    expect(sim.passengers.length).toBeLessThanOrEqual(3);
+    let ms = 0;
+    while (!st.power && ms < 20000) {
+        step(sim, 250);
+        ms += 250;
+        d.tick!(sim, ms, st);
+    }
+    expect(ms).toBeLessThan(9000);
+    expect(sim.passengers.some(p => p.state === "riding")).toBe(true);
+    expect(sim.passengers.filter(p => p.state === "riding" && p.carId !== null).every(p => p.from === 0)).toBe(true);
 });

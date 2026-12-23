@@ -5,22 +5,14 @@ import { DIFFICULTIES, Difficulty, GameState } from "../../game/game";
 import { Progress } from "../../game/storage";
 import { forTouch } from "../../screen";
 import { PICKS } from "../../game/runplan";
-import { Btn, Card, Display, LevelCard, Overlay, Pill, Row, Segmented, Small, Stars } from "./GameStyled";
+import { Card, Display, LevelCard, Overlay, Pill, Row, Small, Stars } from "./GameStyled";
+import { Btn, Disclosure, Segmented, TextField } from "../ui";
 import { catalogLabel } from "./CatalogOverlay";
 import { BookIcon, PlayIcon } from "./icons";
 import { fmt, starText } from "./shared";
 import { T, SP, FS, R } from "./theme";
 
-const seedInput: React.CSSProperties = {
-    width: 104,
-    padding: `${SP[2]}px ${SP[2]}px`,
-    borderRadius: R.sm,
-    border: `1px solid ${T.line}`,
-    background: "#12141a",
-    color: T.text,
-    fontSize: FS.md,
-    textAlign: "right"
-};
+const seedInput: React.CSSProperties = { width: 104, textAlign: "right" };
 
 const levelKeys = Object.keys(DIFFICULTIES) as Difficulty[];
 
@@ -103,29 +95,6 @@ const HowTo = styled.ul`
     }
 `;
 
-const HowToToggle = styled.button`
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    margin: 0;
-    padding: ${SP[2]}px 0;
-    background: none;
-    border: 0;
-    border-top: 1px solid ${T.line};
-    color: ${T.text};
-    font: inherit;
-    font-size: ${FS.md}px;
-    font-weight: 600;
-    cursor: pointer;
-    span {
-        color: ${T.muted};
-        transition: transform 0.2s;
-    }
-    &[aria-expanded="true"] span {
-        transform: rotate(180deg);
-    }
-`;
 
 export const MenuScreen: React.FC<{
     difficulty: Difficulty;
@@ -165,9 +134,9 @@ export const MenuScreen: React.FC<{
             <Small style={{ textAlign: "center", margin: `${SP[2]}px 0 ${SP[4]}px` }}>
                 Best score {progress.best.long || 0} · {starText(progress.stars.long || 0)}
             </Small>
-            <HowToToggle id="rules-toggle" aria-expanded={rules} aria-controls="rules" onClick={() => setRules(r => !r)}>
+            <Disclosure id="rules-toggle" aria-expanded={rules} aria-controls="rules" onClick={() => setRules(r => !r)}>
                 How to play <span aria-hidden>▾</span>
-            </HowToToggle>
+            </Disclosure>
             {rules ? (
                 <div id="rules" style={{ paddingBottom: SP[2] }}>
                     <HowTo>
@@ -182,7 +151,7 @@ export const MenuScreen: React.FC<{
                 <label htmlFor="seed" style={{ fontSize: FS.sm, color: T.muted }}>
                     Seed (the same seed plays the same run)
                 </label>
-                <input id="seed" value={seedText} placeholder="random" maxLength={9} inputMode="numeric" onChange={e => onSeed(e.target.value.replace(/[^0-9]/g, ""))} style={seedInput} />
+                <TextField id="seed" value={seedText} placeholder="random" maxLength={9} inputMode="numeric" onChange={e => onSeed(e.target.value.replace(/[^0-9]/g, ""))} style={seedInput} />
             </Row>
             <Btn small style={{ width: "100%" }} onClick={() => onCatalog()}>
                 <BookIcon /> Catalog {catalogLabel(progress)}
@@ -207,6 +176,25 @@ export const PausedScreen: React.FC<{ onResume: () => void; onRestart: () => voi
                     Menu
                 </Btn>
             </Row>
+        </Card>
+    </Overlay>
+);
+
+/** every floor is built and the shop is bought out: keep playing, or begin a new game (the start screen) */
+export const CompleteScreen: React.FC<{ stars: number; floors: number; onContinue: () => void; onNewGame: () => void }> = ({ stars, floors, onContinue, onNewGame }) => (
+    <Overlay style={{ background: "rgba(8,9,12,0.6)" }}>
+        <Card style={{ maxWidth: 360, textAlign: "center" }} role="dialog" aria-modal="true" aria-labelledby="complete-title">
+            <h2 id="complete-title">The tower is complete</h2>
+            <Stars>{starText(stars)}</Stars>
+            <Small style={{ margin: `${SP[2]}px 0 ${SP[4]}px` }}>
+                Every floor is built (the top one is {floors - 1}), the shop is bought out, and the building is quiet for the night. The owner is impressed.
+            </Small>
+            <Btn primary style={{ width: "100%", marginBottom: SP[2] }} onClick={() => onContinue()}>
+                <PlayIcon size={14} /> Keep playing
+            </Btn>
+            <Btn style={{ width: "100%" }} onClick={() => onNewGame()}>
+                New game
+            </Btn>
         </Card>
     </Overlay>
 );

@@ -23,8 +23,9 @@ export const T = {
 };
 
 // ---- the building: the walls of the floors -----------------------------------------------------------------------------------------
-// Hue runs from red (ground floor) to violet (top floor) and stops there, so the top floor never looks like the ground floor again.
-const MAX_HUE = 270;
+// Hue runs from yellow (ground floor) through green, blue and violet to magenta (top floor) and stops there, so the top floor never looks like the ground floor again.
+const START_HUE = 60;
+const MAX_HUE = 270; // the span of the rainbow: 60 -> 330
 
 /** how a wall is painted: dull (low saturation and lightness), a little see-through */
 export const WALL = { s: 30, l: 30, a: 0.7 };
@@ -35,7 +36,7 @@ export const WALL_NUMBER = { s: 26, l: 50, a: 0.8 };
 /** the lip of the stencil: a faint light edge below and a dark one above, so that the digits look pressed into the plaster */
 export const WALL_NUMBER_EDGE = { light: "rgba(255, 255, 255, 0.12)", dark: "rgba(0, 0, 0, 0.32)" };
 
-export const hueOf = (numberOfFloors: number, floorNumber: number) => (numberOfFloors > 1 ? (MAX_HUE / (numberOfFloors - 1)) * floorNumber : 0);
+export const hueOf = (numberOfFloors: number, floorNumber: number) => START_HUE + (numberOfFloors > 1 ? (MAX_HUE / (numberOfFloors - 1)) * floorNumber : 0);
 
 type Floor = { numberOfFloors: number; floorNumber: number };
 const paint = ({ numberOfFloors, floorNumber }: Floor, c: { s: number; l: number; a: number }) =>

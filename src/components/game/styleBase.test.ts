@@ -3,7 +3,8 @@ import path from "path";
 
 // The bars and their controls keep to one base of sizes (theme.ts: SP, R, FS, H, BAR). A raw number of pixels in one of these
 // components is how the "thousand sizes" mess started: it fails here, so the next one cannot sneak in.
-const SOURCE = fs.readFileSync(path.join(__dirname, "GameStyled.tsx"), "utf8");
+// the bar components are in GameStyled; the buttons (Btn, IconBtn) live in the shared controls (../ui)
+const SOURCE = fs.readFileSync(path.join(__dirname, "GameStyled.tsx"), "utf8") + "\n" + fs.readFileSync(path.join(__dirname, "../ui/Button.tsx"), "utf8");
 const BAR_COMPONENTS = ["Pill", "Display", "ClockChip", "Btn", "IconBtn", "CarChip", "MiniBar", "MiniRow", "Bar", "ShopBtn"];
 const SIZE_PROPS = /^\s*(height|min-height|width|font-size|border-radius|padding|gap|margin)\s*:\s*(.*);\s*$/;
 

@@ -27,7 +27,7 @@ import StickManSet from "../stickman_set/StickManSet";
 import { usePhone } from "../../screen";
 import { WallWear, bulbOf, windowOf, windowVars, socketOf } from "./WallWear";
 import { Burst, useRise, glowStamps, GLOW, GLOW_MS } from "./Burst";
-import { StickManStyled, StickManHead, Hat, ConciergeHat, Socket, STAIR_X, stairW } from "../stickman/StickManStyled";
+import { StickManStyled, StickManHead, ConciergeHat, Socket, STAIR_X, stairW } from "../stickman/StickManStyled";
 
 // the concierge says hello the first time he waves, and then ever more rarely as time goes on: first every third wave, then every fourth...
 // and at last (after 20 minutes of play) only every seventh (his wave is seen often, the word is not)
@@ -231,7 +231,6 @@ const Floor = ({
     const musicFlash = useRise(music);
     const displayFlash = useRise(display ? display.level : 0);
     const sensorFlash = useRise(bought.sensor ? 1 : 0);
-    const engineerFlash = useRise(bought.engineer || 0);
     const dispatcherFlash = useRise(bought.dispatcher || 0);
     const conciergeFlash = useRise(bought.concierge || 0);
 
@@ -393,20 +392,6 @@ const Floor = ({
                                 </Dude>
                             </i>
                         </ConciergeWalk>
-                    ) : null}
-                    {bought.engineer && floorNumber === 0 ? (
-                        <div title="Remote monitoring" style={{ position: "absolute", left: 50, bottom: 3, zIndex: 3, pointerEvents: "none" }}>
-                            <Dude kind="engineer">
-                                <StickManStyled color="#ff8a1f">
-                                    <StickManHead>
-                                        <Hat />
-                                        🙂
-                                    </StickManHead>
-                                </StickManStyled>
-                                <s />
-                            </Dude>
-                            {engineerFlash > 0 ? <Burst key={engineerFlash} /> : null}
-                        </div>
                     ) : null}
                     {bought.concierge && floorNumber === 0 && conciergeFlash > 0 ? (
                         <div style={{ position: "absolute", left: STAIR_X, bottom: 10, width: 0, height: 0, pointerEvents: "none" }}>

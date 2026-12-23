@@ -9,7 +9,8 @@ import { Sim } from "../../simulation/engine";
 import AmbientLife from "./AmbientLife";
 import { SimClock } from "./Clock";
 import { useSoundDirector } from "./useSoundDirector";
-import { Btn, Small } from "./GameStyled";
+import { Small } from "./GameStyled";
+import { Btn } from "../ui";
 
 // The real building, small: the same components, the same engine. The scenario
 // (see game/demos.ts) only puts people and events into it.

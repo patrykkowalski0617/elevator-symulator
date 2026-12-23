@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { CHATS, JOKES, jokeLineMs } from "../../game/jokes";
 import { speak } from "../../game/voice";
-import { Btn, Small } from "./GameStyled";
+import { Small } from "./GameStyled";
+import { Btn } from "../ui";
 import { PlayIcon } from "./icons";
 import { SP, T } from "./theme";
 

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { CONTINENTS, continentOf, findCountry } from "../../game/countries";
 import {
     FAMILIES,
@@ -20,7 +20,8 @@ import {
 } from "../../game/weather";
 import { setWeatherSettings, useWeatherSettings } from "../../game/weatherStore";
 import { LandscapePreview } from "../landscape/Landscape";
-import { Btn, FaceCard, Faces, Small } from "./GameStyled";
+import { FaceCard, Faces, Small } from "./GameStyled";
+import { Btn, Select, SliderField } from "../ui";
 import { SP, T } from "./theme";
 
 /**
@@ -38,7 +39,34 @@ const HOURS: Array<[string, (dayH: number) => number]> = [
 ];
 const hm = (h: number): string => `${Math.floor(h)} h ${Math.round((h % 1) * 60)} min`;
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
-const select: React.CSSProperties = { background: "rgb(30, 34, 41)", color: "inherit", border: `1px solid ${T.line}`, borderRadius: 8, padding: "6px 8px", font: "inherit", maxWidth: "100%" };
+/** the odds of a whole family of weather in a season */
+const familyChance = (season: SeasonId, mix: Settings["mix"], family: FamilyId): number =>
+    chances(season, mix).reduce((a, [id, p]) => (WEATHER_BY_ID[id].family === family ? a + p : a), 0);
+/**
+ * The player sets the odds of one family in the season shown (0..1); the others give way and keep their proportions (if they were all at 0,
+ * they share what is left the way nature shares it). What is stored is still the multiplier of nature's odds, so the rest of the game does not change.
+ */
+const moveShare = (season: SeasonId, mix: Settings["mix"], family: FamilyId, p: number): Settings["mix"] => {
+    const ids = FAMILIES.map(f => f.id).filter(id => familyChance(season, {}, id) > 0);
+    if (!ids.includes(family) || ids.length < 2) {
+        return mix;
+    }
+    const nat = (id: FamilyId) => familyChance(season, {}, id);
+    const cur = (id: FamilyId) => familyChance(season, mix, id);
+    const others = ids.filter(id => id !== family);
+    const curRest = others.reduce((a, id) => a + cur(id), 0);
+    const natRest = others.reduce((a, id) => a + nat(id), 0);
+    const target: { [id: string]: number } = { [family]: p };
+    others.forEach(id => {
+        target[id] = (1 - p) * (curRest > 0.0001 ? cur(id) / curRest : nat(id) / natRest);
+    });
+    const next: Settings["mix"] = { ...mix };
+    ids.forEach(id => {
+        const m = Math.round((target[id] / nat(id)) * 1000) / 1000;
+        next[id] = Math.abs(m - 1) < 0.005 ? 1 : m;
+    });
+    return next;
+};
 const box: React.CSSProperties = { border: `1px solid ${T.line}`, borderRadius: 10, padding: SP[3], marginTop: SP[3] };
 
 const SOURCES: Array<[Source, string, string]> = [
@@ -48,11 +76,27 @@ const SOURCES: Array<[Source, string, string]> = [
     ["fixed", "Always one", "The same season all the time."]
 ];
 
-export const WeatherPanel: React.FC<{ stickTop: number }> = ({ stickTop }) => {
+export const WeatherPanel: React.FC<{ stickTop: number; wide?: boolean }> = ({ stickTop, wide }) => {
     const settings = useWeatherSettings();
     const now = useMemo(() => new Date(), []);
-    const [pvWeather, setPvWeather] = useState<WeatherId>("sunny");
-    const [pvSeason, setPvSeason] = useState<SeasonId>(() => seasonAt(settings, 0, now));
+    // what the player clicked on a card (a season and a weather); every change of the settings above (the source of the seasons, the country, the season, the blend)
+    // takes it back, and the sky follows the settings again: the first weather of the blend, in the season the settings give
+    const [picked, setPicked] = useState<{ season: SeasonId; weather: WeatherId } | null>(null);
+    const mixKey = JSON.stringify(settings.mix);
+    useEffect(() => {
+        setPicked(null);
+    }, [settings.source, settings.country, settings.fixed, mixKey]);
+    const settingsSeason = seasonAt(settings, 0, now);
+    const pvSeason: SeasonId = picked ? picked.season : settingsSeason;
+    const pvWeather: WeatherId = useMemo(() => {
+        if (picked) {
+            return picked.weather;
+        }
+        const list = chances(settingsSeason, settings.mix);
+        const sunny = list.find(c => c[0] === "sunny");
+        return sunny && Object.keys(settings.mix).length === 0 ? "sunny" : list.reduce((a, c) => (c[1] > a[1] ? c : a), list[0])[0];
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [picked, settingsSeason, mixKey]);
     const [pvHour, setPvHour] = useState(1);
     const [pvDir, setPvDir] = useState<1 | -1>(1);
     const preview: Resolved = useMemo(
@@ -69,14 +113,16 @@ export const WeatherPanel: React.FC<{ stickTop: number }> = ({ stickTop }) => {
 
     return (
         <>
-            <Small style={{ marginTop: SP[2] }}>
-                The sky behind the tower has seasons and weather. It colors the hills, the light in the windows, the roof and the foot of the house, and it decides what
-                flies by. A weather lasts a few hours of the clock on the wall and then changes slowly into the next one. It never changes how the tower works.
-            </Small>
-
-            {/* the small sky: it is the sky of the game, drawn by the same code */}
-            <div style={{ position: "sticky", top: stickTop, zIndex: 4, background: "rgb(23, 26, 31)", padding: `${SP[2]}px 0`, marginTop: SP[2] }}>
-                <div style={{ maxWidth: 440 }}>
+            <div style={wide ? { display: "flex", gap: SP[4], alignItems: "flex-start" } : undefined}>
+            {/* the small sky: it is the sky of the game, drawn by the same code (on a wide screen on the left, as the scenes of the other tabs; else above the text) */}
+            <div
+                style={
+                    wide
+                        ? { position: "sticky", top: stickTop + SP[2], zIndex: 4, flex: "0 0 44%", minWidth: 0, marginTop: SP[2] }
+                        : { position: "sticky", top: stickTop, zIndex: 4, background: "rgb(23, 26, 31)", padding: `${SP[2]}px 0`, marginTop: SP[2], order: 0 }
+                }
+            >
+                <div style={wide ? undefined : { maxWidth: 440 }}>
                     <LandscapePreview hour={clockAt} wx={preview} />
                 </div>
                 <div style={{ display: "flex", gap: SP[1], flexWrap: "wrap", alignItems: "center", marginTop: SP[1] }}>
@@ -109,6 +155,12 @@ export const WeatherPanel: React.FC<{ stickTop: number }> = ({ stickTop }) => {
                 </Small>
             </div>
 
+            <div style={wide ? { flex: 1, minWidth: 0 } : undefined}>
+            <Small style={{ marginTop: SP[2] }}>
+                The sky behind the tower has seasons and weather. It colors the hills, the light in the windows, the roof and the foot of the house, and it decides what
+                flies by. A weather lasts a few hours of the clock on the wall and then changes slowly into the next one. It never changes how the tower works.
+            </Small>
+
             <div style={box}>
                 <b>Seasons</b>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: SP[1], margin: `${SP[2]}px 0` }}>
@@ -122,29 +174,21 @@ export const WeatherPanel: React.FC<{ stickTop: number }> = ({ stickTop }) => {
                 {settings.source === "country" ? (
                     <div style={{ marginTop: SP[2] }}>
                         <div style={{ display: "flex", gap: SP[2], flexWrap: "wrap" }}>
-                            <select
-                                aria-label="Continent"
-                                style={select}
+                            <Select
+                                label="Continent"
                                 value={continent}
-                                onChange={e => {
-                                    setContinent(e.target.value);
-                                    const first = CONTINENTS.find(c => c.name === e.target.value)!.countries[0];
-                                    set({ country: first.name });
+                                options={CONTINENTS.map(c => [c.name, c.name])}
+                                onChange={name => {
+                                    setContinent(name);
+                                    set({ country: CONTINENTS.find(c => c.name === name)!.countries[0].name });
                                 }}
-                            >
-                                {CONTINENTS.map(c => (
-                                    <option key={c.name} value={c.name}>
-                                        {c.name}
-                                    </option>
-                                ))}
-                            </select>
-                            <select aria-label="Country" style={select} value={settings.country} onChange={e => set({ country: e.target.value })}>
-                                {CONTINENTS.find(c => c.name === continent)!.countries.map(c => (
-                                    <option key={c.name} value={c.name}>
-                                        {c.name}
-                                    </option>
-                                ))}
-                            </select>
+                            />
+                            <Select
+                                label="Country"
+                                value={settings.country}
+                                options={CONTINENTS.find(c => c.name === continent)!.countries.map(c => [c.name, c.name])}
+                                onChange={name => set({ country: name })}
+                            />
                         </div>
                         {country ? (
                             <Small style={{ marginTop: SP[1] }}>
@@ -159,7 +203,7 @@ export const WeatherPanel: React.FC<{ stickTop: number }> = ({ stickTop }) => {
                 {settings.source === "fixed" ? (
                     <div style={{ display: "flex", flexWrap: "wrap", gap: SP[1], marginTop: SP[2] }}>
                         {SEASONS.map(s => (
-                            <Btn key={s.id} small primary={settings.fixed === s.id} onClick={() => set({ fixed: s.id })}>
+                            <Btn key={s.id} small primary={settings.fixed === s.id} onClick={() => set({ fixed: s.id, mix: {} })}>
                                 {s.icon} {s.name}
                             </Btn>
                         ))}
@@ -173,44 +217,40 @@ export const WeatherPanel: React.FC<{ stickTop: number }> = ({ stickTop }) => {
             </div>
 
             <div style={box}>
-                <b>The blend</b>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: SP[2], flexWrap: "wrap" }}>
+                    <b>The blend</b>
+                    <Btn small disabled={!mixed} onClick={() => set({ mix: {} })}>
+                        Reset all to nature
+                    </Btn>
+                </div>
                 <Small style={{ marginTop: SP[1] }}>
-                    How much of each kind of weather you want, compared with nature (100%). A season can only give what it has: no snow in the summer, however high you turn it. Right now ({SEASON_BY_ID[todaySeason].name.toLowerCase()}) you get:{" "}
-                    {chances(todaySeason, settings.mix)
-                        .map(([id, p]) => `${WEATHER_BY_ID[id].name} ${pct(p)}`)
-                        .join(", ")}
-                    .
+                    The sliders show the odds of each kind of weather in the {SEASON_BY_ID[todaySeason].name.toLowerCase()}; together they always make 100%. Move one and the others give way, keeping their proportions. They sit where nature puts them until you touch them, and they go back there whenever you pick a season. A season can only give what it has: no snow in the summer.
                 </Small>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: `${SP[1]}px ${SP[4]}px`, marginTop: SP[2] }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: `${SP[2]}px ${SP[4]}px`, marginTop: SP[2] }}>
                     {FAMILIES.map(f => {
-                        const v = settings.mix[f.id] === undefined ? 1 : (settings.mix[f.id] as number);
+                        const nature = familyChance(todaySeason, {}, f.id);
+                        const mine = familyChance(todaySeason, settings.mix, f.id);
+                        const has = nature > 0;
                         return (
-                            <label key={f.id} style={{ display: "flex", alignItems: "center", gap: SP[2] }}>
-                                <span style={{ width: 108 }}>
-                                    {f.icon} {f.name}
-                                </span>
-                                <input
-                                    type="range"
+                            <div key={f.id}>
+                                <SliderField
+                                    caption={`${f.icon} ${f.name}`}
+                                    captionWidth={108}
+                                    ariaLabel={f.name + " weather, the odds in percent"}
+                                    value={Math.round(mine * 100)}
                                     min={0}
-                                    max={3}
-                                    step={0.25}
-                                    value={v}
-                                    aria-label={f.name + " weather"}
-                                    onChange={e => set({ mix: { ...settings.mix, [f.id as FamilyId]: parseFloat(e.target.value) } })}
-                                    style={{ flex: 1, minWidth: 0 }}
+                                    max={100}
+                                    step={1}
+                                    disabled={!has}
+                                    readout={pct(mine)}
+                                    onChange={n => set({ mix: moveShare(todaySeason, settings.mix, f.id, n / 100) })}
+                                    style={{ fontSize: "inherit", color: "inherit" }}
                                 />
-                                <span style={{ width: 44, textAlign: "right" }}>{Math.round(v * 100)}%</span>
-                            </label>
+                                <Small style={{ marginLeft: 108 + SP[2] }}>{has ? `nature ${pct(nature)}` : `none in the ${SEASON_BY_ID[todaySeason].name.toLowerCase()}`}</Small>
+                            </div>
                         );
                     })}
                 </div>
-                {mixed ? (
-                    <div style={{ marginTop: SP[2] }}>
-                        <Btn small onClick={() => set({ mix: {} })}>
-                            Back to nature
-                        </Btn>
-                    </div>
-                ) : null}
             </div>
 
             <div style={box}>
@@ -237,16 +277,15 @@ export const WeatherPanel: React.FC<{ stickTop: number }> = ({ stickTop }) => {
                         {chances(s.id).map(([id, natural]) => {
                             const w = WEATHER_BY_ID[id];
                             const mine = chances(s.id, settings.mix).find(c => c[0] === id)![1];
-                            const picked = pvWeather === id && pvSeason === s.id;
+                            const isPicked = pvWeather === id && pvSeason === s.id;
                             return (
                                 <FaceCard
                                     key={id}
                                     seen
                                     onClick={() => {
-                                        setPvWeather(id);
-                                        setPvSeason(s.id);
+                                        setPicked({ season: s.id, weather: id });
                                     }}
-                                    style={{ textAlign: "left", cursor: "pointer", outline: picked ? `2px solid ${T.lamp}` : undefined }}
+                                    style={{ textAlign: "left", cursor: "pointer", outline: isPicked ? `2px solid ${T.lamp}` : undefined }}
                                 >
                                     <b>
                                         {w.icon} {w.name}
@@ -256,13 +295,15 @@ export const WeatherPanel: React.FC<{ stickTop: number }> = ({ stickTop }) => {
                                         Chance in {s.name.toLowerCase()}: {pct(natural)}. About {weatherTempC(s.id, id, 14)}°C by day
                                         {mixed && Math.round(mine * 100) !== Math.round(natural * 100) ? ` (with your blend ${pct(mine)})` : ""}
                                     </div>
-                                    <div style={{ color: T.info, marginTop: SP[1] }}>{picked ? "Playing above" : "Watch"}</div>
+                                    <div style={{ color: T.info, marginTop: SP[1] }}>{isPicked ? (wide ? "Playing on the left" : "Playing above") : "Watch"}</div>
                                 </FaceCard>
                             );
                         })}
                     </Faces>
                 </div>
             ))}
+            </div>
+            </div>
         </>
     );
 };
