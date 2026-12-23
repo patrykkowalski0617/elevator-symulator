@@ -3,6 +3,7 @@
 // over the panels and messages of the game).
 import { hasSample, panOfPerson, playAt } from "../../game/sound";
 import { Voice, speak } from "../../game/voice";
+import { personColor } from "../../palette";
 
 const BASE = 12;
 const SPAN = 16;
@@ -195,10 +196,10 @@ export const intense = (color: string): string => {
     return `hsl(${Math.round(h)}, ${gray ? Math.round(s * 100) : Math.round(Math.min(0.9, s * 1.25 + 0.2) * 100)}%, ${gray ? 55 : Math.round(Math.min(0.58, Math.max(0.46, l + 0.12)) * 100)}%)`;
 };
 
-/** the color of a person: the hue of the wall, vivid and intense (saturated, not neon) */
+/** the color of a person: the hue of the wall of their floor, in the egg-yellow family of the faces (palette.ts: personColor) */
 export const lively = (color: string): string => {
     const hsl = toHsl(color);
-    return hsl ? `hsl(${Math.round(hsl[0])}, 82%, 48%)` : color;
+    return hsl ? personColor(hsl[0]) : color;
 };
 
 /** the CSS variable of a bubble: the edge in the color of its owner */
