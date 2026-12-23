@@ -27,3 +27,6 @@ yarn-error.log*
 
 # local play logs
 /playlogs
+
+# performance study output
+/tools/perf/out

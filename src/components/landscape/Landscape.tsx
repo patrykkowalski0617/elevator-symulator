@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
-import { BuildingContext, GameApiContext, ShaftContext } from "../../context";
+import { BuildingContext, GameApiContext, ShaftSlowContext } from "../../context";
 import BuildingContextProvider from "../../context/BuildingContext";
 import ShaftContextProvider from "../../context/ShaftContext";
 import { NoXmas } from "../xmas/Xmas";
@@ -568,7 +568,7 @@ export const LandscapePreview: React.FC<{ hour: number; wx: Resolved; floors?: n
 };
 
 const Landscape: React.FC = () => {
-    const { sim } = useContext(ShaftContext);
+    const sim = useContext(ShaftSlowContext);
     const { numberOfFloors } = useContext(BuildingContext);
     // no clock yet (the menu): the hour the game starts at, so pressing play does not make the sky jump. Quantized, so it repaints about twice a second at most
     // ?skyhour=19.5 in the address shows the landscape at that hour (to look at it); ?skyweather=rain&skyseason=winter shows that weather

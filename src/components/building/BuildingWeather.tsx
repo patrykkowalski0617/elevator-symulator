@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
-import { ShaftContext } from "../../context";
+import { ShaftSlowContext } from "../../context";
 import { snowCover, roll } from "../../game/weather";
 import { lastStrike, onStrike, useWeather } from "../../game/weatherStore";
 import { setWear } from "../../game/winterwear";
@@ -72,7 +72,7 @@ const Lit = styled.div`
 const tenth = (v: number): number => Math.round(Math.min(1, Math.max(0, v)) * 10) / 10;
 
 const BuildingWeather: React.FC = () => {
-    const { sim } = useContext(ShaftContext);
+    const sim = useContext(ShaftSlowContext);
     const wx = useWeather(sim.timeS);
     const f = wx.fx;
     const [strokeN, setStrokeN] = useState(() => (lastStrike() ? -1 : 0)); // (a stroke from before this house was drawn does not flash it)

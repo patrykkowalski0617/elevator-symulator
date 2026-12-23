@@ -1,5 +1,5 @@
 import React, { useContext } from "react";
-import { ShaftContext } from "../../context";
+import { ShaftSlowContext } from "../../context";
 import { useWeather } from "../../game/weatherStore";
 
 /**
@@ -47,7 +47,7 @@ const deadVars: React.CSSProperties = {
 
 /** wraps the building: the whole house lights up and darkens with the hour, and goes dark in a power cut */
 const BuildingSky: React.FC = ({ children }) => {
-    const { sim } = useContext(ShaftContext);
+    const sim = useContext(ShaftSlowContext);
     // the sky in the windows is as gray as the sky outside (only in a run: the little buildings of the catalog keep their blue sky, whatever the weather)
     const wx = useWeather(sim.timeS);
     const gloom = sim.timeS >= 0 ? Math.round(Math.min(1, wx.fx.gray * 1.1 + wx.fx.deck * 0.3 + wx.fx.dust * 0.3) * 4) / 4 : 0;

@@ -1,6 +1,6 @@
 import React, { useContext } from "react";
 import { rushAt } from "../../game/clock";
-import { ShaftContext } from "../../context";
+import { ShaftSlowContext } from "../../context";
 import { ClockChip } from "./GameStyled";
 import { MoonIcon, SunIcon } from "./icons";
 import { BAR, FS, SP } from "./theme";
@@ -29,6 +29,6 @@ export const GameClock: React.FC<{ hour: number; slim?: boolean }> = ({ hour, sl
 
 /** the same clock over a catalog scene, following the hour of its simulation */
 export const SimClock: React.FC = () => {
-    const { sim } = useContext(ShaftContext);
+    const sim = useContext(ShaftSlowContext);
     return <GameClock hour={sim.clockH} />;
 };

@@ -1,6 +1,7 @@
 import { play } from "../game/sound";
 import { CAR_HERE_EVENT, LAB_TOAST_EVENT, SKILL_WAIT_EVENT } from "../game/uievents";
 import { rec as realRec } from "../game/telemetry";
+import { unstable_batchedUpdates } from "react-dom";
 import React, {
     createContext,
     useContext,
@@ -80,6 +81,13 @@ export const ShaftActionsContext = createContext(
     {} as Pick<IContextProps, "spawnPassengers" | "pokePassenger">
 );
 export const CarCountContext = createContext(0);
+// the same simulation, but refreshed only a few times a second: for what moves slowly (the clock, the sky, the weather, the roof), so that
+// those do not render again with every frame of the cars
+export const ShaftSlowContext = createContext({} as Sim);
+const SLOW_MS = 250;
+// how long a render of the whole building may take before the picture is refreshed less often than the simulation runs (see the frame loop)
+const RENDER_BUDGET_MS = 8;
+const MAX_REFRESH_MS = 120;
 export const GameApiContext = createContext({} as IGameApi);
 
 const MAX_FRAME_MS = 100; // a stalled tab must not make cars teleport
@@ -92,6 +100,7 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
     pausedRef.current = paused;
     const simRef = useRef<Sim>(createSim(numberOfFloors, numberOfCars));
     const [sim, setSim] = useState<Sim>(() => snapshot(simRef.current));
+    const [slow, setSlow] = useState<Sim>(sim);
 
     // floors / cars can be changed while the building is running
     useEffect(() => {
@@ -101,12 +110,31 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
     useEffect(() => {
         let frameId: number;
         let last = performance.now();
+        let lastDraw = 0;
+        let lastSlow = 0;
+        // the cost of drawing the building (a moving average): a heavy building (many people, many cars) is drawn less often than every frame,
+        // the simulation itself still runs on every frame, so the game keeps its speed and does not freeze while it paints
+        let cost = 0;
         const frame = (now: number) => {
             const dt = Math.max(0, Math.min(now - last, MAX_FRAME_MS));
             last = now;
             if (!pausedRef.current) {
                 step(simRef.current, dt);
-                setSim(snapshot(simRef.current));
+                const every = cost > RENDER_BUDGET_MS ? Math.min(MAX_REFRESH_MS, cost * 2) : 0;
+                if (now - lastDraw >= every) {
+                    lastDraw = now;
+                    const snap = snapshot(simRef.current);
+                    const slowDue = now - lastSlow >= SLOW_MS;
+                    const t0 = performance.now();
+                    unstable_batchedUpdates(() => {
+                        setSim(snap);
+                        if (slowDue) {
+                            lastSlow = now;
+                            setSlow(snap);
+                        }
+                    });
+                    cost = cost * 0.8 + (performance.now() - t0) * 0.2;
+                }
             }
             frameId = requestAnimationFrame(frame);
         };
@@ -152,7 +180,9 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
                 fresh.perks = { ...perks };
                 fresh.collect = collect;
                 simRef.current = fresh;
-                setSim(snapshot(fresh));
+                const snap = snapshot(fresh);
+                setSim(snap);
+                setSlow(snap);
             },
             setPerks: perks => {
                 simRef.current.perks = { ...perks };
@@ -302,7 +332,7 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
                 <ShaftContext.Provider
                     value={{ sim, spawnPassengers, pokePassenger }}
                 >
-                    {props.children}
+                    <ShaftSlowContext.Provider value={slow}>{props.children}</ShaftSlowContext.Provider>
                 </ShaftContext.Provider>
             </CarCountContext.Provider>
         </ShaftActionsContext.Provider>

@@ -262,7 +262,7 @@ const beat = (d: HeartbeatDeps) => {
             waiting: sim.passengers.filter(p => p.state === "waiting").length,
             people: sim.passengers.length,
             floorWaiting: sim.passengers.reduce((a: number[], p) => { if (p.state === "waiting") { a[p.from] = (a[p.from] || 0) + 1; } return a; }, []),
-            mu: buildingThroughput(sim.cars.filter(c => !c.oos).length, sim.floors, sim.perks.speed || 0),
+            mu: buildingThroughput(sim.cars.filter(c => !c.oos).length, sim.floors, sim.perks.speed || 0, sim.perks.boardScale, sim.perks.parking),
             broken: sim.cars.some(c => c.oos),
             alarmActive: sim.alarmMs > 0,
             lastAlarmAt: lastAlarmAt.current,

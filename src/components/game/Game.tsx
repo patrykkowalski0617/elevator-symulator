@@ -553,6 +553,12 @@ const Game: React.FC = () => {
         rec("lab", "set " + up.id + " " + next);
         redraw();
     };
+    // performance study only: ?perf in the address hands the measuring script (tools/perf) the lab's levers, in any build
+    useEffect(() => {
+        if (new URLSearchParams(window.location.search).has("perf")) {
+            (window as any).__perf = { api, floors: labSetFloors, level: labLevel };
+        }
+    });
 
     const g = game.current;
     const sim = api.getSim();

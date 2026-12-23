@@ -1,5 +1,5 @@
 import React, { useContext } from "react";
-import { ShaftContext } from "../../context";
+import { ShaftSlowContext } from "../../context";
 import { Resolved, snowCover } from "../../game/weather";
 import { useWeather } from "../../game/weatherStore";
 import { runLook } from "../../game/variety";
@@ -53,7 +53,7 @@ const snowPath = (look: number, down: number): string => {
 
 /** wx: the weather to show instead of the game's (the weather preview of the catalog) */
 const Roof: React.FC<{ wx?: Resolved; compact?: boolean }> = ({ wx: given, compact }) => {
-    const { sim } = useContext(ShaftContext);
+    const sim = useContext(ShaftSlowContext);
     const live = useWeather(sim.timeS);
     const wx = given || live;
     const snow = snowCover(wx.season, wx.fx);

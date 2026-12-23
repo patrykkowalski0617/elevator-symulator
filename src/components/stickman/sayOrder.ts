@@ -218,6 +218,13 @@ export const layoutSays = () => {
     if (!els.length) {
         return;
     }
+    // a lone bubble has nobody to make way for: no measuring (reading the layout right after React wrote the DOM forces a whole layout pass)
+    if (els.length === 1) {
+        if (els[0].style.getPropertyValue("--say-lift") !== "") {
+            els[0].style.removeProperty("--say-lift");
+        }
+        return;
+    }
     const items = els.map(el => {
         const r = el.getBoundingClientRect();
         // where the bubble stands now: the elevator is the `top` of the element, so take it away to get the place it wants
@@ -252,8 +259,13 @@ export const layoutSays = () => {
 };
 
 if (typeof window !== "undefined" && process.env.NODE_ENV !== "test") {
-    const tick = () => {
-        layoutSays();
+    // the bubbles are arranged about 15 times a second, not every frame: that is plenty for a bubble to make way, and each pass costs a layout
+    let lastRun = 0;
+    const tick = (now: number) => {
+        if (now - lastRun >= 66) {
+            lastRun = now;
+            layoutSays();
+        }
         window.requestAnimationFrame(tick);
     };
     window.requestAnimationFrame(tick);

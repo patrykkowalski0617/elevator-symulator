@@ -1,0 +1,3 @@
+#!/bin/bash
+# retry wrapper: rr.sh <script> args...
+for i in 1 2 3; do sleep 6; out=$(node "$@" 2>&1); if ! echo "$out" | grep -q "reading 'find'"; then echo "$out"; exit 0; fi; done; echo "$out"

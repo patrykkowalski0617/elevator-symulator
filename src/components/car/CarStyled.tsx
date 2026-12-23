@@ -7,6 +7,8 @@ export const CarSlot = styled.div<{ numberOfFloors: number }>`
     height: ${props => 100 / props.numberOfFloors}%;
     position: relative;
     flex: none;
+    /* the car moves with every frame: on a layer of its own it is only moved, not painted again (measured: about twice the frames with many people) */
+    will-change: transform;
 `;
 
 export const CarStyled = styled.div<{ numberOfFloors: number }>`

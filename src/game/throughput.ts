@@ -19,15 +19,19 @@ const ACCEL_LOSS_S = 1.5; // starting and braking, per leg
 const LOAD_SHARE = 0.75; // an average cabin is not full
 
 /** people per minute one car carries between the lobby and the floors of a building of this height */
-export const carThroughput = (floors: number, speedLevel: number): number => {
+export const carThroughput = (floors: number, speedLevel: number, boardScale = 1): number => {
     const mean = Math.max(1, (floors - 1) / 2); // the mean floor of a trip from the lobby (floors counted from 0)
     const drive = (2 * mean) / (MAX_SPEED * (1 + SPEED_STEP * speedLevel));
-    const cycle = STOP_S * 2 + (CAR_CAPACITY * BOARD_MS) / 1000 + 2 * ACCEL_LOSS_S + drive;
+    // the door operators (boardScale) make the doors and the boarding faster; the drives make the driving faster
+    const cycle = (STOP_S * 2 + (CAR_CAPACITY * BOARD_MS) / 1000) * boardScale + 2 * ACCEL_LOSS_S + drive;
     return (60 * CAR_CAPACITY * LOAD_SHARE) / cycle;
 };
 
 /** people per minute the whole building can carry: the cars that stand and work (a broken one is not counted) */
-export const buildingThroughput = (workingCars: number, floors: number, speedLevel: number): number => workingCars * carThroughput(floors, speedLevel);
+/** the group control (parking) sends the idle cars where the next calls come from: a few per cent more people carried */
+export const PARKING_GAIN = 1.08;
+export const buildingThroughput = (workingCars: number, floors: number, speedLevel: number, boardScale = 1, parking = false): number =>
+    workingCars * carThroughput(floors, speedLevel, boardScale) * (parking ? PARKING_GAIN : 1);
 
 export const maxPeople = (mu: number, waitS: number = BUILT_FOR_WAIT_S): number => Math.max(2, (mu * waitS) / 60);
 
