@@ -1,5 +1,5 @@
 import { TOOLS, gapOf, toolReady } from "./tools";
-import { CURIOSITIES } from "./curiosities";
+import { CURIOSITIES, WORKERS, workerFree } from "./curiosities";
 
 test("every tool waits its own random gap: never the base alone, never more than base*(1+jitter)", () => {
     const seen = new Set<number>();
@@ -19,4 +19,13 @@ test("the alarm is rare and the phone is common; nothing comes more or less ofte
     const rarity = (id: string) => (CURIOSITIES.find(c => c.id === id) || { rarity: undefined }).rarity;
     expect(rarity("dogwalker")).toBe("rare");
     expect(rarity("phone")).toBeUndefined();
+});
+
+test("one worker of the building at a time: the painter, the cleaner, the gardener and the lamp never come while another one is in", () => {
+    WORKERS.forEach(id => {
+        expect(workerFree(id, false)).toBe(true);
+        expect(workerFree(id, true)).toBe(false);
+    });
+    expect(WORKERS).toEqual(expect.arrayContaining(["painter", "mop"]));
+    expect(workerFree("phone", true)).toBe(true); // the others do not care
 });

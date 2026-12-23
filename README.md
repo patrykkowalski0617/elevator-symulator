@@ -6,13 +6,15 @@ A game about keeping the guests of a growing tower happy. You cheer people up, s
 
 The profile of the game (what it is about, the role of the player and of the game) is [GAME_PROFILE.md](GAME_PROFILE.md).
 
-- **One game is one week** (`src/game/week.ts`), Monday to Sunday, about 28 minutes. **A day is a level** of four minutes: two rushes and a quiet midday.
-- **The goal of the day** is in the top bar: get through to the night (★), with the satisfaction at 50% or more (★★), at 75% or more (★★★), measured when the night closes the day.
-- **The night closes the day.** From 23:54 nobody new comes in, the building empties, and at 01:00 the game stops on the night screen: the stars of the day,
-  the new floor (built in the night, 5 to 11 floors), a strategy for tomorrow (one of three perks). Then the quiet rest of the night is time for the shop.
-- **A lost day** (satisfaction 0, or an overrun lobby) is played again from the night before. **Sunday night wins the week** (up to 21 stars); the next week can be harder.
-- **Every day adds one thing:** Monday the basics, Tuesday VIPs and breakdowns, Wednesday carts and kids, Thursday fire alarms, Friday the heaviest evening,
-  the weekend without a morning rush. Every new shelf of the shop opens in a night.
+- **One game is seven stages** (`src/game/week.ts`), one for every height of the tower: up to floor 4, up to floor 5 ... up to floor 10, about 28 minutes.
+  **A stage is a level**: one day of the clock (four minutes), two rushes and a quiet midday. There are no names of weekdays.
+- **The goal of the stage** is in the top bar: get through to the night (★), with the satisfaction at 50% or more (★★), at 75% or more (★★★), measured when the night closes the stage.
+- **The night closes the stage.** From 23:54 nobody new comes in, the building empties, and at 01:00 the game stops on the night screen: the stars of the stage,
+  the new floor (built in the night), a strategy for the next stage (one of three perks). Then the quiet rest of the night is time for the shop.
+- **A lost stage** (satisfaction 0, or an overrun lobby) is played again from the night before. **The night of the last stage completes the tower** (up to 21 stars); the next tower can be harder.
+- **Every stage adds one thing:** floor 5 VIPs and breakdowns, floor 6 carts and kids, floor 7 fire alarms, stage 5 the heaviest evening, the last two stages a quiet morning.
+  Every new shelf of the shop opens in a night.
+- **One worker at a time.** The painter, the cleaner, the gardener and the caretaker with the lamp never are in the building together (`WORKERS` in `curiosities.ts`).
 - **Crowd.** The demand follows the building a sensible manager has that day (`REF_BUILDING` in `throughput.ts`), not the player's own cars: who builds better has
   shorter queues, who falls behind (or leaves a car broken) has longer ones. The player's own throughput is only a safety cap and the measure of the empty night.
 - **No rubber band.** Characters and events come as often as such things happen in life (`tools.ts`, the rarity of the catalog), never because the bar is high or low.

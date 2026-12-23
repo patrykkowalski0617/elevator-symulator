@@ -200,3 +200,10 @@ Użytkownik oddał decyzje o grywalności projektantowi. Ustalone:
 - **Dni zamiast er 6-minutowych** (każdy dzień dokłada coś nowego):
   pon. podstawy i nauka, wt. VIP-y i awarie, śr. wózki i dzieci, czw. alarmy, pt. najcięższy wieczór tygodnia,
   sob. i nd. bez porannego szczytu, nd. wieczór = finał.
+
+## 6. Poprawka użytkownika (23.12.2026): etapy zamiast dni tygodnia
+
+Budynek nie rośnie o piętro dziennie, więc nie ma nazw dni tygodnia. Gra ma **7 etapów, po jednym na każdą wysokość wieży**: "Stage 1 · up to floor 4",
+"Stage 2 · up to floor 5" ... "Stage 7 · up to floor 10". Etap trwa jedną dobę zegara (rytm doby zostaje: poranny i wieczorny szczyt, pusta noc), noc zamyka
+etap, przegrany etap gra się od nocy przed nim, noc ostatniego etapu kończy grę: "The tower is complete". Pracownicy budynku (malarz, sprzątacz, ogrodnik,
+dozorca z żarówką) są w budynku najwyżej pojedynczo (`WORKERS` w `curiosities.ts`).

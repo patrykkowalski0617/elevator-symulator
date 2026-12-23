@@ -94,6 +94,15 @@ export const EARLY_END = 300;
 export const curiosityTune = { gap: 0 };
 /** the base gap of the surprises on every difficulty, for the whole week (the user: the tower must live all the time, the rare things rare and the everyday
  *  things everyday; the catalog's rarity and the gap of every tool decide which one): Easy is for the story, Hard for survival */
+/**
+ * THE WORKERS OF THE BUILDING (the painter, the cleaner, the gardener, the caretaker with the lamp): at most ONE of them is in the building at a time (the user
+ * saw the painter and the cleaner at once: too much). A worker is "in" from the moment his scene starts until he has left (for the painter and the cleaner:
+ * until they have ridden down; for the others: at most WORKER_S seconds).
+ */
+export const WORKERS = ["painter", "mop", "plant", "bulb"];
+export const WORKER_S: { [id: string]: number } = { painter: 240, mop: 240, plant: 100, bulb: 45 };
+/** may this surprise start now? (false only for a worker while another worker is in the building) */
+export const workerFree = (id: string, busy: boolean): boolean => !busy || !WORKERS.includes(id);
 export const SURPRISE_GAP: { [diff: string]: number } = { easy: 24, normal: 30, hard: 34 };
 export const newCuriosities = (): CuriosityState => ({ next: FIRST_AT, lastAt: {}, history: [], count: 0 });
 

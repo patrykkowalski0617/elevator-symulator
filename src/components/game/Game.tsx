@@ -25,7 +25,7 @@ import { rec, startRun, endRun, abandonRun, setClock } from "../../game/telemetr
 import { patienceLeft } from "../../simulation/engine";
 import { LEVELS, Level } from "../../game/levels";
 import { growthLate, labFloors, levelAt, setLongRules } from "../../game/director";
-import { DAY_NAMES, DayReport, WEEK_DAYS, dayIndexAt, goalText } from "../../game/week";
+import { DayReport, WEEK_DAYS, dayIndexAt, goalText, stageName, topFloorOf } from "../../game/week";
 import {
     GameState,
     newGame,
@@ -563,6 +563,7 @@ const Game: React.FC = () => {
         const onDone = (e: Event) => {
             const sim = api.getSim();
             const floor = Math.min(((e as CustomEvent).detail || {}).floor || 0, sim.floors - 1);
+            run.current.workerUntil = 0; // the worker has finished: from now on his ride down keeps the others away (useHeartbeat)
             if (floor > 0) {
                 spawn(sim, floor, 0, 1);
                 const p = sim.passengers[sim.passengers.length - 1];
@@ -780,12 +781,12 @@ const Game: React.FC = () => {
                     justifyContent: "space-between"
                 }}
             >
-                <span title="The day of the week (a day is a level) and its goal: get through to the night, with the bar at 50% or more for two stars, 75% for three">
-                    {phone ? DAY_NAMES[hudDay].slice(0, 3) : DAY_NAMES[hudDay]}{" "}
-                    <span style={{ color: T.muted, fontWeight: 400 }}>{hudDay + 1}/{WEEK_DAYS}</span>
+                <span title="The stage (one for every height of the tower) and its goal: get through to the night, with the bar at 50% or more for two stars, 75% for three">
+                    {stageName(hudDay)}
+                    <span style={{ color: T.muted, fontWeight: 400 }}>/{WEEK_DAYS}{phone ? "" : ` · up to floor ${topFloorOf(hudDay)}`}</span>
                     {" · "}
                     <span style={{ color: T.lamp }}>{goalText(g.satisfaction)}</span>
-                    {phone ? null : <span style={{ color: T.muted, fontWeight: 400 }}>{` · week ★${g.stars} · `}</span>}
+                    {phone ? null : <span style={{ color: T.muted, fontWeight: 400 }}>{` · tower ★${g.stars} · `}</span>}
                     {phone ? null : DIFFICULTIES[difficulty].name}
                 </span>
                 <span title="The name and the version of the game" style={{ color: T.muted, fontWeight: 400 }}>

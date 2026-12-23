@@ -57,7 +57,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "VIP",
         text: "A gray suit with a red tie, a briefcase and very little patience. A VIP counts the whole trip, waiting plus riding: under 40 seconds pays a fat tip (about 20 coins) and a lot of points, over 75 seconds and the boss hears about it.",
-        where: "From Tuesday",
+        where: "From stage 2 (up to floor 5)",
         chance: "On average one every 60 seconds with top floor 6, 45 with top floor 8, 40 with top floor 10 and 35 with top floor 12.",
         hint: "Wears a tie and carries a briefcase."
     },
@@ -93,7 +93,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Mover with a cart",
         text: "A cart of furniture: 3 of the 4 places, slow to board, and no stairs. Send it with a crowd and somebody stays behind.",
-        where: "From Wednesday, and on moving day",
+        where: "From stage 3 (up to floor 6), and on moving day",
         chance: "A third of the guests with special needs: about one every minute between rush hours.",
         hint: "Takes three places and never apologises."
     },
@@ -102,7 +102,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Naughty kid",
         text: "Gets in and presses four buttons at random. The dots in the corner of the cabin are the floors the car must now visit (one per floor, the top floors on top). A balloon high over his head and no remorse. Getting out, the kid sometimes lets go of the balloon: look up.",
-        where: "From Wednesday",
+        where: "From stage 3 (up to floor 6)",
         chance: "About one every 70 seconds.",
         hint: "Small, quick, and fond of buttons."
     },
@@ -121,7 +121,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Elderly guest",
         text: "Every run has its own regular, with a name and a home floor: off to the shops, back home again. Walks with a stick and takes almost twice as long on the doorstep, but waits half as long again before giving up. Can manage the stairs.",
-        where: "From Monday or from Tuesday (the seed decides)",
+        where: "From stage 1 or 2 (the seed decides)",
         chance: "A new visitor (the elderly regular or a apartment showing) about every 55 seconds after the opening; with both around, half and half.",
         hint: "Lives on the same floor every day. Never in a hurry."
     },
@@ -130,7 +130,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The real estate agent",
         text: "An real estate agent with a clipboard and three buyers with cameras, all to the same floor: up from the lobby to see an apartment, or back down after it. They fill a car exactly; split them and the sale is in danger. The agent keeps them chatting, so they wait a little longer than most.",
-        where: "From Tuesday, Wednesday or Thursday (the seed decides)",
+        where: "From stage 2, 3 or 4 (the seed decides)",
         chance: "Shares the 55-second draw with the elderly regular.",
         hint: "Four people, one set of keys."
     },
@@ -310,8 +310,8 @@ export const CATALOG: Entry[] = [
         id: "picks",
         cat: "upgrades",
         name: "A strategy for every new floor",
-        text: "Every night from Monday to Saturday a new floor is built, and the night screen offers three of seven strategies; you keep one for the rest of the week: patient tenants (+12% patience), higher rent (+15% pay), a forgiving building (15% less satisfaction lost), greased doors (10% faster boarding), a direct line (send a car twice as often), soundproofing (20% less bother), a gentle door sensor (held doors stay open 50% longer). Six a week; the seed decides which ones you are offered.",
-        where: "The night screen, Monday to Saturday",
+        text: "Every night of the first six stages a new floor is built, and the night screen offers three of seven strategies; you keep one for the rest of the game: patient tenants (+12% patience), higher rent (+15% pay), a forgiving building (15% less satisfaction lost), greased doors (10% faster boarding), a direct line (send a car twice as often), soundproofing (20% less bother), a gentle door sensor (held doors stay open 50% longer). Six a game; the seed decides which ones you are offered.",
+        where: "The night screen, stages 1 to 6",
         hint: "A gift with every new floor."
     },
 
@@ -320,7 +320,7 @@ export const CATALOG: Entry[] = [
         id: "flow",
         cat: "events",
         name: "Rush hours",
-        text: "A day passes every four minutes; the clock in the top bar keeps the time. 6-9: everybody leaves for work and the crowd heads down to the lobby. 15-18: everybody comes home and heads up. In a rush hour the clock turns red. Saturday and Sunday have no morning rush; Friday evening is the busiest of the week. From midnight the house sleeps: nobody new comes in, the building empties, and at one the night closes the day. After dark the hall lamps come on.",
+        text: "A day passes every four minutes; the clock in the top bar keeps the time. 6-9: everybody leaves for work and the crowd heads down to the lobby. 15-18: everybody comes home and heads up. In a rush hour the clock turns red. The last two stages have a quiet morning; the evening of stage 5 is the busiest of the game. From midnight the house sleeps: nobody new comes in, the building empties, and at one the night closes the day. After dark the hall lamps come on.",
         where: "Always: watch the clock",
         chance: "Every day, again and again.",
         hint: "Tick, tock."
@@ -328,19 +328,19 @@ export const CATALOG: Entry[] = [
     {
         id: "week",
         cat: "events",
-        name: "One week in the tower",
-        text: "A game is one week, Monday to Sunday, and every day is a level. Get through the day to the night: one star. Two if the satisfaction is at 50% or more at the end of the day, three at 75% or more; the top bar says where you stand. At one in the night the building is empty and the night screen closes the day: its stars, the new floor, a strategy for tomorrow, and a quiet hour for the shop. If the satisfaction hits zero or a lobby is overrun, the day is lost and you play it again from the night before. Get through Sunday and the week is won: up to 21 stars. The next week can be harder.",
+        name: "Seven stages, seven heights",
+        text: "A game has seven stages, one for every height of the tower: up to floor 4, then up to floor 5, and so on up to floor 10. A stage is one day of the clock. Get through it to the night: one star. Two if the satisfaction is at 50% or more at the end of the day, three at 75% or more; the top bar says where you stand. At one in the night the building is empty and the night screen closes the stage: its stars, the new floor, a strategy for the next stage, and a quiet hour for the shop. If the satisfaction hits zero or a lobby is overrun, the stage is lost and you play it again from the night before. Get through the last stage and the tower is complete: up to 21 stars. The next tower can be harder.",
         where: "Always: the top bar",
         chance: "Every game.",
-        hint: "Seven days, seven nights."
+        hint: "Floor by floor."
     },
     {
         id: "growth",
         cat: "events",
         name: "The tower grows",
-        text: "The builders come at night, when the building is empty: every night from Monday to Saturday the owner adds one floor, from floor 4 up to floor 10 at the top, and you choose one of three strategies for it. New tenants move in, and new trouble moves in with them, one thing a day: VIPs and breakdowns from Tuesday, kids and furniture carts from Wednesday, fire alarms from Thursday. Salaries, subscriptions and the electricity of the cars rise 18% with every floor above floor 4. A new shelf opens in the shop with every new floor, and the next level of an upgrade a minute after the one before. The first minute and a half of Monday is always calm.",
-        where: "Every night, Monday to Saturday",
-        chance: "Six times a week; then the tower is complete.",
+        text: "The builders come at night, when the building is empty: in the night of every stage but the last the owner adds one floor, from floor 4 up to floor 10 at the top, and you choose one of three strategies for it. New tenants move in, and new trouble moves in with them, one thing a stage: VIPs and breakdowns with floor 5, kids and furniture carts with floor 6, fire alarms with floor 7. Salaries, subscriptions and the electricity of the cars rise 18% with every floor above floor 4. A new shelf opens in the shop with every new floor, and the next level of an upgrade a minute after the one before. The first minute and a half of the game is always calm.",
+        where: "The night of stages 1 to 6",
+        chance: "Six times a game; then the tower is complete.",
         hint: "Up, and up."
     },
     {
@@ -357,7 +357,7 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Breakdown",
         text: "No warning. The car finishes its last trip under a yellow LAST TRIP strip, then stops. Click it to call the engineer; the sign on it tells you how it goes. Without a contract he takes his time. Left alone, the car comes back by itself... eventually.",
-        where: "From Tuesday, with 2+ cars",
+        where: "From stage 2 (up to floor 5), with 2+ cars",
         chance: "Rare: about one every two and a half minutes (almost four with a maintenance contract, five at its level 2), once or twice a day. One car at a time, and never within a minute of a repair.",
         hint: "Everything breaks eventually."
     },
@@ -366,8 +366,8 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Fire alarm",
         text: "Red strobes on every floor. All cars go down to the ground floor, riders get out there, everybody waiting takes the stairs (the concierge too). When it is over, everybody carries on from wherever they ended up. Usually a drill; sometimes somebody at a house-warming has burnt the snacks. No penalty, and 20 coins for keeping calm.",
-        where: "From Thursday",
-        chance: "Rare: a few times a week at most, never twice within 8 minutes.",
+        where: "From stage 4 (up to floor 7)",
+        chance: "Rare: a few times a game at most, never twice within 8 minutes.",
         hint: "Everybody out!"
     },
     {
@@ -375,8 +375,8 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Moving day",
         text: "Somebody is moving out: three carts of furniture on one upper floor, all bound for the lobby. Each takes three of the four places, so each needs a car to itself. The apartment will not stay empty for long.",
-        where: "By day, from Tuesday",
-        chance: "A planned event: one every 2-3 minutes from Tuesday, each at its own time of day. Every kind comes once before any comes again.",
+        where: "By day, from stage 2",
+        chance: "A planned event: one every 2-3 minutes from stage 2, each at its own time of day. Every kind comes once before any comes again.",
         hint: "Everything must go."
     },
     {
@@ -384,8 +384,8 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "New tenants",
         text: "New tenants move in: two carts of furniture wait in the lobby, bound for the apartment that was left empty on moving day (or for one of the newest floors). Each takes three of the four places. Their house-warming is next.",
-        where: "By day, from Tuesday",
-        chance: "A planned event: one every 2-3 minutes from Tuesday, each at its own time of day. Every kind comes once before any comes again.",
+        where: "By day, from stage 2",
+        chance: "A planned event: one every 2-3 minutes from stage 2, each at its own time of day. Every kind comes once before any comes again.",
         hint: "Everything must come in."
     },
     {
@@ -393,8 +393,8 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The party guests",
         text: "New tenants celebrate: six people in party hats and bow ties, all going to the same floor. They arrive as one crowd and, later, leave as one. Send a car. Or two. And keep an eye on the snacks.",
-        where: "In the evening, from Tuesday",
-        chance: "A planned event: one every 2-3 minutes from Tuesday, each at its own time of day. Every kind comes once before any comes again.",
+        where: "In the evening, from stage 2",
+        chance: "A planned event: one every 2-3 minutes from stage 2, each at its own time of day. Every kind comes once before any comes again.",
         hint: "Bring a bottle."
     },
     {
@@ -402,8 +402,8 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The investors",
         text: "The owner shows the tower to investors: three VIPs in the lobby at once, three suits that arrive together, ride to one floor together and leave together, three short tempers.",
-        where: "Late in the morning, from Tuesday",
-        chance: "A planned event: one every 2-3 minutes from Tuesday, each at its own time of day. Every kind comes once before any comes again.",
+        where: "Late in the morning, from stage 2",
+        chance: "A planned event: one every 2-3 minutes from stage 2, each at its own time of day. Every kind comes once before any comes again.",
         hint: "The owner has guests."
     },
     {
@@ -411,8 +411,8 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Heat wave",
         text: "For 90 seconds everybody who arrives has only 80% of their usual patience. Those already waiting keep theirs.",
-        where: "Around midday, from Tuesday",
-        chance: "A planned event: one every 2-3 minutes from Tuesday, each at its own time of day. Every kind comes once before any comes again.",
+        where: "Around midday, from stage 2",
+        chance: "A planned event: one every 2-3 minutes from stage 2, each at its own time of day. Every kind comes once before any comes again.",
         hint: "Somebody open a window."
     },
     {
@@ -564,8 +564,8 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Power cut",
         text: "18 seconds of darkness. It always strikes while a car is moving with riders inside. The breaker slams, every lamp in the building goes out (by day the sun still shines through the windows, so it only dims; at night the building goes dark) and every car stops where it is. The riders shut inside scream and panic, and the people waiting keep losing patience. Whoever is in a car with its doors still open runs for the stairs; people on wheels stay inside. Then the tubes flicker, the breaker slams back in, a bell rings, and everything picks up where it left off.",
-        where: "By day, from Thursday",
-        chance: "Very rare: a planned event, once or twice a week, never twice within 15 minutes.",
+        where: "By day, from stage 4 (up to floor 7)",
+        chance: "Very rare: a planned event, once or twice a game, never twice within 15 minutes.",
         hint: "Eighteen seconds of darkness."
     },
     {

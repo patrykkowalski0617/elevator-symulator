@@ -14,14 +14,13 @@ import {
     rushAt,
     UPGRADES
 } from "../../game/game";
-import { weekdayAt } from "../../game/clock";
 import { DayReport, DayStart, NIGHT_WAIT_S, WEEK_DAYS, dayIndexAt, dayStartOf, nightAt, reportOf } from "../../game/week";
 import { buildingThroughput } from "../../game/throughput";
 import { ERA_S, OPENING_S, growthAt, latecomerChance, senseAt, SCRUTINY_S, oldManDue, levelAt, planTick, deferGrowth, nearGrowth, resetGrowth } from "../../game/director";
 import { Progress, saveProgress } from "../../game/storage";
 import { RunPlan, isOpen, LEVEL_STEP_S } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
-import { CuriosityState, SURPRISE_GAP, canApplyCuriosity, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget } from "../../game/curiosities";
+import { CuriosityState, SURPRISE_GAP, WORKERS, WORKER_S, workerFree, canApplyCuriosity, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget } from "../../game/curiosities";
 import { launchSurprise } from "./surprises";
 import { SceneRoom, newSceneRoom, lobbyCrowd, windowCrowd, roomBlocks, SCENE_ROOM_S, SEEK_GIVE_UP_S, EXEMPT } from "../../game/sceneroom";
 import { AutoMemory, Story, newStory, callOldMan, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
@@ -52,6 +51,7 @@ export interface RunRef {
     done: boolean; // the week is over (won on Sunday night)
     nightShown?: number; // the last day whose night closing has been shown (week.ts)
     pendingPick?: string[]; // the perks of the floor built this night: offered on the night screen
+    workerUntil?: number; // a worker of the building (WORKERS) is in until then: no second one comes (the painter and the cleaner: until they have ridden down)
     dayStart?: DayStart; // the counters of the game at the morning of this day (the night tells what the day alone brought)
     pace?: PaceState; // what the pacer has handed out (pacing.ts)
     cur?: CuriosityState; // the little surprises (curiosities.ts)
@@ -61,7 +61,6 @@ export interface RunRef {
     santaEra?: number; // the era (six minutes) in which Santa's moment was drawn (December only)
     santaAt?: number; // the second of the run when Santa comes in that era
     santaDone?: boolean; // he has come in that era
-    lastWd?: number; // the weekday last announced (the week of the run: Saturday and Monday are told)
     fillerAt?: number; // when the next filler of the sky may fly (see FILLER_MAX_FLOORS)
 }
 
@@ -172,18 +171,6 @@ const beat = (d: HeartbeatDeps) => {
         }
     }
 
-    // the week: Saturday and Monday are told once (a weekend is a different day: no morning rush)
-    const wd = weekdayAt(t);
-    if (run.current.lastWd !== wd) {
-        const before = run.current.lastWd;
-        run.current.lastWd = wd;
-        if (before !== undefined && wd === 5) {
-            toast("Saturday: nobody hurries to work today.", "surge");
-        } else if (before !== undefined && wd === 0) {
-            toast("Monday: the morning rush is back.", "surge");
-        }
-    }
-
     // the first things a player meets: the guests, the day, and everything the shop shows
     ["guest", "flow", "week"].forEach(markSeen);
     // the behaviours are written down the moment a guest does them, however they came about (everyday phone use, the elevator group's headphones, a lab guest)
@@ -284,8 +271,17 @@ const beat = (d: HeartbeatDeps) => {
     const cur = run.current.cur || (run.current.cur = newCuriosities());
     curiosityTune.gap = SURPRISE_GAP[g.diff] || SURPRISE_GAP.normal;
     g.sense = senseAt(t, run.current.scrutinyUntil || 0);
+    // one worker of the building at a time: the painter or the cleaner riding down still counts
+    const room0 = run.current.room;
+    const workerBusy =
+        t < (run.current.workerUntil || 0) || sim.passengers.some(p => p.paint || p.cleaner) || (!!room0 && !!room0.seeking && WORKERS.includes(room0.seeking.id));
+    const workerIn = (id: string) => {
+        if (WORKERS.includes(id)) {
+            run.current.workerUntil = t + (WORKER_S[id] || 60);
+        }
+    };
     const seenBefore = (id: string) => !!(progress.current.seen || {})["cur:" + id];
-    const curId = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isNight(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), seenBefore, g.satisfaction);
+    const curId = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isNight(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id) && workerFree(id, workerBusy) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), seenBefore, g.satisfaction);
     if (oldManDue(t, run.current.liftAt === undefined ? -9999 : run.current.liftAt, TICK_MS, Math.random)) {
         // the elevator group: the old man "no rush", or a guest who puts on headphones and listens until he leaves
         const phones = Math.random() < 0.35 && canApplyCuriosity(sim, "headphones");
@@ -304,6 +300,7 @@ const beat = (d: HeartbeatDeps) => {
             if (EXEMPT.includes(curId)) {
                 // the painter and the cleaner do not wait for an empty lobby (sceneroom.ts): the emptiest place is enough
                 launchSurprise(sim, curId, Math.random, false, sceneTarget(curId, sim.floors, Math.random, (f, side) => lobbyCrowd(sim, f, side)));
+                workerIn(curId);
             } else if (!room.seeking && t >= room.until) {
                 room.seeking = { id: curId, since: t };
             }
@@ -344,8 +341,9 @@ const beat = (d: HeartbeatDeps) => {
         }
         if (t - sk.since > SEEK_GIVE_UP_S) {
             room.seeking = undefined; // no fitting place for a minute: this scene does not happen now (the building is never emptied for it)
-        } else if (crowd(sk.spot.floor, sk.spot.side) === 0) {
+        } else if (crowd(sk.spot.floor, sk.spot.side) === 0 && !(t < (run.current.workerUntil || 0) || sim.passengers.some(p => p.paint || p.cleaner))) {
             launchSurprise(sim, sk.id, Math.random, false, sk.spot);
+            workerIn(sk.id);
             room.floor = sk.spot.floor;
             room.until = t + (SCENE_ROOM_S[sk.id] || 15);
             room.playId = sk.id;
@@ -529,7 +527,7 @@ const beat = (d: HeartbeatDeps) => {
         }
     }
     // THE NIGHT CLOSES THE DAY (week.ts): at 01:00, when the building has emptied out and the new floor is built, the game stops on the night screen:
-    // the stars of the day, the choice of a strategy, the shop. Sunday night ends the week.
+    // the stars of the stage, the choice of a strategy, the shop. The night of the last stage ends the game.
     const day = dayIndexAt(t);
     if (!run.current.dayStart) {
         run.current.dayStart = dayStartOf(g);
@@ -548,7 +546,7 @@ const beat = (d: HeartbeatDeps) => {
         if (day >= WEEK_DAYS - 1) {
             run.current.done = true;
             g.status = "won";
-            g.why = "The week is over, and the tenants are staying.";
+            g.why = "Every floor is built, up to floor 10, and the tenants are staying.";
             p.stars.long = Math.max(p.stars.long || 0, g.stars);
         }
         saveProgress(p);

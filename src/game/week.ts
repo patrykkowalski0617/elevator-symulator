@@ -1,13 +1,23 @@
-// THE WEEK (GAME_PROFILE.md): one game is one week in the tower, Monday to Sunday. A DAY IS A LEVEL: it starts at 5:00 in the morning, has its two rushes,
+// THE STAGES (GAME_PROFILE.md): one game is seven stages, one for every height of the tower: the tower up to floor 4, then up to floor 5 ... up to floor 10.
+// A stage lasts one day of the clock (not a day of the week: the user, the tower does not grow by a floor a day for real; there are no weekday names). A STAGE
+// IS A LEVEL: it starts at 5:00 in the morning, has its two rushes,
 // and ends in the night, when the building has emptied out. The night is the closing of the level: the summary with the stars of the day, the new floor,
 // the choice of a strategy for tomorrow, the shop. The game waits on that screen until the player starts the next day.
-// A lost day is played again from its morning (the building and the coins of the night before). The week is won on Sunday night.
+// A lost stage is played again from the night before it (the building and the coins of that night). The game is won in the night of the last stage.
+// (the code still says "day" for a stage: one stage is one day of the clock)
 import { ENDLESS_S_PER_H, DAY_START_H } from "./clock";
 
 /** seconds of one day of the clock (05:00 to 05:00) */
 export const DAY_S = 24 * ENDLESS_S_PER_H;
 export const WEEK_DAYS = 7;
-export const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+/** the top floor of the tower in the first stage (floors count from 0: five floors are "the tower up to floor 4") */
+export const FIRST_TOP_FLOOR = 4;
+/** the top floor of the tower during this stage */
+export const topFloorOf = (stage: number): number => FIRST_TOP_FLOOR + Math.max(0, Math.min(WEEK_DAYS - 1, stage));
+/** "Stage 2" */
+export const stageName = (stage: number): string => `Stage ${Math.max(0, Math.min(WEEK_DAYS - 1, stage)) + 1}`;
+/** "the tower up to floor 5" */
+export const stageTower = (stage: number): string => `the tower up to floor ${topFloorOf(stage)}`;
 
 /** the day (level) of this second of the run: 0 = Monday, from 05:00 to 05:00 */
 export const dayIndexAt = (timeS: number): number => Math.max(0, Math.floor(timeS / DAY_S));
@@ -19,7 +29,7 @@ export const NIGHT_H = 1;
 export const nightAt = (day: number): number => day * DAY_S + (24 + NIGHT_H - (DAY_START_H + 1)) * ENDLESS_S_PER_H;
 /** the night waits at most this long for the last people to leave (and for the floor that waits for a broken car to be repaired) */
 export const NIGHT_WAIT_S = 25;
-/** the end of the week: Sunday night */
+/** the end of the game: the night of the last stage */
 export const WEEK_END_S = nightAt(WEEK_DAYS - 1);
 
 /** THE GOAL OF THE DAY, shown in the HUD from the morning: survive to the night (one star), with the bar at 50 or more (two), at 75 or more (three) */
