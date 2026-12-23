@@ -4,7 +4,10 @@ import {
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
 import { newGame, applyEvent, perksFor, priceOf, UPGRADES, hourAt, isNight, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
-import { dayAt, isHushed } from "./clock";
+import { isHushed, ENDLESS_S_PER_H, DAY_START_H, HUSH_FROM_H } from "./clock";
+
+/** the number of the night a moment belongs to (a hush lasts over midnight: both halves are one night) */
+const nightOf = (timeS: number): number => Math.floor((DAY_START_H + 1 + timeS / ENDLESS_S_PER_H + (24 - HUSH_FROM_H)) / 24);
 import { buildingThroughput } from "./throughput";
 import { newOverrun, stepOverrun } from "./overrun";
 import { ERA_S, ERAS, RUN_S, eraIndexAt, growthAt, levelAt, latecomerChance, senseAt, SCRUTINY_S, barBite, barLift, planTick, deferGrowth, resetGrowth, nearGrowth } from "./director";
@@ -210,15 +213,15 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             noted(pace, "curiosity", t);
         }
         const hushNow = isHushed(hourAt(t));
-        if (t > 120 && hushWas && !hushNow && !nightsEmpty.has(dayAt(t - 1))) {
+        if (t > 120 && hushWas && !hushNow && !nightsEmpty.has(nightOf(t - 1))) {
             nightLeft.push("alarm" + (sim.alarmMs > 0) + " oos" + sim.cars.some(c => c.oos) + " h" + hourAt(t).toFixed(1) + " " + sim.passengers.map(p => p.kind + ":" + p.state + (p.viaStairs ? ":stairs" : "") + ":" + p.from + ">" + p.to).join(","));
         }
         if (t > 120 && hushWas && !hushNow) {
-            nightsSeen.add(dayAt(t - 1)); // a night counts when it is over (a game that ended in the middle of one does not)
+            nightsSeen.add(nightOf(t - 1)); // a night counts when it is over (a game that ended in the middle of one does not)
         }
         hushWas = hushNow;
         if (t > 120 && isHushed(hourAt(t))) {
-            const night = dayAt(t);
+            const night = nightOf(t);
             if (sim.passengers.length === 0) {
                 nightsEmpty.add(night);
             }
