@@ -1,7 +1,7 @@
 import { stampSay, sayZ, setSayOwner, sayEdge, lively } from "./sayOrder";
 import { WinterWear } from "./Winter";
 import { Carry } from "./Carry";
-import { isSoundFrozen, panOfPerson, playAt, whistle } from "../../game/sound";
+import { isSoundFrozen, isWhistlerSounding, panOfPerson, playAt } from "../../game/sound";
 
 import { Attrs, attrKey, HeadWear } from "./Attrs";
 import React, { useContext, useEffect, useRef, useState } from "react";
@@ -47,7 +47,7 @@ import {
     spotVars
 } from "./StickManStyled";
 
-// people wear lively colors: the hue of their floor, but saturated (the color of the wall itself is a dull one)
+// people wear lively colors: the hue of their floor, livelier than the dull wall and warmed so it fits the warm building
 const vivid = lively;
 
 // people are a little bigger than their layout box (the boxes and slots stay as they are)
@@ -371,44 +371,20 @@ const StickMan = ({ data, index }: StickManProps) => {
     const phoneNow = mood === "phone";
     // the head is bowed over the phone: whatever is worn on it turns with it (the same turn as the music lover's headphones)
     const bowStyle: React.CSSProperties | undefined = phoneNow ? { transform: `rotate(${side === "right" ? -24 : 24}deg)`, transformOrigin: "6px 13px" } : undefined;
-    // the railing painter whistles a tune now and then (the cleaner whistles in his lobby scene): the lips are pursed (😗) in time with it, and a soft whistle is heard
-    const whistler = !!data.paint;
+    // the railing painter and the cleaner whistle on their ride down (game/sound.ts plays the tune, see scenes.tsx): the lips are pursed (😗) while it sounds
+    const whistler = !!data.paint || data.look === "cleaner";
     const [pursed, setPursed] = useState(false);
     useEffect(() => {
         if (!whistler) {
             return;
         }
         let timer = 0;
-        let alive = true;
-        const later = (fn: () => void, ms: number) => {
-            timer = window.setTimeout(() => alive && fn(), ms);
+        const pucker = (on: boolean) => {
+            setPursed(on && isWhistlerSounding() && !isSoundFrozen());
+            timer = window.setTimeout(() => pucker(!on), on ? 200 + Math.random() * 350 : 150 + Math.random() * 250);
         };
-        const rest = () => later(begin, 9000 + Math.random() * 16000);
-        const begin = () => {
-            const sec = 5 + Math.random() * 3;
-            const heard = whistle(sec, () => panOfPerson(id) || 0);
-            const until = Date.now() + sec * 1000;
-            const pucker = (on: boolean) => {
-                setPursed(on);
-                if (Date.now() > until || isSoundFrozen()) {
-                    setPursed(false);
-                    rest();
-                } else {
-                    later(() => pucker(!on), on ? 200 + Math.random() * 350 : 150 + Math.random() * 250);
-                }
-            };
-            // without the recording nobody whistles (the lips stay as they are)
-            if (heard) {
-                pucker(true);
-            } else {
-                rest();
-            }
-        };
-        later(begin, 3000 + Math.random() * 9000);
-        return () => {
-            alive = false;
-            window.clearTimeout(timer);
-        };
+        pucker(true);
+        return () => window.clearTimeout(timer);
     }, [whistler]);
     // a yawn is heard (a recorded one, when there is one) as it begins
     useEffect(() => {

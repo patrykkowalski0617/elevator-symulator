@@ -12,7 +12,7 @@ import { Figure, SCENE_EVENT, WATERED_EVENT, sceneAfter, sceneCancel } from "./s
 // not by the single lobbies, so that he never leaves the picture: he goes from plant to plant, across in front of the elevators, up the stairs
 // when the next plant is on a higher floor, waters each one, and after the last he walks away and fades. The lobbies only hear that a plant has been watered.
 
-const Layer = styled.div`
+export const Layer = styled.div`
     position: absolute;
     left: 0;
     right: 0;
@@ -21,28 +21,30 @@ const Layer = styled.div`
     z-index: 8;
     pointer-events: none;
 `;
-const Mover = styled.div<{ anim: ReturnType<typeof keyframes>; s: number }>`
+export const Mover = styled.div<{ anim: ReturnType<typeof keyframes>; s: number }>`
     position: absolute;
     margin-left: -5px;
     animation: ${props => props.anim} ${props => props.s}s linear both;
 `;
 
 const walks: { [key: string]: ReturnType<typeof keyframes> } = {};
-/** the keyframes of the whole walk: the position (in the lobby, or on the stairs), the height and how visible he is, all on one clock */
-const walkFrames = (plan: GardenPlan, floors: number, shaftPx: number) => {
-    const key = plan.key + "|" + floors + "|" + shaftPx + "|" + STAIR_X + "|" + stairW();
+/** the keyframes of a walk through the building: the position (in a lobby, in front of the shafts, or on the stairs), the height and how
+ * visible he is, all on one clock (the gardener and the cleaner, Cleaner.tsx, walk like this) */
+export const routeFrames = (id: string, points: GardenPoint[], total: number, floors: number, shaftPx: number) => {
+    const key = id + "|" + floors + "|" + shaftPx + "|" + STAIR_X + "|" + stairW();
     if (!walks[key]) {
         // a lobby is half of what the shafts leave, less the 2 px wall
         const lobby = `((100% - ${shaftPx}px) / 2 - 2px)`;
         const x = (p: GardenPoint) =>
             p.side === "left" ? `calc(2px + ${p.pct / 100} * ${lobby} + ${p.px}px)` : `calc((100% - ${shaftPx}px) / 2 + ${shaftPx}px + ${p.pct / 100} * ${lobby} + ${p.px}px)`;
-        const body = plan.points
-            .map(p => `${((p.t / plan.total) * 100).toFixed(3)}% { left: ${x(p)}; bottom: calc(${p.y} * (100% / ${floors}) + 2px); opacity: ${p.o}; }`)
+        const body = points
+            .map(p => `${((p.t / Math.max(0.001, total)) * 100).toFixed(3)}% { left: ${x(p)}; bottom: calc(${p.y} * (100% / ${floors}) + 2px); opacity: ${p.o}; }`)
             .join(" ");
         walks[key] = keyframes`${body}`;
     }
     return walks[key];
 };
+const walkFrames = (plan: GardenPlan, floors: number, shaftPx: number) => routeFrames(plan.key, plan.points, plan.total, floors, shaftPx);
 
 interface Walk {
     key: number;

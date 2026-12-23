@@ -57,7 +57,7 @@ export const gardenStops = (start: GardenStop, count: number, floors: number, de
 };
 
 /** the foot of the flight of this floor and its top (the same as the foot of the flight above): the flights lean one way and the other */
-const flightFoot = (floor: number, m: GardenMetrics): number => (floor % 2 === 0 ? m.stairX : m.stairX + m.stairW) + 3;
+export const flightFoot = (floor: number, m: { stairX: number; stairW: number }): number => (floor % 2 === 0 ? m.stairX : m.stairX + m.stairW) + 3;
 
 /** the plan of the whole walk through these plants. `enter` is where in the first lobby he comes in (percent), `gone` where he leaves at the end. */
 export const planGarden = (stops: GardenStop[], m: GardenMetrics, demo: boolean, enter?: number): GardenPlan => {

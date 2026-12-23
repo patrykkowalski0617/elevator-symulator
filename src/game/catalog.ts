@@ -428,7 +428,7 @@ export const CATALOG: Entry[] = [
         id: "painter",
         cat: "people",
         name: "The painter",
-        text: "A painter in white overalls and a paper hat climbs the stairs with a bucket and paints every railing, from the ground floor to the top, leaving a WET PAINT sign behind. Then he takes the elevator down like anybody else. The railings keep the color for the rest of the run, and floors built later get it too. If he comes again, he paints over it in a new color: red first, then cream, green, yellow, blue.",
+        text: "A painter in white overalls and a paper hat climbs the stairs with a bucket and paints every railing, from the ground floor to the top, leaving a WET PAINT sign behind. Then he takes the elevator down like anybody else. He whistles the whole time he is in the building (the whole tune from start to end, a short pause, the tune again), and stops when the fire alarm sounds. The railings keep the color for the rest of the run, and floors built later get it too. If he comes again, he paints over it in a new color: red first, then cream, green, yellow, blue.",
         where: "The stairs, all the way up",
         chance: "A very rare surprise: once in a long while.",
         hint: "The railings will never be the same."
@@ -527,7 +527,7 @@ export const CATALOG: Entry[] = [
         id: "mop",
         cat: "people",
         name: "The cleaner",
-        text: "The cleaner, the caretaker of the building, comes in from the street with a mop and a bucket and works his way up: both lobbies of every floor, a pale blue wet patch (it comes in seven shapes: a pool, a streak, blobs, a trail of drops, slanted strokes...) and a yellow WET FLOOR sign left behind (they go together), then up the stairs to the next. At the top he rides the elevator down. He whistles the whole time (a tune, five seconds of silence, the next tune) until he is done with the building, and stops when the fire alarm sounds. It takes a few minutes.",
+        text: "The cleaner, the caretaker of the building, comes in from the street with a mop and a bucket and works his way up: both lobbies of every floor, a pale blue wet patch (it comes in seven shapes: a pool, a streak, blobs, a trail of drops, slanted strokes...) and a yellow WET FLOOR sign left behind (they go together), then up the stairs to the next. He is one man the whole way: from the left lobby he walks across in front of the elevator doors to the right one, back across to the stairs, up the flight and on, never out of sight. At the top he joins the queue and rides the elevator down. He whistles the whole time he is in the building (the whole tune from start to end, a short pause, the tune again), on the stairs and on his ride down too, and stops when the fire alarm sounds. It takes a few minutes.",
         where: "Every floor, from the ground up",
         chance: "A rare surprise: a few times in a long run.",
         hint: "Mind the wet floor."
@@ -536,7 +536,7 @@ export const CATALOG: Entry[] = [
         id: "plant",
         cat: "people",
         name: "The gardener",
-        text: "Some lobbies have a potted plant from the start, in a random place (never in line by the shafts) and in seven kinds: a leafy bush, a tall ficus, a cactus, flowers, a snake plant, a small palm, a succulent. Now and then the gardener in a straw hat comes with his watering can and works his way up the building through the neighboring lobbies (up the stairs when the next plant is on another floor): at each plant he stands next to it, tilts the can, the water runs onto the plant and it perks up for a moment. He waters two to four of them.",
+        text: "Some lobbies have a potted plant from the start, in a random place (never in line by the shafts) and in seven kinds: a leafy bush, a tall ficus, a cactus, flowers, a snake plant, a small palm, a succulent. Now and then the gardener in a straw hat comes with his watering can and works his way up the building through the neighboring lobbies (up the stairs when the next plant is on another floor): at each plant he stands next to it, tilts the can, the water runs onto the plant and it perks up for a moment. He waters two to four of them, one man the whole way: across in front of the elevator doors and up the stairs, never out of sight.",
         where: "A lobby, by day",
         chance: "A rare surprise: a few times in a long run.",
         hint: "The flowers get their drink."

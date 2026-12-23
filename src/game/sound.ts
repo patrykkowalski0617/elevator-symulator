@@ -765,7 +765,7 @@ export const WANTED: Wanted[] = [
     { id: "laugh", name: "Child laugh", what: "A small kid's giggle.", length: "1 s", loop: false, where: "A kid laughs, jumps for joy or is cheered up.", wired: true },
     { id: "pop", name: "Balloon pop / fly away", what: "A balloon released with a little squeak, or a pop.", length: "0.5-1 s", loop: false, where: "The balloon flies away (not wired yet).", wired: false },
     { id: "greet", name: "Hello", what: "A cheerful \"Hello!\" (or a few different ones).", length: "1 s each", loop: false, where: "The concierge waves (his alone).", wired: true },
-    { id: "whistle", name: "Whistling a tune", what: "Somebody whistling a quiet melody (a long recording: a piece of it is played).", length: "10 s or more", loop: false, where: "The cleaner and the railing painter whistle now and then, with pursed lips.", wired: true },
+    { id: "whistle", name: "Whistling a tune", what: "Somebody whistling a quiet melody (a long recording: a piece of it is played).", length: "10 s or more", loop: false, where: "The cleaner and the railing painter whistle the whole recording, a pause of 3 s, again, all the time they are in the building (the ride down too). Pursed lips.", wired: true },
     { id: "bulb1", name: "Lamp burns out: the fizz", what: "The bulb fizzing and burning out.", length: "2-3 s", loop: false, where: "The lamp that burns out in a lobby: played first.", wired: true },
     { id: "bulb2", name: "Lamp burns out: the glass", what: "The glass cracking.", length: "1-2 s", loop: false, where: "Right after the fizz.", wired: true },
     { id: "plant", name: "Watering", what: "Water poured from a can onto a plant.", length: "2-3 s", loop: false, where: "The gardener waters a plant.", wired: true },
@@ -1193,50 +1193,136 @@ export const flyBy = (id: string, seconds: number, panNow?: () => number): boole
     return true;
 };
 
-/** a piece of the whistled tune (the sample is long: any part of it will do), faded in and out, very soft; nothing without the sample.
- * Returns false when there is no sample or one is whistling already. */
-let whistlingUntil = 0;
-export const whistle = (sec: number, panNow?: () => number): boolean => {
-    const c = running();
-    const buf = samples.whistle;
-    if (!c || !master || !buf || soundFrozen || c.currentTime < whistlingUntil) {
-        return false;
+// ---- the painter and the cleaner whistle all the time they are in the building: the whole tune from the first note to the last, a short pause, again ----
+// The scenes keep him "in" (keepWhistler: every lobby and every flight of stairs, then his ride down, see useSoundDirector); when nobody keeps
+// him in any more (he has left, the game was left) the tune is cut off. The pause of the game, the catalog, the night and the shop freeze it
+// (setSoundFrozen): the tune fades with the rest and starts again from its beginning when play goes on. The fire alarm stops it (stopWhistler).
+export const WHISTLE_GAP_S = 3;
+let whistlerOn = false;
+let whistlerKeep = 0; // seconds of play (the game not standing) he is still in for
+let whistlerPan = 0;
+let whistlerTimer = 0;
+let whistlerTick = 0;
+let whistlerEnd = 0; // ctx time the tune that sounds ends at
+let whistlerVoice: { g: GainNode; src: AudioBufferSourceNode; sp?: StereoPannerNode } | null = null;
+const cutTune = (fade: number) => {
+    const v = whistlerVoice;
+    whistlerVoice = null;
+    whistlerEnd = 0;
+    const c = ctx;
+    if (!v || !c) {
+        return;
     }
-    markHeard("whistle");
-    const len = Math.min(sec, buf.duration - 0.1);
-    const from = leadOf(buf) + Math.random() * Math.max(0, buf.duration - leadOf(buf) - len - 0.05);
-    const src = c.createBufferSource();
-    src.buffer = buf;
-    const g = c.createGain();
-    const v = 0.8 * (levels.whistle || 1) * (SAMPLE_TRIM.whistle || 1);
-    const t = c.currentTime;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(v, t + 0.3);
-    g.gain.setValueAtTime(v, t + len - 0.5);
-    g.gain.linearRampToValueAtTime(0.0001, t + len);
-    src.connect(g);
-    // the whistler may walk: the pan follows the place (refreshed four times a second)
-    if (panNow && (c as any).createStereoPanner) {
-        const sp = (c as any).createStereoPanner() as StereoPannerNode;
-        sp.pan.value = panNow();
-        g.connect(sp);
-        sp.connect(master);
-        const tick = window.setInterval(() => {
+    try {
+        const t = c.currentTime;
+        v.g.gain.cancelScheduledValues(t);
+        v.g.gain.setValueAtTime(Math.max(0.0001, v.g.gain.value), t);
+        v.g.gain.linearRampToValueAtTime(0.0001, t + fade);
+        v.src.stop(t + fade + 0.02);
+    } catch (e) {
+        // already over
+    }
+};
+const nextTune = (delayS: number) => {
+    window.clearTimeout(whistlerTimer);
+    whistlerTimer = window.setTimeout(() => {
+        whistlerTimer = 0;
+        if (!whistlerOn) {
+            return;
+        }
+        const c = running();
+        const buf = samples.whistle;
+        if (!c || !master || !buf || soundFrozen) {
+            nextTune(1); // no sample yet, no sound yet, or the game stands: try again soon
+            return;
+        }
+        markHeard("whistle");
+        const from = leadOf(buf);
+        const len = buf.duration - from;
+        const src = c.createBufferSource();
+        src.buffer = buf;
+        const g = c.createGain();
+        const vol = 0.8 * (levels.whistle || 1) * (SAMPLE_TRIM.whistle || 1);
+        const t = c.currentTime;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.05);
+        g.gain.setValueAtTime(vol, t + Math.max(0.1, len - 0.3));
+        g.gain.linearRampToValueAtTime(0.0001, t + len);
+        src.connect(g);
+        let sp: StereoPannerNode | undefined;
+        if ((c as any).createStereoPanner) {
+            sp = (c as any).createStereoPanner() as StereoPannerNode;
+            sp.pan.value = whistlerPan;
+            g.connect(sp);
+            sp.connect(master);
+        } else {
+            g.connect(master);
+        }
+        const voice = { g, src, sp };
+        whistlerVoice = voice;
+        src.onended = () => {
+            if (whistlerVoice === voice) {
+                whistlerVoice = null;
+                whistlerEnd = 0;
+                if (whistlerOn) {
+                    nextTune(WHISTLE_GAP_S);
+                }
+            }
+        };
+        src.start(t, from, len);
+        whistlerEnd = t + len;
+    }, delayS * 1000);
+};
+/** he is in the building for `sec` more seconds (the scenes and his ride down call it again and again); starts the whistling if it is off */
+export const keepWhistler = (sec: number) => {
+    whistlerKeep = Math.max(whistlerKeep, sec);
+    if (whistlerOn) {
+        return;
+    }
+    whistlerOn = true;
+    nextTune(0.6);
+    window.clearInterval(whistlerTick);
+    whistlerTick = window.setInterval(() => {
+        if (soundFrozen) {
+            // the game stands: so does he (his time in is not counted)
+            if (whistlerVoice) {
+                cutTune(0.5); // (setSoundFrozen does it too; this one is for a tune that was just starting)
+                nextTune(1);
+            }
+            return;
+        }
+        whistlerKeep -= 0.25;
+        if (whistlerKeep <= 0) {
+            stopWhistler(0.6); // he has gone
+            return;
+        }
+        const v = whistlerVoice;
+        if (v && v.sp && ctx) {
             try {
-                sp.pan.setTargetAtTime(panNow(), c.currentTime, 0.12);
+                v.sp.pan.setTargetAtTime(whistlerPan, ctx.currentTime, 0.12);
             } catch (e) {
                 // the context is gone
             }
-        }, 250);
-        window.setTimeout(() => window.clearInterval(tick), len * 1000 + 200);
-    } else {
-        g.connect(master);
-    }
-    track(c, g, src, "whistle");
-    src.start(t, from, len);
-    whistlingUntil = t + len + 1;
-    return true;
+        }
+    }, 250);
 };
+/** where he is heard (the lobby he mops, the car he rides in) */
+export const setWhistlerPan = (pan: number) => {
+    whistlerPan = pan;
+};
+/** the whistling stops now (the fire alarm, he has left) */
+export const stopWhistler = (fade = 0.2) => {
+    whistlerOn = false;
+    whistlerKeep = 0;
+    window.clearTimeout(whistlerTimer);
+    window.clearInterval(whistlerTick);
+    whistlerTimer = 0;
+    whistlerTick = 0;
+    cutTune(fade);
+};
+export const isWhistlerOn = () => whistlerOn;
+/** his tune is heard right now (the lips are pursed only then) */
+export const isWhistlerSounding = () => !!whistlerVoice && !!ctx && ctx.currentTime < whistlerEnd;
 
 const SAMPLE_GAP: { [id: string]: number } = { greet: 1.6, yawn: 3, laugh: 1.4, bird: 4, flock: 8, bat: 4, dawn: 20, dusk: 20, bulb: 2, plug: 2, charge: 4, plant: 4 };
 // ---- what the player has heard (the sounds tab of the catalog hides the rest) ----
@@ -1331,7 +1417,10 @@ export const isSoundFrozen = () => soundFrozen;
 export const setSoundFrozen = (frozen: boolean) => {
     if (frozen && !soundFrozen) {
         stopSounds(0.5, 0.25);
-        whistlingUntil = 0;
+        if (whistlerVoice) {
+            cutTune(0.5); // the cleaner's tune too (it begins again from the start when play goes on)
+            nextTune(1);
+        }
     }
     soundFrozen = frozen;
 };

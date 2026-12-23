@@ -1,7 +1,7 @@
 import { MutableRefObject, useContext, useEffect, useRef } from "react";
 import { GameApiContext } from "../../context";
 import { GameState } from "../../game/game";
-import { doorsFor, headBeat, panOfPerson, hush, play, playAt, sampleLead, setCrowd, setMotion, setMusic, setRain, setSnowHush, setWind, soundLength, stopSound } from "../../game/sound";
+import { doorsFor, headBeat, isWhistlerOn, keepWhistler, panOfPerson, hush, play, playAt, sampleLead, setCrowd, setMotion, setMusic, setRain, setSnowHush, setWhistlerPan, setWind, soundLength, stopSound, stopWhistler } from "../../game/sound";
 import { currentWeather } from "../../game/weatherStore";
 import { isTouch } from "../../screen";
 
@@ -10,6 +10,8 @@ import { coffeePhase, DOOR_CLOSE_MS, DOOR_OPEN_MS, isCalling, moodOf, repairMs }
 
 // counts the beats (every 100 ms) so that the sky is looked at twice a second
 let wxTick = 0;
+// counts the beats of the cleaner's ride down (where he is heard is looked up twice a second)
+let whistlerBeat = 0;
 
 // how long after the game has moved on the screen shows it (the loop of the director, the drawing of the frame)
 const SNEEZE_DRAW_MS = 90;
@@ -108,6 +110,9 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                 play("alarm");
             }
             wasAlarm = alarm;
+            if (alarm && isWhistlerOn()) {
+                stopWhistler(0.2); // the alarm cuts the worker's tune off (on his ride down too; his scene starts it again after the alarm)
+            }
             const power = sim.powerMs > 0;
             if (power !== wasPower) {
                 play(power ? "powerCut" : "powerOn", true);
@@ -235,6 +240,16 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
             }
             if (!scene) {
                 setCrowd(waiting / 12);
+            }
+            // the cleaner and the painter whistle on their ride down too: he is kept in while he is a passenger (only while he whistles: no search otherwise)
+            if (!scene && isWhistlerOn()) {
+                const rider = sim.passengers.find(p => (p.cleaner || p.paint) && !p.evac);
+                if (rider) {
+                    keepWhistler(1.5);
+                    if (++whistlerBeat % 5 === 0) {
+                        setWhistlerPan(panOfPerson(rider.id) || 0);
+                    }
+                }
             }
             const g = game.current;
             if (g.delivered > delivered) {

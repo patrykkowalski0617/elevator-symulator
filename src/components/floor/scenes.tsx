@@ -3,7 +3,7 @@ import styled, { css, keyframes } from "styled-components";
 import { Dude } from "./FloorStyled";
 import { PlantSpot, plantsIn } from "../../game/plants";
 import { GardenPlan } from "../../game/gardener";
-import { isSoundFrozen, playAt, soundLength, stopSound, whistle } from "../../game/sound";
+import { isSoundFrozen, isWhistlerSounding, keepWhistler, panOf, playAt, setWhistlerPan, soundLength, stopWhistler } from "../../game/sound";
 import { StickManStyled, StickManHead, Hat, PaintKit, FlatCap, HeadGear, Gear, STAIR_X, stairW } from "../stickman/StickManStyled";
 import { lookFor } from "../../game/variety";
 
@@ -29,6 +29,18 @@ export interface SceneCall {
     demo?: boolean; // meant for the small building of the catalog (the game ignores it; and the catalog ignores what is not marked)
 }
 export const PAINTER_DONE_EVENT = "lift-painter-done";
+/** The cleaner is one man drawn over the whole building (components/floor/Cleaner.tsx): every lobby that he works in tells him where to go next */
+export const CLEANER_STEP_EVENT = "lift-cleaner-step";
+export interface CleanerStep {
+    demo: boolean;
+    floor: number;
+    step: "L" | "R" | "T"; // the left lobby, the right lobby, the stairs up from the left lobby
+    spot: number; // where he mops (percent of the lobby)
+    dur: number; // seconds
+    last: boolean; // the last lobby of the building: from here he goes to the elevator
+}
+/** his lips while he whistles (the lobby he is working in has the tune) */
+export const CLEANER_LIPS_EVENT = "lift-cleaner-lips";
 // The painter paints the railings in a new color on every visit: red first, then blue, green, ... The color of the last finished job is
 // the color of the building: floors built later get it from the start (module level: the floors come and go, the coat stays; a new run
 // starts with bare railings, and the catalog scene is always the first color).
@@ -91,10 +103,7 @@ export const setSceneFrozen = (frozen: boolean) => {
 export const playScene = (call: SceneCall) => window.dispatchEvent(new CustomEvent(SCENE_EVENT, { detail: call }));
 
 // seconds
-/** when the cleaner may whistle again (ms): the pause between his tunes goes on from one lobby to the next */
-let whistleNext = 0;
-const WHISTLE_PAUSE_S = 5;
-const DUR: { [id: string]: number } = { bulb: 30, window: 9, windowClose: 7, painter: 6.5, mopL: 9, mopR: 9, mopT: 8.5 };
+const DUR: { [id: string]: number } = { bulb: 30, window: 9, windowClose: 7, painter: 6.5, mopL: 9, mopR: 9, mopT: 10 }; // mopT: 4 s across the hall to the stairs, 6 s up the flight
 // the wet patch of the mop comes in seven shapes; most of the patches of a building have its main shape (game/variety.ts)
 export const PUDDLES = 7;
 const nextPuddle = (): number => lookFor("puddle", Math.random());
@@ -148,6 +157,9 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
     const later = (fn: () => void, s: number) => timers.current.push(sceneAfter(fn, s));
     const stateRef = useRef<{ windows: number[]; waiters: Waiter[] }>({ windows, waiters });
     stateRef.current = { windows, waiters };
+    // the height of the building now (it grows between the stages: a floor that was the top one when it was built is not the top for ever)
+    const floorsRef = useRef(floors);
+    floorsRef.current = floors;
 
     useEffect(() => {
         const go = (id: string, at: number, to: number, atPx?: number, color?: string, guest?: number) => {
@@ -230,29 +242,11 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                 setWet(true);
                 later(() => setWet(false), DUR.painter + WET_PAINT_S);
                 later(() => setPaintColor(color), DUR.painter - 0.3);
-                // he whistles while he paints, like the cleaner: the tunes keep the same pause (one flight is 6.5 s, so a tune fits in it or waits for the next one)
-                const t0 = Date.now();
-                later(() => {
-                    const left = DUR.painter - (Date.now() - t0) / 1000;
-                    if (left < 2.5 || !whistle(Math.min(6, left - 0.3))) {
-                        return;
-                    }
-                    const sec = Math.min(6, left - 0.3);
-                    whistleNext = Date.now() + (sec + WHISTLE_PAUSE_S) * 1000;
-                    const until = Date.now() + sec * 1000;
-                    const flip = (on: boolean) => {
-                        if (Date.now() > until || isSoundFrozen()) {
-                            setPursed(false);
-                            return;
-                        }
-                        setPursed(on);
-                        later(() => flip(!on), on ? 0.2 + Math.random() * 0.35 : 0.15 + Math.random() * 0.25);
-                    };
-                    flip(true);
-                }, Math.max(0.3, (whistleNext - Date.now()) / 1000));
+                // he whistles all the time he is in the building, like the cleaner (the whole tune, a short pause, again; his ride down too)
+                whistleFor(DUR.painter, panOf("left") * 0.6);
                 // on to the next flight; after the last one he walks to the elevator and rides down
                 later(() => {
-                    if (floorNumber + 2 < floors) {
+                    if (floorNumber + 2 < floorsRef.current) {
                         playScene({ demo: inDemo, id: "painter", floor: floorNumber + 1, side: "left", chain: true, color });
                     } else {
                         if (!inDemo) {
@@ -268,42 +262,19 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                 // right one (across the hall), then he takes the stairs to the next floor. His bucket stands next to him while he mops.
                 const step = c.step || "L";
                 const spot = 30 + Math.random() * 26;
-                const top = floorNumber >= floors - 1;
+                const top = floorNumber >= floorsRef.current - 1;
+                // he whistles all the time he is in the building, here and on the stairs; it goes on from lobby to lobby and on his ride down
+                whistleFor(step === "T" ? DUR.mopT : step === "L" ? DUR.mopL : DUR.mopR, step === "T" ? 0 : panOf(side) * 0.6);
+                // he himself is drawn over the whole building (Cleaner.tsx): this lobby tells him where to walk now
+                const toCleaner = (detail: CleanerStep) => window.dispatchEvent(new CustomEvent(CLEANER_STEP_EVENT, { detail }));
                 if (step === "T") {
                     go("mopT", 100, 0);
+                    toCleaner({ demo: inDemo, floor: floorNumber, step, spot, dur: DUR.mopT, last: false });
                     later(() => playScene({ demo: inDemo, id: "mop", step: "L", floor: floorNumber + 1, side: "left", chain: true }), DUR.mopT);
                 } else {
-                    go(step === "L" ? "mopL" : "mopR", step === "L" ? 3 : 0, spot, step === "L" && floorNumber > 0 ? STAIR_X + stairW() : undefined);
+                    go(step === "L" ? "mopL" : "mopR", step === "L" ? 3 : 0, spot);
                     const dur = step === "L" ? DUR.mopL : DUR.mopR;
-                    // he whistles all the time he cleans the building: a tune, five seconds of silence, the next tune (it goes on from lobby to lobby);
-                    // the fire alarm stops it (the scene is cancelled and the whistle is cut off)
-                    const t0 = Date.now();
-                    const tune = (delayS: number) =>
-                        later(() => {
-                            const left = dur - (Date.now() - t0) / 1000;
-                            if (left < 2.5) {
-                                return;
-                            }
-                            const sec = Math.min(6, left - 0.3);
-                            if (!whistle(sec)) {
-                                tune(1); // no sample yet, or the sound is frozen: try again soon
-                                return;
-                            }
-                            whistleNext = Date.now() + (sec + WHISTLE_PAUSE_S) * 1000;
-                            // while the tune lasts the pursed lips and the plain face take turns
-                            const until = Date.now() + sec * 1000;
-                            const flip = (on: boolean) => {
-                                if (Date.now() > until || isSoundFrozen()) {
-                                    setPursed(false);
-                                    return;
-                                }
-                                setPursed(on);
-                                later(() => flip(!on), on ? 0.2 + Math.random() * 0.35 : 0.15 + Math.random() * 0.25);
-                            };
-                            flip(true);
-                            tune(sec + WHISTLE_PAUSE_S);
-                        }, delayS);
-                    tune(Math.max(0.6, (whistleNext - Date.now()) / 1000));
+                    toCleaner({ demo: inDemo, floor: floorNumber, step, spot, dur, last: step === "R" && top });
                     // the sign of the wet floor stays where he mopped, a while after he is gone
                     later(() => setSignAt(spot + 9), dur * 0.24);
                     later(() => setSignAt(null), dur + 40);
@@ -319,12 +290,37 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                         } else if (!top) {
                             playScene({ demo: inDemo, id: "mop", step: "T", floor: floorNumber, side: "left", chain: true });
                         } else {
-                            // the last lobby: he rides down in the elevator like everybody else
+                            // the last lobby: he rides down in the elevator like everybody else (whistling: useSoundDirector keeps him in while he rides)
+                            if (!inDemo && floorNumber === 0) {
+                                stopWhistler(0.6); // (a building of one floor: he walks out)
+                            }
                             window.dispatchEvent(new CustomEvent(PAINTER_DONE_EVENT, { detail: { floor: floorNumber, kit: "mop" } }));
                         }
                     }, dur);
                 }
             }
+        };
+        // The painter and the cleaner whistle all the time they are in the building (game/sound.ts: the whole tune from start to end, a
+        // short pause, the tune again; useSoundDirector keeps it going on the ride down). A step of the scene keeps him in for its length,
+        // and his lips are pursed while the tune sounds. The fire alarm stops it (onAlarm).
+        const whistleFor = (stepDur: number, pan: number) => {
+            if (!inDemo) {
+                setWhistlerPan(pan);
+            }
+            const t0 = Date.now();
+            const lips = (on: boolean) => {
+                if ((Date.now() - t0) / 1000 > stepDur - 0.2) {
+                    return; // the next step takes over
+                }
+                if (!inDemo) {
+                    keepWhistler(4);
+                }
+                // (in the catalog the game's sound stands: the lips keep the rhythm of a tune there, 6 s of it, 3 s of rest)
+                const sounding = inDemo ? (Date.now() / 1000) % 9 < 6 : isWhistlerSounding() && !isSoundFrozen();
+                setPursed(on && sounding);
+                later(() => lips(!on), on ? 0.2 + Math.random() * 0.35 : 0.15 + Math.random() * 0.25);
+            };
+            lips(true);
         };
         const close = (idx: number) => {
             const w = stateRef.current.windows;
@@ -367,8 +363,9 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
             resumeRef.current = null;
             setActive(null);
             setPursed(false);
-            stopSound("whistle", 0.2);
-            whistleNext = 0;
+            if (id === "painter" || id.startsWith("mop")) {
+                stopWhistler(0.2);
+            }
             const kit = id === "painter" ? "paint" : id.startsWith("mop") ? "mop" : "plain";
             window.dispatchEvent(new CustomEvent("lift-worker-evac", { detail: { floor: floorNumber, kit } }));
             if (id === "window") {
@@ -412,6 +409,13 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [floorNumber, side]);
+    // the cleaner is drawn by Cleaner.tsx, over the building: the lobby he is working in hands him his lips (pursed while the tune sounds)
+    const mopping = !!active && active.id.startsWith("mop");
+    useEffect(() => {
+        if (mopping) {
+            window.dispatchEvent(new CustomEvent(CLEANER_LIPS_EVENT, { detail: { demo: inDemo, on: pursed } }));
+        }
+    }, [mopping, pursed, inDemo]);
 
     return { active, winOpen, paintColor, plants, watered, wet, signAt, puddleAt, puddleV, pursed };
 };
@@ -493,14 +497,6 @@ const sweep = keyframes`
     from { transform: rotate(-22deg); }
     to { transform: rotate(22deg); }
 `;
-const mopTrip = keyframes`
-    0% { left: var(--a); opacity: var(--os, 0); }
-    4% { opacity: 1; }
-    24% { left: var(--b); }
-    78% { left: var(--b); }
-    96% { opacity: 1; }
-    100% { left: var(--c); opacity: var(--oe, 0); }
-`;
 // he works the floor with the mop from side to side, only while he stands at his spot
 const scrub = keyframes`
     0%, 26% { transform: translateX(0); }
@@ -565,13 +561,13 @@ const revealLeft = keyframes`
     to { clip-path: inset(0 0 0 3px); }
 `;
 
-export const Walker = styled.div<{ s: number; mode: "errand" | "across" | "bulb" | "mop"; p1?: string; p2?: string }>`
+export const Walker = styled.div<{ s: number; mode: "errand" | "across" | "bulb"; p1?: string; p2?: string }>`
     position: absolute;
     bottom: 0;
     z-index: 3;
     pointer-events: none;
     margin-left: -5px;
-    ${props => css`animation: ${props.mode === "across" ? across : props.mode === "bulb" ? bulbTrip : props.mode === "mop" ? mopTrip : errandFor(props.p1 || "28%", props.p2 || "70%")} ${props.s}s linear both;`}
+    ${props => css`animation: ${props.mode === "across" ? across : props.mode === "bulb" ? bulbTrip : errandFor(props.p1 || "28%", props.p2 || "70%")} ${props.s}s linear both;`}
 `;
 
 // the ladder under the lamp: it is there while the lamp is being changed
@@ -673,7 +669,7 @@ export const FloorBucket = styled.div<{ s: number }>`
     pointer-events: none;
     z-index: 2;
 `;
-const Sweep = styled.div<{ s: number }>`
+export const Sweep = styled.div<{ s: number }>`
     animation: ${scrub} ${props => props.s}s ease-in-out both;
 `;
 const Kit = styled.i<{ s: number }>`
@@ -1054,35 +1050,10 @@ export const LobbyScene: React.FC<{ scene: FloorScene["active"]; pursed?: boolea
             );
         case "mopL":
         case "mopR":
-            return (
-                <>
-                    <Walker
-                        data-scene="cleaner"
-                        key={scene.key}
-                        s={s}
-                        mode="mop"
-                        style={{
-                            "--a": scene.atPx !== undefined ? scene.atPx + "px" : scene.at + "%",
-                            "--b": scene.to + "%",
-                            // he leaves over the shaft block in full view: the left lobby ends where the right one begins, and the other way round
-                            "--c": scene.id === "mopL" ? `calc(100% + ${scene.cross}px)` : `${-scene.cross}px`,
-                            "--os": scene.id === "mopR" || scene.atPx !== undefined ? 1 : 0,
-                            "--oe": 1
-                        } as React.CSSProperties}
-                    >
-                        <Sweep s={s}>
-                            <Figure color="#2f8f9d" cap={3} mop bucket={s} pursed={pursed} />
-                        </Sweep>
-                    </Walker>
-                    <FloorBucket s={s} key={"b" + scene.key} style={{ left: "calc(" + scene.to + "% + 10px)" }} />
-                </>
-            );
+            // the cleaner himself walks over the whole building (Cleaner.tsx): the lobby has only his bucket while it stands on its floor
+            return <FloorBucket s={s} key={"b" + scene.key} style={{ left: "calc(" + scene.to + "% + 10px)" }} />;
         case "mopT":
-            return (
-                <Walker key={scene.key} s={2.5} mode="across" style={{ "--a": "100%", "--b": STAIR_X + stairW() + 3 + "px", "--os": 1 } as React.CSSProperties}>
-                    <Figure color="#2f8f9d" cap={3} mop bucket={0} />
-                </Walker>
-            );
+            return null; // he crosses the hall and climbs the stairs as himself (Cleaner.tsx)
         case "window":
             return null; // the one who opens it is a guest of the queue: he walks as himself (Floor.tsx, StickManStyled)
         case "windowClose":
@@ -1103,18 +1074,9 @@ export const StairScene: React.FC<{ scene: FloorScene["active"]; paintColor: str
         return null;
     }
     const painting = !!scene && scene.id === "painter";
-    const cleaning = !!scene && scene.id === "mopT";
+    // (the cleaner climbs as himself, over the building: Cleaner.tsx)
     return (
         <>
-            {cleaning ? (
-                <Climber s={6} d={2.5} up={flip} key={"m" + scene!.key}>
-                    <i>
-                        <span style={{ position: "absolute", left: -2, bottom: 0 }}>
-                            <Figure color="#2f8f9d" cap={3} mop bucket={0} />
-                        </span>
-                    </i>
-                </Climber>
-            ) : null}
             {wet ? <WetPaint>Wet paint</WetPaint> : null}
             {/* the coat that is there (it stays under the brush of the next one) */}
             {paintColor ? (
