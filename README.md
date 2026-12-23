@@ -9,7 +9,7 @@ The profile of the game (what it is about, the role of the player and of the gam
 - **One game is seven stages** (`src/game/week.ts`), one for every height of the tower: up to floor 4, up to floor 5 ... up to floor 10, about 28 minutes.
   **A stage is a level**: one day of the clock (four minutes), two rushes and a quiet midday. There are no names of weekdays.
 - **The goal of the stage** is in the top bar: get through to the night (★), with the satisfaction at 50% or more (★★), at 75% or more (★★★), measured when the night closes the stage.
-- **The night closes the stage.** From 23:54 nobody new comes in, the building empties, and at 01:00 the game stops on the night screen: the stars of the stage,
+- **The night closes the stage.** Until about 01:30 people still come home (a city house: fewer of them, mostly up from the lobby); from 02:00 nobody new comes in, the building empties, and at 02:30 the game stops on the night screen: the stars of the stage,
   the new floor (built in the night), a strategy for the next stage (one of three perks). Then the quiet rest of the night is time for the shop.
 - **A lost stage** (satisfaction 0, or an overrun lobby) is played again from the night before. **The night of the last stage completes the tower** (up to 21 stars); the next tower can be harder.
 - **Every stage adds one thing:** floor 5 VIPs and breakdowns, floor 6 carts and kids, floor 7 fire alarms, stage 5 the heaviest evening, the last two stages a quiet morning.

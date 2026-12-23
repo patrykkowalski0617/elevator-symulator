@@ -9,7 +9,7 @@
 
 ## The rule of frozen parameters (the user)
 When a quantity is tuned (the population, the throughput of the building), it is FROZEN: it stays at its level and is never moved to tune something else. The rest is tuned around it. A frozen value is written down here with the date and the study that fixed it.
-Frozen so far: `BUILT_FOR_WAIT_S = 30` in throughput.ts (the wait the building is built for; people in the building <= throughput x 30 s / 60), the interfloor share `INTERFLOOR_SHARE = 0.08`, the hush (23:54-4:12 on the clock). Do NOT move them to tune other things; tune patience, loss, warmth, coins instead.
+Frozen so far: `BUILT_FOR_WAIT_S = 30` in throughput.ts (the wait the building is built for; people in the building <= throughput x 30 s / 60), the interfloor share `INTERFLOOR_SHARE = 0.08`, the hush (2:00-4:30 on the clock; it was 23:54-4:12 until the user asked for a livelier night). Do NOT move them to tune other things; tune patience, loss, warmth, coins instead.
 
 ## The one task of the agent now: THE THROUGHPUT GOVERNOR
 The game computes the throughput of the building all the time (how many people the cars can carry in a minute, from cars, speed, floors, doors) and decides on the spot whether one more person comes in, and on which floor. No timer and no "a minute without arrivals": at night the same governor lets nobody in when the building cannot be emptied in time, so the night is empty because the arithmetic says so. Scenes (the painter, the gardener, a quarrel...) are placed in the empty part of a floor, and they count as people in the governor.

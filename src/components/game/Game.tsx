@@ -781,13 +781,15 @@ const Game: React.FC = () => {
                     justifyContent: "space-between"
                 }}
             >
-                <span title="The stage (one for every height of the tower) and its goal: get through to the night, with the bar at 50% or more for two stars, 75% for three">
+                <span title="The difficulty, the stage (one for every height of the tower) and its goal: get through to the night, with the bar at 50% or more for two stars, 75% for three" style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {/* the difficulty first, in its own color, on a phone too */}
+                    <span style={{ fontWeight: 700, color: difficulty === "hard" ? T.alarm : difficulty === "easy" ? "#7fd39a" : T.text }}>{DIFFICULTIES[difficulty].name}</span>
+                    {" · "}
                     {stageName(hudDay)}
                     <span style={{ color: T.muted, fontWeight: 400 }}>/{WEEK_DAYS}{phone ? "" : ` · up to floor ${topFloorOf(hudDay)}`}</span>
                     {" · "}
                     <span style={{ color: T.lamp }}>{goalText(g.satisfaction)}</span>
-                    {phone ? null : <span style={{ color: T.muted, fontWeight: 400 }}>{` · tower ★${g.stars} · `}</span>}
-                    {phone ? null : DIFFICULTIES[difficulty].name}
+                    {phone ? null : <span style={{ color: T.muted, fontWeight: 400 }}>{` · tower ★${g.stars}`}</span>}
                 </span>
                 <span title="The name and the version of the game" style={{ color: T.muted, fontWeight: 400 }}>
                     {GAME_NAME} v{VERSION}

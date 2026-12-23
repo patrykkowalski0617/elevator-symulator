@@ -24,7 +24,7 @@ Osobno okno "wieża ukończona" (wszystkie piętra + cały sklep + pusta noc). D
 
 **Liczba ludzi.** Rządzi `throughput.ts`: wpuszcza kolejną osobę tylko gdy `L < μ × 30 s / 60`, gdzie **μ to przepustowość
 windy gracza** (jego wagony, napędy, drzwi, parking). Do tego limity piętra (3) i holu (6). W nocy ta sama arytmetyka opróżnia budynek
-przed ciszą 23:54–4:12.
+przed ciszą 2:00–4:30 (do ok. 1:30 ludzie jeszcze wracają: budynek w dużym mieście).
 
 **Czynności gracza.**
 | czasownik | narzędzie | |
@@ -152,7 +152,7 @@ odpowiada zakupem**: to jest serce strategii.
 
 ## 4. Co zostaje, co się zmienia, co wylatuje
 
-**Zostaje bez zmian:** symulacja, postaci i zachowania (`BEHAVIOURS`), narzędzia jako jedyne dźwignie, pusta noc, cisza 23:54–4:12,
+**Zostaje bez zmian:** symulacja, postaci i zachowania (`BEHAVIOURS`), narzędzia jako jedyne dźwignie, pusta noc, cisza 2:00–4:30,
 `BUILT_FOR_WAIT_S = 30`, `INTERFLOOR_SHARE = 0.08`, sklep, perki, katalog, pacer uwagi, dwie drogi przegranej.
 
 **Zmienia się:**

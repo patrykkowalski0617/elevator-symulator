@@ -1,8 +1,8 @@
 import { toolReady } from "./tools";
 import { Level, LEVELS } from "./levels";
 import { Kind } from "../simulation/engine";
-import { admitDemand, refThroughput } from "./throughput";
-import { secondsToHush } from "./clock";
+import { admitDemand, refThroughput, DRAIN_WALK_S } from "./throughput";
+import { secondsToHush, isLateNight } from "./clock";
 import { isHushed, flowAt, isNight, hourAt, newArrival, ARRIVAL_RATE, DIFFICULTIES, setEndlessPay, ENDLESS_PAY } from "./game";
 import { EventId, GROWTH_AT, RunPlan } from "./runplan";
 import { isWeekend, weekdayAt } from "./clock";
@@ -106,7 +106,9 @@ export const levelAt = (timeS: number): Level => ({
 const WARM_UP_S = 150;
 const RUSH = 1.8;
 const QUIET = 0.7;
-const NIGHT = 0.08; // 1:00-5:00 of the clock on the wall
+const NIGHT = 0.15; // 4:00-5:00 of the clock on the wall: the first early birds
+const LATE = 0.5; // 22:00-24:00: the city is still awake
+const SMALL_HOURS = 0.3; // 0:00-2:00: people come home from a party, a late shift, the cinema
 
 /**
  * groups of people per minute: it grows with the size of the building, and a little
@@ -119,6 +121,9 @@ const NIGHT = 0.08; // 1:00-5:00 of the clock on the wall
 export const WEEK = { on: true };
 export const rhythmAt = (timeS: number): number => {
     const hour = hourAt(timeS);
+    if (isLateNight(hour)) {
+        return hour >= 22 ? LATE : SMALL_HOURS;
+    }
     if (isNight(hour)) {
         return NIGHT;
     }
@@ -167,8 +172,9 @@ export const LOBBY_CAP = 6;
 export const floorHasRoom = (waiting: number[] | undefined, floor: number): boolean => !waiting || (waiting[floor] || 0) < (floor === 0 ? LOBBY_CAP : FLOOR_CAP);
 
 export const BORED_BOOST = 2.5;
-/** A latecomer sprints for a car that opens its doors: an everyday thing, as often whatever the bar says (no rubber band, GAME_PROFILE.md) */
-export const latecomerChance = (timeS: number): number => (timeS > OPENING_S ? 0.33 : 0);
+/** A latecomer sprints for a car that opens its doors: an everyday thing, as often whatever the bar says (no rubber band, GAME_PROFILE.md);
+ *  never in the empty night or just before it (he is somebody new coming in, and the night needs an empty building) */
+export const latecomerChance = (timeS: number): number => (timeS > OPENING_S && secondsToHush(timeS) > DRAIN_WALK_S ? 0.33 : 0);
 
 /** The old man who says "no rush" (the people next to him calm down): a regular of the house, now and then, whatever the bar says. */
 export const oldManDue = (t: number, lastAt: number, tickMs: number, rnd: () => number): boolean => t > OPENING_S && toolReady("oldman", lastAt, t) && rnd() < tickMs / 40000;
@@ -242,26 +248,29 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     const bored = !!pace && t > OPENING_S && paceLoad(pace, t) < BORED_BELOW ? BORED_BOOST : 1;
     // never a third of a kind in a row (the pacer varies the specials by itself; the VIPs have only this rule)
     const third = (kind: string) => !!pace && pace.history.length >= 2 && pace.history.slice(-2).every(k => k === kind);
-    if (!calm && era.vip && rnd() < (tickMs / (era.vip * 1000)) * mult * bored && !third("vip") && go("vip")) {
+    // late in the evening the guests (a VIP, a cart, a kid, a tour) come only while the cars can still carry them away before the empty night: they are
+    // people coming in too (a cart left waiting at 2:00 kept the building from emptying)
+    const guestRoom = toHush >= 60 || room(1);
+    if (!calm && guestRoom && era.vip && rnd() < (tickMs / (era.vip * 1000)) * mult * bored && !third("vip") && go("vip")) {
         const a = newArrival(level, rnd);
         plan.vip = { from: a.from, to: a.to };
         mark("vip");
     }
     // between the rush hours there are more guests with their own needs
-    if (!calm && rnd() < (tickMs / (flowAt(t) === "day" ? 19000 : 38000)) * mult) {
+    if (!calm && guestRoom && rnd() < (tickMs / (flowAt(t) === "day" ? 19000 : 38000)) * mult) {
         const kind = (pace ? pickVaried(pace, era.specials, t, rnd) : era.specials[Math.floor(rnd() * era.specials.length)]) as Kind;
         if (go(kind)) {
             plan.special = kind;
             mark(kind);
         }
     }
-    if (!calm && era.kids && rnd() < (tickMs / 70000) * mult && go("kid") && (!pace || pace.history[pace.history.length - 1] !== "kid")) {
+    if (!calm && guestRoom && era.kids && rnd() < (tickMs / 70000) * mult && go("kid") && (!pace || pace.history[pace.history.length - 1] !== "kid")) {
         plan.kid = true;
         mark("kid");
     }
     plan.breakdown = !calm && toHush > 45 && !nearGrowth(t) && era.breakdowns && !s.broken && rnd() < (tickMs * bored) / (BREAKDOWN_MS * (1 + 0.5 * s.maintenance)) && (!pace || paceLoad(pace, t) < HOLD_ABOVE + 1);
     const ei = eraIndexAt(t);
-    if (!calm && rnd() < (tickMs / 55000) * mult) {
+    if (!calm && guestRoom && rnd() < (tickMs / 55000) * mult) {
         const kinds = [] as string[];
         if (ei >= s.plan.elderEra) {
             kinds.push("elder");

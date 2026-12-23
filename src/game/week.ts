@@ -23,12 +23,12 @@ export const stageTower = (stage: number): string => `the tower up to floor ${to
 export const dayIndexAt = (timeS: number): number => Math.max(0, Math.floor(timeS / DAY_S));
 /** the second of the run the morning of this day starts at (05:00) */
 export const morningAt = (day: number): number => day * DAY_S;
-/** the hour of the clock the night closes the day at: 01:00, when the building is empty and the new floor is built (GROWTH_AT in runplan.ts) */
-export const NIGHT_H = 1;
+/** the hour of the clock the night closes the day at: 02:30, when the building is empty and the new floor is built (GROWTH_AT in runplan.ts) */
+export const NIGHT_H = 2.5;
 /** the second of the run the night of this day comes at */
 export const nightAt = (day: number): number => day * DAY_S + (24 + NIGHT_H - (DAY_START_H + 1)) * ENDLESS_S_PER_H;
 /** the night waits at most this long for the last people to leave (and for the floor that waits for a broken car to be repaired) */
-export const NIGHT_WAIT_S = 25;
+export const NIGHT_WAIT_S = 15;
 /** the end of the game: the night of the last stage */
 export const WEEK_END_S = nightAt(WEEK_DAYS - 1);
 

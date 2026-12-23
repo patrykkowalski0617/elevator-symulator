@@ -2,7 +2,7 @@ import { SimEvent, Perks, HOLD_MS, HOLD_COOLDOWN_MS, PRIORITY_CD_MS } from "../s
 import { ENDLESS_S_PER_H as CLOCK_S_PER_H } from "./clock";
 import { Level } from "./levels";
 import { modsOf } from "./runplan";
-import { flowAt } from "./clock";
+import { flowAt, hourAt as clockHourAt, isLateNight } from "./clock";
 
 export type Difficulty = "easy" | "normal" | "hard";
 
@@ -315,7 +315,7 @@ const randomInt = (rnd: () => number, min: number, max: number) =>
     Math.floor(rnd() * (max - min + 1)) + min;
 
 // ---- the day: see clock.ts ---------------------------------------------
-export { DAY_START_H, ENDLESS_S_PER_H, MORNING_RUSH, EVENING_RUSH, hourAt, rushAt, isNight, isHushed, flowAt } from "./clock";
+export { DAY_START_H, ENDLESS_S_PER_H, MORNING_RUSH, EVENING_RUSH, hourAt, rushAt, isNight, isHushed, isLateNight, flowAt } from "./clock";
 
 // Most arrivals are one person; a rush hour raises how OFTEN somebody comes, not how many come at once (people who are a group by
 // nature - a family, a tour, a party - are made elsewhere). The user: "in the rush hours a whole crowd drops in at once; too many".
@@ -329,8 +329,10 @@ export const INTERFLOOR_SHARE = 0.08;
 export const newArrival = (level: Level, rnd: () => number, timeS = 0) => {
     const floors = level.floors;
     const flow = flowAt(timeS);
-    const lobbyUp = flow === "evening" ? 0.7 : flow === "morning" ? 0.03 : level.lobbyUp;
-    const lobbyDown = flow === "morning" ? 0.7 : flow === "evening" ? 0.05 : level.lobbyDown;
+    // late at night most people come home (up from the lobby); a few still go out
+    const late = isLateNight(clockHourAt(timeS));
+    const lobbyUp = flow === "evening" ? 0.7 : flow === "morning" ? 0.03 : late ? 0.8 : level.lobbyUp;
+    const lobbyDown = flow === "morning" ? 0.7 : flow === "evening" ? 0.05 : late ? 0.15 : level.lobbyDown;
     let from: number;
     let to: number;
     if (floors > 2 && rnd() < INTERFLOOR_SHARE) {

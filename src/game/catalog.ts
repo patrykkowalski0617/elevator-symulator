@@ -320,7 +320,7 @@ export const CATALOG: Entry[] = [
         id: "flow",
         cat: "events",
         name: "Rush hours",
-        text: "A day passes every four minutes; the clock in the top bar keeps the time. 6-9: everybody leaves for work and the crowd heads down to the lobby. 15-18: everybody comes home and heads up. In a rush hour the clock turns red. The last two stages have a quiet morning; the evening of stage 5 is the busiest of the game. From midnight the house sleeps: nobody new comes in, the building empties, and at one the night closes the day. After dark the hall lamps come on.",
+        text: "A day passes every four minutes; the clock in the top bar keeps the time. 6-9: everybody leaves for work and the crowd heads down to the lobby. 15-18: everybody comes home and heads up. In a rush hour the clock turns red. The last two stages have a quiet morning; the evening of stage 5 is the busiest of the game. A city house never quite sleeps: in the late evening and after midnight fewer people come, mostly home from a party or a late shift. From 2:00 nobody new comes in, the building empties, and at half past two the night closes the day. After dark the hall lamps come on.",
         where: "Always: watch the clock",
         chance: "Every day, again and again.",
         hint: "Tick, tock."

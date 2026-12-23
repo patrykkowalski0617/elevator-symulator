@@ -37,7 +37,7 @@ export const maxPeople = (mu: number, waitS: number = BUILT_FOR_WAIT_S): number 
 
 /** the cars never reach the theory: the time to carry everybody away is counted twice over, plus the walk out */
 export const DRAIN_SAFETY = 2;
-export const DRAIN_WALK_S = 14;
+export const DRAIN_WALK_S = 10;
 
 /** how long (seconds) the cars need to carry away L people */
 export const drainSeconds = (people: number, mu: number): number => (mu > 0 ? (60 * people) / mu : Infinity);

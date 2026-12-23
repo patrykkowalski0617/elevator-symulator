@@ -1,15 +1,15 @@
-import { DAY_S, WEEK_DAYS, WEEK_END_S, dayIndexAt, dayStars, nightAt, reportOf, starLine } from "./week";
+import { DAY_S, WEEK_DAYS, WEEK_END_S, dayIndexAt, dayStars, nightAt, NIGHT_H, reportOf, starLine } from "./week";
 import { hourAt, isHushed } from "./clock";
 import { GROWTH_AT } from "./runplan";
 import { REF_BUILDING, admitDemand, buildingThroughput, maxPeople, refThroughput } from "./throughput";
 
-test("a day is a level: from 05:00 to 05:00, and its night comes at 01:00, inside the empty night", () => {
+test("a day is a level: from 05:00 to 05:00, and its night comes at 02:30, inside the empty night", () => {
     expect(DAY_S).toBe(240);
     expect(hourAt(0)).toBeCloseTo(5);
     for (let d = 0; d < WEEK_DAYS; d++) {
         expect(dayIndexAt(d * DAY_S)).toBe(d);
         expect(dayIndexAt(nightAt(d))).toBe(d);
-        expect(hourAt(nightAt(d))).toBeCloseTo(1);
+        expect(hourAt(nightAt(d))).toBeCloseTo(NIGHT_H);
         expect(isHushed(hourAt(nightAt(d)))).toBe(true);
     }
     expect(WEEK_END_S).toBe(nightAt(6)); // Sunday night wins the week
