@@ -9,6 +9,7 @@ import {
     checkEnd,
     hourAt,
     isNight,
+    isDark,
     netPerSecond,
     priceOf,
     rushAt,
@@ -20,7 +21,7 @@ import { ERA_S, OPENING_S, growthAt, latecomerChance, senseAt, SCRUTINY_S, oldMa
 import { Progress, saveProgress } from "../../game/storage";
 import { RunPlan, isOpen, LEVEL_STEP_S } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
-import { CuriosityState, SURPRISE_GAP, WORKERS, WORKER_S, workerFree, canApplyCuriosity, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget } from "../../game/curiosities";
+import { CuriosityState, SURPRISE_GAP, WORKERS, WORKER_S, workerFree, canApplyCuriosity, COSTUMED, dressArrivals, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget } from "../../game/curiosities";
 import { launchSurprise } from "./surprises";
 import { SceneRoom, newSceneRoom, lobbyCrowd, windowCrowd, roomBlocks, SCENE_ROOM_S, SEEK_GIVE_UP_S, EXEMPT } from "../../game/sceneroom";
 import { AutoMemory, Story, newStory, callOldMan, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
@@ -281,7 +282,7 @@ const beat = (d: HeartbeatDeps) => {
         }
     };
     const seenBefore = (id: string) => !!(progress.current.seen || {})["cur:" + id];
-    const curId = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isNight(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id) && workerFree(id, workerBusy) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), seenBefore, g.satisfaction);
+    const curId = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isDark(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id) && workerFree(id, workerBusy) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), seenBefore, g.satisfaction, hourAt(t));
     if (oldManDue(t, run.current.liftAt === undefined ? -9999 : run.current.liftAt, TICK_MS, Math.random)) {
         // the elevator group: the old man "no rush", or a guest who puts on headphones and listens until he leaves
         const phones = Math.random() < 0.35 && canApplyCuriosity(sim, "headphones");
@@ -306,22 +307,32 @@ const beat = (d: HeartbeatDeps) => {
             }
         } else {
             launchSurprise(sim, curId, Math.random, false);
-            if (curId === "inspector") {
-                run.current.scrutinyUntil = t + SCRUTINY_S;
+        }
+        // a part with a costume is only booked now: it is seen when the newcomer walks in dressed for it (dressArrivals below)
+        if (!COSTUMED.includes(curId)) {
+            if (!isSky(curId)) {
+                markSeen(curId); // the things that fly by (a bird, the saucer) are not in the catalog
             }
-        }
-        if (!isSky(curId)) {
-            markSeen(curId); // the things that fly by (a bird, the saucer) are not in the catalog
-        }
-        markSeen("cur:" + curId); // the catalog of surprises: what the player has seen may come back later in the run
-        if (curId === "window" || curId === "inspector" || curId === "bulb") {
-            sighting(markSeen, progress.current.seen); // the man in the bowler hat: shuts the window, rides the elevator, or changes the lamp
+            markSeen("cur:" + curId); // the catalog of surprises: what the player has seen may come back later in the run
+            if (curId === "window" || curId === "bulb") {
+                sighting(markSeen, progress.current.seen); // the man in the bowler hat: shuts the window, rides the elevator, or changes the lamp
+            }
         }
         noted(pace, "curiosity", t);
     }
+    // the costumed parts come in already dressed: the first fitting newcomer gets the booked one
+    const dressed = dressArrivals(sim);
+    if (dressed) {
+        markSeen(dressed);
+        markSeen("cur:" + dressed);
+        if (dressed === "inspector") {
+            run.current.scrutinyUntil = t + SCRUTINY_S;
+            sighting(markSeen, progress.current.seen);
+        }
+    }
     // the fillers of the sky above a low building (not surprises: the first of them the moment the game starts, then one every 22-42 s by day, 14-26 s by night
     // while the tower is low; a tall tower fills the window itself)
-    const dark = isNight(hourAt(t));
+    const dark = isDark(hourAt(t));
     if (sim.floors <= (dark ? FILLER_MAX_FLOORS_NIGHT : FILLER_MAX_FLOORS) && t >= (run.current.fillerAt ?? 0.5)) {
         // nothing flies in a storm, and birds and balloons stay down in the rain (see flies)
         const kind = pickAmbient(dark, Math.random());
@@ -363,7 +374,13 @@ const beat = (d: HeartbeatDeps) => {
     if (plan.arrival) {
         const a = plan.arrival;
         rec("arr", [a.from, a.to, a.count]);
+        const before = sim.passengers.length;
         spawnPassengers({ floorNumber: a.from, destination: a.to, howMany: a.count });
+        // after midnight some of the people coming home from the street are back from a party: they come in with the party hat still on
+        const h = hourAt(t);
+        if (a.from === 0 && (h >= 23 || h < 2) && Math.random() < 0.25) {
+            sim.passengers.slice(before).forEach(p => (p.party = true));
+        }
     }
     if (plan.vip && api.spawnVip(plan.vip.from, plan.vip.to)) {
         rec("vip", [plan.vip.from, plan.vip.to]);

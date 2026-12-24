@@ -22,6 +22,9 @@ export const rushAt = (hour: number): "morning" | "evening" | null =>
         ? "evening"
         : null;
 
+/** the sun is down: the hall lamps are on and the windows are gray (the same hours as the sky of the building, BuildingSky.tsx) */
+export const isDark = (hour: number): boolean => hour < 6.3 || hour >= 17.7;
+
 /** the dead of the night: from 1:00 to 5:00 hardly anybody uses the elevator */
 export const isNight = (hour: number): boolean => hour >= 1 && hour < 5;
 

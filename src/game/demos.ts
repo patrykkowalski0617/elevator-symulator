@@ -157,7 +157,7 @@ const sceneDemo = (id: string, floor: number, side: "left" | "right", look: stri
     look,
     setup: sim => {
         // the lamp burns out at night (with the lamps on); the rest by day
-        sim.clockH = id === "bulb" ? 2 : 12;
+        sim.clockH = id === "bulb" ? 22 : 12;
         if (id === "window") {
             windowGuest(sim, floor, side);
         }
@@ -923,7 +923,7 @@ DEMOS.bowler = {
         }
         if (!st.bulb && ms >= 26000) {
             st.bulb = true;
-            sim.clockH = 2; // the lamp burns out at night, with the lamps on
+            sim.clockH = 22; // the lamp burns out in the evening, with the lamps on (hours.ts: 21-24)
             scene("bulb", 1, "right");
         }
     }

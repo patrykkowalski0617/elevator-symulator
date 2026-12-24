@@ -1,6 +1,7 @@
 import { plantLobbies } from "./plants";
+import { offHours } from "./hours";
 import { BOOST_BELOW, HOLD_ABOVE } from "./pacing";
-import { CHARGE_MS, QUARREL_MS, Passenger, Sim } from "../simulation/engine";
+import { ARRIVE_MS, CHARGE_MS, QUARREL_MS, Passenger, Sim } from "../simulation/engine";
 import { gapOf, TOOLS } from "./tools";
 import { CHATS, jokeTotalMs, JOKES } from "./jokes";
 
@@ -123,7 +124,7 @@ export const curiosityGap = (t: number): number => {
  * Is a surprise due? Returns the id or null. `can` says whether this one can be shown now (is there somebody on the first floor, ...);
  * `load` is the attention load now (pacing.ts): nothing starts while the player has more than enough to do.
  */
-export const planCuriosity = (st: CuriosityState, t: number, night: boolean, rnd: () => number, load: number, can: (id: string) => boolean, seen: (id: string) => boolean = () => false, sat: number = 70): string | null => {
+export const planCuriosity = (st: CuriosityState, t: number, night: boolean, rnd: () => number, load: number, can: (id: string) => boolean, seen: (id: string) => boolean = () => false, sat: number = 70, hour = -1): string | null => {
     if (t < st.next) {
         return null;
     }
@@ -137,6 +138,7 @@ export const planCuriosity = (st: CuriosityState, t: number, night: boolean, rnd
             !c.manual &&
             t >= c.minT &&
             (c.when === "any" || (c.when === "night") === night) &&
+            !offHours(c.id, hour) && // everybody keeps the hours of a real person (hours.ts)
             (st.lastAt[c.id] === undefined || t - st.lastAt[c.id] >= (TOOLS[c.id] ? Math.max(c.cooldown, gapOf(c.id, st.lastAt[c.id])) : c.cooldown)) &&
             // new: only at the beginning (or at night, for the night ones); known: later only in a dull moment
             (curiosityTune.gap > 0 || (known(c) ? t < EARLY_END || load < BOOST_BELOW : t < EARLY_END || c.when === "night")) &&
@@ -225,10 +227,37 @@ const quarrelPair = (sim: Sim): [Sim["passengers"][number], Sim["passengers"][nu
     return null;
 };
 
-// somebody who has just come in from the street and waits for a car alone: they carry the shopping home
-const shopperGuest = (sim: Sim) => sim.passengers.find(p => waitingAlone(sim, p) && p.from === 0 && !p.bags && p.size <= 1) || null;
+// THE COSTUMES. A character with a look of its own (a hat, a uniform, a dog, a parcel, the shopping) comes into the building already dressed for
+// the part: the user saw an ordinary guest in the line suddenly grow a hat. So the costume goes on somebody who is only just walking in (the first
+// moments of his walk from the door, ARRIVE_MS); when nobody is walking in, the part is booked and the next fitting newcomer gets it. A behaviour
+// without a costume (the phone, the headphones, the sneezing, the joke) may still start in the middle of the wait, as it would in life.
+export const COSTUMED = ["quarrel", "courier", "dogwalker", "nightshift", "inspector", "shopper"];
+const FRESH_MS = 400; // "only just walking in": the first ticks of the walk from the door
+const BOOKED_MS = 30000; // a booked part waits this long for a fitting newcomer, then it is dropped
+const booked = new WeakMap<Sim, { id: string; until: number }>();
+const justIn = (p: Passenger) => p.state === "waiting" && p.arriveMs >= ARRIVE_MS - FRESH_MS && p.kind === "person" && !p.vip && !p.held;
+const arrivingAlone = (sim: Sim, p: Passenger) => justIn(p) && !sim.passengers.some(q => q.id !== p.id && q.group === p.group && q.state === "waiting");
+// without a clock (the catalog scenes, the test lab) the part goes to somebody who already waits, so that the scene can be shown at once
+const aloneNow = (sim: Sim, p: Passenger) => (sim.clockH < 0 ? waitingAlone(sim, p) : arrivingAlone(sim, p));
 
-const courierGuest = (sim: Sim) => sim.passengers.find(p => waitingAlone(sim, p) && p.from === 0 && !p.bags && !p.parcel && p.size <= 1) || null;
+// somebody who has just come in from the street and waits for a car alone: they carry the shopping home
+const shopperGuest = (sim: Sim) => sim.passengers.find(p => aloneNow(sim, p) && p.from === 0 && !p.bags && p.size <= 1) || null;
+
+const courierGuest = (sim: Sim) => sim.passengers.find(p => aloneNow(sim, p) && p.from === 0 && !p.bags && !p.parcel && p.size <= 1) || null;
+// the quarrelling neighbors come in together, already at odds (two of one party, walking in side by side)
+const arrivingPair = (sim: Sim): [Passenger, Passenger] | null => {
+    if (sim.clockH < 0) {
+        return quarrelPair(sim);
+    }
+    const fresh = sim.passengers.filter(p => justIn(p) && plainGuest(p));
+    for (const a of fresh) {
+        const mates = sim.passengers.filter(q => q.group === a.group && q.state === "waiting");
+        if (mates.length === 2 && mates.every(q => justIn(q) && plainGuest(q))) {
+            return [mates[0], mates[1]];
+        }
+    }
+    return null;
+};
 
 const plainGuest = (p: Sim["passengers"][number]) => !p.bags && !p.parcel && !p.role && !p.party && !p.hopper && !p.quarrelled && p.size <= 1;
 // no clock (the catalog scenes, the test lab): any time of the day will do
@@ -237,19 +266,20 @@ const anyTime = (sim: Sim) => sim.clockH < 0;
 // the dog goes out for a walk in the morning (down to the lobby) and comes home later in the day (up from the lobby)
 const dogGuest = (sim: Sim) => {
     const morning = hour(sim) >= 6 && hour(sim) < 12;
-    return sim.passengers.find(p => waitingAlone(sim, p) && (anyTime(sim) ? p.from === 0 || p.to === 0 : morning ? p.to === 0 && p.from > 0 : p.from === 0) && plainGuest(p)) || null;
+    return sim.passengers.find(p => aloneNow(sim, p) && (anyTime(sim) ? p.from === 0 || p.to === 0 : morning ? p.to === 0 && p.from > 0 : p.from === 0) && plainGuest(p)) || null;
 };
-// home from the night shift in the small hours (up from the lobby), off to it in the late evening (down to the lobby)
+// home from the night shift in the early morning (up from the lobby), off to it in the evening (down to the lobby)
 const nightGuest = (sim: Sim) => {
     const h = hour(sim);
-    const home = h >= 1 && h < 5;
-    const out = h >= 20;
+    const home = h >= 5 && h < 8; // the night shift ends at dawn
+    const out = h >= 20 && h < 23;
     if (anyTime(sim)) {
         return sim.passengers.find(p => waitingAlone(sim, p) && plainGuest(p)) || null;
     }
-    return (home || out ? sim.passengers.find(p => waitingAlone(sim, p) && (home ? p.from === 0 : p.to === 0) && plainGuest(p)) : null) || null;
+    return (home || out ? sim.passengers.find(p => aloneNow(sim, p) && (home ? p.from === 0 : p.to === 0) && plainGuest(p)) : null) || null;
 };
 const inspectorGuest = (sim: Sim) => sim.passengers.find(p => waitingAlone(sim, p) && plainGuest(p)) || null;
+const bowlerGuest = (sim: Sim) => sim.passengers.find(p => aloneNow(sim, p) && plainGuest(p)) || null;
 const musicGuest = inspectorGuest;
 // the music makes the wait pass: half as much patience again
 export const MUSIC_PATIENCE = 1.5;
@@ -264,10 +294,87 @@ export const NEIGHBOR_EFFECT = { gas: 0.25, quarrel: 0.2, sniffle: 0.15, joke: 0
 const annoy = (sim: Sim, who: Passenger[], share: number) => neighborsOf(sim, who, 3).forEach(q => (q.waitedMs += q.patienceMs * share));
 const soothe = (sim: Sim, who: Passenger[], share: number) => who.concat(neighborsOf(sim, who, 3)).forEach(q => (q.soothedMs += q.patienceMs * share));
 
-export const canApplyCuriosity = (sim: Sim, id: string): boolean => (id === "inspector" || id === "headphones" ? !!inspectorGuest(sim) : id === "dogwalker" ? !!dogGuest(sim) : id === "nightshift" ? !!nightGuest(sim) : id === "courier" ? !!courierGuest(sim) : id === "phone" ? !!phoneGuest(sim) : id === "charger" ? !!chargerGuest(sim) : id === "railing" ? !!railingGuest(sim) : id === "shopper" ? !!shopperGuest(sim) : id === "quarrel" || id === "joke" || id === "chat" ? !!quarrelPair(sim) : id === "sniffle" ? !!inspectorGuest(sim) : id === "gas" ? !!inspectorGuest(sim) : true);
+export const canApplyCuriosity = (sim: Sim, id: string): boolean => {
+    if (sim.clockH >= 0 && COSTUMED.includes(id)) {
+        // a costumed part can always be booked (one at a time); the night shift only in its two windows
+        const h = sim.clockH;
+        return !booked.has(sim) && (id !== "nightshift" || (h >= 5 && h < 8) || (h >= 20 && h < 23));
+    }
+    return canApplyNow(sim, id);
+};
+const canApplyNow = (sim: Sim, id: string): boolean => (id === "inspector" || id === "headphones" ? !!inspectorGuest(sim) : id === "dogwalker" ? !!dogGuest(sim) : id === "nightshift" ? !!nightGuest(sim) : id === "courier" ? !!courierGuest(sim) : id === "phone" ? !!phoneGuest(sim) : id === "charger" ? !!chargerGuest(sim) : id === "railing" ? !!railingGuest(sim) : id === "shopper" ? !!shopperGuest(sim) : id === "quarrel" || id === "joke" || id === "chat" ? !!quarrelPair(sim) : id === "sniffle" ? !!inspectorGuest(sim) : id === "gas" ? !!inspectorGuest(sim) : true);
 
 /** carries out a surprise that lives in the simulation; the sky ones return true and are left to the interface */
 export const applyCuriosity = (sim: Sim, id: string): boolean => {
+    if (COSTUMED.includes(id)) {
+        if (sim.clockH < 0) {
+            return dress(sim, id); // the catalog and the lab: at once, on somebody who waits
+        }
+        // booked: dressArrivals (called every tick, the same tick too) puts the costume on the first fitting newcomer
+        booked.set(sim, { id, until: sim.time + BOOKED_MS });
+        return true;
+    }
+    return applyOther(sim, id);
+};
+/** a booked part goes to the first fitting newcomer (call it every tick); returns the part that has just come in dressed, if any */
+export const dressArrivals = (sim: Sim): string | null => {
+    const b = booked.get(sim);
+    if (!b) {
+        return null;
+    }
+    if (sim.time > b.until) {
+        booked.delete(sim);
+        return null;
+    }
+    if (dress(sim, b.id)) {
+        booked.delete(sim);
+        return b.id;
+    }
+    return null;
+};
+/** puts a costume on a newcomer (or, without a clock, on somebody who waits) */
+const dress = (sim: Sim, id: string): boolean => {
+    if (id === "quarrel") {
+        const pair = arrivingPair(sim);
+        if (pair) {
+            pair[0].quarrelMs = QUARREL_MS;
+            pair[1].quarrelMs = QUARREL_MS;
+            pair[0].quarrelRole = 0;
+            pair[1].quarrelRole = 1;
+            pair[0].quarrelled = true;
+            pair[1].quarrelled = true;
+            annoy(sim, pair, NEIGHBOR_EFFECT.quarrel); // the noise: the people next to them lose patience
+            return true;
+        }
+        return false;
+    }
+    if (id === "courier") {
+        const p = courierGuest(sim);
+        if (p) {
+            p.parcel = true;
+            return true;
+        }
+        return false;
+    }
+    if (id === "dogwalker" || id === "nightshift" || id === "inspector") {
+        const p = id === "dogwalker" ? dogGuest(sim) : id === "nightshift" ? nightGuest(sim) : bowlerGuest(sim);
+        if (p) {
+            p.role = id === "dogwalker" ? "dog" : id === "nightshift" ? "night" : "inspector";
+            return true;
+        }
+        return false;
+    }
+    if (id === "shopper") {
+        const p = shopperGuest(sim);
+        if (p) {
+            p.bags = true;
+            return true;
+        }
+        return false;
+    }
+    return false;
+};
+const applyOther = (sim: Sim, id: string): boolean => {
     if (id === "phone") {
         const p = phoneGuest(sim);
         if (p) {
@@ -281,20 +388,6 @@ export const applyCuriosity = (sim: Sim, id: string): boolean => {
         if (p) {
             p.charging = true;
             p.coffeeMs = CHARGE_MS; // walks to the outlet, stands there with the cable in, walks back: the waiting stands still meanwhile
-            return true;
-        }
-        return false;
-    }
-    if (id === "quarrel") {
-        const pair = quarrelPair(sim);
-        if (pair) {
-            pair[0].quarrelMs = QUARREL_MS;
-            pair[1].quarrelMs = QUARREL_MS;
-            pair[0].quarrelRole = 0;
-            pair[1].quarrelRole = 1;
-            pair[0].quarrelled = true;
-            pair[1].quarrelled = true;
-            annoy(sim, pair, NEIGHBOR_EFFECT.quarrel); // the noise: the people next to them lose patience
             return true;
         }
         return false;
@@ -326,22 +419,6 @@ export const applyCuriosity = (sim: Sim, id: string): boolean => {
         }
         return false;
     }
-    if (id === "courier") {
-        const p = courierGuest(sim);
-        if (p) {
-            p.parcel = true;
-            return true;
-        }
-        return false;
-    }
-    if (id === "dogwalker" || id === "nightshift" || id === "inspector") {
-        const p = id === "dogwalker" ? dogGuest(sim) : id === "nightshift" ? nightGuest(sim) : inspectorGuest(sim);
-        if (p) {
-            p.role = id === "dogwalker" ? "dog" : id === "nightshift" ? "night" : "inspector";
-            return true;
-        }
-        return false;
-    }
     if (id === "gas") {
         const p = inspectorGuest(sim);
         if (p) {
@@ -356,14 +433,6 @@ export const applyCuriosity = (sim: Sim, id: string): boolean => {
         if (p) {
             p.role = "music";
             p.patienceMs *= MUSIC_PATIENCE;
-            return true;
-        }
-        return false;
-    }
-    if (id === "shopper") {
-        const p = shopperGuest(sim);
-        if (p) {
-            p.bags = true;
             return true;
         }
         return false;

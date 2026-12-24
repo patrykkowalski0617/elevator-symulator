@@ -315,7 +315,7 @@ const randomInt = (rnd: () => number, min: number, max: number) =>
     Math.floor(rnd() * (max - min + 1)) + min;
 
 // ---- the day: see clock.ts ---------------------------------------------
-export { DAY_START_H, ENDLESS_S_PER_H, MORNING_RUSH, EVENING_RUSH, hourAt, rushAt, isNight, isHushed, isLateNight, flowAt } from "./clock";
+export { DAY_START_H, ENDLESS_S_PER_H, MORNING_RUSH, EVENING_RUSH, hourAt, rushAt, isNight, isDark, isHushed, isLateNight, flowAt } from "./clock";
 
 // Most arrivals are one person; a rush hour raises how OFTEN somebody comes, not how many come at once (people who are a group by
 // nature - a family, a tour, a party - are made elsewhere). The user: "in the rush hours a whole crowd drops in at once; too many".

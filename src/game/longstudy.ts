@@ -4,7 +4,7 @@ import {
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
 import { newGame, applyEvent, perksFor, priceOf, UPGRADES, hourAt, isNight, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
-import { isHushed, ENDLESS_S_PER_H, DAY_START_H, HUSH_FROM_H } from "./clock";
+import { isHushed, isDark, ENDLESS_S_PER_H, DAY_START_H, HUSH_FROM_H } from "./clock";
 
 /** the number of the night a moment belongs to (a hush lasts over midnight: both halves are one night) */
 const nightOf = (timeS: number): number => Math.floor((DAY_START_H + 1 + timeS / ENDLESS_S_PER_H + (24 - HUSH_FROM_H)) / 24);
@@ -17,7 +17,7 @@ import { AttentionEvent, AttentionSummary, loadAt, makeNovelty, summarize } from
 import { callOldMan, runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
 import { seeded, Profile } from "./study";
 import { newPace, noted, paceLoad } from "./pacing";
-import { SURPRISE_GAP, applyCuriosity, canApplyCuriosity, curiosityTune, isScene, newCuriosities, planCuriosity } from "./curiosities";
+import { SURPRISE_GAP, applyCuriosity, canApplyCuriosity, dressArrivals, curiosityTune, isScene, newCuriosities, planCuriosity } from "./curiosities";
 
 // The one long game, played by a bot (see DESIGN_LONG_GAME.md and BALANCE_STUDY.md).
 
@@ -203,12 +203,9 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             liftAt = t;
         }
         g.sense = senseAt(t, scrutinyUntil);
-        const cid = planCuriosity(cur, t, isNight(hourAt(t)), rnd, paceLoad(pace, t), id => canApplyCuriosity(sim, id) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), () => false, g.satisfaction);
+        const cid = planCuriosity(cur, t, isDark(hourAt(t)), rnd, paceLoad(pace, t), id => canApplyCuriosity(sim, id) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), () => false, g.satisfaction, hourAt(t));
         if (cid) {
             const done = applyCuriosity(sim, cid);
-            if (done && cid === "inspector") {
-                scrutinyUntil = t + SCRUTINY_S;
-            }
             if (done && isScene(cid)) {
                 scenes++;
             }
@@ -218,6 +215,10 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             ev("curiosity");
             funLog.sur.push(t);
             noted(pace, "curiosity", t);
+        }
+        // the costumed parts come in dressed (curiosities.ts): the booked one goes to the first fitting newcomer
+        if (dressArrivals(sim) === "inspector") {
+            scrutinyUntil = t + SCRUTINY_S;
         }
         const hushNow = isHushed(hourAt(t));
         if (t > 120 && hushWas && !hushNow && !nightsEmpty.has(nightOf(t - 1))) {

@@ -57,7 +57,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "VIP",
         text: "A gray suit with a red tie, a briefcase and very little patience. A VIP counts the whole trip, waiting plus riding: under 40 seconds pays a fat tip (about 20 coins) and a lot of points, over 75 seconds and the boss hears about it.",
-        where: "From stage 2 (up to floor 5)",
+        where: "From stage 2 (up to floor 5), 7:00-22:00",
         chance: "On average one every 60 seconds with top floor 6, 45 with top floor 8, 40 with top floor 10 and 35 with top floor 12.",
         hint: "Wears a tie and carries a briefcase."
     },
@@ -75,7 +75,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Wheelchair user",
         text: "Takes 2 of the 4 places and boards slowly. No stairs for them: when the wait runs out, they stay and complain.",
-        where: "From 1:30 of play",
+        where: "From 1:30 of play, 7:00-22:00",
         chance: "Guests with special needs come about every 20 seconds between rush hours (40 in a rush), shared between wheelchairs, strollers and, from 12 minutes, carts.",
         hint: "Never takes the stairs."
     },
@@ -84,7 +84,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Parent with a stroller",
         text: "Takes 2 places, boards slowly and cuts to the front of the line. Whoever was there first is not amused.",
-        where: "From 1:30 of play",
+        where: "From 1:30 of play, 7:00-20:00 (not after the baby's bedtime)",
         chance: "Shares the draw with wheelchairs and carts: about every 40 seconds between rush hours, rarer once carts join in.",
         hint: "Excuse me, coming through!"
     },
@@ -93,7 +93,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Mover with a cart",
         text: "A cart of furniture: 3 of the 4 places, slow to board, and no stairs. Send it with a crowd and somebody stays behind.",
-        where: "From stage 3 (up to floor 6), and on moving day",
+        where: "From stage 3 (up to floor 6), and on moving day; office hours, 8:00-18:00",
         chance: "A third of the guests with special needs: about one every minute between rush hours.",
         hint: "Takes three places and never apologises."
     },
@@ -102,7 +102,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Naughty kid",
         text: "Gets in and presses four buttons at random. The dots in the corner of the cabin are the floors the car must now visit (one per floor, the top floors on top). A balloon high over his head and no remorse. Getting out, the kid sometimes lets go of the balloon: look up.",
-        where: "From stage 3 (up to floor 6)",
+        where: "From stage 3 (up to floor 6), 7:00-21:00 (in bed by nine)",
         chance: "About one every 70 seconds.",
         hint: "Small, quick, and fond of buttons."
     },
@@ -121,7 +121,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Elderly guest",
         text: "Every run has its own regular, with a name and a home floor: off to the shops, back home again. Walks with a stick and takes almost twice as long on the doorstep, but waits half as long again before giving up. Can manage the stairs.",
-        where: "From stage 1 or 2 (the seed decides)",
+        where: "From stage 1 or 2 (the seed decides), 7:00-19:00 (home before dark)",
         chance: "A new visitor (the elderly regular or a apartment showing) about every 55 seconds after the opening; with both around, half and half.",
         hint: "Lives on the same floor every day. Never in a hurry."
     },
@@ -130,7 +130,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The real estate agent",
         text: "An real estate agent with a clipboard and three buyers with cameras, all to the same floor: up from the lobby to see an apartment, or back down after it. They fill a car exactly; split them and the sale is in danger. The agent keeps them chatting, so they wait a little longer than most.",
-        where: "From stage 2, 3 or 4 (the seed decides)",
+        where: "From stage 2, 3 or 4 (the seed decides), 9:00-19:00",
         chance: "Shares the 55-second draw with the elderly regular.",
         hint: "Four people, one set of keys."
     },
@@ -392,7 +392,7 @@ export const CATALOG: Entry[] = [
         id: "party",
         cat: "people",
         name: "The party guests",
-        text: "New tenants celebrate: six people in party hats and bow ties, all going to the same floor. They arrive as one crowd and, later, leave as one. Send a car. Or two. And keep an eye on the snacks.",
+        text: "New tenants celebrate: six people in party hats and bow ties, all going to the same floor. They arrive as one crowd and, later, leave as one. Send a car. Or two. And keep an eye on the snacks. After midnight some of the people coming home from the street still wear a party hat: they are back from a party somewhere in town.",
         where: "In the evening, from stage 2",
         chance: "A planned event: one every 2-3 minutes from stage 2, each at its own time of day. Every kind comes once before any comes again.",
         hint: "Bring a bottle."
@@ -429,7 +429,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The painter",
         text: "A painter in white overalls and a paper hat climbs the stairs with a bucket and paints every railing, from the ground floor to the top, leaving a WET PAINT sign behind. Then he takes the elevator down like anybody else. He whistles the whole time he is in the building (the whole tune from start to end, a short pause, the tune again), and stops when the fire alarm sounds. The railings keep the color for the rest of the run, and floors built later get it too. If he comes again, he paints over it in a new color: red first, then cream, green, yellow, blue.",
-        where: "The stairs, all the way up",
+        where: "The stairs, all the way up; after the evening rush, 18:00-21:00",
         chance: "A very rare surprise: once in a long while.",
         hint: "The railings will never be the same."
     },
@@ -437,8 +437,8 @@ export const CATALOG: Entry[] = [
         id: "quarrel",
         cat: "behaviours",
         name: "The quarrelling neighbors",
-        text: "Two ordinary guests side by side in line, marked by a crimson top hat and a navy knit hat. Words fly, one at a time, then both at once. Then they make up and go back to waiting. Just for the eyes.",
-        where: "Any line",
+        text: "Two neighbors who come in together, already at odds, marked by a crimson top hat and a navy knit hat. In line the words fly, one at a time, then both at once. Then they make up and go back to waiting. Just for the eyes.",
+        where: "Any line, 9:00-1:00",
         chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
         hint: "Words are exchanged."
     },
@@ -447,7 +447,7 @@ export const CATALOG: Entry[] = [
         cat: "behaviours",
         name: "The joker",
         text: "Two ordinary guests side by side in line: one tells a joke, the other answers (\"Who's there?\" in the knock-knock ones), and at the end both burst out laughing 🤣. One of a hundred short jokes. Then they go back to waiting. Just for the eyes.",
-        where: "Any line",
+        where: "Any line, from 8:00 into the small hours",
         chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
         hint: "Did you hear the one about..."
     },
@@ -456,7 +456,7 @@ export const CATALOG: Entry[] = [
         cat: "behaviours",
         name: "The chatty neighbors",
         text: "Two ordinary guests side by side in line, neighbors for the moment: \"Hello, neighbor!\", a compliment, a word about the weather, a few short lines said in turns. One of twenty little talks. No laughing and no shouting, then they go back to waiting. Just for the eyes.",
-        where: "Any line",
+        where: "Any line, 8:00-23:00",
         chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
         hint: "Good to see you!"
     },
@@ -465,7 +465,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The shopper",
         text: "Just in from the street, a bag in each hand, a mustard coat and a straw hat: the shopping is going home.",
-        where: "The ground floor, by day",
+        where: "The ground floor, while the shops are open (9:00-21:00)",
         chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
         hint: "Two bags, one straw hat."
     },
@@ -474,7 +474,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The courier",
         text: "A brown uniform, a yellow cap and a parcel held to the chest. Somebody upstairs is waiting for it.",
-        where: "The ground floor, by day",
+        where: "The ground floor, 8:00-21:00",
         chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
         hint: "Somebody upstairs is waiting for it."
     },
@@ -483,7 +483,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The dog walker",
         text: "A fisherman's hat, an olive coat and a small dog on a red leash: out for a walk in the morning, home again later. The dog barks, and whoever stands right next to it loses patience about 40% faster. Click the owner to calm the dog for half a minute. The click is for the dog only: the owner gets no kind word from it.",
-        where: "Down to the lobby in the morning, up from it later in the day",
+        where: "Down to the lobby in the morning, up from it later in the day (6:00-22:00)",
         chance: "A rare surprise: a few times in a long run.",
         hint: "Woof."
     },
@@ -518,8 +518,8 @@ export const CATALOG: Entry[] = [
         id: "nightshift",
         cat: "people",
         name: "The night-shift worker",
-        text: "A blue overall and a thermos: off to the night shift in the late evening, home again in the small hours with sleepy eyes.",
-        where: "Down to the lobby after 20:00, up from it between 1:00 and 5:00",
+        text: "A blue overall and a thermos: off to the night shift in the evening, home again at dawn with sleepy eyes.",
+        where: "Down to the lobby between 20:00 and 23:00, up from it between 5:00 and 8:00",
         chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
         hint: "Works while you sleep."
     },
@@ -528,7 +528,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The cleaner",
         text: "The cleaner, the caretaker of the building, comes in from the street with a mop and a bucket and works his way up: both lobbies of every floor, a pale blue wet patch (it comes in seven shapes: a pool, a streak, blobs, a trail of drops, slanted strokes...) and a yellow WET FLOOR sign left behind (they go together), then up the stairs to the next. He is one man the whole way: from the left lobby he walks across in front of the elevator doors to the right one, back across to the stairs, up the flight and on, never out of sight. At the top he joins the queue and rides the elevator down. He whistles the whole time he is in the building (the whole tune from start to end, a short pause, the tune again), on the stairs and on his ride down too, and stops when the fire alarm sounds. It takes a few minutes.",
-        where: "Every floor, from the ground up",
+        where: "Every floor, from the ground up; at dawn, before people leave for work (4:30-7:00)",
         chance: "A rare surprise: a few times in a long run.",
         hint: "Mind the wet floor."
     },
@@ -537,7 +537,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The gardener",
         text: "Some lobbies have a potted plant from the start, in a random place (never in line by the shafts) and in seven kinds: a leafy bush, a tall ficus, a cactus, flowers, a snake plant, a small palm, a succulent. Now and then the gardener in a straw hat comes with his watering can and works his way up the building through the neighboring lobbies (up the stairs when the next plant is on another floor): at each plant he stands next to it, tilts the can, the water runs onto the plant and it perks up for a moment. He waters two to four of them, one man the whole way: across in front of the elevator doors and up the stairs, never out of sight.",
-        where: "A lobby, by day",
+        where: "A lobby, at midday between the rushes (10:00-14:00)",
         chance: "A rare surprise: a few times in a long run.",
         hint: "The flowers get their drink."
     },
@@ -555,7 +555,7 @@ export const CATALOG: Entry[] = [
         cat: "behaviours",
         name: "The guest with a dead battery",
         text: "An ordinary guest who was too long on the phone: the battery is dead. They walk to the wall outlet at the end of the lobby (every floor has its own look: cream, white, dark, metal, round, double or raised) and stand there, plugged in: not waiting for the elevator, patience standing still. Then back to the doors, no calmer than before.",
-        where: "A lobby; somebody waiting alone after a while on the phone",
+        where: "A lobby; somebody waiting alone after a while on the phone (from 14:00 into the night)",
         chance: "A rare surprise: a few times in a long run.",
         hint: "1% left."
     },
@@ -582,7 +582,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The man in the bowler hat",
         text: "A stranger in a black bowler hat and a dark suit. He shuts the windows other people open, comes with a ladder when a lobby lamp dies at night, and says nothing. Who is he?",
-        where: "Anywhere. Look closely. At night, when a lobby lamp sputters and goes out, he comes to change it.",
+        where: "Anywhere, in office hours (9:00-17:00). Look closely. Late in the evening, when a lobby lamp sputters and goes out, he comes to change it (21:00-24:00).",
         chance: "Rare, and never the same way twice: at a window, in the elevator, or under a dead lamp (that one is a little surprise, frequent in the first minutes of a run, rarer later). Three sightings tell his story.",
         hint: "Somebody is keeping notes. Somebody has a ladder.",
         stages: [

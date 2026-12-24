@@ -3,6 +3,7 @@ import { Level, LEVELS } from "./levels";
 import { Kind } from "../simulation/engine";
 import { admitDemand, refThroughput, DRAIN_WALK_S } from "./throughput";
 import { secondsToHush, isLateNight } from "./clock";
+import { offHours } from "./hours";
 import { isHushed, flowAt, isNight, hourAt, newArrival, ARRIVAL_RATE, DIFFICULTIES, setEndlessPay, ENDLESS_PAY } from "./game";
 import { EventId, GROWTH_AT, RunPlan } from "./runplan";
 import { isWeekend, weekdayAt } from "./clock";
@@ -177,7 +178,7 @@ export const BORED_BOOST = 2.5;
 export const latecomerChance = (timeS: number): number => (timeS > OPENING_S && secondsToHush(timeS) > DRAIN_WALK_S ? 0.33 : 0);
 
 /** The old man who says "no rush" (the people next to him calm down): a regular of the house, now and then, whatever the bar says. */
-export const oldManDue = (t: number, lastAt: number, tickMs: number, rnd: () => number): boolean => t > OPENING_S && toolReady("oldman", lastAt, t) && rnd() < tickMs / 40000;
+export const oldManDue = (t: number, lastAt: number, tickMs: number, rnd: () => number): boolean => t > OPENING_S && !offHours("oldman", hourAt(t)) && toolReady("oldman", lastAt, t) && rnd() < tickMs / 40000;
 
 export interface DayState {
     t: number; // seconds of the run
@@ -251,20 +252,24 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     // late in the evening the guests (a VIP, a cart, a kid, a tour) come only while the cars can still carry them away before the empty night: they are
     // people coming in too (a cart left waiting at 2:00 kept the building from emptying)
     const guestRoom = toHush >= 60 || room(1);
-    if (!calm && guestRoom && era.vip && rnd() < (tickMs / (era.vip * 1000)) * mult * bored && !third("vip") && go("vip")) {
+    // everybody keeps the hours of a real person (hours.ts): no stroller at one in the morning, no removal van at midnight
+    const hour = hourAt(t);
+    const awake = (id: string) => !offHours(id, hour);
+    if (!calm && guestRoom && awake("vip") && era.vip && rnd() < (tickMs / (era.vip * 1000)) * mult * bored && !third("vip") && go("vip")) {
         const a = newArrival(level, rnd);
         plan.vip = { from: a.from, to: a.to };
         mark("vip");
     }
     // between the rush hours there are more guests with their own needs
     if (!calm && guestRoom && rnd() < (tickMs / (flowAt(t) === "day" ? 19000 : 38000)) * mult) {
-        const kind = (pace ? pickVaried(pace, era.specials, t, rnd) : era.specials[Math.floor(rnd() * era.specials.length)]) as Kind;
-        if (go(kind)) {
+        const specials = era.specials.filter(awake);
+        const kind = (!specials.length ? null : pace ? pickVaried(pace, specials, t, rnd) : specials[Math.floor(rnd() * specials.length)]) as Kind | null;
+        if (kind && go(kind)) {
             plan.special = kind;
             mark(kind);
         }
     }
-    if (!calm && guestRoom && era.kids && rnd() < (tickMs / 70000) * mult && go("kid") && (!pace || pace.history[pace.history.length - 1] !== "kid")) {
+    if (!calm && guestRoom && awake("kid") && era.kids && rnd() < (tickMs / 70000) * mult && go("kid") && (!pace || pace.history[pace.history.length - 1] !== "kid")) {
         plan.kid = true;
         mark("kid");
     }
@@ -272,10 +277,10 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
     const ei = eraIndexAt(t);
     if (!calm && guestRoom && rnd() < (tickMs / 55000) * mult) {
         const kinds = [] as string[];
-        if (ei >= s.plan.elderEra) {
+        if (ei >= s.plan.elderEra && awake("elder")) {
             kinds.push("elder");
         }
-        if (ei >= s.plan.tourEra) {
+        if (ei >= s.plan.tourEra && awake("tour")) {
             kinds.push("tour");
         }
         if (kinds.length) {

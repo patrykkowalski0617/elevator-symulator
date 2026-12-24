@@ -1,5 +1,5 @@
-import { Sim, spawn } from "../../simulation/engine";
-import { applyCuriosity, isScene, isSky, sceneTarget } from "../../game/curiosities";
+import { ARRIVE_MS, Sim, spawn } from "../../simulation/engine";
+import { COSTUMED, applyCuriosity, isScene, isSky, sceneTarget } from "../../game/curiosities";
 import { AMBIENT_EVENT } from "./AmbientLife";
 import { SceneId, playScene } from "../floor/scenes";
 
@@ -45,6 +45,15 @@ export const launchSurprise = (sim: Sim, id: string, rnd: () => number, force = 
         if (id === "quarrel" || id === "joke" || id === "chat") {
             const q = lone(1, 0);
             q.side = p.side;
+            if (id === "quarrel") {
+                // the quarrelling neighbors come in together (curiosities.ts, COSTUMED): one party, both only just walking in
+                q.group = p.group;
+                q.arriveMs = ARRIVE_MS;
+            }
+        }
+        // a part with a costume goes to somebody who is only just walking in (curiosities.ts, COSTUMED)
+        if (COSTUMED.includes(id)) {
+            p.arriveMs = ARRIVE_MS;
         }
         // the smelly guest is the one the lab has just made (not any guest who happens to be waiting somewhere else)
         if (id === "gas") {
