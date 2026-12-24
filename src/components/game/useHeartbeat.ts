@@ -21,6 +21,7 @@ import { ERA_S, OPENING_S, growthAt, latecomerChance, senseAt, SCRUTINY_S, oldMa
 import { Progress, saveProgress } from "../../game/storage";
 import { RunPlan, isOpen, LEVEL_STEP_S } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
+import { offHours } from "../../game/hours";
 import { CuriosityState, SURPRISE_GAP, WORKERS, WORKER_S, workerFree, canApplyCuriosity, COSTUMED, dressArrivals, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget } from "../../game/curiosities";
 import { launchSurprise } from "./surprises";
 import { SceneRoom, newSceneRoom, lobbyCrowd, windowCrowd, roomBlocks, SCENE_ROOM_S, SEEK_GIVE_UP_S, EXEMPT } from "../../game/sceneroom";
@@ -350,8 +351,10 @@ const beat = (d: HeartbeatDeps) => {
         if (!sk.spot || crowd(best.floor, best.side) < crowd(sk.spot.floor, sk.spot.side)) {
             sk.spot = best;
         }
-        if (t - sk.since > SEEK_GIVE_UP_S) {
-            room.seeking = undefined; // no fitting place for a minute: this scene does not happen now (the building is never emptied for it)
+        if (t - sk.since > SEEK_GIVE_UP_S || offHours(sk.id, hourAt(t))) {
+            // no fitting place for a minute: this scene does not happen now (the building is never emptied for it); and a scene that waited past its
+            // hours (hours.ts) is dropped too: the lamp breaks only while the lamps are on, the painter does not start at midnight
+            room.seeking = undefined;
         } else if (crowd(sk.spot.floor, sk.spot.side) === 0 && !(t < (run.current.workerUntil || 0) || sim.passengers.some(p => p.paint || p.cleaner))) {
             launchSurprise(sim, sk.id, Math.random, false, sk.spot);
             workerIn(sk.id);
