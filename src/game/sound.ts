@@ -47,14 +47,18 @@ export type SoundId =
 
 export type Kit = { c: AudioContext; out: AudioNode; t: number };
 
-/** the satisfaction bar climbs out of the red: the blips of "Satisfaction low" on the same note, but clean (no clipper), soft and
- *  ringing longer, and the second voice a fifth above instead of a minor second: the rub resolves into a calm open chord */
+/** the satisfaction bar climbs out of the red: the blips of "Satisfaction low" on the same note, but clean (no clipper), soft, the last
+ *  one rising instead of falling and ringing longer, and the second voice a fifth above instead of a minor second: the rub resolves into a calm open chord */
 const calmBlips = (k: Kit, up: number) => {
     [0, 0.19, 0.38].forEach((at, i) => {
         const last = i === 2;
         const d = last ? 0.55 : 0.16;
-        tone(k, { f: hz(E4 - 12 + up), to: hz(C4 - 24 + up), type: "triangle", at, d, v: last ? 0.09 : 0.07 });
-        tone(k, { f: hz(E4 - 12 + up + 7), to: hz(C4 - 24 + up + 7), type: "triangle", at, d, v: last ? 0.07 : 0.05 });
+        // the first two fall like the red ones, the last one turns round and rises over the same span (relief)
+        const hi = E4 - 12 + up;
+        const lo = C4 - 24 + up;
+        const [from, to] = last ? [lo, hi] : [hi, lo];
+        tone(k, { f: hz(from), to: hz(to), type: "triangle", at, d, v: last ? 0.09 : 0.07 });
+        tone(k, { f: hz(from + 7), to: hz(to + 7), type: "triangle", at, d, v: last ? 0.07 : 0.05 });
     });
 };
 
@@ -324,9 +328,9 @@ export const SOUNDS: Def[] = [
     },
     {
         id: "satBack",
-        gain: 0.7,
+        gain: 0.85,
         name: "Satisfaction back",
-        use: "The satisfaction bar climbs out of the red into the yellow: the blips of \"Satisfaction low\" on the same note, but soft and clean, and as a fifth instead of a minor second: the rub resolves into a calm chord.",
+        use: "The satisfaction bar climbs out of the red into the yellow: the blips of \"Satisfaction low\" on the same note, but soft and clean, the last one rising, and as a fifth instead of a minor second: the rub resolves into a calm chord.",
         group: "act",
         gap: 0.8,
         play: k => calmBlips(k, 24)
