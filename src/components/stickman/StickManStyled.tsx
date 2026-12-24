@@ -18,61 +18,6 @@ export const spotVars = (index: number, seed: number) =>
         "--delay": `${-0.37 * seed}s`
     } as React.CSSProperties);
 
-// people line next to the shafts: left side stands left of them (the first
-// in line closest to the doors), right side stands right of them
-const waitForCarCass = ({
-    index,
-    side
-}: {
-    index: number;
-    side: string;
-}) =>
-    side === "right"
-        ? css`
-              left: calc(10px + ${spot(index, 15)});
-          `
-        : css`
-              left: calc(100% - 24px - ${spot(index, 15)});
-          `;
-
-const getIntoCss = ({
-    lifeState,
-    carWidth,
-    carId,
-    placeInCar,
-    side,
-    carsToRight,
-    row,
-    depth
-}: {
-    lifeState: string;
-    carWidth: string;
-    carId: number | null;
-    placeInCar: number | null;
-    side: string;
-    carsToRight: number;
-    row?: number;
-    depth?: number;
-}) => {
-    const floorW = "100%";
-    const carStartPos = `${4 + CAR_PAD}px`;
-    const calcVal = `${floorW} + ${carStartPos} + ${carWidth} * ${carId} + ${slot()}px * ${placeInCar}`;
-    // seen from the right column the cars are to the left of its origin
-    const left =
-        side === "right"
-            ? `${-carsToRight * carW() + 1 + CAR_PAD + slot() * (placeInCar || 0)}px`
-            : `calc(${calcVal})`;
-
-    return css`
-        left: ${left};
-        /* in front of the shaft the one who takes a place at the back of the cabin already floats (a little late: first he walks in) */
-        ${row === 1 ? "bottom: 5px;" : row === 2 ? "bottom: 10px;" : ""}
-        ${row ? "transition: 0.5s, bottom 0.4s ease-out 0.3s;" : ""}
-        z-index: ${2 + (depth || 0)};
-        ${lifeState === "kill" ? "display: none" : ""};
-    `;
-};
-
 const getIntoFrame = keyframes`
     from{
         transform: scale(1);
@@ -80,25 +25,6 @@ const getIntoFrame = keyframes`
     to{
         transform: scale(0.9);
     }
-`;
-
-// the ones at the walls of the cabin stand in front, the ones in the middle behind them (a speaker is still above all)
-const inCarCss = ({ placeInCar, speaking, row, depth }: { placeInCar: number | null; speaking?: number; row?: number; depth?: number }) => css`
-    left: calc(${CAR_PAD}px + ${slot()}px * ${placeInCar});
-    /* the ones at the back of a crowded cabin stand higher: 5 px, the very last (four people) 10 px */
-    ${row === 1 ? "bottom: 5px;" : row === 2 ? "bottom: 10px;" : ""}
-    /* the later somebody boarded, the more in front (the walls of the cabin are the latest places) */
-    ${speaking ? "" : `z-index: ${2 + (depth || 0)};`}
-`;
-
-const getOffCss = ({
-    index,
-    lifeState
-}: {
-    index: number;
-    lifeState: string;
-}) => css`
-    background-color: green;
 `;
 
 // Starts exactly where the passenger stood in the car (so nothing jumps),
@@ -120,39 +46,6 @@ const walkAway = keyframes`
         opacity: 0;
     }
 `;
-
-// Starts exactly where the passenger stood in the car (so nothing jumps),
-// steps out through the open door and wanders off to one side.
-const exitingCss = ({
-    index,
-    carsToRight,
-    placeInCar,
-    carId,
-    side
-}: {
-    index: number;
-    carsToRight: number;
-    placeInCar: number | null;
-    carId: number | null;
-    side: string;
-}) =>
-    side === "right"
-        ? css`
-              --exit-from: ${-carsToRight * carW() + 1 + CAR_PAD + slot() * (placeInCar || 0)}px;
-              --exit-to: calc(10px + ${spot(index, 14)});
-              --exit-drift: calc(100% - 20px);
-              left: var(--exit-from);
-              transition: none;
-              animation: ${walkAway} 5s linear forwards;
-          `
-        : css`
-              --exit-from: calc(100% + ${4 + CAR_PAD}px + ${carW()}px * ${carId || 0} + ${slot()}px * ${placeInCar || 0});
-              --exit-to: calc(100% - 24px - ${spot(index, 14)});
-              --exit-drift: calc(-100% + 20px);
-              left: var(--exit-from);
-              transition: none;
-              animation: ${walkAway} 5s linear forwards;
-          `;
 
 // ---- body language while waiting for a car --------------------------------
 
@@ -397,61 +290,9 @@ const walkToLift = keyframes`
     from { left: var(--from); }
     to { left: var(--to); }
 `;
-const repairCss = ({ side, flip, carId, fromCar }: { side: string; flip: boolean; carId: number | null; fromCar?: number }) => css`
-    /* he came by the stairs: he walks from them; he came up in a free car: he steps out of that car's doors and walks from there */
-    --from: ${fromCar === undefined
-        ? `${flip ? STAIR_X + stairW() : STAIR_X}px`
-        : `calc(100% + ${4 + CAR_PAD}px + ${carW()}px * ${fromCar} + ${Math.max(0, (carW() - slot()) / 2)}px)`};
-    --to: calc(100% + ${4 + CAR_PAD}px + ${carW()}px * ${carId || 0} + ${Math.max(0, (carW() - slot()) / 2)}px);
-    left: var(--to);
-    transition: none;
-    animation: ${walkToLift} 2.6s ease-in-out;
-    /* the engineer stands in front of the car (and its yellow-black "closed" strip) */
-    z-index: 40;
-`;
-
 // where a flight starts at its bottom (frac 0): left end on even floors
 const flightStartX = (floor: number) =>
     floor % 2 === 0 ? STAIR_X : STAIR_X + stairW();
-
-// walking from the line to the foot of the stairs
-const toStairsCss = ({
-    side,
-    carsToRight,
-    atFloor
-}: {
-    side: string;
-    carsToRight: number;
-    atFloor: number;
-}) => {
-    const x = flightStartX(atFloor);
-    const target =
-        side === "right"
-            ? `calc(-100% - ${carsToRight * carW()}px + ${x}px)`
-            : `${x}px`;
-    return css`
-        left: ${target};
-        transition: left ${side === "right" ? 4.2 : 1.8}s ease-in-out;
-    `;
-};
-
-// on a flight: x runs along the flight, y rises with it
-const onStairsCss = () => {
-    // left / bottom are set inline (see StickMan), they change every frame
-    return css`
-        transition: none;
-    `;
-};
-
-// arrived on foot: step off the stairs and wander into the lobby
-const exitStairsCss = ({ index, flip }: { index: number; flip: boolean }) => css`
-    --exit-from: ${flip ? STAIR_X + stairW() : STAIR_X}px;
-    --exit-to: calc(${STAIR_X + stairW() + 16}px + ${spot(index, 14)});
-    --exit-drift: calc(-${STAIR_X + stairW() + 26}px - ${spot(index, 14)});
-    left: var(--exit-from);
-    transition: none;
-    animation: ${walkAway} 5s linear forwards;
-`;
 
 // The jump over the railing: from the top of the flight on the first floor (the railing is at its end) down to the lobby.
 // On the first floor the figure climbs onto the rail and falls out of the bottom of the floor; on the ground floor it falls in from the top,
@@ -478,69 +319,12 @@ const runTo = keyframes`
     from { left: var(--from); }
     to { left: var(--to); }
 `;
-const fleeCss = ({ carId, placeInCar, atFloor }: { carId: number | null; placeInCar: number | null; atFloor: number }) => css`
-    --from: calc(100% + ${4 + CAR_PAD}px + ${carW()}px * ${carId || 0} + ${slot()}px * ${placeInCar || 0});
-    --to: ${flightStartX(atFloor)}px;
-    left: var(--from);
-    transition: none;
-    animation: ${runTo} 3.8s ease-in-out forwards;
-`;
-const jumpCss = ({ side, carsToRight, atFloor }: { side: string; carsToRight: number; atFloor: number }) => css`
-    /* the same spot the walk to the stairs ended at (from the right lobby it is on the other side of the shafts) */
-    left: ${side === "right" ? `calc(-100% - ${carsToRight * carW()}px + ${flightStartX(atFloor)}px)` : `${flightStartX(atFloor)}px`};
-    transform-origin: 50% 100%;
-    transition: none;
-    animation: ${jumpOff} 0.9s ease-in forwards;
-`;
-const landingCss = ({ index }: { index: number }) => css`
-    --exit-from: ${STAIR_X + stairW() + 16}px;
-    --exit-to: calc(${STAIR_X + stairW() + 22}px + ${spot(index, 14)});
-    --exit-drift: calc(-${STAIR_X + stairW() + 30}px - ${spot(index, 14)});
-    left: var(--exit-from);
-    transform-origin: 50% 100%;
-    transition: none;
-    animation: ${landFall} 0.9s ease-in both, ${dizzy} 0.9s ease-in-out 0.9s 2, ${walkAway} 5s linear 2.7s forwards;
-`;
-
-const waitForDead = ({ index }: { index: number }) => css``;
-
 // ---- coffee ------------------------------------------------------------
 // The coffee corner stands at the far right end of the right lobby. People
 // from the left lobby cross the shafts to get there.
 const COFFEE_X = 30; // px from the right wall
 // px from the right wall: the wall outlet, a little before the coffee corner (on a phone closer to the wall: the window is near)
 export const socketX = () => (typeof window !== "undefined" && window.innerWidth <= 820 ? 48 : 74);
-const toCoffeeCss = ({
-    side,
-    carsToRight,
-    index,
-    walk,
-    charge
-}: {
-    side: string;
-    carsToRight: number;
-    index: number;
-    walk: boolean;
-    charge?: boolean;
-}) => {
-    // at the outlet the guest stands just left of it, so that the cable hangs between the two
-    if (charge && socketSide.left) {
-        // the socket is in the left lobby: the left lobby's people stand by it, the right lobby's cross the shafts to it
-        const xl = SOCKET_LEFT - 24;
-        return css`
-            left: ${side === "left" ? `${xl}px` : `calc(-100% - ${carsToRight * carW()}px + ${xl}px)`};
-            transition: left ${walk ? 2.6 : 0.2}s ease-in-out;
-        `;
-    }
-    const x = charge ? `calc(100% - ${socketX() + 24}px)` : `calc(100% - ${COFFEE_X}px - ${spot(index, 12)})`;
-    const target =
-        side === "right" ? x : `calc(100% + ${carsToRight * carW()}px + ${x})`;
-    return css`
-        left: ${target};
-        transition: left ${walk ? 2.6 : 0.2}s ease-in-out;
-    `;
-};
-
 // the guest of the queue who opens a window: steps out of line (a third of the time), stands at the window looking at the sky, comes back to his place
 const windowErrand = keyframes`
     0% { left: var(--ea); }
@@ -548,7 +332,12 @@ const windowErrand = keyframes`
     70% { left: var(--eb); }
     100% { left: var(--ea); }
 `;
-export const Container = styled.div<{
+// ---- where a person stands -------------------------------------------------
+// Everything that changes from person to person (the place in the line, the car, the seat, how many cars are to the right...) is set inline
+// on the element; the stylesheet only knows the fixed rules of every state (data-ls). A styled component that turned those numbers into CSS
+// minted a new class for every new combination, and every new class is a stylesheet insertion that makes the browser work out the styles of
+// the whole page again: the game got slower the longer it ran.
+type PlaceProps = {
     lifeState: string;
     index: number;
     carWidth: string;
@@ -574,107 +363,246 @@ export const Container = styled.div<{
     atFloor?: number;
     // a guest of the queue who has gone to the window: how many seconds the walk lasts (--ea his place, --eb the window, set inline)
     errand?: number;
-}>`
+};
+
+type PlaceStyle = React.CSSProperties & { [cssVar: string]: string | number | undefined };
+
+const COFFEE_STATES = ["to-coffee", "at-coffee", "to-charge", "at-charge"];
+
+/** the inline part of a person's place: left (and the variables the walks animate between), the layer, the walk-in from the outer wall */
+export const placeStyle = (p: PlaceProps): PlaceStyle => {
+    const { lifeState, carId, placeInCar, carsToRight, side, flip, atFloor, speaking, depth, fromCar } = p;
+    const st: PlaceStyle = {};
+    // the layer, in the order the rules used to override one another: the speaker on top, the lifted one, the dog walker,
+    // then the cabin (the later somebody boarded, the more in front), and the engineer in front of the car he repairs
+    let z = speaking || 1;
+    if (p.mood === "lifted") {
+        z = 5;
+    }
+    if (p.dog) {
+        z = 13;
+    }
+    if (lifeState === "get-into-car" || lifeState === "kill" || (lifeState === "in-car" && !speaking)) {
+        z = 2 + (depth || 0);
+    }
+    if (lifeState === "repair") {
+        z = 40;
+    }
+    st.zIndex = z;
+    const cw = carW();
+    const sl = slot();
+    const sw = stairW();
+    const fx = flightStartX(atFloor || 0);
+    // people line next to the shafts: left side stands left of them (the first in line closest to the doors), right side stands right of them
+    const inLine = side === "right" ? "calc(10px + var(--spot15))" : "calc(100% - 24px - var(--spot15))";
+    // seen from the right column the cars are to the left of its origin
+    const fromRightToCar = `${-carsToRight * cw + 1 + CAR_PAD + sl * (placeInCar || 0)}px`;
+    // the spot where the walk to the stairs ends (from the right lobby it is on the other side of the shafts)
+    const atStairs = side === "right" ? `calc(-100% - ${carsToRight * cw}px + ${fx}px)` : `${fx}px`;
+    if (COFFEE_STATES.includes(lifeState)) {
+        const charge = lifeState === "to-charge" || lifeState === "at-charge";
+        if (charge && socketSide.left) {
+            // the socket is in the left lobby: the left lobby's people stand by it, the right lobby's cross the shafts to it
+            const xl = SOCKET_LEFT - 24;
+            st.left = side === "left" ? `${xl}px` : `calc(-100% - ${carsToRight * cw}px + ${xl}px)`;
+        } else {
+            // at the outlet the guest stands just left of it, so that the cable hangs between the two
+            const x = charge ? `calc(100% - ${socketX() + 24}px)` : `calc(100% - ${COFFEE_X}px - var(--spot12))`;
+            st.left = side === "right" ? x : `calc(100% + ${carsToRight * cw}px + ${x})`;
+        }
+    } else if (lifeState === "from-coffee" || lifeState === "from-charge") {
+        st.left = inLine;
+    } else if (lifeState === "wait-for-car") {
+        st.left = inLine;
+        // new arrivals walk in from the edge of the building: they start just inside the outer wall, never behind it
+        st.marginLeft = p.arriving ? (side === "right" ? "calc(100% - 26px - var(--spot15))" : "calc(-100% + 28px + var(--spot15))") : "0px";
+        st.opacity = p.arriving ? 0 : 1;
+    } else if (lifeState === "repair") {
+        // he came by the stairs: he walks from them; he came up in a free car: he steps out of that car's doors and walks from there
+        const half = Math.max(0, (cw - sl) / 2);
+        st["--from"] = fromCar === undefined ? `${flip ? STAIR_X + sw : STAIR_X}px` : `calc(100% + ${4 + CAR_PAD}px + ${cw}px * ${fromCar} + ${half}px)`;
+        st["--to"] = `calc(100% + ${4 + CAR_PAD}px + ${cw}px * ${carId || 0} + ${half}px)`;
+        st.left = "var(--to)";
+    } else if (lifeState === "give-up" || lifeState === "jump") {
+        // walking from the line to the foot of the stairs (and the jump starts where that walk ended)
+        st.left = atStairs;
+    } else if (lifeState === "flee") {
+        st["--from"] = `calc(100% + ${4 + CAR_PAD}px + ${cw}px * ${carId || 0} + ${sl}px * ${placeInCar || 0})`;
+        st["--to"] = `${fx}px`;
+        st.left = "var(--from)";
+    } else if (lifeState === "landing") {
+        st["--exit-from"] = `${STAIR_X + sw + 16}px`;
+        st["--exit-to"] = `calc(${STAIR_X + sw + 22}px + var(--spot14))`;
+        st["--exit-drift"] = `calc(-${STAIR_X + sw + 30}px - var(--spot14))`;
+        st.left = "var(--exit-from)";
+    } else if (lifeState === "exiting-stairs") {
+        // arrived on foot: step off the stairs and wander into the lobby
+        st["--exit-from"] = `${flip ? STAIR_X + sw : STAIR_X}px`;
+        st["--exit-to"] = `calc(${STAIR_X + sw + 16}px + var(--spot14))`;
+        st["--exit-drift"] = `calc(-${STAIR_X + sw + 26}px - var(--spot14))`;
+        st.left = "var(--exit-from)";
+    } else if (lifeState === "get-into-car" || lifeState === "kill") {
+        // a place that is not known yet (no car or no seat) leaves the left as it was, as the old rule did (its calc was not valid then)
+        if (side === "right") {
+            st.left = fromRightToCar;
+        } else if (carId !== null && placeInCar !== null) {
+            st.left = `calc(100% + ${4 + CAR_PAD}px + ${p.carWidth} * ${carId} + ${sl}px * ${placeInCar})`;
+        }
+    } else if (lifeState === "in-car") {
+        if (placeInCar !== null) {
+            st.left = `calc(${CAR_PAD}px + ${sl}px * ${placeInCar})`;
+        }
+    } else if (lifeState === "exiting") {
+        // starts exactly where the passenger stood in the car (so nothing jumps), steps out through the open door and wanders off to one side
+        if (side === "right") {
+            st["--exit-from"] = fromRightToCar;
+            st["--exit-to"] = "calc(10px + var(--spot14))";
+            st["--exit-drift"] = "calc(100% - 20px)";
+        } else {
+            st["--exit-from"] = `calc(100% + ${4 + CAR_PAD}px + ${cw}px * ${carId || 0} + ${sl}px * ${placeInCar || 0})`;
+            st["--exit-to"] = "calc(100% - 24px - var(--spot14))";
+            st["--exit-drift"] = "calc(-100% + 20px)";
+        }
+        st.left = "var(--exit-from)";
+    }
+    if (p.errand) {
+        st["--er"] = `${p.errand}s`;
+    }
+    return st;
+};
+
+// the fixed rules of every state (later rules win, as the order of the old rules did)
+const PersonBox = styled.div`
     position: absolute;
     bottom: 0;
-    /* somebody who speaks stands in front of everybody */
-    z-index: ${props => props.speaking || 1};
     width: 10px;
     touch-action: none;
-    cursor: ${props => (props.mood === "lifted" ? "grabbing" : "grab")};
-    touch-action: none;
+    cursor: grab;
     user-select: none;
     transition: 0.5s;
-    &:hover {
+    &[data-lifted] {
+        cursor: grabbing;
+    }
+    &[data-ls="to-coffee"],
+    &[data-ls="to-charge"],
+    &[data-ls="from-coffee"],
+    &[data-ls="from-charge"] {
+        transition: left 2.6s ease-in-out;
+    }
+    &[data-ls="at-coffee"],
+    &[data-ls="at-charge"] {
+        transition: left 0.2s ease-in-out;
+    }
+    &[data-ls="repair"] {
+        transition: none;
+        animation: ${walkToLift} 2.6s ease-in-out;
+    }
+    &[data-ls="give-up"] {
+        transition: left 1.8s ease-in-out;
+    }
+    &[data-ls="give-up"][data-side="right"] {
+        transition: left 4.2s ease-in-out;
+    }
+    /* power cut, doors open: out of the car and across the lobby to the stairs, starting exactly where the rider stood in the car */
+    &[data-ls="flee"] {
+        transition: none;
+        animation: ${runTo} 3.8s ease-in-out forwards;
+    }
+    &[data-ls="jump"] {
+        transform-origin: 50% 100%;
+        transition: none;
+        animation: ${jumpOff} 0.9s ease-in forwards;
+    }
+    &[data-ls="landing"] {
+        transform-origin: 50% 100%;
+        transition: none;
+        animation: ${landFall} 0.9s ease-in both, ${dizzy} 0.9s ease-in-out 0.9s 2, ${walkAway} 5s linear 2.7s forwards;
+    }
+    /* on a flight: left / bottom are set inline (see StickMan), they change every frame */
+    &[data-ls="stairs"] {
+        transition: none;
+    }
+    &[data-ls="exiting-stairs"],
+    &[data-ls="exiting"] {
+        transition: none;
+        animation: ${walkAway} 5s linear forwards;
+    }
+    /* the ones at the back of a crowded cabin stand higher: 5 px, the very last (four people) 10 px */
+    &[data-ls="get-into-car"][data-row="1"],
+    &[data-ls="kill"][data-row="1"],
+    &[data-ls="in-car"][data-row="1"] {
+        bottom: 5px;
+    }
+    &[data-ls="get-into-car"][data-row="2"],
+    &[data-ls="kill"][data-row="2"],
+    &[data-ls="in-car"][data-row="2"] {
+        bottom: 10px;
+    }
+    /* in front of the shaft the one who takes a place at the back of the cabin already floats (a little late: first he walks in) */
+    &[data-ls="get-into-car"][data-row],
+    &[data-ls="kill"][data-row] {
+        transition: 0.5s, bottom 0.4s ease-out 0.3s;
+    }
+    &[data-ls="kill"] {
+        display: none;
+    }
+    &[data-ls="get-off-car"] {
+        background-color: green;
+    }
+    &[data-ls="wait-for-car"] {
+        transition: left 0.5s, margin-left 1.8s linear, opacity 0.5s;
+    }
+    &[data-errand] {
+        animation: ${windowErrand} var(--er) ease-in-out both;
+    }
+    /* the hover beats every state (it did: it was the more specific rule) */
+    &&:hover {
         bottom: 1px;
     }
-    ${props => (props.mood === "lifted" ? "z-index: 5;" : "")}
-    /* the dog is never covered by anybody: its owner stands in front of every other person */
-    ${props => (props.dog ? "z-index: 13;" : "")}
-    ${props => {
-        const {
-            index,
-            lifeState,
-            carWidth,
-            carId,
-            placeInCar,
-            carsToRight,
-            side,
-            flip,
-            atFloor,
-            speaking,
-            row,
-            depth
-        } = props;
-        return lifeState === "to-coffee" || lifeState === "at-coffee" || lifeState === "to-charge" || lifeState === "at-charge"
-            ? toCoffeeCss({
-                  side,
-                  carsToRight,
-                  index,
-                  walk: lifeState === "to-coffee" || lifeState === "to-charge",
-                  charge: lifeState === "to-charge" || lifeState === "at-charge"
-              })
-            : lifeState === "from-coffee" || lifeState === "from-charge"
-            ? css`
-                  ${waitForCarCass({ index, side })}
-                  transition: left 2.6s ease-in-out;
-              `
-            : lifeState === "wait-for-car"
-            ? css`
-                  ${waitForCarCass({ index, side })}
-              `
-            : lifeState === "repair"
-            ? repairCss({ side, flip: !!flip, carId, fromCar: props.fromCar })
-            : lifeState === "give-up"
-            ? toStairsCss({ side, carsToRight, atFloor: atFloor || 0 })
-            : lifeState === "flee"
-            ? fleeCss({ carId, placeInCar, atFloor: atFloor || 0 })
-            : lifeState === "jump"
-            ? jumpCss({ side, carsToRight, atFloor: atFloor || 0 })
-            : lifeState === "landing"
-            ? landingCss({ index })
-            : lifeState === "stairs"
-            ? onStairsCss()
-            : lifeState === "exiting-stairs"
-            ? exitStairsCss({ index, flip: !!flip })
-            : lifeState === "get-into-car" || lifeState === "kill"
-            ? css`
-                  ${getIntoCss({ lifeState, carWidth, carId, placeInCar, side, carsToRight, row, depth })}
-              `
-            : lifeState === "in-car"
-            ? css`
-                  ${inCarCss({ placeInCar, speaking, row, depth })}
-              `
-            : lifeState === "get-off-car"
-            ? getOffCss({ index, lifeState })
-            : lifeState === "exiting"
-            ? exitingCss({ index, carsToRight, placeInCar, carId, side })
-            : lifeState === "wait-for-dead"
-            ? waitForDead({ index })
-            : "";
-    }}
-    ${props =>
-        props.lifeState === "wait-for-car"
-            ? css`
-                  /* new arrivals walk in from the edge of the building: they start just inside the outer wall, never behind it */
-                  transition: left 0.5s, margin-left 1.8s linear,
-                      opacity 0.5s;
-                  margin-left: ${props.arriving
-                      ? props.side === "right"
-                          ? `calc(100% - 26px - ${spot(props.index, 15)})`
-                          : `calc(-100% + 28px + ${spot(props.index, 15)})`
-                      : "0px"};
-                  opacity: ${props.arriving ? 0 : 1};
-              `
-            : ""}
-    ${props =>
-        props.errand
-            ? css`
-                  animation: ${windowErrand} ${props.errand}s ease-in-out both;
-              `
-            : ""}
 `;
 
+type ContainerProps = PlaceProps & Omit<React.HTMLAttributes<HTMLDivElement>, keyof PlaceProps> & { [data: string]: unknown };
+
+export const Container: React.FC<ContainerProps> = ({
+    lifeState,
+    index,
+    carWidth,
+    carId,
+    placeInCar,
+    row,
+    depth,
+    fromCar,
+    carsToRight,
+    mood,
+    seed,
+    side,
+    kind,
+    speaking,
+    dog,
+    arriving,
+    frac,
+    flip,
+    atFloor,
+    errand,
+    style,
+    children,
+    ...rest
+}) => {
+    const place = placeStyle({ lifeState, index, carWidth, carId, placeInCar, row, depth, fromCar, carsToRight, mood, seed, side, kind, speaking, dog, arriving, frac, flip, atFloor, errand });
+    return (
+        <PersonBox
+            {...rest}
+            data-ls={lifeState}
+            data-side={side}
+            data-row={row ? row : undefined}
+            data-lifted={mood === "lifted" ? "" : undefined}
+            data-errand={errand ? "" : undefined}
+            style={{ ...place, ...style }}
+        >
+            {children}
+        </PersonBox>
+    );
+};
 
 // The body language (swaying, tapping, shaking) is on this wrapper, not on the container:
 // whatever stands above the head (the speech bubble) must stay still, or it cannot be read.

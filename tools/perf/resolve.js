@@ -1,6 +1,6 @@
 // node resolve.js file.cpuprofile  -> self time by original source function (via source maps), plus inclusive for src files
 const fs = require("fs"); const { SourceMapConsumer } = require("C:/Users/patry/elevator-symulator/node_modules/source-map");
-const B = "C:/Users/patry/elevator-symulator/build/static/js/";
+const B = (process.env.BUILD || "C:/Users/patry/elevator-symulator/build") + "/static/js/";
 const pr = JSON.parse(fs.readFileSync(process.argv[2]));
 const maps = {};
 const getMap = f => maps[f] || (maps[f] = fs.existsSync(B + f + ".map") ? new SourceMapConsumer(JSON.parse(fs.readFileSync(B + f + ".map"))) : null);
