@@ -172,8 +172,20 @@ const SKIP: { [tag: string]: boolean } = { title: true, option: true, textarea: 
 const known: { [e: string]: boolean } = {};
 EMOJI.forEach(e => (known[e.replace(/\uFE0F/g, "")] = true));
 
+// The same texts come again and again (the faces, the bubbles: every picture of the building draws them anew): what a text becomes is kept,
+// so the long pattern of all the emoji runs once per text, not with every frame. A React element can be used again and again: it is a description.
+const made = new Map<string, any>();
+const MADE_MAX = 4000;
 export const emojify = (create: (...a: any[]) => any, s: string): any => {
     if (!QUICK.test(s)) return s;
+    const old = made.get(s);
+    if (old !== undefined) return old;
+    const out = emojifyNow(create, s);
+    if (made.size >= MADE_MAX) made.clear();
+    made.set(s, out);
+    return out;
+};
+const emojifyNow = (create: (...a: any[]) => any, s: string): any => {
     const parts = s.split(RE);
     if (parts.length < 2) return s;
     const kids = parts
