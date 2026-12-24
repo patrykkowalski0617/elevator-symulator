@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useState } from "react";
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
+import { keyframes } from "../../style_mixin/keyframes";
 import { CAR_CALL_EVENT, CAR_HERE_EVENT } from "../../game/uievents";
 import { stampSay, sayZ, sayEdge } from "../stickman/sayOrder";
 import { rowOf, depthOf } from "./cabinRows";

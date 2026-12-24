@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { keyframes } from "styled-components";
+import { LiveFrame } from "../../style_mixin/liveFrames";
 import { BuildingContext, CarCountContext } from "../../context";
 import { carW } from "../../layout";
 import { GardenPoint } from "../../game/gardener";
@@ -16,7 +16,7 @@ interface Leg {
     key: number;
     step: CleanerStep["step"];
     dur: number;
-    frames: ReturnType<typeof keyframes>;
+    frames: LiveFrame[];
 }
 
 export const Cleaner: React.FC<{ demo: boolean }> = ({ demo }) => {

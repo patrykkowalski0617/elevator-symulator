@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import styled, { css, keyframes } from "styled-components";
+import styled, { css } from "styled-components";
+import { keyframes } from "../../style_mixin/keyframes";
+import { LiveFrame, useLiveFrames } from "../../style_mixin/liveFrames";
 import { Dude } from "./FloorStyled";
 import { PlantSpot, plantsIn } from "../../game/plants";
 import { GardenPlan } from "../../game/gardener";
@@ -440,6 +442,9 @@ const errandFor = (p1: string, p2: string) =>
         96% { opacity: 1; }
         100% { left: var(--a); opacity: 0; }
     `);
+// the two errands the scenes walk (the default one and the window's): made here, so that they are written into the page at the start
+errandFor("28%", "70%");
+errandFor("40%", "62%");
 // the lamp: walks to the ladder, climbs until the head touches the ceiling, changes the bulb, climbs down, walks back
 const bulbTrip = keyframes`
     /* the lamp dies at 2.5 s of 30; he comes only after a long dark wait (10 s), is at the ladder at 14 s, the head at the ceiling at 16.5 s */
@@ -468,32 +473,45 @@ const canHold = keyframes`
     76%, 100% { opacity: 1; transform: rotate(0); }
 `;
 // ---- the gardener: the can and the water follow the clock of his walk (see game/gardener.ts) ----
-const gardenCans: { [key: string]: ReturnType<typeof keyframes> } = {};
-const gp = (t: number, plan: GardenPlan) => ((t / plan.total) * 100).toFixed(3) + "%";
+// they are played with element.animate (style_mixin/liveFrames): a walk of his is new every time, and a new @keyframes rule would jerk the picture
+const gp = (t: number, plan: GardenPlan) => Number(((t / plan.total) * 100).toFixed(3)) / 100;
+const gardenCans = new Map<string, LiveFrame[]>();
 /** the can: in his hand all the way, tilted (to pour) from 0.4 s to 3.6 s at every plant */
-const gardenCan = (plan: GardenPlan) => {
-    if (!gardenCans[plan.key]) {
-        let body = "0% { opacity: 1; transform: rotate(0); }";
+const gardenCan = (plan: GardenPlan): LiveFrame[] => {
+    let f = gardenCans.get(plan.key);
+    if (!f) {
+        f = [{ offset: 0, opacity: "1", transform: "rotate(0)" }];
         plan.pours.forEach(pour => {
-            body += ` ${gp(pour.t + 0.4, plan)} { transform: rotate(0); } ${gp(pour.t + 0.8, plan)} { transform: rotate(40deg); } ${gp(pour.t + 3.2, plan)} { transform: rotate(40deg); } ${gp(pour.t + 3.6, plan)} { transform: rotate(0); }`;
+            f!.push(
+                { offset: gp(pour.t + 0.4, plan), transform: "rotate(0)" },
+                { offset: gp(pour.t + 0.8, plan), transform: "rotate(40deg)" },
+                { offset: gp(pour.t + 3.2, plan), transform: "rotate(40deg)" },
+                { offset: gp(pour.t + 3.6, plan), transform: "rotate(0)" }
+            );
         });
-        body += " 100% { opacity: 1; transform: rotate(0); }";
-        gardenCans[plan.key] = keyframes`${body}`;
+        f.push({ offset: 1, opacity: "1", transform: "rotate(0)" });
+        gardenCans.set(plan.key, f);
     }
-    return gardenCans[plan.key];
+    return f;
 };
-const gardenWaters: { [key: string]: ReturnType<typeof keyframes> } = {};
+const gardenWaters = new Map<string, LiveFrame[]>();
 /** the water: runs only while the can is tilted (from 0.8 s to 3.2 s at every plant) */
-const gardenWater = (plan: GardenPlan) => {
-    if (!gardenWaters[plan.key]) {
-        let body = "0% { opacity: 0; }";
+const gardenWater = (plan: GardenPlan): LiveFrame[] => {
+    let f = gardenWaters.get(plan.key);
+    if (!f) {
+        f = [{ offset: 0, opacity: "0" }];
         plan.pours.forEach(pour => {
-            body += ` ${gp(pour.t + 0.75, plan)} { opacity: 0; } ${gp(pour.t + 0.85, plan)} { opacity: 1; } ${gp(pour.t + 3.15, plan)} { opacity: 1; } ${gp(pour.t + 3.25, plan)} { opacity: 0; }`;
+            f!.push(
+                { offset: gp(pour.t + 0.75, plan), opacity: "0" },
+                { offset: gp(pour.t + 0.85, plan), opacity: "1" },
+                { offset: gp(pour.t + 3.15, plan), opacity: "1" },
+                { offset: gp(pour.t + 3.25, plan), opacity: "0" }
+            );
         });
-        body += " 100% { opacity: 0; }";
-        gardenWaters[plan.key] = keyframes`${body}`;
+        f.push({ offset: 1, opacity: "0" });
+        gardenWaters.set(plan.key, f);
     }
-    return gardenWaters[plan.key];
+    return f;
 };
 const streamFlow = keyframes`
     from { background-position: 0 0; }
@@ -709,11 +727,11 @@ export const PotKit = styled(Kit)`
         background: #43a047;
     }
 `;
-export const CanKit = styled(Kit)<{ plan?: GardenPlan }>`
+export const CanKit = styled(Kit)`
     left: 7px;
     opacity: 0;
     transform-origin: 30% 80%;
-    animation: ${props => (props.plan ? gardenCan(props.plan) : canHold)} ${props => props.s}s ease-in-out both;
+    animation: ${canHold} ${props => props.s}s ease-in-out both;
     &::before {
         content: "";
         position: absolute;
@@ -736,7 +754,7 @@ export const CanKit = styled(Kit)<{ plan?: GardenPlan }>`
     }
 `;
 /** the water from the spout of the can onto the plant: a bright stream that runs down (stripes that move), with a splash at its foot; it runs only while the can is tilted */
-export const WaterStream = styled.i<{ s: number; plan: GardenPlan }>`
+const WaterBox = styled.i`
     position: absolute;
     left: 15px;
     top: 24px;
@@ -748,7 +766,8 @@ export const WaterStream = styled.i<{ s: number; plan: GardenPlan }>`
     border-radius: 1px;
     background: repeating-linear-gradient(#bfe9ff 0 3px, #3fa7e8 3px 5px);
     box-shadow: 0 0 3px 1px rgba(111, 200, 255, 0.85);
-    animation: ${props => gardenWater(props.plan)} ${props => props.s}s linear both, ${streamFlow} 0.2s linear infinite;
+    /* the clock of the pouring is played on it by WaterStream (element.animate); the stripes run here */
+    animation: ${streamFlow} 0.2s linear infinite;
     &::after {
         content: "";
         position: absolute;
@@ -760,6 +779,17 @@ export const WaterStream = styled.i<{ s: number; plan: GardenPlan }>`
         background: rgba(191, 233, 255, 0.9);
     }
 `;
+/** the gardener's can: tilted at every plant, on the clock of his walk */
+const PlanCan: React.FC<{ s: number; plan: GardenPlan }> = ({ s, plan }) => {
+    const ref = useRef<HTMLElement>(null);
+    useLiveFrames(ref, gardenCan(plan), s, "ease-in-out");
+    return <CanKit ref={ref} s={s} style={{ animation: "none" }} />;
+};
+export const WaterStream: React.FC<{ s: number; plan: GardenPlan }> = ({ s, plan }) => {
+    const ref = useRef<HTMLElement>(null);
+    useLiveFrames(ref, gardenWater(plan), s);
+    return <WaterBox ref={ref} />;
+};
 const puddleIn = keyframes`
     from { opacity: 0; }
     to { opacity: 1; }
@@ -1028,7 +1058,7 @@ export const Figure: React.FC<{ color: string; kind?: "suit" | "engineer"; hat?:
                 {mop ? <MopKit /> : null}
                 {bucket !== undefined ? <BucketHand s={bucket} /> : null}
                 {pot ? <PotKit s={pot} /> : null}
-                {can ? <CanKit s={can} plan={plan} /> : null}
+                {can ? plan ? <PlanCan s={can} plan={plan} /> : <CanKit s={can} /> : null}
                 {can && plan ? <WaterStream s={can} plan={plan} /> : null}
             </StickManHead>
         </StickManStyled>

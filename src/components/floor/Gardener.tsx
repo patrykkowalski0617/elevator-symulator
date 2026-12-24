@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
+import { LiveFrame, useLiveFrames } from "../../style_mixin/liveFrames";
 import { BuildingContext, CarCountContext } from "../../context";
 import { carW } from "../../layout";
 import { plantIn } from "../../game/plants";
@@ -21,35 +22,41 @@ export const Layer = styled.div`
     z-index: 8;
     pointer-events: none;
 `;
-export const Mover = styled.div<{ anim: ReturnType<typeof keyframes>; s: number }>`
+const MoverBox = styled.div`
     position: absolute;
     margin-left: -5px;
-    animation: ${props => props.anim} ${props => props.s}s linear both;
 `;
+/** the man on his walk: the route is played on him (element.animate, see style_mixin/liveFrames), linear, for s seconds */
+export const Mover: React.FC<{ anim: LiveFrame[]; s: number } & React.HTMLAttributes<HTMLDivElement> & { [data: string]: unknown }> = ({ anim, s, children, ...rest }) => {
+    const ref = useRef<HTMLDivElement>(null);
+    useLiveFrames(ref, anim, s);
+    return (
+        <MoverBox ref={ref} {...rest}>
+            {children}
+        </MoverBox>
+    );
+};
 
-const walks: { [key: string]: ReturnType<typeof keyframes> } = {};
 /** the keyframes of a walk through the building: the position (in a lobby, in front of the shafts, or on the stairs), the height and how
  * visible he is, all on one clock (the gardener and the cleaner, Cleaner.tsx, walk like this) */
-export const routeFrames = (id: string, points: GardenPoint[], total: number, floors: number, shaftPx: number) => {
-    const key = id + "|" + floors + "|" + shaftPx + "|" + STAIR_X + "|" + stairW();
-    if (!walks[key]) {
-        // a lobby is half of what the shafts leave, less the 2 px wall
-        const lobby = `((100% - ${shaftPx}px) / 2 - 2px)`;
-        const x = (p: GardenPoint) =>
-            p.side === "left" ? `calc(2px + ${p.pct / 100} * ${lobby} + ${p.px}px)` : `calc((100% - ${shaftPx}px) / 2 + ${shaftPx}px + ${p.pct / 100} * ${lobby} + ${p.px}px)`;
-        const body = points
-            .map(p => `${((p.t / Math.max(0.001, total)) * 100).toFixed(3)}% { left: ${x(p)}; bottom: calc(${p.y} * (100% / ${floors}) + 2px); opacity: ${p.o}; }`)
-            .join(" ");
-        walks[key] = keyframes`${body}`;
-    }
-    return walks[key];
+export const routeFrames = (_id: string, points: GardenPoint[], total: number, floors: number, shaftPx: number): LiveFrame[] => {
+    // a lobby is half of what the shafts leave, less the 2 px wall
+    const lobby = `((100% - ${shaftPx}px) / 2 - 2px)`;
+    const x = (p: GardenPoint) =>
+        p.side === "left" ? `calc(2px + ${p.pct / 100} * ${lobby} + ${p.px}px)` : `calc((100% - ${shaftPx}px) / 2 + ${shaftPx}px + ${p.pct / 100} * ${lobby} + ${p.px}px)`;
+    return points.map(p => ({
+        offset: Number(((p.t / Math.max(0.001, total)) * 100).toFixed(3)) / 100,
+        left: x(p),
+        bottom: `calc(${p.y} * (100% / ${floors}) + 2px)`,
+        opacity: String(p.o)
+    }));
 };
 const walkFrames = (plan: GardenPlan, floors: number, shaftPx: number) => routeFrames(plan.key, plan.points, plan.total, floors, shaftPx);
 
 interface Walk {
     key: number;
     plan: GardenPlan;
-    frames: ReturnType<typeof keyframes>;
+    frames: LiveFrame[];
 }
 
 export const Gardener: React.FC<{ demo: boolean }> = ({ demo }) => {

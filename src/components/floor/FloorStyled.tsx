@@ -1,4 +1,5 @@
-import styled, { keyframes, css } from "styled-components";
+import styled, { css } from "styled-components";
+import { keyframes } from "../../style_mixin/keyframes";
 import { MAX_FLOOR_PX } from "../building/BuildingStyled";
 import { stairW } from "../stickman/StickManStyled";
 import { WALL_NUMBER_EDGE } from "../../palette";

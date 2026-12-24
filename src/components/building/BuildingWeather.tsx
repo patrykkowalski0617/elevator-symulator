@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
+import { keyframes } from "../../style_mixin/keyframes";
 import { ShaftSlowContext } from "../../context";
 import { snowCover, roll } from "../../game/weather";
 import { lastStrike, onStrike, useWeather } from "../../game/weatherStore";

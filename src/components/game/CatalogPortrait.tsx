@@ -1,5 +1,6 @@
 import React from "react";
-import styled, { css, keyframes } from "styled-components";
+import styled, { css } from "styled-components";
+import { keyframes } from "../../style_mixin/keyframes";
 import { FACES, EXTRAS } from "../stickman/StickMan";
 import { INK } from "../../layout";
 import { floorColor } from "../../style_mixin";

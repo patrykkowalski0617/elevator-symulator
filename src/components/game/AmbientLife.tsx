@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { emojiSrc } from "../../emoji";
-import styled, { css, keyframes } from "styled-components";
+import styled, { css } from "styled-components";
+import { keyframes } from "../../style_mixin/keyframes";
 import { maxFloorPx } from "../building/BuildingStyled";
 import { flyBy, panOfFlyer, play, playAt, setUfoTune, UFO_NOTES, UFO_PAUSE_S, UFO_STEP, UFO_TUNE_SIZE } from "../../game/sound";
 import { DESK_TOP } from "../../layout";

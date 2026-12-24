@@ -34,7 +34,7 @@ export const BuildingView: React.FC<{ demo?: number; bare?: boolean; wx?: Resolv
     // the catalog's small buildings get the light of their own hour too (windows and hall lamps need it)
     const Sky = BuildingSky;
     return (
-        <BuildingStyled data-building="1" numberOfFloors={numberOfFloors} demo={demo}>
+        <BuildingStyled data-building="1" data-demo={demo ? "1" : undefined} numberOfFloors={numberOfFloors} demo={demo}>
             {demo && !bare ? null : <Roof wx={wx} compact={!!bare} />}
             <Sky>
                 {xmas ? <XmasWalls numberOfFloors={numberOfFloors} /> : null}

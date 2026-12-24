@@ -28,6 +28,8 @@ const RULES = `(()=>{let r=0;for(const sh of document.styleSheets){try{r+=sh.css
             await click("Normal"); await sleep(500); await click("Start"); await sleep(1500);
             // guests keep coming so that a scenario stays as full as the game allows; patience is huge so that the run does not end
             await b.evalJs(`(()=>{const p=window.__perf;if(!p)return;p.api.getSim().patienceScale=40;${sc.js}${name === "calm" ? "" : "setInterval(()=>{const s=p.api.getSim();if(s.passengers.length<60){p.api.lab('guest');p.api.lab('guest')}},300);"}})()`);
+            // CSS="...": a style injected to test an idea (what would it save to drop this?)
+            if (process.env.CSS) await b.evalJs(`(()=>{const e=document.createElement("style");e.textContent=${JSON.stringify(process.env.CSS)};document.head.appendChild(e)})()`);
             if (throttle > 1) await b.send("Emulation.setCPUThrottlingRate", { rate: throttle });
             await sleep(WARM * 1000);
             await b.evalJs(`(()=>{window.__f.splice(0);window.__lt.splice(0)})()`);
@@ -41,6 +43,9 @@ const RULES = `(()=>{let r=0;for(const sh of document.styleSheets){try{r+=sh.css
                 slowPct: +(100 * d.f.filter(x => x > 33.4).length / Math.max(1, d.f.length)).toFixed(1), longtasks: d.lt.length, rulesPerMin: +((r1 - r0) * 60 / dt).toFixed(1),
                 script: +(100 * (c.ScriptDuration - a.ScriptDuration) / dt).toFixed(0), style: +(100 * (c.RecalcStyleDuration - a.RecalcStyleDuration) / dt).toFixed(0),
                 layout: +(100 * (c.LayoutDuration - a.LayoutDuration) / dt).toFixed(0), task: +(100 * (c.TaskDuration - a.TaskDuration) / dt).toFixed(0),
+                // the main thread's own CPU time (ms a second): what the page costs, whatever else the machine is doing (the frame rate is not)
+                cpuMs: +(1000 * (c.ThreadTime - a.ThreadTime) / dt).toFixed(0),
+                msPerFrame: +((1000 * (c.ThreadTime - a.ThreadTime)) / Math.max(1, d.f.length)).toFixed(1),
                 people: d.people, cars: d.cars, nodes: d.nodes, anims: d.anims };
             const bad = [row.fps < BUDGET.fps && "fps", row.p95 > BUDGET.p95 && "p95", row.slowPct > BUDGET.slowPct && "slow", row.rulesPerMin > BUDGET.rulesPerMin && "rules"].filter(Boolean);
             row.verdict = bad.length ? "FAIL(" + bad.join(",") + ")" : "PASS"; if (bad.length) fail = true;

@@ -11,5 +11,5 @@ d=collections.defaultdict(list)
 for l in open(sys.argv[1]): r=json.loads(l); d[r['build']].append(r)
 for b,rs in d.items():
     m=lambda k: st.median([r[k] for r in rs])
-    print(b, 'runs',len(rs),'fps %.1f p95 %.0f slow %.1f%% task %.0f%% script %.0f%% style %.0f%% rules/min %.0f people %.0f' % (m('fps'),m('p95'),m('slowPct'),m('task'),m('script'),m('style'),m('rulesPerMin'),m('people')), [r['fps'] for r in rs])
+    print(b, 'runs',len(rs),'fps %.1f p95 %.0f slow %.1f%% task %.0f%% script %.0f%% style %.0f%% rules/min %.0f people %.0f cpuMs/s %s' % (m('fps'),m('p95'),m('slowPct'),m('task'),m('script'),m('style'),m('rulesPerMin'),m('people'),m('cpuMs') if 'cpuMs' in rs[0] else '-'), [r['fps'] for r in rs])
 PY

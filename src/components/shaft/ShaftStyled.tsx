@@ -1,4 +1,5 @@
-import styled, { keyframes, css } from "styled-components";
+import styled, { css } from "styled-components";
+import { keyframes } from "../../style_mixin/keyframes";
 import { FloorStyled } from "../floor/FloorStyled";
 import { DOOR_TOP } from "../cabin";
 

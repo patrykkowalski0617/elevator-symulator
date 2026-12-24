@@ -1,4 +1,6 @@
-import styled, { keyframes, css } from "styled-components";
+import React from "react";
+import styled, { css } from "styled-components";
+import { keyframes } from "../../style_mixin/keyframes";
 import { CAB_H, CAB_PX } from "../cabin";
 
 // the room the cabin travels in: one floor high, it moves with the cabin; the cabin itself stands on its floor
@@ -107,7 +109,7 @@ const wait = keyframes`
     from { opacity: 1; }
     to { opacity: 0.3; }
 `;
-export const RepairBar = styled.div<{ v: number; color: string; waiting?: boolean }>`
+const RepairBarBox = styled.div`
     position: absolute;
     left: 0;
     right: 0;
@@ -118,21 +120,18 @@ export const RepairBar = styled.div<{ v: number; color: string; waiting?: boolea
     box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
     z-index: 6;
     pointer-events: none;
-    ${props =>
-        props.waiting
-            ? css`
-                  animation: ${wait} 0.7s ease-in-out infinite alternate;
-              `
-            : ""}
+    &[data-waiting] {
+        animation: ${wait} 0.7s ease-in-out infinite alternate;
+    }
     &::before {
         content: "";
         position: absolute;
         left: 0;
         top: 0;
         bottom: 0;
-        width: ${props => Math.round(Math.max(0, Math.min(1, props.v)) * 100)}%;
+        width: var(--v);
         border-radius: 2px;
-        background: ${props => props.color};
+        background: var(--rc);
     }
     &::after {
         content: "";
@@ -145,6 +144,13 @@ export const RepairBar = styled.div<{ v: number; color: string; waiting?: boolea
         border-right: 1px solid rgba(255, 255, 255, 0.5);
     }
 `;
+// the share done and the colour are variables set on the bar: written into the styles they were a new rule at every step of a repair
+export const RepairBar: React.FC<{ v: number; color: string; waiting?: boolean }> = ({ v, color, waiting }) => (
+    <RepairBarBox
+        data-waiting={waiting ? "" : undefined}
+        style={{ "--v": `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`, "--rc": color } as React.CSSProperties}
+    />
+);
 
 const flash = keyframes`
     from { opacity: 1; }
@@ -241,7 +247,7 @@ export const SpeedMarks = styled.div`
 
 // the same box as the cabin but see-through: speech bubbles and symbols of
 // the riders stand here, in front of the doors
-export const CarOverlay = styled.div<{ numberOfFloors: number; z?: number }>`
+const CarOverlayBox = styled.div<{ numberOfFloors: number }>`
     position: absolute;
     left: 1px;
     right: 1px;
@@ -250,9 +256,15 @@ export const CarOverlay = styled.div<{ numberOfFloors: number; z?: number }>`
     height: calc(${props => 100 / props.numberOfFloors}% + 4px);
     border: solid transparent;
     border-width: 2px 1px;
-    z-index: ${props => props.z || 3};
+    z-index: 3;
     pointer-events: none;
 `;
+// the layer of the overlay follows whoever speaks in the car (the bubbles are numbered): it is set on the element, not written into the styles
+export const CarOverlay: React.FC<{ numberOfFloors: number; z?: number; style?: React.CSSProperties }> = ({ numberOfFloors, z, style, children }) => (
+    <CarOverlayBox numberOfFloors={numberOfFloors} style={{ ...style, zIndex: z || 3 }}>
+        {children}
+    </CarOverlayBox>
+);
 
 // the floor buttons, very symbolic: one dot per floor, three to a row, the
 // highest floors on top. A lit dot is a floor somebody has pressed.

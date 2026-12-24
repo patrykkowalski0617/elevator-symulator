@@ -1,6 +1,7 @@
 import React from "react";
 import { emojiSrc } from "../../emoji";
-import styled, { css, keyframes } from "styled-components";
+import styled, { css } from "styled-components";
+import { keyframes } from "../../style_mixin/keyframes";
 import { carW, slot, CAR_PAD, INK, socketSide, SOCKET_LEFT, fleet } from "../../layout";
 
 // How far from the doors the person number `index` of a crowd stands: `step`

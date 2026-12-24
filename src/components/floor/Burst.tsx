@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
+import { keyframes } from "../../style_mixin/keyframes";
 
 const glow = keyframes`
     0% { transform: scale(0.2); opacity: 0; }

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
+import { keyframes } from "../../style_mixin/keyframes";
 import { T } from "./theme";
 
 // every gain and every spend of coins floats up from the number itself like a note: green for a gain (money), red for a spend

@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
-import styled, { css as scss, keyframes } from "styled-components";
+import styled, { css as scss } from "styled-components";
+import { keyframes } from "../../style_mixin/keyframes";
 import { FX_KEYS, Fx, SeasonId, roll } from "../../game/weather";
 
 /**

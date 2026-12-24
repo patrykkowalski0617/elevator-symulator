@@ -1,4 +1,5 @@
-import styled, { createGlobalStyle, css, keyframes } from "styled-components";
+import styled, { createGlobalStyle, css } from "styled-components";
+import { keyframes } from "../../style_mixin/keyframes";
 import { BAR, BODY, DISPLAY, FS, H, R as RAD, SP, T } from "./theme";
 import { BUILDING_MAX_W, DESK_BAR, DESK_BW, DESK_GAP_CSS, DESK_GROUP, DESK_PANEL_W, DESK_X, DESK_X_ALONE, DESK_X_SHOP } from "../../layout";
 import { Btn, focusRing, uiFont } from "../ui";

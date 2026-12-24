@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
+import { keyframes } from "../../style_mixin/keyframes";
 
 /**
  * Christmas decorations of the building: tangled strings of colored lights along the roof, down both outer walls and over the catalog buttons,

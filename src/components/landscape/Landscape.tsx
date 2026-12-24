@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
+import { keyframes } from "../../style_mixin/keyframes";
 import { BuildingContext, GameApiContext, ShaftSlowContext } from "../../context";
 import BuildingContextProvider from "../../context/BuildingContext";
 import ShaftContextProvider from "../../context/ShaftContext";
