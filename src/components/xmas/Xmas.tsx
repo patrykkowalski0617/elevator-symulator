@@ -209,7 +209,7 @@ const Garland: React.FC<{ w: number; h: number; line: [number, number][]; n: num
 
 // the same box as the roof (see RoofWrap), so that the lights lie exactly on it
 const RoofLayer = styled(Layer)`
-    z-index: 30;
+    z-index: 11;
     left: -30px;
     right: -30px;
     bottom: calc(100% - 2px);
@@ -220,7 +220,7 @@ const RoofLayer = styled(Layer)`
     }
 `;
 const WallLayer = styled(Layer)`
-    z-index: 30;
+    z-index: 11;
     top: -6px;
     bottom: -6px;
     width: 18px;
