@@ -44,6 +44,50 @@ const signature = (items: PersonItem[]) =>
         )
         .join(";");
 
+// what is the same for both columns of lobbies (who somebody is, the mood, the patience...): worked out once for the picture of the building,
+// not once per column (the two columns are drawn from the same picture of the simulation)
+const basesOf = new WeakMap<Sim, { people: Sim["passengers"]; bases: ReturnType<typeof baseOf>[] }>();
+const baseOf = (sim: Sim, p: Sim["passengers"][number]) => ({
+            id: p.id,
+            vip: p.vip,
+            mood: moodOf(sim, p),
+            kind: p.kind,
+            carId: p.carId,
+            placeInCar: p.place,
+            // somebody who is taking his place in the cabin already floats (when he is in front of the shaft)
+            ...(p.state === "boarding" ? { row: rowOf(sim, p), depth: depthOf(p) } : null),
+            // the patience bar and the kind words left, only while queueing
+            patience:
+                p.state === "waiting" && p.arriveMs <= 0
+                    ? Math.round(patienceLeft(p, sim) * 20) / 20
+                    : undefined,
+            // the number is shown only while a kind word would be accepted: somebody too annoyed to be cheered up has no chances to show
+            cheers: p.state === "waiting" && p.role !== "dog" && p.tease < CHEER_TEASE_LIMIT ? cheersLeft(p) : undefined,
+            cheerReady: p.tease < CHEER_TEASE_LIMIT,
+            bags: p.bags,
+            paint: p.paint,
+            parcel: p.parcel,
+            late: p.late,
+            line: jokeLine(p),
+            barking: p.role === "dog" && isCalling(p) && p.calmMs <= 0,
+            // the last 0.6 s before a sneeze: the head swells (and then shrinks as the face changes and the "choo" is heard). Only while
+            // the clock of the sneeze runs (in the line or in the car, not held): once he steps out it stops, and the head would stay swollen
+            sneezeWind: p.role === "sniffle" && !p.held && ((p.state === "waiting" && p.arriveMs <= 0) || p.state === "riding") &&
+                p.sneezeFx <= 0 && p.sneezeMs > 0 && p.sneezeMs <= 600,
+            noBalloon: p.kind === "kid" && !!p.balloonGone,
+            // the actors of the surprises are dressed a little differently from everybody else
+            look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : p.role || undefined
+        });
+const peopleOf = (sim: Sim) => {
+    let v = basesOf.get(sim);
+    if (!v) {
+        const people = sim.passengers.slice().sort((a, b) => a.id - b.id);
+        v = { people, bases: people.map(p => baseOf(sim, p)) };
+        basesOf.set(sim, v);
+    }
+    return v;
+};
+
 // sorts the people of the whole building onto their floors in one pass
 const buildViews = (sim: Sim, side: "left" | "right") => {
     const views = new Map<number, FloorView>();
@@ -104,39 +148,9 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
         const fl = Math.min(sim.floors - 1, Math.floor(sim.concierge.pos + 1e-6));
         get(fl).concierge = { frac: Math.max(0, sim.concierge.pos - fl), waving: sim.concierge.waveMs > 0 };
     }
-    const people = sim.passengers.slice().sort((a, b) => a.id - b.id);
-    people.forEach(p => {
-        const base = {
-            id: p.id,
-            vip: p.vip,
-            mood: moodOf(sim, p),
-            kind: p.kind,
-            carId: p.carId,
-            placeInCar: p.place,
-            // somebody who is taking his place in the cabin already floats (when he is in front of the shaft)
-            ...(p.state === "boarding" ? { row: rowOf(sim, p), depth: depthOf(p) } : null),
-            // the patience bar and the kind words left, only while queueing
-            patience:
-                p.state === "waiting" && p.arriveMs <= 0
-                    ? Math.round(patienceLeft(p, sim) * 20) / 20
-                    : undefined,
-            // the number is shown only while a kind word would be accepted: somebody too annoyed to be cheered up has no chances to show
-            cheers: p.state === "waiting" && p.role !== "dog" && p.tease < CHEER_TEASE_LIMIT ? cheersLeft(p) : undefined,
-            cheerReady: p.tease < CHEER_TEASE_LIMIT,
-            bags: p.bags,
-            paint: p.paint,
-            parcel: p.parcel,
-            late: p.late,
-            line: jokeLine(p),
-            barking: p.role === "dog" && isCalling(p) && p.calmMs <= 0,
-            // the last 0.6 s before a sneeze: the head swells (and then shrinks as the face changes and the "choo" is heard). Only while
-            // the clock of the sneeze runs (in the line or in the car, not held): once he steps out it stops, and the head would stay swollen
-            sneezeWind: p.role === "sniffle" && !p.held && ((p.state === "waiting" && p.arriveMs <= 0) || p.state === "riding") &&
-                p.sneezeFx <= 0 && p.sneezeMs > 0 && p.sneezeMs <= 600,
-            noBalloon: p.kind === "kid" && !!p.balloonGone,
-            // the actors of the surprises are dressed a little differently from everybody else
-            look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : p.role || undefined
-        };
+    const { people, bases } = peopleOf(sim);
+    people.forEach((p, n) => {
+        const base = bases[n];
         if (side === "left" && isCalling(p)) {
             const v = get(p.from);
             if (passengerDirection(p) === "up") {

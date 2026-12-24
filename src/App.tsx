@@ -6,6 +6,7 @@ import Landscape from "./components/landscape/Landscape";
 import Game from "./components/game/Game";
 import ShaftContext from "./context/ShaftContext";
 import { KeyframesUpFront } from "./style_mixin/keyframes";
+import { FpsMeter, wantsFpsMeter } from "./components/game/FpsMeter";
 
 const App: React.FC = () => {
     return (
@@ -19,6 +20,8 @@ const App: React.FC = () => {
                 <Building />
                 <Game />
             </ShaftContext>
+            {/* ?fps in the address: the frame meter, to check a real phone */}
+            {wantsFpsMeter() ? <FpsMeter /> : null}
         </BuildingContext>
     );
 };

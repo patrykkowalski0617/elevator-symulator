@@ -2,10 +2,10 @@
 const http = require("http"), fs = require("fs"), path = require("path"), cp = require("child_process");
 const ROOT = process.env.BUILD || "C:/Users/patry/elevator-symulator/build";
 const MIME = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".ico": "image/x-icon" };
-exports.serve = (port = 5055) => new Promise(res => {
+exports.serve = (port = 5055, root = ROOT) => new Promise(res => {
     const s = http.createServer((q, r) => {
         let p = decodeURIComponent(q.url.split("?")[0]); if (p === "/") p = "/index.html";
-        const f = path.join(ROOT, p);
+        const f = path.join(root, p);
         if (q.method === "POST") { r.end("ok"); return; }
         fs.readFile(f, (e, d) => { if (e) { r.statusCode = 404; r.end(); } else { r.setHeader("content-type", MIME[path.extname(f)] || "application/octet-stream"); r.end(d); } });
     }).listen(port, () => res(s));
@@ -16,6 +16,15 @@ exports.launch = async (opts = {}) => {
     const proc = cp.spawn("C:/Program Files/Google/Chrome/Application/chrome.exe", args, { stdio: "ignore" });
     let list;
     for (let i = 0; i < 150; i++) { try { list = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); if (list && list.length) break; } catch (e) {} await new Promise(r => setTimeout(r, 200)); }
+    // the other programs of this machine (editors, other builds) take the processor too: the Chrome of a measurement gets a higher priority, so
+    // that the numbers of two runs can be compared (PRIO=1; measured: it makes the throttled page much slower, so it is off by default)
+    if (process.env.PRIO === "1") {
+        try {
+            const ps = `$all = Get-CimInstance Win32_Process -Filter \\"Name='chrome.exe'\\"; $b = $all | Where-Object { $_.CommandLine -match 'remote-debugging-port=${port}' } | Select-Object -First 1; ` +
+                `$all | Where-Object { $_.ProcessId -eq $b.ProcessId -or $_.ParentProcessId -eq $b.ProcessId } | ForEach-Object { (Get-Process -Id $_.ProcessId).PriorityClass = 'High' }`;
+            cp.execSync(`powershell -NoProfile -Command "${ps}"`, { stdio: "ignore" });
+        } catch (e) {}
+    }
     const page = list.find(t => t.type === "page");
     const ws = new WebSocket(page.webSocketDebuggerUrl);
     await new Promise(r => (ws.onopen = r));
