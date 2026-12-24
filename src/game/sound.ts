@@ -130,9 +130,11 @@ const noiseOf = (c: AudioContext): AudioBuffer => {
 const ear = (f: number) => (f <= 250 ? 1 : Math.pow(250 / f, 0.9));
 
 type ToneOpt = { f: number; to?: number; type?: OscillatorType; at?: number; a?: number; d: number; v: number };
+/** the shortest attack of any sound (s): a sharper edge is heard as a click, like a speaker that crackles */
+const MIN_ATTACK = 0.004;
 const toneOne = (k: Kit, o: ToneOpt) => {
     const t0 = k.t + (o.at || 0);
-    const a = o.a || 0.008;
+    const a = Math.max(MIN_ATTACK, o.a || 0.008);
     const osc = k.c.createOscillator();
     const g = k.c.createGain();
     osc.type = o.type || "sine";
@@ -187,7 +189,7 @@ const message = (k: Kit, notes: number[]) => {
 type NoiseOpt = { f: number; to?: number; q?: number; type?: BiquadFilterType; at?: number; a?: number; d: number; v: number };
 export const noise = (k: Kit, o: NoiseOpt) => {
     const t0 = k.t + (o.at || 0);
-    const a = o.a || 0.01;
+    const a = Math.max(MIN_ATTACK, o.a || 0.01);
     const src = k.c.createBufferSource();
     src.buffer = noiseOf(k.c);
     src.loop = true;
@@ -901,7 +903,20 @@ const ensure = (): AudioContext | null => {
         ctx = new AC();
         master = ctx.createGain();
         master.gain.value = muted ? 0 : volume * MASTER_TRIM;
-        master.connect(ctx.destination);
+        // a safety at the very end: when many sounds meet at a peak, their sum would go over the top and crackle in the speaker. The
+        // limiter only catches what comes near the top (above -3 dB), so one sound alone keeps all its loudness.
+        if (typeof ctx.createDynamicsCompressor === "function") {
+            const lim = ctx.createDynamicsCompressor();
+            lim.threshold.value = -3;
+            lim.knee.value = 3;
+            lim.ratio.value = 20;
+            lim.attack.value = 0.002;
+            lim.release.value = 0.1;
+            master.connect(lim);
+            lim.connect(ctx.destination);
+        } else {
+            master.connect(ctx.destination);
+        }
     }
     return ctx;
 };
@@ -1114,15 +1129,33 @@ const sink = (c: AudioContext): AudioNode => {
     sp.connect(master!);
     return sp;
 };
+/**
+ * Stop what a gain is doing and keep it where it is now, so that a new ramp starts from there. cancelScheduledValues alone throws away the
+ * ramp under way and the gain jumps (a click); cancelAndHoldAtTime keeps the value, and where a browser has not got it (Firefox) the value
+ * read now is set again.
+ */
+const holdAt = (p: AudioParam, t: number) => {
+    const q = p as AudioParam & { cancelAndHoldAtTime?: (t: number) => AudioParam };
+    if (typeof q.cancelAndHoldAtTime === "function") {
+        q.cancelAndHoldAtTime(t);
+        return;
+    }
+    const v = p.value;
+    p.cancelScheduledValues(t);
+    p.setValueAtTime(v, t);
+};
 const playBuffer = (c: AudioContext, buf: AudioBuffer, vol: number, loop = false, after = 0, fromStart = false) => {
     const src = c.createBufferSource();
     src.buffer = buf;
     src.loop = loop;
     const g = c.createGain();
-    g.gain.value = vol;
+    // a recording is started a little in (after its silence), mid-wave: it comes in over a few ms, not with a click
+    const t = after ? c.currentTime + after : c.currentTime;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + MIN_ATTACK);
     src.connect(g);
     g.connect(sink(c));
-    src.start(after ? c.currentTime + after : 0, loop || fromStart ? 0 : leadOf(buf));
+    src.start(t, loop || fromStart ? 0 : leadOf(buf));
     return { src, g };
 };
 
@@ -1240,8 +1273,7 @@ const cutTune = (fade: number) => {
     }
     try {
         const t = c.currentTime;
-        v.g.gain.cancelScheduledValues(t);
-        v.g.gain.setValueAtTime(Math.max(0.0001, v.g.gain.value), t);
+        holdAt(v.g.gain, t);
         v.g.gain.linearRampToValueAtTime(0.0001, t + fade);
         v.src.stop(t + fade + 0.02);
     } catch (e) {
@@ -1404,8 +1436,7 @@ export const stopSounds = (fade = 0.06, olderThan = 0) => {
             return;
         }
         try {
-            v.g.gain.cancelScheduledValues(t);
-            v.g.gain.setValueAtTime(Math.max(0.0001, v.g.gain.value), t);
+            holdAt(v.g.gain, t);
             v.g.gain.linearRampToValueAtTime(0.0001, t + fade);
             if (v.src) {
                 v.src.stop(t + fade + 0.02);
@@ -1426,8 +1457,7 @@ export const stopSound = (id: string, fade = 0.04) => {
     const t = c.currentTime;
     voices.filter(v => v.id === id).forEach(v => {
         try {
-            v.g.gain.cancelScheduledValues(t);
-            v.g.gain.setValueAtTime(Math.max(0.0001, v.g.gain.value), t);
+            holdAt(v.g.gain, t);
             v.g.gain.linearRampToValueAtTime(0.0001, t + fade);
         } catch (e) {
             // already over
@@ -1576,7 +1606,7 @@ const setBed = (name: string, level: number, make: (c: AudioContext) => Bed | nu
     }
     const b = bedOf(name, make);
     if (b) {
-        b.g.gain.cancelScheduledValues(c.currentTime);
+        holdAt(b.g.gain, c.currentTime);
         b.g.gain.setTargetAtTime(level, c.currentTime, level <= 0.001 ? fade : swell);
     }
 };
