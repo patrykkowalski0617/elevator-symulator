@@ -673,14 +673,25 @@ const Game: React.FC = () => {
 
     // the satisfaction bar turns red (crosses below 30): it shakes with a red ring and says "no", like the send chip asked for too early
     const [satFlash, setSatFlash] = useState(false);
+    const [satCalm, setSatCalm] = useState(false);
     const satWasRed = useRef(false);
     useEffect(() => {
         const red = g.satisfaction <= 30;
         if (red && !satWasRed.current) {
             play("satLow");
+            setSatCalm(false);
             setSatFlash(true);
             const id = window.setTimeout(() => setSatFlash(false), 900);
             satWasRed.current = true;
+            return () => window.clearTimeout(id);
+        }
+        if (!red && satWasRed.current) {
+            // out of the red into the yellow: a soft glow and the same blips resolved into a fifth (relief)
+            satWasRed.current = false;
+            play("satBack");
+            setSatFlash(false);
+            setSatCalm(true);
+            const id = window.setTimeout(() => setSatCalm(false), 1600);
             return () => window.clearTimeout(id);
         }
         satWasRed.current = red;
@@ -799,7 +810,7 @@ const Game: React.FC = () => {
                 /* a computer: on the left a column (the satisfaction over the send skill and the clock), on the right the buttons */
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: SP[4] }}>
                     <div style={{ display: "flex", flexDirection: "column", gap: SP[2], flex: "1 1 auto", minWidth: 0 }}>
-                        <LabeledMeter flash={satFlash} style={{ flex: "none", width: "100%" }}>
+                        <LabeledMeter flash={satFlash} calm={satCalm} style={{ flex: "none", width: "100%" }}>
                             <span className="label">
                                 <span>Satisfaction</span>
                                 <span>{Math.round(g.satisfaction)}%</span>
@@ -819,7 +830,7 @@ const Game: React.FC = () => {
                 </div>
             )}
             {phone ? <MiniRow>
-                <LabeledMeter flash={satFlash}>
+                <LabeledMeter flash={satFlash} calm={satCalm}>
                     <span className="label">
                         <span>Satisfaction</span>
                         <span>{Math.round(g.satisfaction)}%</span>

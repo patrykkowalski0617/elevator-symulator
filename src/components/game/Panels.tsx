@@ -116,6 +116,7 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
                     <ShopItem
                         key={up.id}
                         affordable={price !== null && g.coins >= price}
+                        $complete={have >= levels}
                         onClick={() => onBuy(up.id)}
                     >
                         <div className="name">

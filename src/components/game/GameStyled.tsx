@@ -238,10 +238,17 @@ const chargeFlash = keyframes`
     75% { transform: translateX(0); }
 `;
 
+// the bar climbs out of the red: no shake, a soft warm glow swells around it and fades slowly (relief, not alarm)
+const calmFlash = keyframes`
+    0% { box-shadow: 0 0 0 0 rgba(255, 214, 120, 0), inset 0 1px 2px rgba(0, 0, 0, 0.5); filter: brightness(1); }
+    25% { box-shadow: 0 0 0 2px rgba(255, 214, 120, 0.55), 0 0 18px 4px rgba(255, 214, 120, 0.45), inset 0 1px 2px rgba(0, 0, 0, 0.5); filter: brightness(1.35); }
+    100% { box-shadow: 0 0 0 6px rgba(255, 214, 120, 0), 0 0 28px 8px rgba(255, 214, 120, 0), inset 0 1px 2px rgba(0, 0, 0, 0.5); filter: brightness(1); }
+`;
+
 // a bar with its name written on it (the phone has no room for a line above it)
-export const LabeledMeter = styled.div<{ flash?: boolean }>`
+export const LabeledMeter = styled.div<{ flash?: boolean; calm?: boolean }>`
     position: relative;
-    ${props => (props.flash ? css`animation: ${chargeFlash} 0.9s ease-out;` : "")}
+    ${props => (props.flash ? css`animation: ${chargeFlash} 0.9s ease-out;` : props.calm ? css`animation: ${calmFlash} 1.6s ease-out;` : "")}
     flex: 1;
     height: ${BAR.meter}px;
     border-radius: ${RAD.sm}px;
@@ -317,7 +324,7 @@ export const Shop = styled.div`
     margin-top: ${SP[1]}px;
 `;
 
-export const ShopItem = styled.button<{ affordable: boolean }>`
+export const ShopItem = styled.button<{ affordable: boolean; $complete?: boolean }>`
     ${uiFont}
     ${focusRing}
     display: block;
@@ -402,6 +409,20 @@ export const ShopItem = styled.button<{ affordable: boolean }>`
     .pip.on {
         background: ${T.lamp};
     }
+    /* everything bought: the card steps back, the bar of levels turns pale */
+    ${props =>
+        props.$complete
+            ? `
+    opacity: 0.6;
+    .pip.on {
+        background: rgba(255, 179, 71, 0.38);
+    }
+    .price.plain {
+        color: ${T.dim};
+        background: transparent;
+    }
+    `
+            : ""}
 `;
 
 /** the line over the shop list: what the people and services bought so far cost every minute */

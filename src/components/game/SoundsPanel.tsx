@@ -37,7 +37,7 @@ const SOUND_NAMES: { [id: string]: string } = {
 };
 const ICON: { [id: string]: string } = {
     ding: "🔔", doorOpen: "🚪", alarm: "🚨", powerCut: "🔌", powerOn: "💡",
-    send: "⬆️", deny: "⛔", satLow: "😠", cheer: "😊", lift: "☝️", drop: "👇", engineer: "🧰", toggle: "🔀",
+    send: "⬆️", deny: "⛔", satLow: "😠", satBack: "😌", cheer: "😊", lift: "☝️", drop: "👇", engineer: "🧰", toggle: "🔀",
     coin: "💵", buy: "🛒", good: "✅", bad: "❌", surge: "💬", face: "🙂",
     sneeze: "🤧", scream: "😱", gas: "💨", laugh: "😄", bark: "🐕", yawn: "🥱", whistle: "😗", greet: "👋",
     repair: "🔨", newItem: "🆕", afford: "💵", grow: "🏗️", start: "▶️", pause: "⏸️", shopOpen: "🏪", shopClose: "🏪", pickOk: "👍", tap: "👆",
@@ -84,6 +84,7 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
     send: <span style={gold}><StarIcon size={32} /></span>,
     deny: <span style={{ color: T.dim }}><LockIcon size={30} /></span>,
     satLow: <span style={{ fontSize: 28 }}>😠</span>,
+    satBack: <span style={{ fontSize: 28 }}>😌</span>,
     cheer: <span style={{ fontSize: 28 }}>{FACES.cheered || "😊"}</span>,
     lift: <span style={{ fontSize: 28 }}>☝️</span>,
     drop: <span style={{ fontSize: 28 }}>{FACES.dizzy || "😵"}</span>,
@@ -130,7 +131,7 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
 const GROUPS: Array<{ title: string; ids: string[] }> = [
     { title: "The elevators", ids: ["ding", "doorOpen", "alarm", "powerCut", "powerOn", "repair"] },
     { title: "Your actions", ids: ["send", "deny", "cheer", "lift", "drop", "engineer", "toggle"] },
-    { title: "Shop and news", ids: ["surge", "good", "bad", "satLow", "coin", "afford", "newItem", "grow"] },
+    { title: "Shop and news", ids: ["surge", "good", "bad", "satLow", "satBack", "coin", "afford", "newItem", "grow"] },
     { title: "The people", ids: ["sneeze", "scream", "gas", "laugh", "bark", "yawn", "whistle", "greet", "jump", "plug", "charge"] },
     { title: "The world", ids: ["windowOpen", "bulb", "plant", "balloon", "ufo", "bird", "bat"] }
 ];

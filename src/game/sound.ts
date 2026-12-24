@@ -23,6 +23,7 @@ export type SoundId =
     | "send"
     | "deny"
     | "satLow"
+    | "satBack"
     | "cheer"
     | "lift"
     | "drop"
@@ -45,6 +46,17 @@ export type SoundId =
     | "bat";
 
 export type Kit = { c: AudioContext; out: AudioNode; t: number };
+
+/** the satisfaction bar climbs out of the red: the blips of "Satisfaction low" on the same note, but clean (no clipper), soft and
+ *  ringing longer, and the second voice a fifth above instead of a minor second: the rub resolves into a calm open chord */
+const calmBlips = (k: Kit, up: number) => {
+    [0, 0.19, 0.38].forEach((at, i) => {
+        const last = i === 2;
+        const d = last ? 0.55 : 0.16;
+        tone(k, { f: hz(E4 - 12 + up), to: hz(C4 - 24 + up), type: "triangle", at, d, v: last ? 0.09 : 0.07 });
+        tone(k, { f: hz(E4 - 12 + up + 7), to: hz(C4 - 24 + up + 7), type: "triangle", at, d, v: last ? 0.07 : 0.05 });
+    });
+};
 
 /** the "no" of the game: one short blip (a falling note with a buzz under it) three times over, driven hard into a clipper; `up` raises it in semitones, `clash` adds a second voice that many semitones above (1 = a minor second) */
 const denyBlips = (k: Kit, up: number, clash = 0) => {
@@ -309,6 +321,15 @@ export const SOUNDS: Def[] = [
         group: "act",
         gap: 0.8,
         play: k => denyBlips(k, 24, 1)
+    },
+    {
+        id: "satBack",
+        gain: 0.7,
+        name: "Satisfaction back",
+        use: "The satisfaction bar climbs out of the red into the yellow: the blips of \"Satisfaction low\" on the same note, but soft and clean, and as a fifth instead of a minor second: the rub resolves into a calm chord.",
+        group: "act",
+        gap: 0.8,
+        play: k => calmBlips(k, 24)
     },
     {
         id: "cheer",
