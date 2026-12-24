@@ -12,7 +12,7 @@ import {
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
 import { ERAS, ERA_S, levelAt, crowdLong, floorsAt } from "./director";
-import { newGame, applyEvent, checkEnd, newArrival, netPerSecond, feeOf, CALLOUT_FEE, perksFor, priceOf, UPGRADES } from "./game";
+import { newGame, applyEvent, checkEnd, newArrival, netPerSecond, feeOf, CALLOUT_FEE, perksFor, priceOf, scaledPrice, UPGRADES } from "./game";
 
 const run = (sim: Sim, ms: number, each?: (s: Sim) => void) => {
     for (let t = 0; t < ms; t += 33) {
@@ -289,4 +289,12 @@ test("the engineer who just comes charges once for the visit (never more than yo
     g.coins = 3;
     applyEvent(g, { kind: "callout", time: 0, id: 0 });
     expect(g.coins).toBe(0);
+});
+
+test("the prices grow with the tower: the list price at the first stage, 8% of it more for every floor above", () => {
+    const g = newGame(LEVELS[0]);
+    const doors = UPGRADES.find(u => u.id === "doors")!;
+    expect(priceOf(g, doors, 1, 6, 5)).toBe(60);
+    expect(priceOf(g, doors, 1, 6, 11)).toBe(scaledPrice(60, 11));
+    expect(scaledPrice(60, 11)).toBe(90); // 60 x 1.48, to 5 coins
 });

@@ -223,7 +223,7 @@ const beat = (d: HeartbeatDeps) => {
         if (!isOpen(run.current.plan, up, g.bought[up.id] || 0, t)) {
             return false;
         }
-        const price = priceOf(g, up, sim.cars.length, carLimit());
+        const price = priceOf(g, up, sim.cars.length, carLimit(), sim.floors);
         return price !== null && g.coins >= price;
     }).length;
     // said once in the player's life: after that they know where the shop is

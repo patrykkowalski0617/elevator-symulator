@@ -3,7 +3,7 @@ import {
     resize, moodOf, prioritize, isDown, callEngineer, expressCarId, expressDemand, expressStops, toggleExpressStop, Sim
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
-import { newGame, applyEvent, perksFor, priceOf, UPGRADES, hourAt, isNight, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
+import { newGame, applyEvent, perksFor, priceOf, scaledPrice, UPGRADES, hourAt, isNight, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
 import { isHushed, isDark, ENDLESS_S_PER_H, DAY_START_H, HUSH_FROM_H } from "./clock";
 
 /** the number of the night a moment belongs to (a hush lasts over midnight: both halves are one night) */
@@ -29,6 +29,7 @@ export interface LongResult {
     t: number;
     fullAt: number; // when the last thing of the shop was bought, -1 = never
     nightLeft: string[];
+    econ: { bought: number[]; open: number[] }; // the coins spent in the shop every day, and the price of everything on the open shelves at the end of every day
     nights: number[]; // [nights of the run, nights the building was completely empty in]
     stars: number; // the stars of the week: the sum of the stars of the days closed by their night (week.ts)
     days: number[]; // the stars of every day closed by its night
@@ -139,7 +140,9 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     const hid = { sum: 0, n: 0 };
     const nightsSeen = new Set<number>(); // the nights of the week and the ones the building was completely empty in
     const nightsEmpty = new Set<number>();
-    const nightLeft: string[] = []; // who was still in the building at the end of a hush that was never empty (the diagnosis of the empty night)
+    const nightLeft: string[] = [];
+    const econBought = [0, 0, 0, 0, 0, 0, 0];
+    const econOpen = [0, 0, 0, 0, 0, 0, 0]; // who was still in the building at the end of a hush that was never empty (the diagnosis of the empty night)
     let hushWas = false;
     const funLog = { sur: [] as number[], shop: [] as number[] }; // seconds of the surprises, and of every purchase or pick of a perk
     const service = { vipOk: 0, vipLost: 0, complaints: 0, downS: 0, breakdowns: 0 };
@@ -323,7 +326,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                     if (!isOpen(plan0, u, g.bought[u.id] || 0, t)) {
                         continue;
                     }
-                    const p = priceOf(g, u, sim.cars.length, 6);
+                    const p = priceOf(g, u, sim.cars.length, 6, sim.floors);
                     if (p === null) {
                         if ((g.bought[u.id] || 0) >= u.prices.length || (u.id === "car" && sim.cars.length >= 6)) {
                             line.splice(i, 1);
@@ -342,6 +345,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 if (g.coins >= price && act()) {
                     g.coins -= price;
                     spent += price;
+                    econBought[Math.min(WEEK_DAYS - 1, dayIndexAt(t))] += price;
                     g.bought[up.id] = (g.bought[up.id] || 0) + 1;
                     ev("purchase");
                     funLog.shop.push(t);
@@ -443,7 +447,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
                 ev("unlock");
             }
         });
-        const cheapest = UPGRADES.filter(u => isUnlocked(plan0, u.id, t)).map(u => priceOf(g, u, sim.cars.length, 6)).filter(p => p !== null).sort((a, b) => (a as number) - (b as number))[0];
+        const cheapest = UPGRADES.filter(u => isUnlocked(plan0, u.id, t)).map(u => priceOf(g, u, sim.cars.length, 6, sim.floors)).filter(p => p !== null).sort((a, b) => (a as number) - (b as number))[0];
         const canBuy = cheapest !== undefined && g.coins >= (cheapest as number);
         if (canBuy && !affordable) {
             ops.push(t);
@@ -522,6 +526,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             es.satN++;
             es.satMin = Math.min(es.satMin, g.satisfaction);
             es.coins = g.coins;
+            econOpen[Math.min(WEEK_DAYS - 1, dayIndexAt(t))] = UPGRADES.reduce((a, u) => (isOpen(plan0, u, g.bought[u.id] || 0, t) ? a + u.prices.slice(g.bought[u.id] || 0).reduce((x, y) => x + scaledPrice(y, sim.floors), 0) : a), 0);
         }
         zoneTicks[g.satisfaction > 60 ? 0 : g.satisfaction > 30 ? 1 : 2]++;
 
@@ -616,6 +621,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         scenes,
         nights: [nightsSeen.size, nightsEmpty.size],
         nightLeft,
+        econ: { bought: econBought, open: econOpen },
         overrun,
         minSat: Math.round(minSat),
         shopPct: Math.round((100 * spent) / UPGRADES.reduce((n, u) => n + u.prices.reduce((x, y) => x + y, 0), 0)),

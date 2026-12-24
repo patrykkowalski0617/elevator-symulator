@@ -539,7 +539,7 @@ const Game: React.FC = () => {
         const g = game.current;
         const up = UPGRADES.find(u => u.id === upId)!;
         const sim = api.getSim();
-        const price = priceOf(g, up, sim.cars.length, carLimit());
+        const price = priceOf(g, up, sim.cars.length, carLimit(), sim.floors);
         if (price === null || g.coins < price || !isOpen(run.current.plan, up, g.bought[up.id] || 0, Math.min(sim.time / 1000, run.current.lastT))) {
             return;
         }
@@ -657,7 +657,7 @@ const Game: React.FC = () => {
         if (!isOpen(run.current.plan, up, g.bought[up.id] || 0, t)) {
             return false;
         }
-        const price = priceOf(g, up, sim.cars.length, carLimit());
+        const price = priceOf(g, up, sim.cars.length, carLimit(), sim.floors);
         return price !== null && g.coins >= price;
     }).length;
     // something new can be bought: the cart pings (sound and a flash of the icon and the number). Not at the start, not when the count falls.

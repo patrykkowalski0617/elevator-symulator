@@ -290,11 +290,20 @@ export const carsNeeded = (bought: { [id: string]: number }, id: string): number
 };
 
 /** price of the next level of an upgrade, or null when maxed out (or no room for another car) */
+/**
+ * THE PRICES GROW WITH THE TOWER. Everything costs more in a taller building (a longer shaft, more doors, more lobbies to fit out), as the income
+ * grows with it (more tenants, more rides). The user: "a lot of money left and an empty shop in the later stages". The list price is for the tower
+ * of the first stage (FEE_BASE_FLOORS floors); every floor more adds PRICE_PER_FLOOR of it. Rounded to 5 coins.
+ */
+export const PRICE_PER_FLOOR = 0.08;
+export const priceScale = (floors: number): number => 1 + PRICE_PER_FLOOR * Math.max(0, floors - FEE_BASE_FLOORS);
+export const scaledPrice = (list: number, floors: number): number => Math.round((list * priceScale(floors)) / 5) * 5;
 export const priceOf = (
     g: GameState,
     up: Upgrade,
     carsNow: number,
-    maxCars: number
+    maxCars: number,
+    floors: number = FEE_BASE_FLOORS
 ): number | null => {
     const have = g.bought[up.id] || 0;
     if (have >= up.prices.length) {
@@ -306,7 +315,7 @@ export const priceOf = (
     if ((up.id === "express" || up.id === "service") && carsNow < carsNeeded(g.bought, up.id)) {
         return null;
     }
-    return up.prices[have];
+    return scaledPrice(up.prices[have], floors);
 };
 
 // ---- arrivals ----------------------------------------------------------

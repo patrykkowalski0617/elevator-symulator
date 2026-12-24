@@ -110,7 +110,7 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
                 // a thing that has been on the shelf never leaves it: when its next level is not in the shop yet (or cars are missing), the shelf says so
                 const have = g.bought[up.id] || 0;
                 const later = have < up.prices.length && !isOpen(plan, up, have, t);
-                const price = later ? null : priceOf(g, up, cars, carLimit());
+                const price = later ? null : priceOf(g, up, cars, carLimit(), floors);
                 const levels = up.prices.length;
                 return (
                     <ShopItem

@@ -356,3 +356,10 @@ New study fields: `days` (stars per day), `dayLost`, `muRatio` (the bot's throug
   human 81 %; Hard 19 / 31 / 75 / 63; Easy 81 / 100 / 100 / 100. Passive loses on Tuesday everywhere (Normal at 5.5 min, Hard 5, Easy 8.5): what the player
   does decides. A good bot is 1.0-1.1x the reference from Thursday on: the end of the week is level, not easy. Stars per day about 2 after Monday.
   Open: worst fall of the bar in 20 s 36-39 (<=26), the mean bar on Wednesday 40-48, Hard surprises per run 23 (short runs).
+
+## Shop prices grow with the tower (1.13.1)
+User: "a lot of money left and an empty shop in the later stages". Bots on 1.13.0 (normal): the open shelves were empty from stage 3 on
+(everything open bought) while the balance waited at 300-500 for the next shelf. Prices now scale with the floors: `priceScale = 1 + PRICE_PER_FLOOR x (floors - 5)`.
+- p20 (0.2 per floor): shelves never empty, but the bots could not afford the throughput the reference building expects: wins N 30 / H 15 / E 73 %. Too much.
+- p08 (0.08 per floor, top tower x1.48): balance at the end of a day 50-200, the open shelves keep 250-2500 coins of things, shop bought 90 % (N);
+  wins N 51 / H 34 / E 75 % (were 56 / 34 / 76). Chosen. Tool: study/econ.js (LongResult.econ: bought per day, price left on the open shelves).

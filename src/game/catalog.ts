@@ -338,7 +338,7 @@ export const CATALOG: Entry[] = [
         id: "growth",
         cat: "events",
         name: "The tower grows",
-        text: "The builders come at night, when the building is empty: in the night of every stage but the last the owner adds one floor, from floor 4 up to floor 10 at the top, and you choose one of three strategies for it. New tenants move in, and new trouble moves in with them, one thing a stage: VIPs and breakdowns with floor 5, kids and furniture carts with floor 6, fire alarms with floor 7. Salaries, subscriptions and the electricity of the cars rise 18% with every floor above floor 4. A new shelf opens in the shop with every new floor, and the next level of an upgrade a minute after the one before. The first minute and a half of the game is always calm.",
+        text: "The builders come at night, when the building is empty: in the night of every stage but the last the owner adds one floor, from floor 4 up to floor 10 at the top, and you choose one of three strategies for it. New tenants move in, and new trouble moves in with them, one thing a stage: VIPs and breakdowns with floor 5, kids and furniture carts with floor 6, fire alarms with floor 7. Salaries, subscriptions and the electricity of the cars rise 18% with every floor above floor 4, and everything in the shop costs 8% of its first price more with every such floor (a taller tower is dearer to fit out, and it pays more rent too). A new shelf opens in the shop with every new floor, and the next level of an upgrade a minute after the one before. The first minute and a half of the game is always calm.",
         where: "The night of stages 1 to 6",
         chance: "Six times a game; then the tower is complete.",
         hint: "Up, and up."
