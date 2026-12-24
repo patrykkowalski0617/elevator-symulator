@@ -1,7 +1,7 @@
 import { Kit, gate, noise, panOf, panOfPerson, stage, tone } from "./sound";
 
-// The people do not talk, but their speech bubbles babble: the words of the bubble said by a little synthesized mouth, so that the babble
-// sounds like the English of the bubble without being words. Every word is read as English is said (not as it is written: "made" is one
+// The people do not talk, but their speech bubbles babble: the words of the bubble said by a little synthesized cartoon mouth (see TOON),
+// so that the babble sounds like the English of the bubble without being words. Every word is read as English is said (not as it is written: "made" is one
 // syllable with a long a, "the" is a quick "thuh"), sound by sound: the vowels are shapes of the mouth (three resonances that glide from one
 // sound to the next), the consonants are hisses (s, sh, f, h), stops (a silence and a burst, a puff after p, t, k) and murmurs (m, n, l, r).
 // The rhythm is the rhythm of English: the stressed syllable is long and loud, the little words are quick, the end of a phrase is drawn
@@ -255,14 +255,16 @@ export const SOUNDS: { [ph: string]: Sound } = {
     d: Cn("stop", true, RIDGE, H(3800, 1, "bandpass", 0.035)),
     k: Cn("stop", false, VELUM, H(2100, 1.5, "bandpass", 0.08)),
     g: Cn("stop", true, VELUM, H(2000, 1.5, "bandpass", 0.045)),
-    s: Cn("fric", false, RIDGE, H(4800, 0.7, "highpass", 0.011)),
-    z: Cn("fric", true, RIDGE, H(4600, 0.7, "highpass", 0.006)),
+    // a sharp, high s (a dull, low one is heard as a lisp)
+    s: Cn("fric", false, RIDGE, H(7000, 1.8, "bandpass", 0.02)),
+    z: Cn("fric", true, RIDGE, H(6800, 1.8, "bandpass", 0.011)),
     sh: Cn("fric", false, PALATE, H(2800, 1.3, "bandpass", 0.03)),
     zh: Cn("fric", true, PALATE, H(2700, 1.3, "bandpass", 0.016)),
     f: Cn("fric", false, LIPS, H(3500, 0.5, "highpass", 0.0035)),
     v: Cn("fric", true, LIPS, H(3500, 0.5, "highpass", 0.0025)),
-    th: Cn("fric", false, RIDGE, H(4000, 0.5, "highpass", 0.003)),
-    dh: Cn("fric", true, RIDGE, H(4000, 0.5, "highpass", 0.002)),
+    // th is short and faint: a long one is a lisp
+    th: Cn("fric", false, RIDGE, H(4000, 0.5, "highpass", 0.0015)),
+    dh: Cn("fric", true, RIDGE, H(4000, 0.5, "highpass", 0.0008)),
     ch: Cn("aff", false, PALATE, H(2900, 1.3, "bandpass", 0.032)),
     j: Cn("aff", true, PALATE, H(2800, 1.3, "bandpass", 0.018)),
     h: Cn("h", false, [500, 1450, 2450]),
@@ -962,9 +964,55 @@ export interface Plan {
     special: Special[];
     total: number;
     whisper: boolean;
+    /** an edgy mood (angry, in a panic, complaining): a brighter, harsher tone; a soft one (crying, cool, joking): a rounder one */
+    harsh: boolean;
     vib: number;
     formant: number;
 }
+
+/**
+ * A CARTOON voice, not a human one: a human voice made by a machine sounds like a machine (a robot, a talking computer), and that is
+ * creepy. So the words are said sound by sound as before, but by a voice from a cartoon: higher and with a smaller mouth, a round
+ * squeaky tone instead of a buzz, every syllable a little hop (it springs up into the vowel, overshoots and falls), the stressed ones
+ * jump higher, the melody is wide and bouncy, the syllables are snappy (a quick attack and a falling tail), and the consonants are soft
+ * clicks and short hisses, with no breath in the voice.
+ */
+export const TOON = {
+    /** the whole voice this many scale steps higher (5: an octave) */
+    up: 2,
+    /** the mouth this much smaller (the resonances higher) */
+    mouth: 1.08,
+    /** how much wider the melody is */
+    range: 1.25,
+    /** how much higher a stressed syllable jumps, in steps */
+    jump: 1,
+    /** the hop of a syllable: it springs up from this many semitones below and overshoots by this much */
+    scoop: 2,
+    overshoot: 0.8,
+    /** the fall at the end of a phrase and the rise of a question, in semitones */
+    fall: 4,
+    rise: 6,
+    /** the consonants: how long and how loud, against the human voice */
+    consLen: 0.9,
+    hiss: 0.75,
+    click: 0.9,
+    /** the vowel starts this loud and falls to `tail` (a snappy syllable) */
+    attack: 1.15,
+    tail: 0.62,
+    /** the wobble of the pitch: Hz and cents */
+    wobHz: 6.5,
+    wobCents: 22,
+    /** the two tones of the voice are this many cents apart each way (a single exact tone sounds metallic) */
+    spread: 9,
+    /** the slow drift of the pitch, in cents */
+    drift: 12,
+    /** how much of the warm low tone is heard besides the resonances */
+    body: 0.35,
+    /** the shortest syllable time (s): quicker than that the words are a blur */
+    minRate: 0.095,
+    /** a long line is sped up at most this much to fit (what still does not fit is not babbled) */
+    squeeze: 0.85
+};
 
 /** the longest a line may babble (a long joke is only babbled at the start): the voice does not talk over the next thing */
 export const MAX_S = 2.3;
@@ -976,7 +1024,8 @@ const consDur = (ph: string, coda: boolean): number => {
         case "stop":
             return coda ? 0.34 : 0.42;
         case "fric":
-            return /^(s|z|sh|zh)$/.test(ph) ? 0.55 : 0.4;
+            // th and dh are only a touch of the tongue ("thanks", "the"): drawn out, they sound like a lisp
+            return /^(s|z|sh|zh)$/.test(ph) ? 0.5 : ph === "th" ? 0.2 : ph === "dh" ? 0.16 : 0.32;
         case "aff":
             return 0.5;
         case "h":
@@ -1027,9 +1076,9 @@ export const plan = (text: string, voice: Voice): Plan | undefined => {
     const mood = voice.mood && PROSODY[voice.mood] ? voice.mood : "talking";
     const pr = PROSODY[mood];
     const who = personOf(voice);
-    const out: Plan = { syl: [], special: [], total: 0, whisper: !!pr.whisper, vib: Math.max(pr.vib, who.vib), formant: pr.formant * who.formant };
-    const base = who.base + pr.shift;
-    const range = pr.range * who.range;
+    const out: Plan = { syl: [], special: [], total: 0, whisper: !!pr.whisper, harsh: pr.wave === "sawtooth", vib: Math.max(pr.vib, who.vib), formant: pr.formant * who.formant * TOON.mouth };
+    const base = who.base + pr.shift + TOON.up;
+    const range = pr.range * who.range * TOON.range;
 
     // sounds that are not words: a hum, a scribble, a censored curse
     if (/[♪♫]|\*hum/i.test(text)) {
@@ -1082,7 +1131,8 @@ export const plan = (text: string, voice: Voice): Plan | undefined => {
         return undefined;
     }
     const count = items.reduce((n, it) => n + (it.kind === "word" ? it.syl.length : 1), 0);
-    const R = (pr.rate * who.speed) / 1000;
+    // the quickest talker is still clear: no syllable time under TOON.minRate
+    const R = Math.max(TOON.minRate, (pr.rate * who.speed) / 1000);
     // a clipped mood says its vowels short, a flowing one lets them run
     const gf = 0.65 + 0.45 * pr.gate;
     const question = /\?\s*$/.test(text);
@@ -1113,7 +1163,7 @@ export const plan = (text: string, voice: Voice): Plan | undefined => {
                     if (!SOUNDS[ph]) {
                         return;
                     }
-                    const d = R * consDur(ph, coda) * (n > 1 ? 0.75 : 1) * (coda ? fl : 1);
+                    const d = R * consDur(ph, coda) * TOON.consLen * (n > 1 ? 0.75 : 1) * (coda ? fl : 1);
                     const puff = !coda && !SOUNDS[ph].voiced && SOUNDS[ph].kind === "stop" && (sy.strong || k === 0) && !(n > 1 && segs.length && segs[segs.length - 1].ph === "s");
                     segs.push({ ph, at: t, d: puff ? d * 1.2 : d, puff });
                     t += puff ? d * 1.2 : d;
@@ -1128,7 +1178,7 @@ export const plan = (text: string, voice: Voice): Plan | undefined => {
                 segs.push({ ph: sy.nuc, at: t, d: vd });
                 t += vd;
                 sy.coda.forEach(ph => addC(ph, true, sy.coda.length));
-                let step = base + contour(pr.shape, i, count, range) + (strong && (it.syl.length > 1 || count <= 3) ? 1 : 0);
+                let step = base + contour(pr.shape, i, count, range) + (strong && (it.syl.length > 1 || count <= 3) ? TOON.jump : 0);
                 if (it.weak) {
                     step -= 1;
                 }
@@ -1143,7 +1193,7 @@ export const plan = (text: string, voice: Voice): Plan | undefined => {
                     step -= 1 + (1 - fromEnd);
                 }
                 const midi = Math.min(88, Math.max(36, midiOfStep(step)));
-                const glide = it.wheee ? midiOfStep(step + 3) - midi : question && fromEnd === 0 ? 4 : finalSyl ? (dots ? -4 : -3) : pr.shape === "rise" ? 1 : -1;
+                const glide = it.wheee ? midiOfStep(step + 3) - midi : question && fromEnd === 0 ? TOON.rise : finalSyl ? -(dots ? TOON.fall + 1 : TOON.fall) : pr.shape === "rise" ? 1 : -2;
                 out.syl.push({
                     at: at0,
                     d: t - at0,
@@ -1162,7 +1212,7 @@ export const plan = (text: string, voice: Voice): Plan | undefined => {
     });
     // too long: a little quicker, and what still does not fit is not babbled
     if (t > MAX_S) {
-        const sc = Math.max(0.62, MAX_S / t);
+        const sc = Math.max(TOON.squeeze, MAX_S / t);
         out.syl.forEach(s => {
             s.at *= sc;
             s.d *= sc;
@@ -1184,6 +1234,26 @@ export const plan = (text: string, voice: Voice): Plan | undefined => {
 // ---- the playing ---------------------------------------------------------------------------------------------------------------
 
 let busyUntil = 0;
+
+/** the tone of the cartoon voice: its harmonics fall faster than a buzz (1/n^1.6 against 1/n), so it is round and squeaky, but still has enough
+ * of them for the vowels to be heard */
+const waves = new WeakMap<BaseAudioContext, PeriodicWave>();
+const harshWaves = new WeakMap<BaseAudioContext, PeriodicWave>();
+const toonWave = (c: AudioContext, harsh: boolean): PeriodicWave => {
+    const cache = harsh ? harshWaves : waves;
+    let w = cache.get(c);
+    if (!w) {
+        const N = 32;
+        const re = new Float32Array(N);
+        const im = new Float32Array(N);
+        for (let n = 1; n < N; n++) {
+            im[n] = 1 / Math.pow(n, harsh ? 1.25 : 1.6);
+        }
+        w = c.createPeriodicWave(re, im);
+        cache.set(c, w);
+    }
+    return w;
+};
 
 const specialSound = (k: Kit, s: Special, v: number) => {
     const at = s.at;
@@ -1228,6 +1298,8 @@ const hiss = (c: AudioContext, out: AudioNode, buf: AudioBuffer, at: number, d: 
     n.connect(bq);
     bq.connect(g);
     g.connect(out);
+    // let go of the nodes once they are done (old phones)
+    n.onended = () => [n, bq, g].forEach(x => x.disconnect());
     n.start(at, Math.random());
     n.stop(at + d + 0.02);
 };
@@ -1305,35 +1377,71 @@ export const speak = (text: string, voice: Voice) => {
         const hzOf = (m: number) => hz(m) * sag * Math.pow(2, wob(14) / 1200);
         const peak = 0.128 * s.v * (1 + wob(0.12));
 
-        // the voice: one buzz through three resonances that move from sound to sound, and a loudness that follows the sounds
+        // the voice: a tone through three resonances that move from sound to sound, and a loudness that follows the sounds
         const g = c.createGain();
         const soft = c.createBiquadFilter();
+        // every node of the syllable, let go of when it is done (old phones)
+        const made: AudioNode[] = [g, soft];
         soft.type = "lowpass";
-        soft.frequency.value = 4000;
+        soft.frequency.value = 4500;
         g.connect(soft);
         soft.connect(out);
-        const src = p.whisper ? c.createBufferSource() : c.createOscillator();
+        // the source: two tones a hair apart (a single exact one rings like metal), or a whisper
+        const src = c.createGain();
+        const starts: AudioScheduledSourceNode[] = [];
+        made.push(src);
         if (p.whisper) {
-            (src as AudioBufferSourceNode).buffer = st.noise;
-            (src as AudioBufferSourceNode).loop = true;
+            const n = c.createBufferSource();
+            n.buffer = st.noise;
+            n.loop = true;
+            n.connect(src);
+            starts.push(n);
         } else {
-            const o = src as OscillatorNode;
-            o.type = "sawtooth";
             const vA = T(vowelSeg.at);
-            // the pitch scoops up into the vowel and glides away; a small vibrato (late in the syllable) keeps it from sounding like a machine
-            o.frequency.setValueAtTime(hzOf(s.midi - 1), a);
-            o.frequency.linearRampToValueAtTime(hzOf(s.midi), Math.max(a + 0.01, vA + 0.03));
-            o.frequency.linearRampToValueAtTime(hzOf(s.end), end);
             const lfo = c.createOscillator();
             const depth = c.createGain();
-            lfo.frequency.value = 5 + rnd() * 1.5;
-            const cents = Math.max(p.vib, 14);
+            lfo.frequency.value = TOON.wobHz + rnd();
+            const cents = Math.max(p.vib, TOON.wobCents);
             depth.gain.setValueAtTime(0, a);
             depth.gain.linearRampToValueAtTime((hz(s.midi) * (Math.pow(2, cents / 1200) - 1)) | 0, Math.max(a + 0.05, end - 0.02));
             lfo.connect(depth);
-            depth.connect(o.frequency);
-            lfo.start(a);
-            lfo.stop(end + 0.05);
+            // and a slow drift, never the same: no machine holds a note so still
+            const drift = c.createOscillator();
+            const dd = c.createGain();
+            drift.frequency.value = 1.7 + rnd() * 1.6;
+            dd.gain.value = (hz(s.midi) * (Math.pow(2, TOON.drift / 1200) - 1)) | 0;
+            drift.connect(dd);
+            [-TOON.spread, TOON.spread].forEach(det => {
+                const o = c.createOscillator();
+                o.setPeriodicWave(toonWave(c, p.harsh));
+                o.detune.value = det;
+                // the hop: up from below into the vowel, a little over the note, then down along the syllable
+                o.frequency.setValueAtTime(hzOf(s.midi - TOON.scoop), a);
+                o.frequency.linearRampToValueAtTime(hzOf(s.midi + TOON.overshoot), Math.max(a + 0.01, vA + 0.035));
+                o.frequency.linearRampToValueAtTime(hzOf(s.midi), Math.max(a + 0.02, vA + 0.08));
+                o.frequency.linearRampToValueAtTime(hzOf(s.end), Math.max(a + 0.03, end));
+                depth.connect(o.frequency);
+                dd.connect(o.frequency);
+                const half = c.createGain();
+                half.gain.value = 0.5;
+                o.connect(half);
+                half.connect(src);
+                made.push(half);
+                starts.push(o);
+            });
+            starts.push(lfo, drift);
+            made.push(depth, dd);
+            // a warm body under the vowels: the low part of the tone as it is, not only through the resonances (that is what sounds hollow)
+            const body = c.createBiquadFilter();
+            body.type = "lowpass";
+            body.frequency.value = 900;
+            body.Q.value = 0.5;
+            const bg = c.createGain();
+            bg.gain.value = TOON.body;
+            made.push(body, bg);
+            src.connect(body);
+            body.connect(bg);
+            bg.connect(g);
         }
         // the key frames of the mouth: [time, F1, F2, F3, loudness]
         const kf: number[][] = [];
@@ -1348,8 +1456,9 @@ export const speak = (text: string, voice: Voice) => {
             const dur = en - st0;
             if (snd.kind === "vowel") {
                 const tr = Math.min(0.04, dur * 0.35);
-                put(st0 + tr, fm(snd.F), 1);
-                put(en - (snd.to ? 0 : Math.min(0.02, dur * 0.2)), fm(snd.to || snd.F), 1);
+                // snappy: loud at once, then falling away
+                put(st0 + tr, fm(snd.F), TOON.attack);
+                put(en - (snd.to ? 0 : Math.min(0.02, dur * 0.2)), fm(snd.to || snd.F), TOON.tail);
             } else if (snd.kind === "nasal" || snd.kind === "liquid") {
                 put(st0 + dur * 0.35, fm(snd.F), LOUD[snd.kind]);
                 put(en - dur * 0.25, fm(snd.F), LOUD[snd.kind]);
@@ -1364,27 +1473,28 @@ export const speak = (text: string, voice: Voice) => {
             const v = s.v;
             const h = snd.hiss;
             if (snd.kind === "fric" && h) {
-                hiss(c, out, st.noise, st0, dur, h, h.v * v, Math.min(0.025, dur * 0.3));
+                hiss(c, out, st.noise, st0, dur * 0.85, h, h.v * v * TOON.hiss, Math.min(0.02, dur * 0.3));
             } else if (snd.kind === "aff" && h) {
-                hiss(c, out, st.noise, st0 + dur * 0.35, dur * 0.65, h, h.v * v, 0.006);
+                hiss(c, out, st.noise, st0 + dur * 0.35, dur * 0.65, h, h.v * v * TOON.hiss, 0.006);
             } else if (snd.kind === "h") {
-                hiss(c, out, st.noise, st0, dur, { f: vowelF[1], q: 1.4, type: "bandpass" }, 0.035 * v, 0.02);
-                hiss(c, out, st.noise, st0, dur, { f: vowelF[0], q: 1.4, type: "bandpass" }, 0.025 * v, 0.02);
+                hiss(c, out, st.noise, st0, dur, { f: vowelF[1], q: 1.4, type: "bandpass" }, 0.035 * v * TOON.hiss, 0.02);
+                hiss(c, out, st.noise, st0, dur, { f: vowelF[0], q: 1.4, type: "bandpass" }, 0.025 * v * TOON.hiss, 0.02);
             } else if (snd.kind === "stop" && h) {
                 const coda = j > s.nuc;
                 const close = sg.puff ? 0.5 : snd.voiced ? 0.75 : coda ? 0.75 : 0.62;
                 const burst = st0 + dur * close;
-                hiss(c, out, st.noise, burst, Math.min(0.02, dur * 0.25), h, h.v * v * (coda ? 0.6 : 1), 0.002);
+                hiss(c, out, st.noise, burst, Math.min(0.02, dur * 0.25), h, h.v * v * TOON.click * (coda ? 0.6 : 1), 0.002);
                 if (sg.puff) {
                     // the puff of a p, a t, a k: air through the mouth of the vowel that comes
-                    hiss(c, out, st.noise, burst + 0.012, en - burst - 0.012, { f: vowelF[1], q: 1.2, type: "bandpass" }, 0.03 * v, 0.006);
+                    hiss(c, out, st.noise, burst + 0.012, en - burst - 0.012, { f: vowelF[1], q: 1.2, type: "bandpass" }, 0.03 * v * TOON.hiss, 0.006);
                 }
             }
         });
+        // wide resonances: narrow ones ring like a metal tube
         const formants: Array<[number, number, number]> = [
-            [1, 3.5, 1],
-            [2, 4.5, 0.9],
-            [3, 5, 0.45]
+            [1, 2.2, 0.85],
+            [2, 3, 0.75],
+            [3, 3.5, 0.35]
         ];
         formants.forEach(([idx, q, gv]) => {
             const bp = c.createBiquadFilter();
@@ -1397,16 +1507,19 @@ export const speak = (text: string, voice: Voice) => {
             src.connect(bp);
             bp.connect(gn);
             gn.connect(g);
+            made.push(bp, gn);
         });
         g.gain.setValueAtTime(0, a);
         kf.forEach(f => g.gain.linearRampToValueAtTime(f[4] * peak, f[0]));
         const last = kf.length ? kf[kf.length - 1][0] : end;
         g.gain.linearRampToValueAtTime(0, Math.max(last, end) + 0.015);
-        // breath: a little air through the same mouth
-        if (!p.whisper) {
-            hiss(c, g, st.noise, a, end - a, { f: vowelF[1], q: 1.2, type: "bandpass" }, 0.06, 0.02);
+        // no breath in the voice: the air in a machine voice is what makes it creepy
+        starts.forEach(n => {
+            n.start(a);
+            n.stop(end + 0.05);
+        });
+        if (starts.length) {
+            starts[0].onended = () => [...starts, ...made].forEach(x => x.disconnect());
         }
-        src.start(a);
-        src.stop(end + 0.05);
     });
 };
