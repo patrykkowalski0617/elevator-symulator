@@ -180,7 +180,24 @@ const SAYS: { [mood: string]: string | string[] } = {
     quitting: "Stairs, then.",
     santastairs: ["It is nothing, I will take the stairs!", "No problem, the stairs are good for the reindeer legs!"], // Santa gives up with a smile (a mood of its own, drawn only for him)
     stormoff: "Taking the stairs!",
-    cheered: ["Thanks, that helps!", "Oh, thanks!", "Nice of you!"],
+    // said to the player, the manager of the elevators
+    cheered: [
+        "Thanks, that helps!",
+        "Oh, thanks!",
+        "Nice of you!",
+        "Thanks, boss!",
+        "You run a kind lift!",
+        "Okay, I trust you.",
+        "Thanks, I'll wait.",
+        "Best elevator manager ever!",
+        "You made my day!",
+        "Thanks for noticing me!",
+        "I feel better now.",
+        "Good service here!",
+        "You keep this tower moving!",
+        "Fine, I'll be patient.",
+        "So the car is coming?"
+    ],
     flattered: "Aww, thanks!",
     scolding: ["Hey, stop that!", "That's enough!", "Quit it!", "I'm waiting!"],
     cursing: ["#@%&!", "You pest!", "Get lost!", "Bleep off!", "Go away!!"]
