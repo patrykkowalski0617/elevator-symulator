@@ -1,13 +1,16 @@
 import { Kit, gate, noise, panOf, panOfPerson, stage, tone } from "./sound";
 
-// The people do not talk, but their speech bubbles babble: a little run of syllables, like the blips of a game character. The syllables
-// follow the TEXT (one for every syllable of the words, the vowel of each decides its color, s, t, k and h give it a bit of noise in front),
-// the MELODY follows the punctuation (a question rises, an exclamation begins with a stress, three dots fall away), and the
-// way of speaking follows the MOOD (the angry one is low, short and harsh; the crying one slow, soft and trembling; the one in a panic high,
-// quick and shaky; the one who is cool flat). Who speaks decides the register (a kid is high, an elder low and quavering, the VIP deep and
-// slow, and everybody else has a voice of their own from their number). Every pitch is a note of the C major pentatonic scale, so the
-// babble goes well with the rest of the sounds. The same words in the same mouth always sound the same.
-// plan() works out the syllables (no audio, so it can be tested); speak() plays them.
+// The people do not talk, but their speech bubbles babble: the words of the bubble said by a little synthesized mouth, so that the babble
+// sounds like the English of the bubble without being words. Every word is read as English is said (not as it is written: "made" is one
+// syllable with a long a, "the" is a quick "thuh"), sound by sound: the vowels are shapes of the mouth (three resonances that glide from one
+// sound to the next), the consonants are hisses (s, sh, f, h), stops (a silence and a burst, a puff after p, t, k) and murmurs (m, n, l, r).
+// The rhythm is the rhythm of English: the stressed syllable is long and loud, the little words are quick, the end of a phrase is drawn
+// out, a comma is a breath. The MELODY follows the punctuation (a question rises, an exclamation begins with a stress, three dots fall
+// away), the way of speaking follows the MOOD (the angry one is low, short and harsh; the crying one slow, soft and trembling; the one in a
+// panic high, quick and shaky; the one who is cool flat). Who speaks decides the register (a kid is high, an elder low and quavering, the
+// VIP deep and slow, and everybody else has a voice of their own from their number). The stressed syllables sit on notes of the C major
+// pentatonic scale, so the babble goes well with the rest of the sounds. The same words in the same mouth always sound the same.
+// phonemesOf() reads a word, plan() times the sounds of a line (no audio, so both can be tested); speak() plays them.
 
 export interface Voice {
     id?: number;
@@ -148,23 +151,804 @@ const PENT = [0, 2, 4, 7, 9];
 export const midiOfStep = (i: number): number => 12 * Math.floor(i / 5) + PENT[((i % 5) + 5) % 5];
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 
-// ---- the vowels: the two lowest resonances of the mouth (Hz) ------------------------------------------------------------------
-const VOWELS: { [v: string]: [number, number] } = {
-    a: [730, 1090],
-    e: [530, 1840],
-    i: [290, 2250],
-    o: [570, 840],
-    u: [310, 870]
+/** words whose last "e" is said (the rule below would swallow it) */
+const SAID_E = ["maybe", "recipe", "cafe", "karaoke", "ukulele", "apostrophe", "catastrophe", "sesame", "simile", "adobe", "coyote", "karate"];
+/** endings after which an "e" in the middle of a word is silent: "lonely", "careful", "homeless", "excitement" */
+const AFTER_SILENT_E = /^(ly|ful|fully|ment|ments|ness|less)$/;
+
+/**
+ * The syllables of an English word, as they are said: one for every group of vowels, except an "e" that is not said. A final "e" after a
+ * consonant is silent ("made", "time", "are", "cheese"), but not in "table" or "little"; so is the "e" of "-es" ("makes", but "boxes",
+ * "places") and of "-ed" ("baked", but "wanted"), and the "e" before "-ly", "-ful", "-ness"... ("lonely"). A silent syllable joins the one
+ * before it, so its consonants stay at the end of that one.
+ */
+export const syllablesOf = (word: string): string[] => {
+    if (/[aeouy]ing$/.test(word) && word.length > 4) {
+        return [...syllablesOf(word.slice(0, -3)), "ing"];
+    }
+    const parts = word.match(/[^aeiouy]*[aeiouy]+(?:[^aeiouy]+$)?|[^aeiouy]+$/g) || [word];
+    if (parts.length < 2 || SAID_E.indexOf(word) >= 0) {
+        return parts;
+    }
+    const silent = (k: number): boolean => {
+        const p = parts[k];
+        if (k === 0) {
+            return false;
+        }
+        if (k === parts.length - 1) {
+            if (/^[^aeiouy]+e$/.test(p)) {
+                return !/[^aeiouy]le$/.test(p); // "made", "smile", but "ta-ble"
+            }
+            if (/^[^aeiouy]+es$/.test(p)) {
+                return !/(s|x|z|ch|sh|c|g|[^aeiouy]l)es$/.test(p); // "makes", but "bo-xes", "ta-bles"
+            }
+            if (/^[^aeiouy]+ed$/.test(p)) {
+                return !/[td]ed$/.test(p); // "baked", but "wan-ted"
+            }
+            return false;
+        }
+        return /^[^aeiouy]+e$/.test(p) && AFTER_SILENT_E.test(parts.slice(k + 1).join(""));
+    };
+    const out: string[] = [];
+    parts.forEach((p, k) => {
+        if (out.length && silent(k)) {
+            out[out.length - 1] += p;
+        } else {
+            out.push(p);
+        }
+    });
+    return out;
 };
 
+// ---- the sounds of English ------------------------------------------------------------------------------------------------------
+// A vowel is the shape of the mouth: its three lowest resonances (Hz, an adult voice); a diphthong glides from one shape to another.
+// A consonant is a voiced murmur (m, n, l, r, w, y: a shape of their own), a hiss (s, sh, f, th, h: noise of a color), or a stop (p, t, k,
+// b, d, g: a silence and a little burst, with a puff of air after p, t, k). The second resonance of a stop starts at a place of its own
+// (the lips, the teeth ridge, the palate, the soft palate): the glide from there into the vowel is how the ear tells "ba", "da" and "ga".
+
+type Kind = "vowel" | "stop" | "fric" | "aff" | "h" | "nasal" | "liquid";
+interface Hiss {
+    f: number;
+    q: number;
+    type: BiquadFilterType;
+    /** loudness of the noise (the noise of a hiss, the burst of a stop) */
+    v: number;
+}
+interface Sound {
+    kind: Kind;
+    voiced: boolean;
+    F: number[];
+    /** a diphthong: the shape it glides to */
+    to?: number[];
+    hiss?: Hiss;
+}
+
+const Vw = (F: number[], to?: number[]): Sound => ({ kind: "vowel", voiced: true, F, to });
+const Cn = (kind: Kind, voiced: boolean, F: number[], hiss?: Hiss): Sound => ({ kind, voiced, F, hiss });
+const H = (f: number, q: number, type: BiquadFilterType, v: number): Hiss => ({ f, q, type, v });
+const LIPS = [300, 900, 2300];
+const RIDGE = [300, 1700, 2600];
+const PALATE = [300, 2000, 2600];
+const VELUM = [300, 2200, 2500];
+
+export const SOUNDS: { [ph: string]: Sound } = {
+    i: Vw([280, 2250, 2900]),
+    I: Vw([400, 1950, 2600]),
+    e: Vw([550, 1800, 2550]),
+    ae: Vw([680, 1700, 2450]),
+    a: Vw([750, 1150, 2450]),
+    O: Vw([580, 880, 2450]),
+    o: Vw([480, 900, 2400]),
+    U: Vw([450, 1050, 2350]),
+    u: Vw([310, 900, 2250]),
+    V: Vw([640, 1200, 2400]),
+    "@": Vw([500, 1450, 2450]),
+    "3": Vw([480, 1350, 1700]),
+    eI: Vw([550, 1800, 2550], [330, 2200, 2850]),
+    aI: Vw([750, 1200, 2450], [350, 2100, 2750]),
+    oU: Vw([500, 950, 2400], [340, 850, 2250]),
+    aU: Vw([750, 1150, 2450], [400, 950, 2300]),
+    OI: Vw([580, 880, 2450], [350, 2050, 2700]),
+    p: Cn("stop", false, LIPS, H(900, 0.8, "bandpass", 0.06)),
+    b: Cn("stop", true, LIPS, H(900, 0.8, "bandpass", 0.035)),
+    t: Cn("stop", false, RIDGE, H(4200, 1, "bandpass", 0.06)),
+    d: Cn("stop", true, RIDGE, H(3800, 1, "bandpass", 0.035)),
+    k: Cn("stop", false, VELUM, H(2100, 1.5, "bandpass", 0.08)),
+    g: Cn("stop", true, VELUM, H(2000, 1.5, "bandpass", 0.045)),
+    s: Cn("fric", false, RIDGE, H(4800, 0.7, "highpass", 0.011)),
+    z: Cn("fric", true, RIDGE, H(4600, 0.7, "highpass", 0.006)),
+    sh: Cn("fric", false, PALATE, H(2800, 1.3, "bandpass", 0.03)),
+    zh: Cn("fric", true, PALATE, H(2700, 1.3, "bandpass", 0.016)),
+    f: Cn("fric", false, LIPS, H(3500, 0.5, "highpass", 0.0035)),
+    v: Cn("fric", true, LIPS, H(3500, 0.5, "highpass", 0.0025)),
+    th: Cn("fric", false, RIDGE, H(4000, 0.5, "highpass", 0.003)),
+    dh: Cn("fric", true, RIDGE, H(4000, 0.5, "highpass", 0.002)),
+    ch: Cn("aff", false, PALATE, H(2900, 1.3, "bandpass", 0.032)),
+    j: Cn("aff", true, PALATE, H(2800, 1.3, "bandpass", 0.018)),
+    h: Cn("h", false, [500, 1450, 2450]),
+    m: Cn("nasal", true, [260, 1000, 2200]),
+    n: Cn("nasal", true, [260, 1500, 2500]),
+    ng: Cn("nasal", true, [260, 2000, 2600]),
+    l: Cn("liquid", true, [360, 1050, 2700]),
+    r: Cn("liquid", true, [420, 1150, 1550]),
+    w: Cn("liquid", true, [300, 700, 2200]),
+    y: Cn("liquid", true, [280, 2200, 2950])
+};
+const isVowel = (ph: string) => !!SOUNDS[ph] && SOUNDS[ph].kind === "vowel";
+
+/** a syllable as it is said: the consonants before the vowel, the vowel, the consonants after it, and whether it carries the stress */
+export interface Syl {
+    on: string[];
+    nuc: string;
+    coda: string[];
+    strong: boolean;
+}
+
+/** a word said "by heart": its sounds, " . " between the syllables, ' before the stressed one (the first one when none is marked) */
+const fromSpec = (spec: string): Syl[] => {
+    const marked = spec.indexOf("'") >= 0;
+    return spec.split(" . ").map((p, k) => {
+        const phs = p.replace("'", "").trim().split(/\s+/);
+        const vi = Math.max(0, phs.findIndex(isVowel));
+        return { on: phs.slice(0, vi), nuc: phs[vi], coda: phs.slice(vi + 1), strong: marked ? p.trim()[0] === "'" : k === 0 };
+    });
+};
+
+// English is not said as it is written: the little words are said quickly with a lazy vowel ("the" is "thuh"), and the most common
+// words that break the rules are said by heart
+const WORDS: { [w: string]: string } = {
+    a: "@",
+    an: "@ n",
+    the: "dh @",
+    of: "@ v",
+    to: "t @",
+    and: "@ n d",
+    or: "O r",
+    for: "f @ r",
+    from: "f r @ m",
+    as: "@ z",
+    than: "dh @ n",
+    but: "b @ t",
+    at: "@ t",
+    can: "k @ n",
+    was: "w @ z",
+    are: "a r",
+    were: "w 3",
+    your: "y O r",
+    youre: "y O r",
+    them: "dh @ m",
+    you: "y u",
+    do: "d u",
+    who: "h u",
+    whose: "h u z",
+    two: "t u",
+    too: "t u",
+    i: "aI",
+    im: "aI m",
+    ive: "aI v",
+    id: "aI d",
+    is: "I z",
+    his: "h I z",
+    has: "h ae z",
+    one: "w V n",
+    once: "w V n s",
+    done: "d V n",
+    none: "n V n",
+    come: "k V m",
+    some: "s V m",
+    love: "l V v",
+    above: "@ . 'b V v",
+    have: "h ae v",
+    give: "g I v",
+    live: "l I v",
+    gone: "g O n",
+    there: "dh e r",
+    where: "w e r",
+    their: "dh e r",
+    theyre: "dh e r",
+    here: "h i r",
+    what: "w V t",
+    whats: "w V t s",
+    want: "w a n t",
+    water: "'w O . t @ r",
+    through: "th r u",
+    four: "f O r",
+    our: "aU r",
+    hour: "aU r",
+    eight: "eI t",
+    could: "k U d",
+    would: "w U d",
+    should: "sh U d",
+    said: "s e d",
+    says: "s e z",
+    does: "d V z",
+    doesnt: "'d V . z @ n t",
+    dont: "d oU n t",
+    wont: "w oU n t",
+    cant: "k ae n t",
+    isnt: "'I . z @ n t",
+    didnt: "'d I . d @ n t",
+    wasnt: "'w V . z @ n t",
+    friend: "f r e n d",
+    again: "@ . 'g e n",
+    any: "'e . n i",
+    many: "'m e . n i",
+    busy: "'b I . z i",
+    people: "'p i . p @ l",
+    laugh: "l ae f",
+    enough: "@ . 'n V f",
+    tough: "t V f",
+    great: "g r eI t",
+    break: "b r eI k",
+    heart: "h a r t",
+    been: "b I n",
+    eye: "aI",
+    buy: "b aI",
+    guy: "g aI",
+    very: "'v e . r i",
+    every: "'e v . r i",
+    hello: "h @ . 'l oU",
+    okay: "oU . 'k eI",
+    ok: "oU . 'k eI",
+    oh: "oU",
+    ah: "a",
+    aah: "a",
+    huh: "h V",
+    uh: "V",
+    um: "V m",
+    ugh: "V g",
+    hey: "h eI",
+    wow: "w aU",
+    yay: "y eI",
+    oops: "u p s",
+    phew: "f y u",
+    whoa: "w oU",
+    yeah: "y e",
+    yes: "y e s",
+    no: "n oU",
+    so: "s oU",
+    go: "g oU",
+    hi: "h aI",
+    bye: "b aI",
+    sorry: "'s a . r i",
+    elevator: "'e . l @ . v eI . t @ r",
+    floor: "f l O r",
+    door: "d O r",
+    minute: "'m I . n I t",
+    move: "m u v",
+    lose: "l u z",
+    women: "'w I . m I n",
+    woman: "'w U . m @ n",
+    sure: "sh U r",
+    money: "'m V . n i",
+    mother: "'m V . dh @ r",
+    brother: "'b r V . dh @ r",
+    other: "'V . dh @ r",
+    nothing: "'n V . th I ng",
+    month: "m V n th",
+    son: "s V n",
+    young: "y V ng",
+    country: "'k V n . t r i",
+    touch: "t V ch",
+    double: "'d V . b @ l",
+    trouble: "'t r V . b @ l",
+    blood: "b l V d",
+    pizza: "'p i t . s @",
+    idea: "aI . 'd i . @",
+    really: "'r i . l i",
+    piano: "p i . 'ae . n oU",
+    radio: "'r eI . d i . oU",
+    video: "'v I . d i . oU",
+    police: "p @ . 'l i s",
+    machine: "m @ . 'sh i n",
+    because: "b I . 'k O z",
+    before: "b I . 'f O r",
+    together: "t @ . 'g e . dh @ r",
+    tomorrow: "t @ . 'm a . r oU",
+    today: "t @ . 'd eI",
+    tonight: "t @ . 'n aI t",
+    always: "'O l . w eI z",
+    also: "'O l . s oU",
+    half: "h ae f",
+    father: "'f a . dh @ r",
+    poor: "p U r",
+    beautiful: "'b y u . t @ . f @ l",
+    coffee: "'k O . f i",
+    office: "'O . f I s",
+    music: "'m y u . z I k",
+    use: "y u z",
+    used: "y u z d",
+    usually: "'y u . zh u . @ . l i",
+    everyone: "'e v . r i . w V n",
+    someone: "'s V m . w V n",
+    anyone: "'e . n i . w V n",
+    something: "'s V m . th I ng",
+    anything: "'e . n i . th I ng",
+    everything: "'e v . r i . th I ng",
+    lift: "l I f t",
+    upstairs: "V p . 's t e r z",
+    downstairs: "d aU n . 's t e r z",
+    excuse: "I k . 's k y u z",
+    please: "p l i z",
+    thanks: "th ae ng k s",
+    thank: "th ae ng k",
+    hurry: "'h 3 . r i",
+    worry: "'w 3 . r i",
+    word: "w 3 d",
+    work: "w 3 k",
+    world: "w 3 l d",
+    worse: "w 3 s",
+    worst: "w 3 s t",
+    another: "@ . 'n V . dh @ r",
+    become: "b I . 'k V m",
+    walk: "w O k",
+    talk: "t O k",
+    calm: "k a m",
+    palm: "p a m",
+    wolf: "w U l f",
+    eyed: "aI d",
+    arent: "'a . r @ n t",
+    only: "'oU n . l i",
+    almost: "'O l . m oU s t",
+    already: "O l . 'r e . d i",
+    rather: "'r ae . dh @ r",
+    monday: "'m V n . d eI",
+    complain: "k @ m . 'p l eI n",
+    pirate: "'p aI . r @ t",
+    family: "'f ae . m @ . l i"
+};
+
+/** the little words: never stressed, a little lower and quicker */
+const WEAK = new Set(
+    (
+        "a an the of to and or for from as than but at can was are were your youre them you do is it in on he she we me my his her him its " +
+        "with by be been has had did will this that they so if am us our i im ive id there their theyre would could should have does just"
+    ).split(" ")
+);
+const setOf = (s: string) => new Set(s.split(" "));
+/** the word is in the list, or a form of a word in it ("schools", "laughing") */
+const has = (set: Set<string>, w: string) => set.has(w) || set.has(w.replace(/(es|s|ed|ing)$/, ""));
+const DH = setOf("the this that these those they them then there their theyre than though thus with without");
+const CH_K = setOf("school chorus christmas character chemistry stomach ache echo chaos technology mechanic");
+const F_GH = setOf("laugh laughs laughing laughed enough tough rough cough");
+const G_SOFT = setOf(
+    "magic danger angel energy engine giant giraffe general gentle imagine ginger original gym germ gem genius gentleman agent legend vegetable emergency"
+);
+const S_BETWEEN = setOf("basic casino crisis");
+const S_WORDS = setOf("us this yes bus gas plus thus bonus chaos its lets whats thats gets");
+const Z_SE = setOf("those these cheese please choose rose nose lose close because wise rise raise noise use those whose");
+const EA_E = setOf(
+    "bread head dead ready heavy weather breakfast sweat sweater health wealth death breath heaven meant deaf instead ahead feather leather measure pleasure treasure spread thread"
+);
+const EA_EI = setOf("great break steak");
+const EAR_E = setOf("bear pear wear swear tear");
+const OO_U = setOf("good wood stood foot football hood wool look book took cook hook shook");
+const OU_V = setOf("touch young double trouble country cousin couple southern");
+const OU_U = setOf("soup group youth route you");
+const OU_O = setOf("four pour course court source mourn fourth fourteen");
+const OW_OU = setOf("show know low snow slow grow throw blow flow glow own shown known grown bowl row mow tow crow");
+const PUT_U = setOf("put push pull full bull bush cushion pudding");
+const TO_U = setOf("to do who");
+const PREFIX_2 = setOf("a be de re");
+const LEGAL2 = setOf("bl br cl cr dr fl fr gl gr pl pr tr th sh ch ph wh qu wr tw sw dw kw");
+const LAUGH: { [v: string]: string } = { a: "a", e: "i", i: "i", o: "oU", u: "V" };
+
+/** move the consonants between two vowels to where they are said: "hap-py", "lit-tle", "chil-dren", but "ta-ble", "pa-per" */
+const redistribute = (parts: string[]): string[] => {
+    const out = parts.slice();
+    for (let k = 1; k < out.length; k++) {
+        const p = out[k];
+        const cluster = (/^[^aeiouy]*/.exec(p) || [""])[0];
+        let m = 0;
+        if (cluster === "x") {
+            m = 1; // "tax-i": the x is two sounds
+        } else if (/^(ck|ng|gh)/.test(cluster)) {
+            m = 2; // "pock-et", "sing-er", "laugh-ing"
+        } else if (k === out.length - 1 && /^[^aeiouy]+les?$/.test(p)) {
+            m = Math.max(0, cluster.length - 2); // "lit-tle", "can-dle", but "ta-ble"
+        } else if (cluster.length > 2) {
+            m = LEGAL2.has(cluster.slice(-2)) ? cluster.length - 2 : cluster.length - 1; // "chil-dren", "hips-ter"
+        } else if (cluster.length === 2) {
+            m = LEGAL2.has(cluster) ? 0 : 1;
+        }
+        if (m) {
+            out[k - 1] += cluster.slice(0, m);
+            out[k] = p.slice(m);
+        }
+    }
+    return out;
+};
+
+const VOICED_PH = (ph: string) => !SOUNDS[ph] || SOUNDS[ph].voiced;
+
+/** the sounds of a run of consonant letters */
+const consOf = (s: string, o: { start: boolean; onset: boolean; end: boolean; next: string; word: string; softG: boolean; between?: boolean }): string[] => {
+    const out: string[] = [];
+    let i = 0;
+    const word = o.word;
+    while (i < s.length) {
+        const c = s[i];
+        const two = s.slice(i, i + 2);
+        const nx = s[i + 1] || o.next;
+        const first = o.start && i === 0;
+        if (i > 0 && c === s[i - 1]) {
+            i++; // a double letter is one sound
+            continue;
+        }
+        if (s.slice(i, i + 3) === "tch") {
+            out.push("ch");
+            i += 3;
+            continue;
+        }
+        let ph: string[] | null = null;
+        switch (two) {
+            case "th":
+                ph = [DH.has(word) || /[aeiou]th(er|ing)/.test(word) ? "dh" : "th"];
+                break;
+            case "sh":
+                ph = ["sh"];
+                break;
+            case "ch":
+                ph = [has(CH_K, word) ? "k" : "ch"];
+                break;
+            case "ph":
+                ph = ["f"];
+                break;
+            case "ck":
+                ph = ["k"];
+                break;
+            case "wh":
+                ph = ["w"];
+                break;
+            case "ng":
+                ph = o.softG && i + 2 === s.length ? ["n", "j"] : ["ng"];
+                break;
+            case "nk":
+                ph = ["ng", "k"];
+                break;
+            case "dg":
+                ph = ["j"];
+                break;
+            case "gh":
+                ph = first ? ["g"] : has(F_GH, word) ? ["f"] : [];
+                break;
+            case "kn":
+            case "gn":
+                ph = first || c === "g" ? ["n"] : null;
+                break;
+            case "wr":
+                ph = first ? ["r"] : null;
+                break;
+            case "mb":
+                ph = o.end && i + 2 === s.length ? ["m"] : null;
+                break;
+            case "qu":
+                ph = ["k", "w"];
+                break;
+            case "sc":
+                ph = /[eiy]/.test(s[i + 2] || o.next) ? ["s"] : null; // "science"
+                break;
+        }
+        if (ph) {
+            out.push(...ph);
+            i += 2;
+            continue;
+        }
+        switch (c) {
+            case "c":
+                out.push(/[eiy]/.test(nx) ? "s" : "k");
+                break;
+            case "g":
+                out.push(/[eiy]/.test(nx) && (o.softG || has(G_SOFT, word)) ? "j" : "g");
+                break;
+            case "x":
+                out.push(...(first ? ["z"] : ["k", "s"]));
+                break;
+            case "q":
+                out.push("k");
+                break;
+            case "s":
+                out.push(
+                    (o.end && i === s.length - 1 && (out.length ? VOICED_PH(out[out.length - 1]) : !/us$/.test(word)) && !S_WORDS.has(word)) || o.between
+                        ? "z"
+                        : "s"
+                );
+                break;
+            case "h":
+                if (o.onset) {
+                    out.push("h");
+                }
+                break;
+            default:
+                if (SOUNDS[c] && !isVowel(c)) {
+                    out.push(c);
+                }
+        }
+        i++;
+    }
+    return out;
+};
+
+interface Ctx {
+    magic: boolean;
+    codaL: string;
+    open: boolean;
+    last: boolean;
+    mono: boolean;
+    strong: boolean;
+    onsetL: string;
+    word: string;
+    /** the letters of the next syllable */
+    nextL: string;
+}
+
+/** the vowel of one vowel letter */
+const single = (c: string, x: Ctx): string => {
+    const r = x.codaL[0] === "r" && x.nextL[0] !== "r";
+    if (c === "y") {
+        return x.last && !x.mono ? "i" : x.open || x.magic ? "aI" : "I";
+    }
+    if (!x.strong && !x.mono && x.magic && c === "i") {
+        return "I"; // "de-tec-tive", "fa-vo-rite"
+    }
+    if (!x.strong && !x.mono && !x.magic) {
+        // a weak syllable is said with a lazy vowel
+        if (x.open && x.last) {
+            return c === "o" ? "oU" : c === "i" || c === "e" ? "i" : c === "u" ? "u" : "@";
+        }
+        if (c === "i" || (c === "e" && x.last && /^[sd]$/.test(x.codaL))) {
+            return "I";
+        }
+        return "@";
+    }
+    if (r) {
+        if (x.magic) {
+            return c === "a" ? "e" : c === "e" ? "i" : c === "i" ? "aI" : c === "o" ? "O" : "u";
+        }
+        return c === "a" ? (/w$/.test(x.onsetL) ? "O" : "a") : c === "o" ? "O" : "3";
+    }
+    if (x.magic) {
+        return ({ a: "eI", e: "i", i: "aI", o: "oU", u: "u" } as { [c: string]: string })[c] || "@";
+    }
+    if (x.open) {
+        if (c === "a") {
+            // "pa-per", "ba-by", "ma-king", but "fa-mi-ly", "sa-lad"
+            return x.last ? "a" : /^[^aeiouy]+(er|y|ing|or|ous|el|on|ers|ies)$|^[tsc]i(o|a)n/.test(x.nextL) ? "eI" : "ae";
+        }
+        if (c === "e") {
+            return x.last || x.nextL === "ing" ? "i" : "e"; // "me", "be-ing", but "ne-ver", "le-mon"
+        }
+        if (c === "i") {
+            // "hi", "hi-ding", but "ci-ty", "pri-son"
+            return x.last && !x.mono ? "i" : x.mono || /^[^aeiouy]+ing$/.test(x.nextL) ? "aI" : "I";
+        }
+        if (c === "o") {
+            return TO_U.has(x.word) ? "u" : "oU";
+        }
+        return "u";
+    }
+    switch (c) {
+        case "a":
+            if (/^l[lkt]/.test(x.codaL) || (x.codaL === "l" && (x.mono || /^(fall|call|ball|tall|wall|small|hall)/.test(x.word)))) {
+                return "O"; // "all", "walk", "salt"
+            }
+            return /(w|qu)$/.test(x.onsetL) && !/^[gkx]/.test(x.codaL) ? "a" : "ae"; // "wash", "squash", but "wag"
+        case "e":
+            return "e";
+        case "i":
+            return /^gh/.test(x.codaL) || (x.mono && /^(nd|ld)$/.test(x.codaL)) ? "aI" : "I"; // "night", "find", "child"
+        case "o":
+            if (/^l(d|t|l)$/.test(x.codaL)) {
+                return "oU"; // "old", "roll"
+            }
+            if (/^(most|post|host|ghost|almost)/.test(x.word)) {
+                return "oU";
+            }
+            return /^(ng|ff|ss|ft|th|g)s?$/.test(x.codaL) ? "O" : "a";
+        default:
+            return PUT_U.has(x.word) ? "U" : "V";
+    }
+};
+
+/** the vowel of a group of vowel letters */
+const vowelOf = (g: string, x: Ctx): string => {
+    if (g.length < 2) {
+        return single(g, x);
+    }
+    const r = x.codaL[0] === "r";
+    const two = g.slice(0, 2);
+    const w = x.word;
+    if (g === "eau") {
+        return "oU";
+    }
+    if (!x.strong && !x.mono && two === "ai" && x.codaL === "n") {
+        return "@"; // "moun-tain", "cap-tain"
+    }
+    switch (two) {
+        case "ee":
+            return "i";
+        case "ea":
+            if (r) {
+                return has(EAR_E, w) ? "e" : /^rs?$/.test(x.codaL) ? "i" : "3"; // "bear", "near", "learn"
+            }
+            return EA_E.has(w) ? "e" : EA_EI.has(w) ? "eI" : "i";
+        case "oo":
+            return has(OO_U, w) ? "U" : r ? "O" : "u";
+        case "ou":
+            if (/^gh/.test(x.codaL)) {
+                return x.codaL === "ght" ? "O" : "oU"; // "thought", "though"
+            }
+            return OU_V.has(w) ? "V" : OU_U.has(w) ? "u" : OU_O.has(w) ? "O" : "aU";
+        case "ow":
+            return (x.mono ? has(OW_OU, w) : x.last) ? "oU" : "aU";
+        case "oa":
+        case "oe":
+            return r ? "O" : "oU";
+        case "oi":
+        case "oy":
+            return "OI";
+        case "au":
+        case "aw":
+            return "O";
+        case "ai":
+        case "ay":
+            return r ? "e" : "eI";
+        case "ei":
+            return /c$/.test(x.onsetL) ? "i" : "eI";
+        case "ey":
+            return x.mono && w !== "key" ? "eI" : "i";
+        case "ie":
+            return x.mono && /^[ds]?$/.test(x.codaL) ? "aI" : "i";
+        case "ew":
+        case "ue":
+        case "ui":
+        case "eu":
+            return "u";
+        case "uy":
+            return "aI";
+    }
+    // two vowels said one after the other ("lion", "create"): the first one is heard
+    return single(g[0], { ...x, open: true, magic: false });
+};
+
+/** how a written English word is said: its syllables, sound by sound */
+export const phonemesOf = (word: string): Syl[] => {
+    if (WORDS[word]) {
+        const s = fromSpec(WORDS[word]);
+        if (WEAK.has(word)) {
+            s.forEach(x => (x.strong = false));
+        }
+        return s;
+    }
+    // "laughing", "moving", "lovely": a word said by heart, and -ing or -ly
+    const stem = /ing$/.test(word) ? [word.slice(0, -3), word.slice(0, -3) + "e"].filter(w => WORDS[w])[0] : undefined;
+    if (stem) {
+        return [...phonemesOf(stem), { on: [], nuc: "I", coda: ["ng"], strong: false }];
+    }
+    if (/ly$/.test(word) && WORDS[word.slice(0, -2)]) {
+        return [...phonemesOf(word.slice(0, -2)), { on: ["l"], nuc: "i", coda: [], strong: false }];
+    }
+    // "friends", "guys": a word said by heart, and an s
+    if (/s$/.test(word) && WORDS[word.slice(0, -1)]) {
+        const s = fromSpec(WORDS[word.slice(0, -1)]);
+        const last = s[s.length - 1];
+        const end = last.coda.length ? last.coda[last.coda.length - 1] : last.nuc;
+        last.coda = [...last.coda, VOICED_PH(end) ? "z" : "s"];
+        return s;
+    }
+    // laughter: every "ha" is a "ha"
+    if (/^(h[aeiou])+h?$/.test(word) && word.length >= 4) {
+        return (word.match(/h[aeiou]/g) || []).map(hv => ({ on: ["h"], nuc: LAUGH[hv[1]], coda: [], strong: true }));
+    }
+    const parts = redistribute(syllablesOf(word));
+    const n = parts.length;
+    // the stress: on the first syllable, but "a-BOUT", "be-GIN", "re-PAIR"; before "-tion" ("na-tion", "in-for-MA-tion"), before "-ic"
+    let strongAt = 0;
+    const tionAt = parts.findIndex((p, k) => k > 0 && /^[tsc]i(o|a|ou)[nl]?s?$/.test(p));
+    if (tionAt > 0) {
+        strongAt = tionAt - 1;
+    } else if (n >= 3 && /ic$/.test(word)) {
+        strongAt = n - 2;
+    } else if (
+        n >= 2 &&
+        PREFIX_2.has(parts[0]) &&
+        !/^[^aeiouy]*les?$/.test(parts[1]) &&
+        !/^any/.test(word) &&
+        parts[1] !== "ing" &&
+        (parts[0] !== "a" || /[aeiouy]{2}|[aeiouy][^aeiouy]+e[sd]?$|[aeiouy]$|^w|[aeiou]r/.test(parts[1]))
+    ) {
+        strongAt = 1;
+    }
+    return parts.map((s, k) => {
+        const strong = k === strongAt;
+        const last = k === n - 1;
+        // "-ble", "-tle": a lazy vowel and an l
+        const le = /^([^aeiouy]*)le(s?)$/.exec(s);
+        if (last && n > 1 && le) {
+            return { on: consOf(le[1], { start: false, onset: true, end: false, next: "l", word, softG: false }), nuc: "@", coda: le[2] ? ["l", "z"] : ["l"], strong };
+        }
+        // "-tion", "-sion", "-cian", "-tious"
+        const tion = /^[tsc]i(o|a|ou)([nl]?)(s?)$/.exec(s);
+        if (k > 0 && tion) {
+            return { on: ["sh"], nuc: "@", coda: [...(tion[2] ? [tion[2]] : []), ...(tion[3] ? ["s"] : [])], strong: false };
+        }
+        // "-ture", "-sure"
+        const ture = /^([ts])ures?$/.exec(s);
+        if (k > 0 && ture) {
+            return { on: [ture[1] === "t" ? "ch" : "zh"], nuc: "@", coda: /s$/.test(s) ? ["r", "z"] : ["r"], strong: false };
+        }
+        let onsetL = (/^[^aeiouy]*/.exec(s) || [""])[0];
+        let rest = s.slice(onsetL.length);
+        // a y before a vowel is a consonant ("you", "yes"); so is the u of "qu"; the u of "gu" is not said ("guess")
+        if (/^y[aeiou]/.test(rest)) {
+            onsetL += "y";
+            rest = rest.slice(1);
+        }
+        if (/q$/.test(onsetL) && /^u[aeiouy]/.test(rest)) {
+            onsetL += "u";
+            rest = rest.slice(1);
+        }
+        if (/g$/.test(onsetL) && /^u[aeiy]/.test(rest)) {
+            rest = rest.slice(1);
+        }
+        let g = (/^[aeiouy]+/.exec(rest) || ["e"])[0];
+        if (/[aoe]$/.test(g) && /^w([^aeiouy]|$)/.test(rest.slice(g.length))) {
+            g += "w"; // "own", "saw", "new"
+        }
+        let after = rest.slice(g.length);
+        if (after === "h") {
+            after = ""; // "bah", "yeah"
+        }
+        // a silent e after the consonants: "made", "makes", "baked"
+        const tail = /^([^aeiouy]*)e([sd]?)$/.exec(after);
+        const silentE = !!tail && /[aeiouy]/.test(after);
+        const codaL = silentE && tail ? tail[1] : after.replace(/[aeiouy]/g, "");
+        // the silent e makes the vowel long, over one consonant ("made", "time"), not over two ("dance", "since"), except "-ange"
+        const magic = silentE && (codaL.length <= 1 || codaL === "th" || (g === "a" && codaL === "ng"));
+        const x: Ctx = { magic, codaL, open: !codaL && !silentE, last, mono: n === 1, strong: strong || n === 1, onsetL, word, nextL: parts[k + 1] || "" };
+        const nuc = vowelOf(g, x);
+        // one s between two vowels is a z ("easy", "music")
+        const between = k > 0 && onsetL === "s" && /[aeiouy]$/.test(parts[k - 1]) && !S_BETWEEN.has(word);
+        const on = consOf(onsetL, { start: k === 0, onset: true, end: false, next: g[0], word, softG: false, between });
+        // a double letter between two syllables is said once ("lit-tle", "hap-py")
+        const nextL = parts[k + 1] || "";
+        const codaSaid = !silentE && codaL && nextL && codaL.slice(-1) === nextL[0] ? codaL.slice(0, -1) : codaL;
+        const coda = consOf(codaSaid, { start: false, onset: false, end: last && !silentE, next: silentE ? "e" : (parts[k + 1] || "")[0] || "", word, softG: silentE });
+        if (silentE && tail) {
+            if (coda.length && coda[coda.length - 1] === "s" && Z_SE.has(word)) {
+                coda[coda.length - 1] = "z";
+            }
+            const before = coda.length ? coda[coda.length - 1] : nuc;
+            if (tail[2] === "s") {
+                coda.push(VOICED_PH(before) ? "z" : "s");
+            } else if (tail[2] === "d") {
+                coda.push(VOICED_PH(before) ? "d" : "t");
+            }
+        }
+        return { on, nuc, coda, strong: x.strong };
+    });
+};
+
+// ---- the plan of a line ---------------------------------------------------------------------------------------------------------
+
+/** one sound of a syllable, timed from the start of the line */
+export interface Seg {
+    ph: string;
+    at: number;
+    d: number;
+    /** a p, t or k before a stressed vowel: a puff of air after it */
+    puff?: boolean;
+}
 export interface Syllable {
     at: number; // seconds from the start of the line
     d: number; // how long it sounds
     midi: number;
     end: number; // the pitch it glides to
-    vowel: string;
-    onset: "none" | "fric" | "plos" | "aspir";
     v: number;
+    strong: boolean;
+    /** the index of the vowel in segs */
+    nuc: number;
+    segs: Seg[];
 }
 export interface Special {
     kind: "beep" | "scratch" | "sniff" | "hum" | "hush";
@@ -177,7 +961,6 @@ export interface Plan {
     syl: Syllable[];
     special: Special[];
     total: number;
-    wave: OscillatorType;
     whisper: boolean;
     vib: number;
     formant: number;
@@ -185,9 +968,36 @@ export interface Plan {
 
 /** the longest a line may babble (a long joke is only babbled at the start): the voice does not talk over the next thing */
 export const MAX_S = 2.3;
-const MAX_SYLLABLES = 26;
 
-const stepsOf = (letters: string): string[] => letters.match(/[^aeiouy]*[aeiouy]+(?:[^aeiouy]+$)?|[^aeiouy]+$/g) || [letters];
+/** how long a sound lasts, in syllable times of the speaker */
+const consDur = (ph: string, coda: boolean): number => {
+    const s = SOUNDS[ph];
+    switch (s.kind) {
+        case "stop":
+            return coda ? 0.34 : 0.42;
+        case "fric":
+            return /^(s|z|sh|zh)$/.test(ph) ? 0.55 : 0.4;
+        case "aff":
+            return 0.5;
+        case "h":
+            return 0.32;
+        case "nasal":
+            return coda ? 0.42 : 0.38;
+        default:
+            return /^[wy]$/.test(ph) ? 0.28 : 0.3;
+    }
+};
+const vowelDur = (ph: string): number =>
+    SOUNDS[ph].to ? 1 : /^(I|e|V|U)$/.test(ph) ? 0.62 : ph === "ae" ? 0.75 : ph === "@" ? 0.38 : 0.88;
+
+interface Item {
+    kind: "word" | "bleep" | "hum" | "hush";
+    end: string;
+    syl: Syl[];
+    weak: boolean;
+    long: number;
+    wheee: boolean;
+}
 
 /** the melody: how far from the rest of the voice, in steps, the n-th of `count` syllables is */
 const contour = (shape: Shape, i: number, count: number, range: number): number => {
@@ -217,7 +1027,7 @@ export const plan = (text: string, voice: Voice): Plan | undefined => {
     const mood = voice.mood && PROSODY[voice.mood] ? voice.mood : "talking";
     const pr = PROSODY[mood];
     const who = personOf(voice);
-    const out: Plan = { syl: [], special: [], total: 0, wave: pr.wave, whisper: !!pr.whisper, vib: Math.max(pr.vib, who.vib), formant: pr.formant * who.formant };
+    const out: Plan = { syl: [], special: [], total: 0, whisper: !!pr.whisper, vib: Math.max(pr.vib, who.vib), formant: pr.formant * who.formant };
     const base = who.base + pr.shift;
     const range = pr.range * who.range;
 
@@ -237,96 +1047,136 @@ export const plan = (text: string, voice: Voice): Plan | undefined => {
         out.total = 0.4;
         return out;
     }
-    const words = text.split(/\s+/).filter(Boolean);
-    let t = 0;
-    const beep = (at: number) => out.special.push({ kind: "beep", at, d: 0.32, midi: midiOfStep(base + 12), v: 1 });
-    // pieces: [letters, punctuation after]
-    const pieces: Array<{ letters: string; end: string }> = [];
-    words.forEach(w => {
-        if (/[#@%&]{2,}|^bleep/i.test(w)) {
-            // the swearing of this game is bleeped, as on the television
-            pieces.push({ letters: "\u0000", end: w.replace(/^[^!?.,]*/, "") });
-            return;
-        }
-        const letters = w.toLowerCase().replace(/[^a-z]/g, "");
-        if (letters) {
-            pieces.push({ letters, end: w.replace(/^[^!?.,]*/, "") });
-        }
-    });
-    if (!pieces.length) {
+    const items: Item[] = [];
+    text.replace(/(\.{2,}|…)(?=\S)/g, "$1 ")
+        .split(/[\s\-–—]+/)
+        .filter(Boolean)
+        .forEach(w => {
+            const end = (/[!?.,;:…]+["')]*$/.exec(w) || [""])[0];
+            const it: Item = { kind: "word", end, syl: [], weak: false, long: 1, wheee: false };
+            if (/[#@%&]{2,}|^bleep/i.test(w)) {
+                // the swearing of this game is bleeped, as on the television
+                items.push({ ...it, kind: "bleep" });
+                return;
+            }
+            let letters = w.toLowerCase().replace(/[^a-z]/g, "");
+            if (!letters) {
+                return;
+            }
+            // "hm", "mm", "shh": no vowel to speak of: a hum or a hush
+            if (!/[aeiouy]/.test(letters)) {
+                items.push({ ...it, kind: /s?h{2,}|^sh|^p?s+t?$/.test(letters) ? "hush" : "hum" });
+                return;
+            }
+            // "wheee": one long syllable gliding up; "nooo", "sooo": a long one
+            it.wheee = /^w?h?e{3,}$/.test(letters);
+            if (/([a-z])\1\1/.test(letters)) {
+                it.long = 1.6;
+                letters = letters.replace(/([a-z])\1{2,}/g, "$1");
+            }
+            it.syl = phonemesOf(letters);
+            it.weak = WEAK.has(letters);
+            items.push(it);
+        });
+    if (!items.length) {
         return undefined;
     }
-    // how many syllables in all (the line is sped up so that it fits in MAX_S, and cut if it is still too long)
-    const sylls: Array<{ s: string; first: boolean; last: boolean; end: string; bleep: boolean }> = [];
-    pieces.forEach(p => {
-        if (p.letters === "\u0000") {
-            sylls.push({ s: "", first: true, last: true, end: p.end, bleep: true });
-            return;
-        }
-        // "hm", "mm", "shh": no vowel to speak of: a hum or a hush
-        if (!/[aeiouy]/.test(p.letters)) {
-            sylls.push({ s: p.letters, first: true, last: true, end: p.end, bleep: false });
-            return;
-        }
-        const parts = stepsOf(p.letters);
-        parts.forEach((s, k) => sylls.push({ s, first: k === 0, last: k === parts.length - 1, end: p.end, bleep: false }));
-    });
-    const used = sylls.slice(0, MAX_SYLLABLES);
-    const rate = Math.min((pr.rate * who.speed) / 1000, MAX_S / (used.length + 1));
+    const count = items.reduce((n, it) => n + (it.kind === "word" ? it.syl.length : 1), 0);
+    const R = (pr.rate * who.speed) / 1000;
+    // a clipped mood says its vowels short, a flowing one lets them run
+    const gf = 0.65 + 0.45 * pr.gate;
     const question = /\?\s*$/.test(text);
     const exclaim = /!\s*$/.test(text);
-    const dots = /\.\.\.\s*$/.test(text) || /…\s*$/.test(text);
-    used.forEach((sy, i) => {
-        const long = /([aeiouy])\1/.test(sy.s) || /^w?h?e{2,}$/.test(sy.s) ? 1.5 : 1;
-        if (sy.bleep) {
-            beep(t);
+    const dots = /(\.\.\.|…)\s*$/.test(text);
+    let t = 0;
+    let i = 0;
+    items.forEach((it, w) => {
+        const pause = /[,.!?;:…]/.test(it.end);
+        const phraseEnd = pause || w === items.length - 1;
+        if (it.kind === "bleep") {
+            out.special.push({ kind: "beep", at: t, d: 0.32, midi: midiOfStep(base + 12), v: 1 });
             t += 0.38;
-            return;
+            i++;
+        } else if (it.kind !== "word") {
+            out.special.push({ kind: it.kind, at: t, d: R * 2.2, midi: midiOfStep(base), v: 1 });
+            t += R * 2.4;
+            i++;
+        } else {
+            it.syl.forEach((sy, k) => {
+                const finalSyl = phraseEnd && k === it.syl.length - 1;
+                // the end of a phrase is drawn out, as in speech
+                const fl = finalSyl ? 1.35 : 1;
+                const fromEnd = count - 1 - i;
+                const at0 = t;
+                const segs: Seg[] = [];
+                const addC = (ph: string, coda: boolean, n: number) => {
+                    if (!SOUNDS[ph]) {
+                        return;
+                    }
+                    const d = R * consDur(ph, coda) * (n > 1 ? 0.75 : 1) * (coda ? fl : 1);
+                    const puff = !coda && !SOUNDS[ph].voiced && SOUNDS[ph].kind === "stop" && (sy.strong || k === 0) && !(n > 1 && segs.length && segs[segs.length - 1].ph === "s");
+                    segs.push({ ph, at: t, d: puff ? d * 1.2 : d, puff });
+                    t += puff ? d * 1.2 : d;
+                };
+                sy.on.forEach(ph => addC(ph, false, sy.on.length));
+                const strong = sy.strong && !it.weak;
+                const stress = exclaim && i === 0 ? 1.25 : 1;
+                const vd = it.wheee
+                    ? 0.42
+                    : R * vowelDur(sy.nuc) * (strong ? 1.15 : 0.8) * (it.weak ? 0.8 : 1) * gf * fl * stress * it.long * (dots && fromEnd <= 1 ? 1.4 : 1);
+                const nuc = segs.length;
+                segs.push({ ph: sy.nuc, at: t, d: vd });
+                t += vd;
+                sy.coda.forEach(ph => addC(ph, true, sy.coda.length));
+                let step = base + contour(pr.shape, i, count, range) + (strong && (it.syl.length > 1 || count <= 3) ? 1 : 0);
+                if (it.weak) {
+                    step -= 1;
+                }
+                // an exclamation begins with a stress, a question rises at the end, dots fall away
+                if (exclaim && i === 0) {
+                    step += 2;
+                }
+                if (question && fromEnd <= 1) {
+                    step += 2 + (1 - fromEnd);
+                }
+                if (dots && fromEnd <= 1) {
+                    step -= 1 + (1 - fromEnd);
+                }
+                const midi = Math.min(88, Math.max(36, midiOfStep(step)));
+                const glide = it.wheee ? midiOfStep(step + 3) - midi : question && fromEnd === 0 ? 4 : finalSyl ? (dots ? -4 : -3) : pr.shape === "rise" ? 1 : -1;
+                out.syl.push({
+                    at: at0,
+                    d: t - at0,
+                    midi,
+                    end: Math.min(88, Math.max(36, midi + glide)),
+                    v: (exclaim && i === 0 ? 1.25 : strong ? 1 : 0.75) * pr.gain,
+                    strong,
+                    nuc,
+                    segs
+                });
+                i++;
+            });
         }
-        if (!/[aeiouy]/.test(sy.s)) {
-            // a hum ("hm") or a hush ("shh")
-            out.special.push({ kind: /s?h{2,}|^sh/.test(sy.s) ? "hush" : "hum", at: t, d: rate * 2.2, midi: midiOfStep(base), v: 1 });
-            t += rate * 2.4;
-            return;
-        }
-        let step = base + contour(pr.shape, i, used.length, range);
-        // the first syllable of a longer word is stressed, an exclamation begins with a stress, a question rises at the end, dots fall away
-        if (sy.first && sy.last === false) {
-            step += 1;
-        }
-        const fromEnd = used.length - 1 - i;
-        if (exclaim && i === 0) {
-            step += 2;
-        }
-        if (question && fromEnd <= 1) {
-            step += 2 + (1 - fromEnd);
-        }
-        if (dots && fromEnd <= 1) {
-            step -= 1 + (1 - fromEnd);
-        }
-        // "wheee": one long syllable gliding up
-        const wheee = /^w?h?e{2,}$/.test(sy.s);
-        const vowel = (/[aeiouy]/.exec(sy.s) || ["e"])[0].replace("y", "i");
-        const c = sy.s[0];
-        const onset: Syllable["onset"] = /[sfzx]/.test(c) ? "fric" : c === "h" ? "aspir" : /[tkpdbgcq]/.test(c) ? "plos" : "none";
-        const stress = exclaim && i === 0 ? 1.25 : 1;
-        const d = Math.max(0.045, rate * pr.gate * long * stress * (dots && fromEnd <= 1 ? 1.5 : 1));
-        const midi = Math.min(88, Math.max(36, midiOfStep(step)));
-        out.syl.push({
-            at: t,
-            d: wheee ? 0.42 : d,
-            midi,
-            end: wheee ? midiOfStep(step + 3) : Math.min(88, Math.max(36, midiOfStep(step + (pr.shape === "rise" ? 1 : -1)))),
-            vowel,
-            onset,
-            v: (exclaim && i === 0 ? 1.25 : sy.first ? 1 : 0.85) * pr.gain
-        });
-        t += rate * long * (dots && fromEnd <= 1 ? 1.5 : 1) * (wheee ? 3 : 1);
-        // a pause after a word, a longer one after a comma or a full stop
-        if (sy.last) {
-            t += rate * (/[,.]/.test(sy.end) ? 0.9 : 0.35);
-        }
+        // words run into one another; a comma or a full stop is a breath
+        t += R * (pause ? 1 : 0.12);
     });
+    // too long: a little quicker, and what still does not fit is not babbled
+    if (t > MAX_S) {
+        const sc = Math.max(0.62, MAX_S / t);
+        out.syl.forEach(s => {
+            s.at *= sc;
+            s.d *= sc;
+            s.segs.forEach(g => {
+                g.at *= sc;
+                g.d *= sc;
+            });
+        });
+        out.special.forEach(s => (s.at *= sc));
+        t *= sc;
+        out.syl = out.syl.filter(s => s.at + s.d <= MAX_S + 0.05);
+        out.special = out.special.filter(s => s.at <= MAX_S);
+        t = Math.min(t, Math.max(0, ...out.syl.map(s => s.at + s.d), ...out.special.map(s => s.at + s.d)) + 0.05);
+    }
     out.total = t;
     return out;
 };
@@ -358,12 +1208,32 @@ const specialSound = (k: Kit, s: Special, v: number) => {
     }
 };
 
-const noiseNode = (c: AudioContext, buffer: AudioBuffer): AudioBufferSourceNode => {
+/** a held noise of one color (a hiss holds for its whole length, unlike the falling noise of the sound effects) */
+const hiss = (c: AudioContext, out: AudioNode, buf: AudioBuffer, at: number, d: number, h: { f: number; q: number; type: BiquadFilterType }, v: number, a = 0.012) => {
+    if (d <= 0.004 || v <= 0) {
+        return;
+    }
     const n = c.createBufferSource();
-    n.buffer = buffer;
+    n.buffer = buf;
     n.loop = true;
-    return n;
+    const bq = c.createBiquadFilter();
+    bq.type = h.type;
+    bq.frequency.value = h.f;
+    bq.Q.value = h.q;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(v, at + Math.min(a, d * 0.4));
+    g.gain.setValueAtTime(v, at + Math.max(d * 0.6, d - 0.02));
+    g.gain.linearRampToValueAtTime(0, at + d);
+    n.connect(bq);
+    bq.connect(g);
+    g.connect(out);
+    n.start(at, Math.random());
+    n.stop(at + d + 0.02);
 };
+
+/** how loud the voice is in each kind of sound (the vowel is 1) */
+const LOUD: { [k in Kind]: number } = { vowel: 1, liquid: 0.55, nasal: 0.3, fric: 0.25, stop: 0.08, aff: 0.1, h: 0 };
 
 /** let the speech bubble babble (nothing happens while the page is silent, when somebody else is babbling, or when the voice is just too soon) */
 const THOUGHTS = ["fleeing", "quitting", "stormoff", "jumper"];
@@ -420,97 +1290,123 @@ export const speak = (text: string, voice: Voice) => {
         return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
     };
     const wob = (x: number) => (rnd() * 2 - 1) * x;
-    let prevF: [number, number] | null = null;
+    const fm = (F: number[]) => F.map(f => f * p.formant);
     // the line sags a little towards its end, as speech does
     const total = Math.max(0.3, p.total);
     p.syl.forEach(s => {
-        const a = t0 + s.at + Math.max(0, wob(0.014));
-        const dur = s.d * (1 + wob(0.14));
+        const a = t0 + s.at + Math.max(0, wob(0.01));
+        const stretch = 1 + wob(0.08);
+        const T = (x: number) => a + (x - s.at) * stretch;
+        const end = T(s.at + s.d);
+        const segs = s.segs;
+        const vowelSeg = segs[s.nuc];
+        const vowelF = fm(SOUNDS[vowelSeg.ph].F);
         const sag = Math.pow(2, (-1.2 * (s.at / total)) / 12);
         const hzOf = (m: number) => hz(m) * sag * Math.pow(2, wob(14) / 1200);
-        const peak = 0.16 * s.v * (1 + wob(0.12)) * 0.8;
+        const peak = 0.128 * s.v * (1 + wob(0.12));
+
+        // the voice: one buzz through three resonances that move from sound to sound, and a loudness that follows the sounds
         const g = c.createGain();
-        g.gain.setValueAtTime(0.0001, a);
-        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), a + Math.min(0.03, dur * 0.25));
-        g.gain.setValueAtTime(Math.max(0.0002, peak * 0.9), a + Math.max(0.035, dur * 0.6));
-        g.gain.exponentialRampToValueAtTime(0.0001, a + dur);
-        // the high edge of the buzz is rounded off
         const soft = c.createBiquadFilter();
         soft.type = "lowpass";
-        soft.frequency.value = 3200;
+        soft.frequency.value = 4000;
         g.connect(soft);
         soft.connect(out);
-        const vf = VOWELS[s.vowel] || VOWELS.e;
-        const f1 = vf[0] * p.formant;
-        const f2 = vf[1] * p.formant;
-        const from = prevF || [f1, f2];
-        prevF = [f1, f2];
         const src = p.whisper ? c.createBufferSource() : c.createOscillator();
-        let feed: AudioNode = src;
         if (p.whisper) {
             (src as AudioBufferSourceNode).buffer = st.noise;
             (src as AudioBufferSourceNode).loop = true;
         } else {
             const o = src as OscillatorNode;
-            // a buzzy sawtooth tells a voice from every bell and note of the game (the music is soft triangles and electric piano, the beeps
-            // are sines); the pitch scoops up into the syllable and glides away, and a small vibrato (late in the syllable, never the same
-            // twice) keeps it from sounding like a machine
             o.type = "sawtooth";
+            const vA = T(vowelSeg.at);
+            // the pitch scoops up into the vowel and glides away; a small vibrato (late in the syllable) keeps it from sounding like a machine
             o.frequency.setValueAtTime(hzOf(s.midi - 1), a);
-            o.frequency.linearRampToValueAtTime(hzOf(s.midi), a + Math.min(0.05, dur * 0.35));
-            o.frequency.linearRampToValueAtTime(hzOf(s.end), a + dur);
+            o.frequency.linearRampToValueAtTime(hzOf(s.midi), Math.max(a + 0.01, vA + 0.03));
+            o.frequency.linearRampToValueAtTime(hzOf(s.end), end);
             const lfo = c.createOscillator();
             const depth = c.createGain();
             lfo.frequency.value = 5 + rnd() * 1.5;
             const cents = Math.max(p.vib, 14);
             depth.gain.setValueAtTime(0, a);
-            depth.gain.linearRampToValueAtTime((hz(s.midi) * (Math.pow(2, cents / 1200) - 1)) | 0, a + Math.max(0.05, dur * 0.6));
+            depth.gain.linearRampToValueAtTime((hz(s.midi) * (Math.pow(2, cents / 1200) - 1)) | 0, Math.max(a + 0.05, end - 0.02));
             lfo.connect(depth);
             depth.connect(o.frequency);
             lfo.start(a);
-            lfo.stop(a + dur + 0.05);
+            lfo.stop(end + 0.05);
         }
-        // the vowel: three resonances, wide ones (a mouth does not ring), and the mouth moves from the vowel before to this one
-        [
-            [from[0], f1, 3.5, 1],
-            [from[1], f2, 4.5, 0.45],
-            [2500 * p.formant, 2500 * p.formant, 5, 0.18]
-        ].forEach(([f0, f, q, v]) => {
+        // the key frames of the mouth: [time, F1, F2, F3, loudness]
+        const kf: number[][] = [];
+        const put = (tt: number, F: number[], amp: number) => {
+            const prev = kf.length ? kf[kf.length - 1][0] : a;
+            kf.push([Math.max(prev + 0.001, tt), F[0], F[1], F[2], amp]);
+        };
+        segs.forEach((sg, j) => {
+            const snd = SOUNDS[sg.ph];
+            const st0 = T(sg.at);
+            const en = T(sg.at + sg.d);
+            const dur = en - st0;
+            if (snd.kind === "vowel") {
+                const tr = Math.min(0.04, dur * 0.35);
+                put(st0 + tr, fm(snd.F), 1);
+                put(en - (snd.to ? 0 : Math.min(0.02, dur * 0.2)), fm(snd.to || snd.F), 1);
+            } else if (snd.kind === "nasal" || snd.kind === "liquid") {
+                put(st0 + dur * 0.35, fm(snd.F), LOUD[snd.kind]);
+                put(en - dur * 0.25, fm(snd.F), LOUD[snd.kind]);
+            } else {
+                // a hiss or a stop: the mouth goes to its place, the voice is only a murmur (b, d, z, v) or silent (p, t, s, f, h)
+                const F = snd.kind === "h" ? vowelF : fm([snd.F[0], snd.F[1], vowelF[2]]);
+                const amp = snd.voiced ? LOUD[snd.kind] : 0;
+                put(st0 + Math.min(0.012, dur * 0.3), F, amp);
+                put(en - 0.003, F, amp);
+            }
+            // the noises of the consonants
+            const v = s.v;
+            const h = snd.hiss;
+            if (snd.kind === "fric" && h) {
+                hiss(c, out, st.noise, st0, dur, h, h.v * v, Math.min(0.025, dur * 0.3));
+            } else if (snd.kind === "aff" && h) {
+                hiss(c, out, st.noise, st0 + dur * 0.35, dur * 0.65, h, h.v * v, 0.006);
+            } else if (snd.kind === "h") {
+                hiss(c, out, st.noise, st0, dur, { f: vowelF[1], q: 1.4, type: "bandpass" }, 0.035 * v, 0.02);
+                hiss(c, out, st.noise, st0, dur, { f: vowelF[0], q: 1.4, type: "bandpass" }, 0.025 * v, 0.02);
+            } else if (snd.kind === "stop" && h) {
+                const coda = j > s.nuc;
+                const close = sg.puff ? 0.5 : snd.voiced ? 0.75 : coda ? 0.75 : 0.62;
+                const burst = st0 + dur * close;
+                hiss(c, out, st.noise, burst, Math.min(0.02, dur * 0.25), h, h.v * v * (coda ? 0.6 : 1), 0.002);
+                if (sg.puff) {
+                    // the puff of a p, a t, a k: air through the mouth of the vowel that comes
+                    hiss(c, out, st.noise, burst + 0.012, en - burst - 0.012, { f: vowelF[1], q: 1.2, type: "bandpass" }, 0.03 * v, 0.006);
+                }
+            }
+        });
+        const formants: Array<[number, number, number]> = [
+            [1, 3.5, 1],
+            [2, 4.5, 0.9],
+            [3, 5, 0.45]
+        ];
+        formants.forEach(([idx, q, gv]) => {
             const bp = c.createBiquadFilter();
             bp.type = "bandpass";
-            bp.frequency.setValueAtTime(f0, a);
-            bp.frequency.linearRampToValueAtTime(f, a + Math.min(0.06, dur * 0.4));
             bp.Q.value = q;
-            const gv = c.createGain();
-            gv.gain.value = v;
-            feed.connect(bp);
-            bp.connect(gv);
-            gv.connect(g);
+            bp.frequency.setValueAtTime(kf.length ? kf[0][idx] : 500, a);
+            kf.forEach(f => bp.frequency.linearRampToValueAtTime(f[idx], f[0]));
+            const gn = c.createGain();
+            gn.gain.value = gv;
+            src.connect(bp);
+            bp.connect(gn);
+            gn.connect(g);
         });
+        g.gain.setValueAtTime(0, a);
+        kf.forEach(f => g.gain.linearRampToValueAtTime(f[4] * peak, f[0]));
+        const last = kf.length ? kf[kf.length - 1][0] : end;
+        g.gain.linearRampToValueAtTime(0, Math.max(last, end) + 0.015);
         // breath: a little air through the same mouth
         if (!p.whisper) {
-            const air = noiseNode(c, st.noise);
-            const ab = c.createBiquadFilter();
-            ab.type = "bandpass";
-            ab.frequency.value = f2;
-            ab.Q.value = 1.2;
-            const ag = c.createGain();
-            ag.gain.value = 0.06;
-            air.connect(ab);
-            ab.connect(ag);
-            ag.connect(g);
-            air.start(a, rnd());
-            air.stop(a + dur + 0.05);
+            hiss(c, g, st.noise, a, end - a, { f: vowelF[1], q: 1.2, type: "bandpass" }, 0.06, 0.02);
         }
         src.start(a);
-        src.stop(a + dur + 0.05);
-        // a touch of noise in front: an s, a t, an h
-        if (s.onset === "fric") {
-            noise({ c, out, t: a }, { f: 4800, type: "highpass", at: -0.03, a: 0.01, d: 0.05, v: 0.03 * s.v });
-        } else if (s.onset === "aspir") {
-            noise({ c, out, t: a }, { f: 1500, q: 0.7, at: -0.02, a: 0.01, d: 0.04, v: 0.035 * s.v });
-        } else if (s.onset === "plos") {
-            noise({ c, out, t: a }, { f: 1800, q: 1, at: -0.012, a: 0.004, d: 0.015, v: 0.05 * s.v });
-        }
+        src.stop(end + 0.05);
     });
 };
