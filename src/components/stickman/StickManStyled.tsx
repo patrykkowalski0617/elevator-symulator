@@ -10,7 +10,6 @@ import { carW, slot, CAR_PAD, INK, socketSide, SOCKET_LEFT, fleet } from "../../
 // The distance itself is a CSS variable set inline on the person (see spotVars):
 // every line position would otherwise be a new class, and every new class is
 // a stylesheet insertion.
-const spot = (_index: number, step: number) => `var(--spot${step})`;
 export const spotVars = (index: number, seed: number) =>
     ({
         "--spot12": `(min(${12 * index}px, 50%) + ${Math.min(index, 60) * 0.4}px)`,
@@ -18,15 +17,6 @@ export const spotVars = (index: number, seed: number) =>
         "--spot15": `(min(${15 * index}px, 50%) + ${Math.min(index, 60) * 0.4}px)`,
         "--delay": `${-0.37 * seed}s`
     } as React.CSSProperties);
-
-const getIntoFrame = keyframes`
-    from{
-        transform: scale(1);
-    }
-    to{
-        transform: scale(0.9);
-    }
-`;
 
 // Starts exactly where the passenger stood in the car (so nothing jumps),
 // steps out through the open door and fades away on the exit floor.
