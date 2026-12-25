@@ -153,7 +153,7 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
     ufo: <span style={{ fontSize: 28 }}>🛸</span>,
     bird: <span style={{ fontSize: 28 }}>🐦</span>,
     bat: <span style={{ fontSize: 28 }}>🦇</span>,
-    // the new scenes: the pieces the building draws (Happenings.tsx, stickman/NewLooks.tsx) and the figures of the People tab
+    // the pieces the building draws (Happenings.tsx, stickman/NewLooks.tsx) and the figures of the People tab
     drill: <HappeningArt kind="drill" />,
     drip: <HappeningArt kind="drip" />,
     meow: <CatArt coat={0} />,
@@ -168,9 +168,11 @@ const GROUPS: Array<{ title: string; ids: string[] }> = [
     { title: "The elevators", ids: ["ding", "doorOpen", "alarm", "powerCut", "powerOn", "repair"] },
     { title: "Your actions", ids: ["send", "deny", "cheer", "lift", "drop", "engineer", "toggle"] },
     { title: "Shop and news", ids: ["surge", "good", "bad", "satLow", "satBack", "coin", "afford", "newItem", "grow"] },
-    { title: "The people", ids: ["sneeze", "scream", "gas", "laugh", "bark", "yawn", "whistle", "greet", "jump", "plug", "charge"] },
-    { title: "The world", ids: ["windowOpen", "bulb", "plant", "balloon", "ufo", "bird", "bat"] },
-    { title: "The new scenes", ids: ["drill", "drip", "meow", "catangry", "purr", "bell", "freewheel", "snore"] }
+    // grouped by where the sound comes from, never by when it was added
+    { title: "The people", ids: ["sneeze", "scream", "gas", "laugh", "yawn", "whistle", "greet", "jump", "snore", "bell", "freewheel", "plug", "charge"] },
+    { title: "Animals", ids: ["bark", "meow", "catangry", "purr", "bird", "bat"] },
+    { title: "The building", ids: ["windowOpen", "bulb", "plant", "drill", "drip"] },
+    { title: "Outside", ids: ["balloon", "ufo"] }
 ];
 
 /** Every sound that can be discovered (samples still missing are left out). */
@@ -330,9 +332,9 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
             })}
 
             <h3 style={heading}>Voices</h3>
-            <Small>
-                The people do not talk in words, they babble in low, soft notes of the same key. Every press plays another conversation. The first speaks from the left, the second from the
-                right (in the game the pan follows where the speaker stands; in a cabin it is the centre).
+            <Small style={{ maxWidth: 560 }}>
+                The people never say real words: their speech bubbles are babbled. Play a conversation from the game: the first speaker is heard on the left,
+                the second on the right (in the game the voice comes from where the speaker stands).
             </Small>
             <VoiceDemo />
         </div>
