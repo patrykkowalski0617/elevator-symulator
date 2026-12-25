@@ -24,9 +24,17 @@ test("a scene chooses an empty lobby when there is one, on every floor and both 
     }
 });
 
-test("the painter and the cleaner always begin in the lobby at the bottom, the others without a crowd function choose anywhere", () => {
+test("the painter always begins in the lobby at the bottom, the cleaner on any floor that has two more above it, the others without a crowd function choose anywhere", () => {
     expect(sceneTarget("painter", 7, Math.random)).toEqual({ floor: 0, side: "left" });
-    expect(sceneTarget("mop", 7, Math.random)).toEqual({ floor: 0, side: "left" });
+    const starts = new Set<number>();
+    for (let i = 0; i < 200; i++) {
+        const at = sceneTarget("mop", 7, Math.random);
+        expect(at.side).toBe("left");
+        starts.add(at.floor);
+    }
+    // a building of 7 floors (top floor 6): he starts on 0..4, so that his three floors are always in the building
+    expect(Array.from(starts).sort()).toEqual([0, 1, 2, 3, 4]);
+    expect(sceneTarget("mop", 2, Math.random)).toEqual({ floor: 0, side: "left" });
     const floors = new Set<number>();
     for (let i = 0; i < 200; i++) {
         floors.add(sceneTarget("bulb", 7, Math.random).floor);

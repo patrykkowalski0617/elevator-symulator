@@ -3,6 +3,8 @@ import { GardenPoint, Side, flightFoot } from "./gardener";
 // clock of his job (components/floor/scenes.tsx: the left lobby, the right one, the stairs, the next floor) and tell him every step; here
 // is where he walks during a step, from where the last one left him. Everything is pure: a list of points on the clock of the step.
 
+/** how many floors next to each other he mops on one visit (any three: the first is chosen in curiosities.ts sceneTarget) */
+export const MOP_FLOORS = 3;
 export const FADE_S = 0.4;
 export const ENTER_LEFT = 3; // he comes in from the street at the left edge (percent of the lobby)
 export const ENTER_RIGHT = 93;
@@ -14,6 +16,7 @@ export interface CleanerLeg {
     spot: number; // where he mops (percent of the lobby)
     dur: number;
     last: boolean; // the last lobby: from here he goes to the elevator (or out, in a building of one floor)
+    street?: boolean; // a step of the stairs that he begins in the street: he comes in at the left edge of the ground floor, on his way up to the floors he mops
 }
 
 /** where he walks during this step; `from` is where he stands now (null: he is not in the picture, he comes in) */
@@ -24,7 +27,8 @@ export const cleanerWalk = (from: GardenPoint | null, leg: CleanerLeg, stairs: {
     const here = from && from.o > 0 && Math.abs(from.y - floor) < 0.01 ? from : null;
     // where he starts: where he is, or he comes in (from the street in the left lobby; in the right one or on the stairs, after a fire
     // alarm, from the edge of the lobby he goes back to)
-    const enter = step === "R" ? { side: "right" as Side, pct: ENTER_RIGHT, px: 0 } : step === "L" ? { side: "left" as Side, pct: ENTER_LEFT, px: 0 } : { side: "right" as Side, pct: 0, px: 0 };
+    const enter =
+        step === "R" ? { side: "right" as Side, pct: ENTER_RIGHT, px: 0 } : step === "L" || leg.street ? { side: "left" as Side, pct: ENTER_LEFT, px: 0 } : { side: "right" as Side, pct: 0, px: 0 };
     const s = here || { ...enter, y: floor };
     put(0, s.side, s.pct, s.px, floor, here ? 1 : 0);
     if (!here) {

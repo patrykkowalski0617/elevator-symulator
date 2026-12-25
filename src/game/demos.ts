@@ -265,7 +265,7 @@ export const DEMOS: { [id: string]: Demo } = {
             });
         }
     },
-    mop: sceneDemo("mop", 0, "left", "The cleaner mops every lobby, left and right, with the bucket on the floor beside him, leaving a pale blue wet patch and a yellow sign that go together; one man the whole way, he walks across in front of the elevator doors and climbs the stairs to the next floor. At the top he rides down in the elevator.", 75),
+    mop: sceneDemo("mop", 0, "left", "The cleaner mops three floors next to each other (here the bottom three), both lobbies of each, left and right, with the bucket on the floor beside him, leaving a pale blue wet patch and a yellow sign that go together; one man the whole way, he walks across in front of the elevator doors and climbs the stairs to the next floor. After the third floor he rides down in the elevator.", 75),
     plant: sceneDemo("plant", 1, "right", "The gardener comes with his watering can, waters the plant of this lobby (the water runs from the can, the plant perks up), then walks on to the next lobbies, up the stairs if he has to, and waters the plants there too: two to four in all.", 45),
     courier: {
         floors: 4,

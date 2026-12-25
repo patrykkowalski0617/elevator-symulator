@@ -5,6 +5,7 @@ import { LiveFrame, useLiveFrames } from "../../style_mixin/liveFrames";
 import { Dude } from "./FloorStyled";
 import { PlantSpot, plantsIn } from "../../game/plants";
 import { GardenPlan } from "../../game/gardener";
+import { MOP_FLOORS } from "../../game/cleaner";
 import { isSoundFrozen, isWhistlerSounding, keepWhistler, panOf, playAt, setWhistlerPan, soundLength, stopWhistler } from "../../game/sound";
 import { StickManStyled, StickManHead, Hat, PaintKit, FlatCap, HeadGear, Gear, STAIR_X, stairW } from "../stickman/StickManStyled";
 import { lookFor } from "../../game/variety";
@@ -25,6 +26,8 @@ export interface SceneCall {
     side: "left" | "right";
     chain?: boolean; // the painter / the cleaner has just come from the floor or the lobby before
     step?: "L" | "R" | "T"; // the cleaner: mops the left lobby, then the right one, then goes up the stairs
+    from?: number; // the cleaner: the first of the floors he mops (he comes in on the ground floor and takes the stairs up to it; default: this floor)
+    end?: number; // the cleaner: the last of the floors he mops (default: MOP_FLOORS floors from `from`, or the top)
     kit?: "paint" | "mop"; // what the one who comes down in the elevator carries
     color?: string; // the painter: the color of this job (the first flight draws it, the next ones get it)
     force?: boolean; // the test lab: play it again even if it has been played on this floor
@@ -39,7 +42,8 @@ export interface CleanerStep {
     step: "L" | "R" | "T"; // the left lobby, the right lobby, the stairs up from the left lobby
     spot: number; // where he mops (percent of the lobby)
     dur: number; // seconds
-    last: boolean; // the last lobby of the building: from here he goes to the elevator
+    last: boolean; // the last lobby of his job: from here he goes to the elevator
+    street?: boolean; // he comes in from the street onto the stairs (on his way up to the first floor he mops)
 }
 /** his lips while he whistles (the lobby he is working in has the tune) */
 export const CLEANER_LIPS_EVENT = "lift-cleaner-lips";
@@ -266,19 +270,25 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
             } else if (c.id === "bulb") {
                 go("bulb", 4, lampAt);
             } else if (c.id === "mop") {
-                // The cleaner mops every floor, both lobbies: the left one (he comes in from outside, or down from the stairs), then the
-                // right one (across the hall), then he takes the stairs to the next floor. His bucket stands next to him while he mops.
-                const step = c.step || "L";
+                // The cleaner mops three floors next to each other (any three: curiosities.ts sceneTarget), both lobbies: the left one (he comes in from
+                // outside, or up the stairs), then the right one (across the hall), then he takes the stairs to the next floor. His bucket stands next
+                // to him while he mops. He always comes in from the street on the ground floor and climbs the stairs to the first floor of his job.
+                // He mops MOP_FLOORS floors next to each other (from .. end); below the first of them he only takes the stairs, without mopping.
+                const from = c.from ?? floorNumber;
+                const end = c.end ?? Math.min(floorsRef.current - 1, from + MOP_FLOORS - 1);
+                const passing = floorNumber < from;
+                const step = passing ? "T" : c.step || "L";
                 const spot = 30 + Math.random() * 26;
-                const top = floorNumber >= floorsRef.current - 1;
+                const top = floorNumber >= Math.min(end, floorsRef.current - 1);
+                const job = { from, end };
                 // he whistles all the time he is in the building, here and on the stairs; it goes on from lobby to lobby and on his ride down
                 whistleFor(step === "T" ? DUR.mopT : step === "L" ? DUR.mopL : DUR.mopR, step === "T" ? 0 : panOf(side) * 0.6);
                 // he himself is drawn over the whole building (Cleaner.tsx): this lobby tells him where to walk now
                 const toCleaner = (detail: CleanerStep) => window.dispatchEvent(new CustomEvent(CLEANER_STEP_EVENT, { detail }));
                 if (step === "T") {
                     go("mopT", 100, 0);
-                    toCleaner({ demo: inDemo, floor: floorNumber, step, spot, dur: DUR.mopT, last: false });
-                    later(() => playScene({ demo: inDemo, id: "mop", step: "L", floor: floorNumber + 1, side: "left", chain: true }), DUR.mopT);
+                    toCleaner({ demo: inDemo, floor: floorNumber, step, spot, dur: DUR.mopT, last: false, street: passing && !c.chain && floorNumber === 0 });
+                    later(() => playScene({ demo: inDemo, id: "mop", step: "L", floor: floorNumber + 1, side: "left", chain: true, ...job }), DUR.mopT);
                 } else {
                     go(step === "L" ? "mopL" : "mopR", step === "L" ? 3 : 0, spot);
                     const dur = step === "L" ? DUR.mopL : DUR.mopR;
@@ -294,9 +304,9 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                     later(() => setPuddleAt(null), dur + 40);
                     later(() => {
                         if (step === "L") {
-                            playScene({ demo: inDemo, id: "mop", step: "R", floor: floorNumber, side: "right", chain: true });
+                            playScene({ demo: inDemo, id: "mop", step: "R", floor: floorNumber, side: "right", chain: true, ...job });
                         } else if (!top) {
-                            playScene({ demo: inDemo, id: "mop", step: "T", floor: floorNumber, side: "left", chain: true });
+                            playScene({ demo: inDemo, id: "mop", step: "T", floor: floorNumber, side: "left", chain: true, ...job });
                         } else {
                             // the last lobby: he rides down in the elevator like everybody else (whistling: useSoundDirector keeps him in while he rides)
                             if (!inDemo && floorNumber === 0) {

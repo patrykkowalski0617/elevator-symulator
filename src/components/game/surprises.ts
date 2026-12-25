@@ -22,7 +22,12 @@ export const launchSurprise = (sim: Sim, id: string, rnd: () => number, force = 
             g.patienceMs = Math.max(g.patienceMs, 30000);
             g.hopper = false;
         }
-        playScene({ id: id as SceneId, floor: place.floor, side: place.side, force });
+        if (id === "mop") {
+            // the cleaner always comes in from the street on the ground floor and takes the stairs up to the first of the floors he mops (place.floor)
+            playScene({ id: "mop", floor: 0, side: "left", from: place.floor, force });
+        } else {
+            playScene({ id: id as SceneId, floor: place.floor, side: place.side, force });
+        }
         return true;
     }
     if (force) {

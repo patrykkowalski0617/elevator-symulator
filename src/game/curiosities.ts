@@ -1,4 +1,5 @@
 import { plantLobbies } from "./plants";
+import { MOP_FLOORS } from "./cleaner";
 import { offHours } from "./hours";
 import { BOOST_BELOW, HOLD_ABOVE } from "./pacing";
 import { ARRIVE_MS, CHARGE_MS, QUARREL_MS, Passenger, Sim } from "../simulation/engine";
@@ -461,9 +462,17 @@ export const sceneTarget = (
     rnd: () => number,
     crowd?: (floor: number, side: "left" | "right") => number
 ): { floor: number; side: "left" | "right" } => {
-    const fixed = id === "painter" || id === "mop";
-    // the painter always starts at the bottom and works his way up through every flight; the gardener goes to a lobby that has a plant
-    let spots: { floor: number; side: "left" | "right" }[] = fixed ? [{ floor: 0, side: "left" }] : id === "plant" ? plantLobbies(floors) : [];
+    // the painter always starts at the bottom and works his way up through every flight; the cleaner mops three floors next to each other, any
+    // three (the user): the first of them is chosen here (he comes in from the street and takes the stairs up to it, scenes.tsx); the gardener goes
+    // to a lobby that has a plant
+    let spots: { floor: number; side: "left" | "right" }[] =
+        id === "painter"
+            ? [{ floor: 0, side: "left" }]
+            : id === "mop"
+            ? Array.from({ length: Math.max(1, floors - MOP_FLOORS + 1) }, (_, f) => ({ floor: f, side: "left" as const }))
+            : id === "plant"
+            ? plantLobbies(floors)
+            : [];
     if (!spots.length) {
         spots = [];
         for (let f = 0; f < Math.max(1, floors); f++) {

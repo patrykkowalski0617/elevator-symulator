@@ -1,4 +1,4 @@
-import { cleanerWalk, CleanerLeg } from "./cleaner";
+import { cleanerWalk, CleanerLeg, ENTER_LEFT, MOP_FLOORS } from "./cleaner";
 import { GardenPoint, flightFoot } from "./gardener";
 
 const stairs = { stairX: 4, stairW: 40 };
@@ -73,5 +73,42 @@ describe("the cleaner's walk", () => {
         const one = job(1);
         const end = one[one.length - 1].pts;
         expect(end[end.length - 1]).toMatchObject({ side: "right", pct: 93, o: 0 });
+    });
+});
+
+describe("the cleaner's three floors higher up", () => {
+    // he mops floors 2..4: from the street he takes the stairs of floors 0 and 1 without mopping
+    const from = 2;
+    const legs: CleanerLeg[] = [];
+    for (let f = 0; f < from; f++) {
+        legs.push({ floor: f, step: "T", spot: 0, dur: DUR.T, last: false, street: f === 0 });
+    }
+    for (let f = from; f < from + MOP_FLOORS; f++) {
+        legs.push({ floor: f, step: "L", spot: 40, dur: DUR.L, last: false });
+        legs.push({ floor: f, step: "R", spot: 45, dur: DUR.R, last: f === from + MOP_FLOORS - 1 });
+        if (f < from + MOP_FLOORS - 1) {
+            legs.push({ floor: f, step: "T", spot: 0, dur: DUR.T, last: false });
+        }
+    }
+    let at: GardenPoint | null = null;
+    const walk = legs.map(leg => {
+        const pts = cleanerWalk(at, leg, stairs);
+        const end = pts[pts.length - 1];
+        at = end.o > 0 ? end : null;
+        return { leg, pts };
+    });
+    it("comes in from the street at the left edge of the ground floor and walks to the stairs, no magic on a higher floor", () => {
+        const first = walk[0].pts;
+        expect(first[0]).toMatchObject({ side: "left", pct: ENTER_LEFT, y: 0, o: 0 });
+        expect(first[first.length - 1]).toMatchObject({ side: "left", pct: 0, px: flightFoot(1, stairs), y: 1, o: 1 });
+    });
+    it("is one man up to his floors and through them, and goes to the elevator after the third", () => {
+        for (let i = 1; i < walk.length; i++) {
+            const end = walk[i - 1].pts[walk[i - 1].pts.length - 1];
+            expect({ ...walk[i].pts[0], t: 0 }).toEqual({ ...end, t: 0 });
+        }
+        expect(walk.filter(w => w.leg.step !== "T").map(w => w.leg.floor)).toEqual([2, 2, 3, 3, 4, 4]);
+        const all = walk.flatMap(w => w.pts);
+        expect(all[all.length - 1]).toMatchObject({ side: "right", pct: 0, y: 4, o: 0 });
     });
 });
