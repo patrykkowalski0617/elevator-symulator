@@ -123,7 +123,7 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
                             <span>{up.name}</span>
                             {price === null ? (
                                 <span className="price plain">
-                                    {have >= levels ? "Complete" : later ? "Next level: with the next floor" : up.id === "express" || up.id === "service" ? `Needs ${carsNeeded(g.bought, up.id)} cars` : "Needs 2 cars"}
+                                    {have >= levels ? "Complete" : later ? "With next floor" : up.id === "express" || up.id === "service" ? `Needs ${carsNeeded(g.bought, up.id)} cars` : "Needs 2 cars"}
                                 </span>
                             ) : (
                                 <span className="price">
