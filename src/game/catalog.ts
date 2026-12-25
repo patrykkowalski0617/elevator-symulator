@@ -485,7 +485,7 @@ export const CATALOG: Entry[] = [
         id: "shopper",
         cat: "people",
         name: "The shopper",
-        text: "Just in from the street, a bag in each hand, a mustard coat and a straw hat: the shopping is going home.",
+        text: "Just in from the street with a straw hat and two bags of shopping held in front, one on each side: the shopping is going home. Dressed in the color of the floor they are going to, like any guest.",
         where: "The ground floor, while the shops are open (9:00-21:00)",
         chance: "A little surprise: frequent in the first minutes of a run, rarer later (one every few minutes).",
         hint: "Two bags, one straw hat."
@@ -653,7 +653,7 @@ export const CATALOG: Entry[] = [
         id: "hands",
         cat: "behaviours",
         name: "Holding hands",
-        text: "Two people of one party come in hand in hand, stand in line hand in hand and ride to the same floor together. Lift one of them and the other one reaches after. Just for the eyes.",
+        text: "Two people of one party come in hand in hand, with one heart over the two of them. They never part: they get into a car only together (when just one place is left they let the people behind go first), get out one right after the other and walk off the same way. When one has had enough, both take the stairs. Lift one of them and the other one reaches after; carry one to another floor and the hands let go.",
         where: "Any line, 8:00-23:00",
         chance: "A little surprise: one every few minutes.",
         hint: "Two of a kind."
@@ -662,7 +662,7 @@ export const CATALOG: Entry[] = [
         id: "sleeper",
         cat: "people",
         name: "The sleepwalker",
-        text: "Pajamas, a nightcap, the arms held out, the eyes shut and a 💤 over the head. In the middle of the night he comes out of his flat, rides to a floor where he does not live, sways there for a moment and rides home again. He never loses patience and does not count for the score. The line whispers: \"Shh, don't wake him!\" A click wakes him up (😳 \"Where... am I?\") and he goes straight home. Lift him and he wakes with a fright 😱.",
+        text: "Bright pajamas, all of one cloth with the nightcap (three colors, stripes, dots or checks), the arms held out level the way he walks, the eyes shut and a 💤 over the head. In the middle of the night he comes out of his flat and rides to a floor where he does not live. There he steps out of the car, stands by the doors swaying for a while, then calls the car again and rides home. He never loses patience and does not count for the score. The line whispers: \"Shh, don't wake him!\" A click wakes him up (😳 \"Where... am I?\") and he goes straight home. Lift him and he wakes with a fright 😱.",
         where: "The upper floors, late at night (23:00-1:00)",
         chance: "A rare surprise.",
         hint: "Never wake a sleepwalker."
@@ -673,7 +673,7 @@ export const CATALOG: Entry[] = [
                   id: "cyclist",
                   cat: "people" as CatId,
                   name: "The cyclist",
-                  text: "A helmet, a high-visibility vest and a bike (five colors of bike, four helmets). The bike takes a second place in the car. When the wait runs out he carries the bike up the stairs on his shoulder. A click rings his bell. Lift him and the bike stays where it stands.",
+                  text: "A helmet, a high-visibility vest and a bike walked right at his side, the handlebar always the way he goes (five colors of bike, four helmets). In the car the bike is turned to face the doors and takes a second place next to him. When the wait runs out he carries the bike up the stairs on his shoulder. A click cheers him like anybody (twice at most), and he says thank you with his bell. Lift him and the bike stays where it stands.",
                   where: "Down to the street in the morning (6:00-9:00), up from it in the late afternoon (16:00-19:00)",
                   chance: "A little surprise.",
                   hint: "Ding ding!"
@@ -684,7 +684,7 @@ export const CATALOG: Entry[] = [
         id: "leak",
         cat: "people",
         name: "The plumber",
-        text: "A pipe bursts in a flat: it drips from the ceiling at the far end of the lobby below, a brown stain spreads over the ceiling and a puddle grows on the floor. The plumber, in navy overalls with a red wrench and a toolbox, rides up from the street, puts a bucket under the drops, takes the stairs to the flat above and fixes the pipe. Then he comes back down, picks up his bucket and rides down. The stain stays on the ceiling for the rest of the run (seven shapes). He is a worker of the building (one at a time) and does not count for the score.",
+        text: "A pipe bursts in a flat: it drips from the ceiling at the far end of the lobby below, a brown stain spreads over the ceiling and a puddle grows on the floor. A little later the plumber, in blue bib overalls over a red shirt, with a red wrench and a toolbox, walks in from the street and takes the stairs up to it, puts a bucket under the drops, takes the stairs to the flat above and fixes the pipe. Then he comes back down, picks up his bucket and rides down. The stain stays on the ceiling for the rest of the run (seven shapes). He is a worker of the building (one at a time) and does not count for the score.",
         where: "Any floor but the top one. A burst pipe keeps no hours (only the small hours are spared: the job must be done before the night closes the day).",
         chance: "A rare surprise.",
         hint: "Drip, drip, drip."

@@ -2,7 +2,7 @@ import { plantLobbies } from "./plants";
 import { MOP_FLOORS } from "./cleaner";
 import { offHours } from "./hours";
 import { BOOST_BELOW, HOLD_ABOVE } from "./pacing";
-import { ARRIVE_MS, CHARGE_MS, QUARREL_MS, PATIENCE_BASE_MS, Passenger, SLEEPER_PATIENCE_MS, Side, Sim, spawn } from "../simulation/engine";
+import { ARRIVE_MS, CHARGE_MS, QUARREL_MS, Passenger, SLEEPER_PATIENCE_MS, Side, Sim, spawn } from "../simulation/engine";
 import { gapOf, TOOLS } from "./tools";
 import { CHATS, jokeTotalMs, JOKES } from "./jokes";
 
@@ -153,7 +153,7 @@ export const catOnScreen = (sim: Sim): boolean => sim.passengers.some(p => !!p.p
 
 // ---- the cyclist -----------------------------------------------------------------------------------------------------------
 /** OFF until the lead has studied it with the bots: the bike takes a second place in the car (a change of the throughput) */
-export const CYCLIST_ON = false;
+export const CYCLIST_ON = true;
 /** to work in the morning (down to the lobby), home in the late afternoon (up from it) */
 const cyclistDown = (h: number) => h >= 6 && h < 9;
 const cyclistUp = (h: number) => h >= 16 && h < 19;
@@ -389,7 +389,7 @@ export const canApplyCuriosity = (sim: Sim, id: string): boolean => {
         return sim.floors > 2 && !sim.passengers.some(p => p.role === "sleeper");
     }
     if (id === "leak") {
-        return sim.floors > 2 && leakHourOk(sim.clockH) && !sim.passengers.some(p => p.role === "plumber" || p.role === "plumberback");
+        return sim.floors > 2 && leakHourOk(sim.clockH) && !plumberOut(sim);
     }
     if (id === "drill") {
         return !sim.drill && sim.passengers.some(p => p.state === "waiting" && p.arriveMs <= 0);
@@ -535,25 +535,24 @@ export const sleeperOut = (sim: Sim, rnd: () => number = Math.random): boolean =
     p.back = { to: home, ms: SLEEPER_SWAY_MS, role: "sleeper" };
     return true;
 };
-/** how long he wanders on the wrong floor before he comes back to the elevator (ms) */
-export const SLEEPER_SWAY_MS = 2500;
+/** how long he stands swaying by the doors on the wrong floor before he calls the car home (ms) */
+export const SLEEPER_SWAY_MS = 6000;
 
-/** a pipe bursts: the plumber comes in from the street and rides to the floor of the leak; from there the stairs to the flat above */
+/** how long it drips before the plumber walks in from the street (ms): first the leak, then the man who was called to it */
+export const PLUMBER_COMES_MS = 10000;
+/** a pipe bursts: it starts to drip now (the lobby draws it), and PLUMBER_COMES_MS later the plumber walks in from the street and takes the stairs
+ *  up to the floor of the leak; from there the stairs to the flat above, where he works; then down to the leak for his bucket, and the car down */
 export const leakAt = (sim: Sim, floor: number): boolean => {
-    const f = Math.max(1, Math.min(floor, sim.floors - 2));
-    const before = sim.passengers.length;
-    if (!spawn(sim, 0, f, 1)) {
+    if (sim.floors < 3) {
         return false;
     }
-    const p = sim.passengers[before];
-    p.role = "plumber";
-    p.hopper = false;
-    p.phoneAt = -1;
-    p.patienceMs = Math.max(p.patienceMs, PATIENCE_BASE_MS * 3); // he is at work: he waits long before he takes the stairs
-    p.upTo = f + 1;
-    p.back = { to: 0, ms: PLUMBER_WORK_MS, role: "plumberback" };
+    const f = Math.max(1, Math.min(floor, sim.floors - 2));
+    (sim.later = sim.later || []).push({ at: sim.time + PLUMBER_COMES_MS, from: 0, to: f, role: "plumber", side: "left", upTo: f + 1, workMs: PLUMBER_WORK_MS });
     return true;
 };
+/** the plumber is on his way (called, not in yet) or in the building */
+export const plumberOut = (sim: Sim): boolean =>
+    sim.passengers.some(p => p.role === "plumber" || p.role === "plumberback") || !!(sim.later && sim.later.some(l => l.role === "plumber" || l.role === "plumberback"));
 /** the leak of a run: the floor below a flat (never the top floor), the left lobby (by the stairs, where the plumber passes) */
 export const leakFloor = (floors: number, rnd: () => number = Math.random): number => 1 + Math.floor(rnd() * Math.max(1, floors - 2));
 

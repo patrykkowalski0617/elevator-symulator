@@ -238,6 +238,10 @@ export interface Passenger {
     // --- the characters of the new surprises (SCENES_PLAN.md): all optional, an ordinary guest has none of them ---
     back?: { to: number; ms: number; role: string }; // an errand: gets out here, and after `ms` comes back (on this floor) and rides to `to` (the pizza, the sleepwalker, the plumber)
     sleeping?: boolean; // the sleepwalker, asleep: never runs out of patience, never counts for the score; a click or a lift wakes him
+    climb?: boolean; // the plumber: once he has walked in from the street he takes the stairs to the leak
+    swayCar?: number; // the sleepwalker: the car he stepped out of onto the wrong floor, and his place in it
+    swayPlace?: number;
+    swayMs?: number; // the sleepwalker stands swaying on the wrong floor: he does not call the car yet
     hand?: number; // holding hands with the other one of the same group (0 or 1): they come in together and go to one floor together
     noticed?: number; // the id of the character this person has already reacted to (the sleepwalker, the pizza): one reaction each
     pet?: string; // "cat": the lost cat walks at the feet of this guest (and rides with him); "catarms": the cat lady carries her cat
@@ -254,6 +258,8 @@ export interface LaterGuest {
     to: number;
     role: string;
     side: Side;
+    upTo?: number; // the plumber: the flat above the leak, where he climbs from the floor of the leak
+    workMs?: number; // the plumber: how long he works up there before he comes back down
 }
 
 export interface Car {
@@ -577,7 +583,7 @@ const riding = (sim: Sim, carId: number) =>
 
 /** standing in line and pressing the button (not still walking in) */
 export const isCalling = (p: Passenger) =>
-    p.state === "waiting" && p.arriveMs <= 0 && p.coffeeMs <= 0;
+    p.state === "waiting" && p.arriveMs <= 0 && p.coffeeMs <= 0 && !(p.swayMs !== undefined && p.swayMs > 0);
 
 const waitingAt = (sim: Sim, floor: number) =>
     sim.passengers
@@ -881,13 +887,59 @@ const freeSlot = (sim: Sim, carId: number, size = 1) => {
     return null;
 };
 
+// ---- the two who hold hands (SCENES_PLAN.md) keep together: in one car, out one after the other, up the stairs together ----
+/** the other one of the two who hold hands, or null */
+const handMate = (sim: Sim, p: Passenger): Passenger | null =>
+    p.hand === undefined ? null : sim.passengers.find(q => q !== p && q.group === p.group && q.hand !== undefined) || null;
+/** is the pair still a pair, for the one who stands in line: the other one waits on the same floor, or is getting into / riding a car standing open here */
+const stillPaired = (sim: Sim, p: Passenger): boolean => {
+    const m = handMate(sim, p);
+    if (!m) {
+        return false;
+    }
+    if (m.state === "waiting" || m.state === "leaving") {
+        return m.from === p.from;
+    }
+    if ((m.state === "boarding" || m.state === "riding") && m.carId !== null) {
+        const c = sim.cars[m.carId];
+        return !!c && Math.round(c.pos) === p.from && isAtFloor(c);
+    }
+    return false;
+};
+/** may this one of a pair get in: only with the other one (two free places, the other one ready too), or after the other one into this car.
+ *  A pair never holds up the line: whoever cannot get in is skipped and the people behind get in. A car of one place takes them one by one */
+const pairMayBoard = (sim: Sim, car: Car, p: Passenger): boolean => {
+    const m = handMate(sim, p);
+    if (!m || CAR_CAPACITY < 2 || !stillPaired(sim, p)) {
+        return true;
+    }
+    if (m.state === "boarding" || m.state === "riding") {
+        return m.carId === car.id;
+    }
+    return isCalling(m) && !m.held && mayBoard(sim, car, m) && CAR_CAPACITY - loadOf(sim, car.id) >= p.size + m.size;
+};
+
+/** the other one of the pair has had enough and walks to the stairs: this one goes with him (each is counted, as two give-ups always were) */
+const mateGaveUp = (sim: Sim, p: Passenger): boolean => {
+    const m = handMate(sim, p);
+    return !!m && m.state === "leaving" && m.from === p.from;
+};
+
 /** who may enter the car standing at its floor right now */
 const pickBoarder = (sim: Sim, car: Car): Passenger | null => {
     const floor = Math.round(car.pos);
     // whoever does not fit (a wheelchair next to three people) stays behind
     const waiting = waitingAt(sim, floor).filter(
-        p => !p.held && freeSlot(sim, car.id, p.size) !== null && mayBoard(sim, car, p)
+        p => !p.held && freeSlot(sim, car.id, p.size) !== null && mayBoard(sim, car, p) && pairMayBoard(sim, car, p)
     );
+    // the one who holds hands follows the other one in at once
+    const follower = waiting.find(p => {
+        const m = handMate(sim, p);
+        return !!m && m.carId === car.id && (m.state === "boarding" || m.state === "riding");
+    });
+    if (follower && sim.alarmMs <= 0 && !car.oos) {
+        return follower;
+    }
     // the engineer goes first: this car is his for the ride home
     const home = homeTech(sim, car);
     const homeWaiting = home && waiting.find(p => p === home);
@@ -1077,6 +1129,23 @@ const arrivedAt = (sim: Sim, p: Passenger, floor: number, onFoot = false) => {
         p.viaStairs = true;
         return;
     }
+    if (p.role === "sleeper" && p.back && !onFoot) {
+        // the sleepwalker does not go into a flat on the wrong floor: he steps out of the car, stands by the doors swaying for a while,
+        // and then calls the car again and rides home (SCENES_PLAN.md: the sleepwalker)
+        p.state = "waiting";
+        p.from = floor;
+        p.to = p.back.to;
+        p.swayCar = p.carId === null ? undefined : p.carId; // (the drawing: he steps out of this car's doors to the line, he does not walk in from the street)
+        p.swayPlace = p.place === null ? 0 : p.place;
+        p.carId = null;
+        p.place = null;
+        p.slot = null;
+        p.waitedMs = 0;
+        p.arriveMs = 0;
+        p.swayMs = p.back.ms;
+        p.back = undefined;
+        return;
+    }
     if (p.back) {
         // out on an errand: he comes back after a while and rides on (the pizza man without the box, the sleepwalker to his own floor)
         // (the plumber comes back down the stairs to the floor of the leak, picks up his bucket there and rides down from it)
@@ -1123,7 +1192,7 @@ const comeBack = (sim: Sim) => {
 };
 
 /** the look and the habits of somebody who comes back from an errand */
-export const dressBack = (p: Passenger, l: { role: string; side: Side }) => {
+export const dressBack = (p: Passenger, l: { role: string; side: Side; upTo?: number; workMs?: number }) => {
     p.role = l.role;
     p.side = l.side;
     p.hopper = false;
@@ -1131,6 +1200,13 @@ export const dressBack = (p: Passenger, l: { role: string; side: Side }) => {
     if (l.role === "sleeper") {
         p.sleeping = true;
         p.patienceMs = SLEEPER_PATIENCE_MS;
+    }
+    if (l.role === "plumber" && l.upTo !== undefined) {
+        // called to the leak: he comes in from the street and takes the stairs up to it (SCENES_PLAN.md: the plumber)
+        p.upTo = l.upTo;
+        p.back = { to: 0, ms: l.workMs || 0, role: "plumberback" };
+        p.patienceMs = SLEEPER_PATIENCE_MS;
+        p.climb = true;
     }
 };
 /** the sleepwalker never runs out of patience: he is asleep (he still leaves if a whole night passes) */
@@ -1144,9 +1220,13 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
     );
 
     if (car.actionCd <= 0) {
-        const leaving = riding(sim, car.id).find(
-            p => p.to === floor || (sim.alarmMs > 0 && floor === 0)
-        );
+        const out = riding(sim, car.id).filter(p => p.to === floor || (sim.alarmMs > 0 && floor === 0));
+        // the one who held hands gets out right after the other one
+        const leaving =
+            out.find(p => {
+                const m = handMate(sim, p);
+                return !!m && m.carId === car.id && m.state !== "riding";
+            }) || out[0];
         if (leaving) {
             // carId / place stay: they tell where the walk out begins
             if (sim.alarmMs > 0 && leaving.to !== floor) {
@@ -1505,8 +1585,21 @@ export const step = (sim: Sim, dtMs: number): Sim => {
         }
     }
     sim.passengers.forEach(p => {
+        // the other one is gone (gave up alone, was carried away, went home): the hand lets go and this one is an ordinary guest again
+        if (p.hand !== undefined && p.state === "waiting" && !stillPaired(sim, p)) {
+            p.hand = undefined;
+        }
         if (p.arriveMs > 0) {
             p.arriveMs -= dtMs;
+        }
+        if (p.swayMs !== undefined && p.swayMs > 0) {
+            p.swayMs -= dtMs; // the sleepwalker sways on the wrong floor
+        }
+        if (p.climb && p.state === "waiting" && p.arriveMs <= 0) {
+            // the plumber is in: on to the stairs (he never waits for a car on the way up)
+            p.climb = false;
+            p.state = "leaving";
+            p.timer = LEAVE_MS;
         }
         if (p.state === "waiting" && p.arriveMs <= 0) {
             if (p.coffeeMs > 0) {
@@ -1687,7 +1780,8 @@ export const step = (sim: Sim, dtMs: number): Sim => {
             !p.sleeping &&
             (effectiveWait(p) + (p.snubs * 10000 + p.tease * 5000) * sim.perks.calm >=
                 p.patienceMs ||
-                p.tease >= STORM_OFF_TEASE)
+                p.tease >= STORM_OFF_TEASE ||
+                mateGaveUp(sim, p))
         ) {
             if (p.size > 1 && p.kind !== "santa" && p.role !== "cyclist") {
                 // nobody on wheels takes the stairs (the cyclist does: the bike on his shoulder): they stay, and complain
@@ -2877,6 +2971,7 @@ export const poke = (sim: Sim, id: number, action: PokeAction): Mood | null => {
     if (p.sleeping) {
         // the sleepwalker wakes up (a click or a lift): ashamed, and he goes straight home now. It is no kind word and no teasing.
         p.sleeping = false;
+        p.swayMs = 0; // woken on the wrong floor: no more swaying, he calls the car home at once
         if (p.back && p.state === "waiting" && p.from !== p.back.to) {
             p.to = p.back.to;
         } else if (p.back && p.state === "waiting" && action === "click") {
@@ -2930,11 +3025,10 @@ export const poke = (sim: Sim, id: number, action: PokeAction): Mood | null => {
         }
         return "lifted";
     }
-    // a click on the cyclist rings his bell; a click on the lost cat (or the one in the lady's arms) gets a meow and a heart (SCENES_PLAN.md):
-    // neither is a kind word nor teasing
-    if (action === "click" && (p.role === "cyclist" || p.pet)) {
+    // a click on the lost cat (or the one in the lady's arms) gets a meow and a heart (SCENES_PLAN.md): neither a kind word nor teasing
+    if (action === "click" && p.pet) {
         p.held = false;
-        p.pokeMood = p.role === "cyclist" ? "bell" : "aww";
+        p.pokeMood = "aww";
         p.pokeMs = REACTION_MS;
         return p.pokeMood;
     }
@@ -2971,7 +3065,8 @@ export const poke = (sim: Sim, id: number, action: PokeAction): Mood | null => {
         : waiting
         ? SCOLDED[level]
         : (action === "drop" ? POKE_DROP : POKE_PLAIN)[level];
-    p.pokeMood = pool[(p.id * 3 + p.pokes) % pool.length];
+    // the cyclist is cheered like anybody (twice at most), and says thank you with two rings of his bell
+    p.pokeMood = cheered && p.role === "cyclist" ? "bell" : pool[(p.id * 3 + p.pokes) % pool.length];
     p.pokeMs = REACTION_MS;
     return p.pokeMood;
 };

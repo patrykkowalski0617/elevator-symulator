@@ -50,7 +50,7 @@ export const TOOLS: { [id: string]: ToolSpec } = {
     drill: { group: "dent", gap: 400, jitter: 0.8, effect: "The line of that one lobby loses 15% of its patience over 15 seconds. A knock on the wall stops it at once." },
     cat: { group: "lift", gap: 600, jitter: 0.8, effect: "Only in its third episode: when the cat is home, up to three people waiting on the lady's floor get 30% of their patience back." },
     pizza: { group: "story", gap: 140, jitter: 1.0, effect: "None." },
-    hands: { group: "story", gap: 120, jitter: 1.0, effect: "None." },
+    hands: { group: "story", gap: 120, jitter: 1.0, effect: "They board and get out together: they wait for a car with two free places." },
     sleeper: { group: "story", gap: 600, jitter: 0.8, effect: "None: he never runs out of patience and is not counted." },
     cyclist: { group: "story", gap: 150, jitter: 1.0, effect: "None, but the bike takes a second place in the car." },
     leak: { group: "story", gap: 900, jitter: 0.6, effect: "None: the plumber is at work and is not counted." }

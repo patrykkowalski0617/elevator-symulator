@@ -48,7 +48,10 @@ export type SoundId =
     | "knock"
     | "drip"
     | "meow"
-    | "bell";
+    | "bell"
+    | "catangry"
+    | "purr"
+    | "freewheel";
 
 export type Kit = { c: AudioContext; out: AudioNode; t: number };
 
@@ -806,6 +809,45 @@ export const SOUNDS: Def[] = [
             tone(k, { f: hz(A4), to: hz(A4 + 7), type: "triangle", a: 0.05, d: 0.22, v: 0.06 });
             tone(k, { f: hz(A4 + 7), to: hz(A4 - 3), type: "triangle", at: 0.2, d: 0.3, v: 0.06 });
             tone(k, { f: hz(A4 + 12), to: hz(A4 + 9), type: "square", at: 0.05, d: 0.4, v: 0.008 });
+        }
+    },
+    {
+        id: "catangry",
+        name: "Angry cat (stand-in)",
+        use: "The lost cat dashes through a lobby, out of the car: a hiss and a growl (public/sounds/catangry.mp3 replaces this).",
+        gap: 1.5,
+        gain: 0.5,
+        play: k => {
+            noise(k, { f: 3200, q: 0.8, a: 0.03, d: 0.5, v: 0.05 });
+            tone(k, { f: 180, to: 140, type: "sawtooth", at: 0.1, d: 0.5, v: 0.01 });
+        }
+    },
+    {
+        id: "purr",
+        name: "Purr (stand-in)",
+        use: "The cat in the lady's arms purrs now and then (public/sounds/purr.mp3 replaces this).",
+        gap: 2,
+        gain: 0.5,
+        play: k => {
+            for (let i = 0; i < 10; i++) {
+                noise(k, { f: 160, q: 1.5, at: i * 0.11, a: 0.03, d: 0.08, v: 0.05 });
+            }
+        }
+    },
+    {
+        id: "freewheel",
+        name: "Freewheel ticking",
+        use: "The cyclist walks his bike over a floor (not on the stairs, not in the car): the rear hub ticks like a cricket, fast and high, with a little room echo.",
+        gap: 0.2,
+        gain: 0.45,
+        play: k => {
+            // the pawls of the hub: short high clicks, evenly about 14 a second, each with a quiet echo off the lobby walls
+            for (let i = 0; i < 13; i++) {
+                const at = i * 0.071;
+                noise(k, { f: 6200, q: 7, at, a: 0.001, d: 0.012, v: 0.06 });
+                tone(k, { f: 4100, at, a: 0.001, d: 0.01, v: 0.008 });
+                noise(k, { f: 6200, q: 7, at: at + 0.045, a: 0.002, d: 0.02, v: 0.012 });
+            }
         }
     },
     {

@@ -175,6 +175,8 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
                 floor: p.from,
                 destination: p.to,
                 ...(p.state === "leaving" && p.fled && p.fleeCar !== undefined ? { carId: p.fleeCar, placeInCar: p.fleePlace === undefined ? 0 : p.fleePlace } : null),
+                // the sleepwalker who got out on the wrong floor: he steps out of the car's doors to the line (StickMan: not a walk in from the street)
+                ...(p.state === "waiting" && p.swayCar !== undefined && p.swayMs !== undefined && p.swayMs > 0 ? { fromCar: p.swayCar, carId: p.swayCar, placeInCar: p.swayPlace || 0 } : null),
                 // the engineer stands in front of the doors of the car he repairs
                 ...(p.state === "repairing" && p.fixCar >= 0 ? { carId: p.fixCar, placeInCar: 0, ...(p.carId !== null && p.carId !== p.fixCar ? { fromCar: p.carId } : null) } : null),
                 lifeState:

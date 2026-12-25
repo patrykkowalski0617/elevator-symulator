@@ -293,7 +293,7 @@ const Floor = ({
                 </Plant>
             ))}
             {/* the drilling neighbor, the leak, the lost cat (SCENES_PLAN.md) */}
-            <Happenings floor={floorNumber} side={side} width={dim.w} demo={!!isDemo} />
+            <Happenings floor={floorNumber} side={side} width={dim.w} demo={!!isDemo} windows={winAt} winW={26 * winScale} />
             {/* the fuse box: high on the wall by the stairs; a power cut lasts until the player clicks it */}
             {floorNumber === 0 && side === "left" ? <FuseBox demo={!!isDemo} /> : null}
             {xmas && floorNumber === 0 && side === "left" ? <XmasTree style={{ left: STAIR_X + stairW() + 3 }} /> : null}

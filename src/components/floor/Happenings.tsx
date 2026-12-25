@@ -7,6 +7,7 @@ import { Attrs } from "../stickman/Attrs";
 import { stampSay } from "../stickman/sayOrder";
 import { playAt } from "../../game/sound";
 import { catCoat } from "../../game/curiosities";
+import { CAT_COATS, catImg } from "../stickman/NewLooks";
 
 // THE NEW SCENES OF A LOBBY (SCENES_PLAN.md): the neighbor who drills behind the wall, the leak from the flat above, the lost cat.
 // The simulation does what counts (the line that loses patience, the plumber who rides, the cat that comes home: engine.ts and curiosities.ts);
@@ -276,60 +277,25 @@ const Bucket = styled.div`
     pointer-events: none;
     z-index: 3;
 `;
-/** the cat that runs through the lobby (the same coat as the one that comes home, data-v) */
+/** the cat that runs through the lobby (the same coat as the one that comes home, data-v): the OpenMoji cat on its four legs, stretched a little, as in a run */
 const RunCat = styled.div`
     position: absolute;
-    bottom: 1px;
+    bottom: -2px;
     left: 0;
-    width: 14px;
-    height: 8px;
+    width: 34px;
+    height: 30px;
     z-index: 4;
     cursor: pointer;
     pointer-events: auto;
     animation: ${dash} ${CAT_RUN_S}s linear both;
-    --coat: #d9822b;
-    --mark: #a85a14;
-    &[data-v="1"] { --coat: #2b2b2e; --mark: #111; }
-    &[data-v="2"] { --coat: #8e8e93; --mark: #5f5f66; }
-    &[data-v="3"] { --coat: #f2ede4; --mark: #d9822b; }
-    /* the body, low and long (running), the head with its ears, the tail up */
-    &::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        top: 3px;
-        width: 10px;
-        height: 4px;
-        border-radius: 3px;
-        background: repeating-linear-gradient(90deg, var(--coat) 0 1.5px, var(--mark) 1.5px 2.2px);
-        box-shadow: 9px -2px 0 -0.3px var(--coat);
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        transform: scaleX(1.12);
+        pointer-events: none;
     }
-    &[data-v="1"]::before,
-    &[data-v="2"]::before {
-        background: var(--coat);
-    }
-    &::after {
-        content: "";
-        position: absolute;
-        left: -4px;
-        top: 0;
-        width: 5px;
-        height: 1.5px;
-        background: var(--coat);
-        transform: rotate(-35deg);
-        border-radius: 1px;
-    }
-    & > s {
-        position: absolute;
-        left: 10px;
-        top: -1px;
-        width: 0;
-        height: 0;
-        border-left: 1.5px solid transparent;
-        border-right: 1.5px solid transparent;
-        border-bottom: 2.5px solid var(--coat);
-        filter: drop-shadow(2.5px 0 0 var(--coat));
-    }
+    ${CAT_COATS}
 `;
 /** the cat lady walks in from the far end, pins her note, walks back */
 const Lady = styled.div`
@@ -415,8 +381,35 @@ interface CatState {
     note?: boolean;
 }
 
+/** the middle of the bare wall of a lobby, where the neighbour drills: between the two windows, or the middle of the widest bare stretch
+ *  (`windows`: their left edges in % of the lobby, as Floor.tsx winAt; `winW`: a window in px). The stairs of the left lobby are no wall */
+export const wallMid = (width: number, side: "left" | "right", windows: number[], winW: number): number => {
+    const lo = side === "left" ? STAIR_X + stairW() + 10 : 4;
+    const hi = width - 4;
+    const panes = windows.map(at => [(at / 100) * width - 4, (at / 100) * width + winW + 4]).sort((a, b) => a[0] - b[0]);
+    if (panes.length >= 2) {
+        return Math.round((panes[0][1] + panes[1][0]) / 2);
+    }
+    const spans: number[][] = [];
+    let x = lo;
+    panes.forEach(([a, b]) => {
+        spans.push([x, Math.min(a, hi)]);
+        x = Math.max(x, b);
+    });
+    spans.push([x, hi]);
+    const best = spans.reduce((s, t) => (t[1] - t[0] > s[1] - s[0] ? t : s), spans[0]);
+    return Math.round((best[0] + best[1]) / 2);
+};
+
 /** the new scenes of one lobby; `width`: the lobby in px (the far end of it is where they happen) */
-export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width: number; demo?: boolean }> = ({ floor, side, width, demo = false }) => {
+export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width: number; demo?: boolean; windows?: number[]; winW?: number }> = ({
+    floor,
+    side,
+    width,
+    demo = false,
+    windows = [],
+    winW = 26
+}) => {
     const [drill, setDrill] = useState<DrillState | null>(null);
     const [leak, setLeak] = useState<LeakState | null>(null);
     const [cat, setCat] = useState<CatState | null>(null);
@@ -436,6 +429,7 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
     const near = side === "left" ? width - 6 : 6; // by the shafts
     const mid = Math.round(width * (side === "left" ? 0.52 : 0.34)); // between the windows (Floor.tsx winAt)
     const m = markOf(floor, side, demo);
+    const wall = wallMid(width, side, windows, winW); // the drill: in the middle of the wall, never on a window
 
     const stopDrill = (knocked: boolean) => {
         cancel("drill");
@@ -519,7 +513,7 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
             } else if (h.id === "catrun") {
                 cancel("cat");
                 setCat({ key: Date.now(), kind: "run" });
-                playAt("meow", side);
+                playAt("catangry", side); // it shot out of the car: hissing
                 after("cat", () => setCat(null), CAT_RUN_S + 0.2);
             } else if (h.id === "catsearch") {
                 cancel("cat");
@@ -557,10 +551,10 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
     const meow = () => playAt("meow", side, true);
     return (
         <>
-            {m.hole !== undefined ? <WallHole data-v={m.hole} style={{ left: far + 1 }} /> : null}
+            {m.hole !== undefined ? <WallHole data-v={m.hole} style={{ left: wall + 1 }} /> : null}
             {m.stain !== undefined || leak ? <Stain data-v={m.stain || 0} data-wet={leak && leak.phase !== "fixed" ? "" : undefined} style={{ left: far }} /> : null}
             {drill ? (
-                <DrillWall key={drill.key} data-on={drill.on ? "" : undefined} data-hammer={drill.hammer ? "" : undefined} style={{ left: far }} title="Knock on the wall" onClick={knock} onPointerDown={e => e.stopPropagation()}>
+                <DrillWall key={drill.key} data-on={drill.on ? "" : undefined} data-hammer={drill.hammer ? "" : undefined} style={{ left: wall }} title="Knock on the wall" onClick={knock} onPointerDown={e => e.stopPropagation()}>
                     <i />
                     <i />
                     <i />
@@ -568,7 +562,7 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
                 </DrillWall>
             ) : null}
             {wallSay ? (
-                <Bubble style={{ left: far }}>
+                <Bubble style={{ left: wall }}>
                     <Say long>{wallSay}</Say>
                 </Bubble>
             ) : null}
@@ -600,7 +594,7 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
                     onClick={meow}
                     style={{ ["--a" as any]: near + "px", ["--b" as any]: far - 10 + "px", ["--face" as any]: side === "left" ? -1 : 1 } as React.CSSProperties}
                 >
-                    <s />
+                    <img src={catImg(catCoat())} alt="" draggable={false} />
                 </RunCat>
             ) : null}
             {cat && cat.kind === "search" ? (

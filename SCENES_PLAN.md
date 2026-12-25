@@ -165,3 +165,15 @@ Ograniczenia techniczne (1 godzina gry = 10 s):
 
 Do sprawdzenia przez szefa: bot study rowerzysty (miejsce w kabinie), wpływ wiertarki (0.15) i kota (0.3) na balans.
 
+
+## POPRAWKI PO OGLĄDANIU (2026-12-25, uwagi użytkownika) — obowiązują zamiast starszych opisów w kartach
+
+- **Rowerzysta:** rower jest 2 razy większy i narysowany na środku ludzika, bo prowadzony rower jest tuż przy ciele. Kierownica (wyższy element) jest zawsze po stronie, w którą idzie (jak przód wózka). Na schodach, także w drodze do schodów, niesie rower na ramieniu. Uniesiony puszcza rower, który zostaje w kolejce. W windzie rower jest pokazany od przodu: pionowa opona, kierownica z chwytami, dzwonek, lampka, widelec i błotnik. Stoi po jego prawej ręce, czyli na ekranie po lewej. Klik pociesza go jak każdego (najwyżej 2 razy), a on dziękuje dzwonkiem („Ding ding! Thanks!”).
+- **Trzymający się za ręce:** nad parą jest jedno bijące serduszko, między głowami. Para jest zawsze razem: wsiada tylko razem (gdy w kabinie jest jedno wolne miejsce, puszcza ludzi za sobą), wysiada jedno po drugim i odchodzi w tę samą stronę. Gdy jedno zrezygnuje, idą oboje. Gdy jednego nie ma (przeniesiony na inne piętro, zrezygnował), drugie jest zwykłym gościem. Zgoda szefa, testy w newscenes.test.ts.
+- **Lunatyk:** na złym piętrze nie idzie do mieszkania. Wychodzi z kabiny pod drzwi, stoi i kołysze się ~6 s (SLEEPER_SWAY_MS), potem wzywa windę i jedzie do domu. Piżama jest jaskrawa, w jednym kolorze z czapką (oprócz białego pompona), łącznie ze spodniami. Ręce są w kolorze piżamy, odrobinę dłuższe i grubsze, uniesione na wysokość ramion i zawsze zwrócone w stronę chodzenia. Zimowa czapka nie wchodzi na nakrycia nowych postaci.
+- **Hydraulik:** najpierw kapie, a po ~10 s (PLUMBER_COMES_MS) hydraulik wchodzi z ulicy i idzie schodami na piętro zalania. Wiadro stawia dopiero, gdy rusza z tego piętra do mieszkania wyżej. Ma niebieskie ogrodniczki (szelki, mosiężne guziki, cały dół niebieski) na czerwonej koszuli.
+- **Wiertarka:** dziura i dymek są na środku gołej ściany, między oknami (wallMid w Happenings.tsx). Na telefonie, gdzie lewy hol nie ma okien, wiertarka jest zawsze w lewym holu. Dźwięk wiertarki dostarczy użytkownik (sample).
+- **Kot:** zamiast rysunku CSS jest emoji kota OpenMoji 1f408, stojącego na czterech łapach (nigdy siedzący). Kot czarny to 1f408-200d-2b1b, szary i trójkolorowy to ten sam kot przez filtr.
+- **Skrzynka z bezpiecznikami** (awaria prądu): działa przy pierwszym kliknięciu (akcja na pointerdown) i jest większa (16×20).
+- **Dźwięki kota (sample od użytkownika, public/sounds):** catangry.mp3 gra, gdy kot wybiega przez hol. purr.mp3 gra co 10–20 s, gdy kot jest na rękach. meow.mp3 gra co 10–20 s, gdy kot idzie z kimś, oraz po kliknięciu. Kot jest 2 razy większy.
+- **Wolnobieg roweru (syntezator, „freewheel”):** szybkie, wysokie cykanie (~14 na sekundę) z cichym echem. Słychać je tylko wtedy, gdy rowerzysta prowadzi rower po piętrze: przy wejściu z ulicy, przy wsiadaniu i przy wysiadaniu. Nie słychać go na schodach ani w kabinie.

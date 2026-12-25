@@ -3,7 +3,7 @@ import { WinterWear } from "./Winter";
 import { Carry } from "./Carry";
 import { isSoundFrozen, isWhistlerSounding, panOfPerson, playAt } from "../../game/sound";
 import { catCoat } from "../../game/curiosities";
-import { PizzaBoxes, Helmet, Bike, Pajamas, NightCap, PlumberKit, PlumberCap, CatPet, HandArm } from "./NewLooks";
+import { PizzaBoxes, Helmet, Bike, BikeFront, Pajamas, NightCap, PlumberKit, PlumberCap, CatPet, catImg, HandArm, Overalls } from "./NewLooks";
 
 import { Attrs, attrKey, HeadWear } from "./Attrs";
 import React, { useContext, useEffect, useRef, useState } from "react";
@@ -229,7 +229,7 @@ const SAYS: { [mood: string]: string | string[] } = {
     sniffing: ["Mmm, pizza!", "Is that for me?", "Pepperoni?", "Now I'm hungry.", "That smells so good!", "Lucky neighbors!", "Extra cheese?", "I want one too!"],
     drilled: ["Again?!", "Not now!", "Every single day...", "My ears!", "Is he building a tunnel?", "Can you hear that?"],
     drip: ["Is it raining in here?!", "Not again...", "The ceiling is leaking!", "Somebody call a plumber!", "Drip, drip, drip..."],
-    bell: ["Ding ding!", "Excuse me, bike coming through!"]
+    bell: ["Ding ding! Thanks!", "Thank you! Ding ding!"]
 };
 
 // The characters say who they are when they walk in: one line, once, so that the tower is full of people and not of stick figures.
@@ -423,6 +423,24 @@ const StickMan = ({ data, index }: StickManProps) => {
             : data.kind === "santa" && (simMood === "quitting" || simMood === "stormoff")
             ? "santastairs"
             : simMood;
+    // the way the person faces: the front of a chair, a stroller or a bike points the way he goes
+    const facesLeft = (() => {
+        if (lifeState === "stairs") {
+            const up = data.destination > (floor || 0);
+            const flipped = floor !== undefined && floor % 2 === 1;
+            return !(up !== flipped);
+        }
+        if (lifeState === "give-up") {
+            return true; // the stairs are on the left
+        }
+        if (lifeState === "exiting") {
+            return side !== "right";
+        }
+        if (lifeState === "wait-for-car" || lifeState === "get-into-car") {
+            return side === "right"; // towards the shafts
+        }
+        return false;
+    })();
     // looking at the phone, the head is bowed (and what is worn on it turns with it)
     const phoneNow = mood === "phone";
     // the head is bowed over the phone: whatever is worn on it turns with it (the same turn as the music lover's headphones)
@@ -485,9 +503,9 @@ const StickMan = ({ data, index }: StickManProps) => {
         pizza: "#c62828",
         pizzaback: "#c62828",
         cyclist: "#cddc39", // a high-visibility vest
-        plumber: "#1f3a68",
-        plumberback: "#1f3a68",
-        sleeper: ["#7e8bc9", "#7fbfb5", "#d98ca7"][((id || 0) >>> 0) % 3] // the pajamas (their pattern is drawn over them)
+        plumber: "#d32f2f", // a red shirt (the blue overalls are drawn over it: Overalls)
+        plumberback: "#d32f2f",
+        sleeper: ["#4f5dff", "#00b39a", "#ff4f9a"][((id || 0) >>> 0) % 3] // the pajamas, bright, so that he stands out in the night lobby (their pattern is drawn over them)
     };
     const color =
         data.kind === "tech"
@@ -496,7 +514,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             ? "#c8202a" // Santa: a red coat (the hat, the beard and the belt are in Attrs, the sack is his gear)
             : data.vip
             ? "#3d4352" // the VIP and the investors: a gray suit, a red tie (Attrs) and a briefcase
-            : (data.look && roleColor[data.look]) || (data.bags ? "#c98a2b" : vivid(floorColor({ numberOfFloors, floorNumber: destination })));
+            : (data.look && roleColor[data.look]) || vivid(floorColor({ numberOfFloors, floorNumber: destination }));
 
     setSayOwner(id !== undefined ? id : -1 - index, color);
     const sayId = id !== undefined ? id : -1 - index;
@@ -517,6 +535,50 @@ const StickMan = ({ data, index }: StickManProps) => {
             cancelAnimationFrame(second);
         };
     }, [arrived]);
+
+    // the cyclist's freewheel ticks while he walks the bike over a floor: walking in from the street, into the car, out of it
+    // (not on the stairs, where the bike is on his shoulder, and not in the car)
+    const walkIn = useRef(cameFromOutside);
+    useEffect(() => {
+        if (data.look !== "cyclist") {
+            return;
+        }
+        const s = lifeState === "exiting" ? 5 : lifeState === "get-into-car" ? 0.6 : lifeState === "wait-for-car" && walkIn.current ? 1.8 : 0;
+        walkIn.current = false;
+        if (!s) {
+            return;
+        }
+        const end = Date.now() + s * 1000;
+        let timer = 0;
+        const tick = () => {
+            if (!isSoundFrozen()) {
+                playAt("freewheel", panOfPerson(id));
+            }
+            if (Date.now() + 920 < end) {
+                timer = window.setTimeout(tick, 920);
+            }
+        };
+        tick();
+        return () => window.clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [lifeState, data.look]);
+    // the cat's own sounds now and then, while it is on the screen: a meow when it walks with somebody, a purr in the lady's arms
+    useEffect(() => {
+        if (!data.pet) {
+            return;
+        }
+        const sound = data.pet === "catarms" ? "purr" : "meow";
+        let timer = 0;
+        const next = () => {
+            if (!isSoundFrozen()) {
+                playAt(sound, panOfPerson(id));
+            }
+            timer = window.setTimeout(next, 10000 + Math.random() * 10000);
+        };
+        timer = window.setTimeout(next, 1500 + Math.random() * 4000);
+        return () => window.clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [data.pet]);
 
     const lift = () => {
         if (press.current && !press.current.lifted && id !== undefined) {
@@ -613,27 +675,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             data.kind === "elder" ||
             data.kind === "santa" ||
             (data.kind === "kid" && !data.noBalloon) ? (
-                <Gear
-                    kind={data.kind}
-                    faceLeft={(() => {
-                        // the front of a chair or stroller points the way the person goes
-                        if (lifeState === "stairs") {
-                            const up = data.destination > (floor || 0);
-                            const flipped = floor !== undefined && floor % 2 === 1;
-                            return !(up !== flipped);
-                        }
-                        if (lifeState === "give-up") {
-                            return true; // the stairs are on the left
-                        }
-                        if (lifeState === "exiting") {
-                            return side !== "right";
-                        }
-                        if (lifeState === "wait-for-car" || lifeState === "get-into-car") {
-                            return side === "right"; // towards the shafts
-                        }
-                        return false;
-                    })()}
-                />
+                <Gear kind={data.kind} faceLeft={facesLeft} />
             ) : null}
             <Walk
                 walking={
@@ -684,7 +726,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                                 {data.look === "cleaner" ? <FlatCap tone={3} /> : null}
                                 {data.look === "pizza" || data.look === "pizzaback" ? <FlatCap tone={0} /> : null}
                                 {data.look === "cyclist" ? <Helmet data-v={((id || 0) >>> 0) % 4} /> : null}
-                                {data.look === "sleeper" ? <NightCap data-v={((id || 0) >>> 1) % 3} /> : null}
+                                {data.look === "sleeper" ? <NightCap data-v={((id || 0) >>> 1) % 3} style={{ ["--pj" as any]: color } as React.CSSProperties} /> : null}
                                 {data.look === "plumber" || data.look === "plumberback" ? <PlumberCap /> : null}
                                 <WinterWear id={data.id} kind={data.kind} look={data.look} bags={data.bags} bow={bowStyle} color={color} />
                             <Carry id={data.id} plain={!data.look && !data.vip && !data.late && !data.bags && !data.parcel && !data.paint && (!data.kind || data.kind === "person")} side={side} bow={bowStyle} />
@@ -700,19 +742,31 @@ const StickMan = ({ data, index }: StickManProps) => {
                             ) : null}
                             {data.look === "cleaner" ? <CleanerKit /> : null}
                             {data.look === "pizza" ? <PizzaBoxes data-v={[1, 1, 2, 1, 3][((id || 0) >>> 0) % 5]} data-can={((id || 0) >>> 0) % 4 === 1 ? "" : undefined} data-level={mood === "lifted" ? "" : undefined} /> : null}
+                            {data.look === "plumber" || data.look === "plumberback" ? <Overalls /> : null}
                             {data.look === "plumber" || data.look === "plumberback" ? <PlumberKit /> : null}
-                            {data.look === "sleeper" ? <Pajamas data-v={((id || 0) >>> 0) % 3} data-left={side === "right" ? "" : undefined} /> : null}
-                            {/* lifted, the cyclist lets go of his bike and the cat jumps out of the arms (they are never carried through the air) */}
-                            {data.look === "cyclist" && mood !== "lifted" ? (
-                                <Bike data-v={((id || 0) >>> 0) % 5} data-left={(side || "left") === "left" ? "" : undefined}>
+                            {data.look === "sleeper" ? <Pajamas data-v={((id || 0) >>> 0) % 3} data-left={facesLeft ? "" : undefined} style={{ ["--pj" as any]: color } as React.CSSProperties} /> : null}
+                            {/* lifted, the cyclist lets go of his bike (it stays standing, below MoodBody) and the cat jumps out of the arms (they are never carried through the air) */}
+                            {/* walked right at his side (drawn across his body); on the way to the stairs and on them, on his shoulder */}
+                            {/* in the cabin the bike is turned to face the doors, like him: seen from the front, in his second place */}
+                            {data.look === "cyclist" && lifeState === "in-car" ? (
+                                <BikeFront data-v={((id || 0) >>> 0) % 5}>
+                                    <b />
+                                    <s />
+                                </BikeFront>
+                            ) : null}
+                            {data.look === "cyclist" && mood !== "lifted" && lifeState !== "in-car" ? (
+                                <Bike
+                                    data-v={((id || 0) >>> 0) % 5}
+                                    data-left={facesLeft ? "" : undefined}
+                                    data-carry={lifeState === "stairs" || lifeState === "give-up" ? "" : undefined}
+                                >
                                     <b />
                                     <s />
                                 </Bike>
                             ) : null}
                             {data.pet && mood !== "lifted" ? (
-                                <CatPet data-v={catCoat()} data-arms={data.pet === "catarms" ? "" : undefined}>
-                                    <s />
-                                    <b />
+                                <CatPet data-v={catCoat()} data-arms={data.pet === "catarms" ? "" : undefined} data-left={facesLeft ? "" : undefined}>
+                                    <img src={catImg(catCoat())} alt="" draggable={false} />
                                 </CatPet>
                             ) : null}
                             {data.hand !== undefined && lifeState === "wait-for-car" && !data.errand && mood !== "lifted" ? (
@@ -733,6 +787,17 @@ const StickMan = ({ data, index }: StickManProps) => {
                 </div>
             </Walk>
             </MoodBody>
+            {/* lifted, the cyclist lets go of the bike: it stays standing where he stood (outside MoodBody, so it does not rise and swing with him) */}
+            {data.look === "cyclist" && mood === "lifted" ? (
+                <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 35, transform: `scale(${PERSON_SCALE})`, transformOrigin: "bottom center", pointerEvents: "none" }}>
+                    <div style={{ position: "absolute", left: 0, top: 0, width: 10, height: 35 }}>
+                        <Bike data-v={((id || 0) >>> 0) % 5} data-left={facesLeft ? "" : undefined} style={{ left: -17 }}>
+                            <b />
+                            <s />
+                        </Bike>
+                    </div>
+                </div>
+            ) : null}
             <Above style={{ marginBottom: mood === "lifted" ? 25 : 4 }}>
             {patience !== undefined ? (
                 <PatienceBox>

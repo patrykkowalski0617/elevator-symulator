@@ -22,7 +22,7 @@ import { Progress, saveProgress } from "../../game/storage";
 import { RunPlan, isOpen, LEVEL_STEP_S } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
 import { offHours } from "../../game/hours";
-import { CuriosityState, SURPRISE_GAP, WORKERS, WORKER_S, workerFree, canApplyCuriosity, COSTUMED, dressArrivals, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget, CAT_EPISODES, catEpisode, catPlayed, catOnScreen, setCatHome, stopDrill } from "../../game/curiosities";
+import { CuriosityState, SURPRISE_GAP, WORKERS, WORKER_S, workerFree, canApplyCuriosity, COSTUMED, dressArrivals, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget, CAT_EPISODES, catEpisode, catPlayed, catOnScreen, setCatHome, stopDrill, plumberOut } from "../../game/curiosities";
 import { KNOCK_EVENT, happen } from "../floor/Happenings";
 import { launchSurprise } from "./surprises";
 import { SceneRoom, newSceneRoom, lobbyCrowd, windowCrowd, roomBlocks, SCENE_ROOM_S, SEEK_GIVE_UP_S, EXEMPT } from "../../game/sceneroom";
@@ -282,7 +282,7 @@ const beat = (d: HeartbeatDeps) => {
     // one worker of the building at a time: the painter or the cleaner riding down still counts
     const room0 = run.current.room;
     const workerBusy =
-        t < (run.current.workerUntil || 0) || sim.passengers.some(p => p.paint || p.cleaner || p.role === "plumber" || p.role === "plumberback") || (!!room0 && !!room0.seeking && WORKERS.includes(room0.seeking.id));
+        t < (run.current.workerUntil || 0) || sim.passengers.some(p => p.paint || p.cleaner || p.role === "plumber" || p.role === "plumberback") || plumberOut(sim) || (!!room0 && !!room0.seeking && WORKERS.includes(room0.seeking.id));
     const workerIn = (id: string) => {
         if (WORKERS.includes(id)) {
             run.current.workerUntil = t + (WORKER_S[id] || 60);
@@ -425,7 +425,8 @@ const beat = (d: HeartbeatDeps) => {
     // fixed (he comes back down for his bucket), the lost cat walks out on its own floor; and the end of a drill
     const mk = run.current.marked || (run.current.marked = {});
     sim.passengers.forEach(p => {
-        if (p.role === "plumber" && (p.state === "leaving" || p.state === "stairs") && p.upTo !== undefined && !mk["b" + p.id]) {
+        // (the bucket goes down when he leaves the floor of the leak for the flat above, not when he starts up the stairs from the street)
+        if (p.role === "plumber" && (p.state === "leaving" || p.state === "stairs") && p.upTo !== undefined && p.from === p.upTo - 1 && !mk["b" + p.id]) {
             mk["b" + p.id] = true;
             happen({ id: "bucket", floor: p.upTo - 1, side: "left" });
         } else if (p.role === "plumberback" && !mk["f" + p.id]) {

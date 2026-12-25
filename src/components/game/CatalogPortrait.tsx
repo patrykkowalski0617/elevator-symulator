@@ -8,7 +8,7 @@ import { lively } from "../stickman/sayOrder";
 import { Attrs } from "../stickman/Attrs";
 import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers, FartCloud, PartyHat, HeadGear, DogPet, Woof, Headphones, MusicNotes, Thermos, ThermosHolder, ShoppingBags, ParcelBox, FlatCap, PaintKit, Hat } from "../stickman/StickManStyled";
 import { BucketHand, CanKit, MopKit } from "../floor/scenes";
-import { PizzaBoxes, Helmet, Bike, Pajamas, NightCap, PlumberKit, PlumberCap, HandArm } from "../stickman/NewLooks";
+import { PizzaBoxes, Helmet, Bike, Pajamas, NightCap, PlumberKit, PlumberCap, HandArm, Overalls } from "../stickman/NewLooks";
 
 // A still portrait of a kind of guest for the catalog card. The body, the face and the gear are the building's own pieces, and what makes the
 // character recognisable (hat, glasses, flag, lollipop, ...) comes from the same table as in the building (stickman/Attrs.tsx): the portrait,
@@ -221,7 +221,7 @@ const FIGURES: { [id: string]: Figure[] } = {
         </>
     ) }],
     nightshift: [{ move: "slump", color: "#2c4f86", face: FACES.yawning, yawny: true, body: <ThermosHolder><Thermos /></ThermosHolder> }],
-    shopper: [{ move: "sway", color: "#c98a2b", face: FACES.calm, head: (
+    shopper: [{ move: "sway", color: "#3a7bbf", face: FACES.calm, head: (
         <>
             <ShoppingBags />
             <HeadGear gear="sun" />
@@ -244,10 +244,10 @@ const FIGURES: { [id: string]: Figure[] } = {
         { move: "sway", color: GUEST, face: FACES.chatting, head: <HandArm data-to="right" /> },
         { move: "sway", color: OTHER, face: FACES.chatting, head: <HandArm data-to="left" /> }
     ],
-    sleeper: [{ move: "wobble", color: "#7e8bc9", face: FACES.sleepwalk, mood: "sleepwalk", head: (
+    sleeper: [{ move: "wobble", color: "#4f5dff", face: FACES.sleepwalk, mood: "sleepwalk", head: (
         <>
-            <NightCap data-v={0} />
-            <Pajamas data-v={0} />
+            <NightCap data-v={0} style={{ ["--pj" as any]: "#4f5dff" } as React.CSSProperties} />
+            <Pajamas data-v={0} style={{ ["--pj" as any]: "#4f5dff" } as React.CSSProperties} />
         </>
     ) }],
     cyclist: [{ move: "sway", color: "#cddc39", face: FACES.calm, head: (
@@ -259,8 +259,9 @@ const FIGURES: { [id: string]: Figure[] } = {
             </Bike>
         </>
     ) }],
-    leak: [{ move: "sway", color: "#1f3a68", face: FACES.calm, head: (
+    leak: [{ move: "sway", color: "#d32f2f", face: FACES.calm, head: (
         <>
+            <Overalls />
             <PlumberCap />
             <PlumberKit />
         </>

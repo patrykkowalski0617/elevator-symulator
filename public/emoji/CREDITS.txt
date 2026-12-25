@@ -9,3 +9,6 @@ The weather and the seasons (the weather tab of the catalog, the test lab) use t
 1f384 (Christmas tree), 2600 (sun), 2601 (cloud), 1f327 (cloud with rain), 26c8 (cloud with lightning and rain), 1f32b (fog),
 1f328 (cloud with snow), 1f976 (cold face), 1f3dc (desert), 1f326 (sun behind rain cloud), 1f30a (water wave), 2744 (snowflake),
 1f338 (cherry blossom), 1f342 (fallen leaf), 1f334 (palm tree).
+
+The lost cat of the new scenes (stickman/NewLooks.tsx CatPet, floor/Happenings.tsx) uses these OpenMoji icons, CC BY-SA 4.0, files unchanged
+(the gray and the calico coats are the same file through a CSS filter): 1f408 (cat), 1f408-200d-2b1b (black cat).

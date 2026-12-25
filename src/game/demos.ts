@@ -993,7 +993,7 @@ DEMOS.sleeper = {
         p.hopper = false;
         p.phoneAt = -1;
         p.patienceMs = 600000;
-        p.back = { to: 3, ms: 2500, role: "sleeper" };
+        p.back = { to: 3, ms: 4000, role: "sleeper" };
     }
 };
 DEMOS.cyclist = {
@@ -1012,8 +1012,8 @@ if (!CYCLIST_ON) {
 DEMOS.leak = {
     floors: 4,
     cars: 1,
-    lengthS: 60,
-    look: "It drips from the ceiling of the first floor; the plumber rides up, puts a bucket under the drops, fixes the pipe upstairs and rides down.",
+    lengthS: 75,
+    look: "It drips from the ceiling of the first floor; then the plumber walks in from the street, takes the stairs up, puts a bucket under the drops, fixes the pipe upstairs and rides down.",
     setup: sim => {
         sim.clockH = 12;
         leakAt(sim, 1);
@@ -1021,7 +1021,7 @@ DEMOS.leak = {
     tick: (sim, ms, st) => {
         once(st, "leak", ms, 500, () => happening("leak", 1, "left"));
         sim.passengers.forEach(p => {
-            if (p.role === "plumber" && (p.state === "leaving" || p.state === "stairs")) {
+            if (p.role === "plumber" && (p.state === "leaving" || p.state === "stairs") && p.from === 1) {
                 once(st, "bucket", ms, 0, () => happening("bucket", 1, "left"));
             }
             if (p.role === "plumberback") {

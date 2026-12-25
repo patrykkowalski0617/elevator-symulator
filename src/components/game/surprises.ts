@@ -1,4 +1,5 @@
 import { ARRIVE_MS, Sim, spawn } from "../../simulation/engine";
+import { socketSide } from "../../layout";
 import {
     CAT_EPISODES,
     COSTUMED,
@@ -178,7 +179,12 @@ const newOne = (sim: Sim, id: string, rnd: () => number, force: boolean, at?: { 
         return true;
     }
     if (id === "drill") {
-        let place = busiestLobby(sim);
+        // on a phone the left lobby has no windows: the neighbour drills there, in the middle of its bare wall
+        let place = socketSide.left ? (lineOf(sim, longestLeftLine(sim), "left").length ? { floor: longestLeftLine(sim), side: "left" as const } : null) : busiestLobby(sim);
+        if (!place && socketSide.left && force) {
+            place = { floor: at ? at.floor : longestLeftLine(sim), side: "left" };
+            twoWaiting(sim, place.floor, place.side);
+        }
         if (!place) {
             if (!force) {
                 return false;

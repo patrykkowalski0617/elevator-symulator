@@ -291,7 +291,8 @@ const hash = (n: number, salt: number): number => {
 
 // those who wear something on the head all year round: the engineer's hard hat, the elderly regular's cap, the courier, the quarrelling neighbors, the shopper's
 // straw hat, the dog walker, the inspector, the party guests, the cleaner and the music lover's headphones
-const OWN_HEADWEAR = ["courier", "quarrel0", "quarrel1", "dog", "inspector", "party", "cleaner", "music"];
+// (the new characters too, SCENES_PLAN.md: the pizza cap, the bike helmet, the nightcap, the plumber's cap: a winter hat never goes over them)
+const OWN_HEADWEAR = ["courier", "quarrel0", "quarrel1", "dog", "inspector", "party", "cleaner", "music", "pizza", "pizzaback", "cyclist", "sleeper", "plumber", "plumberback"];
 export const hasOwnHeadwear = (d: { kind?: string; look?: string; bags?: boolean }): boolean =>
     d.kind === "tech" || d.kind === "elder" || d.kind === "santa" || !!d.bags || (!!d.look && OWN_HEADWEAR.indexOf(d.look) >= 0);
 

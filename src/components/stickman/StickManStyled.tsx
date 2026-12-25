@@ -413,6 +413,11 @@ export const placeStyle = (p: PlaceProps): PlaceStyle => {
         }
     } else if (lifeState === "from-coffee" || lifeState === "from-charge") {
         st.left = inLine;
+    } else if (lifeState === "wait-for-car" && p.arriving && fromCar !== undefined) {
+        // he got out of a car into this line (the sleepwalker on the wrong floor): the first frame stands him in the car's doors, then he walks to the line
+        st.left = side === "right" ? fromRightToCar : `calc(100% + ${4 + CAR_PAD}px + ${cw}px * ${fromCar} + ${sl}px * ${placeInCar || 0})`;
+        st.marginLeft = "0px";
+        st.opacity = 1;
     } else if (lifeState === "wait-for-car") {
         st.left = inLine;
         // new arrivals walk in from the edge of the building: they start just inside the outer wall, never behind it
@@ -710,20 +715,21 @@ export const PhoneHeld = styled.i<{ left: boolean }>`
     }
 `;
 
-// the shopping: a bag in each hand
+// the shopping: two bags held in front of the body, one on each side, inside the outline of the body (10 px)
 export const ShoppingBags = styled.i`
     position: absolute;
-    left: -5px;
+    left: 0;
     top: 19px;
-    width: 16px;
+    width: 10px;
     height: 9px;
+    z-index: 2;
     pointer-events: none;
     &::before,
     &::after {
         content: "";
         position: absolute;
         top: 0;
-        width: 5px;
+        width: 4px;
         height: 8px;
         box-sizing: border-box;
         background: #c28a54;

@@ -22,8 +22,8 @@ const nudge = keyframes`
 
 const Box = styled(Hotspot)`
     top: 3px;
-    width: 12px;
-    height: 15px;
+    width: 16px;
+    height: 20px;
     z-index: 11;
     svg {
         display: block;
@@ -37,8 +37,8 @@ const Ring = styled.i`
     position: absolute;
     left: -5px;
     top: -4px;
-    width: 22px;
-    height: 23px;
+    width: 26px;
+    height: 28px;
     border-radius: 50%;
     border: 2px solid #ffd21f;
     box-shadow: 0 0 6px 2px rgba(255, 210, 31, 0.8);
@@ -75,9 +75,19 @@ export const FuseBox: React.FC<{ demo: boolean }> = ({ demo }) => {
             title={out ? "Fuse box: click to restore the power" : "Fuse box"}
             aria-label={out ? "Fuse box: click to restore the power" : "Fuse box"}
             style={{ left: STAIR_X + stairW() + 6 }}
+            // the press itself restores the power: the building under the box takes the pointer on a press (and the people walking past
+            // redraw it), so a click (the press and the release on the same box) was often lost and only a later one worked
+            onPointerDown={e => {
+                e.stopPropagation();
+                if (out) {
+                    window.dispatchEvent(new CustomEvent(FUSE_EVENT, { detail: { demo } }));
+                }
+            }}
             onClick={e => {
                 e.stopPropagation();
-                window.dispatchEvent(new CustomEvent(FUSE_EVENT, { detail: { demo } }));
+                if (e.detail === 0) {
+                    window.dispatchEvent(new CustomEvent(FUSE_EVENT, { detail: { demo } })); // the keyboard (Enter, Space)
+                }
             }}
         >
             {out ? <Ring /> : null}

@@ -69,23 +69,98 @@ test("the drill costs only the line of its own lobby, and a knock stops it", () 
     expect(a.waitedMs - b.waitedMs).toBeCloseTo(w, -2);
 });
 
-test("the plumber rides to the leak, climbs to the flat above, and rides down from the leak afterwards", () => {
+test("it drips first; the plumber comes in later, takes the stairs to the leak and to the flat above, and rides down from the leak afterwards", () => {
     const sim = createSim(5, 1);
     sim.clockH = 12;
     expect(leakAt(sim, 2)).toBe(true);
+    expect(sim.passengers.some(q => q.role === "plumber")).toBe(false); // called: not in yet
+    run(sim, 9000);
+    expect(sim.passengers.some(q => q.role === "plumber")).toBe(false);
+    expect(run(sim, 3000, () => sim.passengers.some(q => q.role === "plumber"))).toBeGreaterThan(-1);
     const p = sim.passengers.find(q => q.role === "plumber")!;
     expect(offScore(p)).toBe(true);
     expect([p.from, p.to, p.upTo]).toEqual([0, 2, 3]);
+    // up on foot, never in a car
+    let rode = false;
+    run(sim, 60000, () => {
+        rode = rode || p.state === "riding" || p.state === "boarding";
+        return p.state === "stairs" && p.from === 2;
+    });
+    expect(rode).toBe(false);
     expect(run(sim, 240000, () => sim.passengers.some(q => q.role === "plumberback"))).toBeGreaterThan(0);
     const back = sim.passengers.find(q => q.role === "plumberback")!;
     expect([back.from, back.to, back.side]).toEqual([2, 0, "left"]);
 });
 
-test("the cyclist stays switched off until the bot study", () => {
+test("the cyclist is on (bot study s16cyc) and rides only in his commuting hours", () => {
     const sim = createSim(5, 1);
-    sim.clockH = 7;
-    expect(CYCLIST_ON).toBe(false);
+    expect(CYCLIST_ON).toBe(true);
+    sim.clockH = 12;
     expect(canApplyCuriosity(sim, "cyclist")).toBe(false);
+    sim.clockH = 23;
+    expect(canApplyCuriosity(sim, "cyclist")).toBe(false);
+});
+
+// the two who hold hands keep together (SCENES_PLAN.md: holding hands)
+const ready = (ps: Sim["passengers"]) =>
+    ps.forEach(p => {
+        p.arriveMs = 0;
+        p.side = "left";
+        p.patienceMs = 600000;
+        p.phoneAt = -1;
+        p.hopper = false;
+    });
+
+test("the two who hold hands never get in alone, and do not hold up the people behind them", () => {
+    const sim = createSim(5, 1);
+    sim.passengers.length = 0;
+    spawn(sim, 0, 4, 3); // three fill the car up to one place
+    spawn(sim, 0, 3, 2); // the pair
+    spawn(sim, 0, 4, 1); // one more behind them
+    ready(sim.passengers);
+    const [a, b] = sim.passengers.slice(3, 5);
+    const last = sim.passengers[5];
+    a.hand = 0;
+    b.hand = 1;
+    expect(run(sim, 30000, () => sim.cars[0].phase !== "open" && sim.passengers.some(p => p.state === "riding"))).toBeGreaterThan(0);
+    run(sim, 1500);
+    // one place was left: the pair stays together in line and the one behind them got it
+    expect([a.state, b.state]).toEqual(["waiting", "waiting"]);
+    expect(last.carId).toBe(0);
+    expect(last.state === "riding" || last.state === "boarding").toBe(true);
+    // the next car takes both, and they get out on their floor one right after the other
+    expect(run(sim, 120000, () => a.state === "riding" || b.state === "riding")).toBeGreaterThan(0);
+    run(sim, 3000);
+    expect([a.state, b.state]).toEqual(["riding", "riding"]);
+    expect(run(sim, 60000, () => a.state === "exiting" && b.state === "exiting")).toBeGreaterThan(0);
+});
+
+test("the two who hold hands: when one of them is gone, the other one is an ordinary guest again; when one gives up, both go", () => {
+    const sim = createSim(5, 1);
+    sim.cars[0].oos = true; // no car comes
+    sim.passengers.length = 0;
+    spawn(sim, 2, 0, 2);
+    ready(sim.passengers);
+    const [a, b] = sim.passengers;
+    a.hand = 0;
+    b.hand = 1;
+    // the player drops one of them on another floor: the hand lets go
+    a.from = 4;
+    run(sim, 200);
+    expect(a.hand).toBeUndefined();
+    expect(b.hand).toBeUndefined();
+    // a new pair: one runs out of patience, the other goes up the stairs with him
+    spawn(sim, 3, 0, 2);
+    const [c, d] = sim.passengers.slice(2);
+    ready([c, d]);
+    c.hand = 0;
+    d.hand = 1;
+    c.patienceMs = 1000;
+    const before = sim.gaveUp;
+    expect(run(sim, 5000, () => c.state === "leaving")).toBeGreaterThan(-1);
+    run(sim, 300);
+    expect([c.state, d.state]).toEqual(["leaving", "leaving"]);
+    expect(sim.gaveUp - before).toBe(2);
 });
 
 test("the lost cat comes home: the people waiting on its floor are touched", () => {
@@ -107,4 +182,39 @@ test("the lost cat comes home: the people waiting on its floor are touched", () 
     const before = w.soothedMs;
     expect(run(sim, 60000, () => c.state === "exiting")).toBeGreaterThan(0);
     expect(w.soothedMs - before).toBeGreaterThanOrEqual(600000 * 0.3 - 1);
+});
+
+test("the sleepwalker gets out on the wrong floor, stands there swaying, and rides back home in the car", () => {
+    const sim = createSim(5, 1);
+    sim.clockH = 0;
+    sim.passengers.length = 0;
+    expect(sleeperOut(sim, () => 0.9)).toBe(true);
+    const p = sim.passengers.find(q => q.role === "sleeper")!;
+    const home = p.from;
+    const wrong = p.to;
+    p.arriveMs = 0;
+    expect(run(sim, 60000, () => p.state === "waiting" && p.from === wrong)).toBeGreaterThan(-1);
+    expect(p.to).toBe(home); // he never went into a flat there: he waits for the car home
+    expect(p.swayMs).toBeGreaterThan(0);
+    expect(run(sim, 90000, () => p.state === "exiting")).toBeGreaterThan(-1);
+    expect(p.to).toBe(home);
+});
+
+test("the cyclist is cheered like anybody, twice at most, and thanks with his bell", () => {
+    const sim = createSim(5, 1);
+    sim.cars[0].oos = true;
+    sim.passengers.length = 0;
+    spawn(sim, 0, 3, 1);
+    ready(sim.passengers);
+    const p = sim.passengers[0];
+    p.role = "cyclist";
+    p.size = 2;
+    expect(poke(sim, p.id, "click")).toBe("bell");
+    expect(p.cheers).toBe(1);
+    run(sim, 3000);
+    expect(poke(sim, p.id, "click")).toBe("bell");
+    expect(p.cheers).toBe(2);
+    run(sim, 3000);
+    expect(poke(sim, p.id, "click")).not.toBe("bell"); // used up: he scolds like anybody
+    expect(p.cheers).toBe(2);
 });
