@@ -9,7 +9,7 @@ import {
     HoldSign,
     Decor,
     Speaker,
-    AlarmLamp,
+    AlarmFlash,
     AlarmGlow,
     NightShade,
     DayLight,
@@ -271,11 +271,11 @@ const Floor = ({
                 </FloorNumber>
             ) : null}
             {isDemo ? null : <WallWear floor={floorNumber} side={side} width={dim.w} height={dim.h} windows={winAt} alarm={alarm} />}
-            <NightShade side={side} data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? "n" + scene.active.key : "night"} />
+            <NightShade side={side} data-alarm={alarm ? "" : undefined} data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? "n" + scene.active.key : "night"} />
             <DayLight windows={winAt} side={side} />
             {scene.active && scene.active.id === "bulb" ? <DayLight windows={winAt} side={side} dead key={"m" + scene.active.key} /> : null}
             {flare ? <Burst glow={false} /> : null}
-            <HallLamp at={lampAt} data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? scene.active.key : "lamp"} />
+            <HallLamp at={lampAt} data-alarm={alarm ? "" : undefined} data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? scene.active.key : "lamp"} />
             {/* a phone has narrow lobbies: one window each */}
             {winAt.map((at, n) => (
                 <SkyWindow key={n} at={at} data-open={scene.winOpen === n ? "" : undefined} style={{ ...windowVars(windowOf(floorNumber, side, n)), transform: `scale(${winScale})`, transformOrigin: "50% 100%", bottom: winBottom }} />
@@ -293,7 +293,8 @@ const Floor = ({
             {alarm ? (
                 <>
                     <AlarmGlow />
-                    <AlarmLamp side={side} title="Fire alarm" />
+                    {/* the lamp of the hall flashes red (there is no lamp of its own for the alarm) */}
+                    <AlarmFlash at={lampAt} title="Fire alarm" />
                 </>
             ) : null}
             {side === (roomy ? "right" : "left") ? (

@@ -365,7 +365,7 @@ export const CATALOG: Entry[] = [
         id: "alarm",
         cat: "events",
         name: "Fire alarm",
-        text: "Red strobes on every floor. All cars go down to the ground floor, riders get out there, everybody waiting takes the stairs (the concierge too). When it is over, everybody carries on from wherever they ended up. Usually a drill; sometimes somebody at a house-warming has burnt the snacks. No penalty, and 20 coins for keeping calm.",
+        text: "The hall lamps flash red on every floor (at night their light goes out, only the red flashing is left). All cars go down to the ground floor, riders get out there, everybody waiting takes the stairs (the concierge too). When it is over, everybody carries on from wherever they ended up. Usually a drill; sometimes somebody at a house-warming has burnt the snacks. No penalty, and 20 coins for keeping calm.",
         where: "From stage 4 (up to floor 7)",
         chance: "Rare: a few times a game at most, never twice within 8 minutes.",
         hint: "Everybody out!"

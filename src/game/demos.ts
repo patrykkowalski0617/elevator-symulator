@@ -732,7 +732,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 4,
         cars: 1,
         lengthS: 34,
-        look: "Red lamps on every floor. The car goes down, everybody leaves by the stairs, and afterwards goes on to where they were heading.",
+        look: "The hall lamps flash red on every floor. The car goes down, everybody leaves by the stairs, and afterwards goes on to where they were heading.",
         setup: sim => {
             guest(sim, 3, 0);
             guest(sim, 2, 0);

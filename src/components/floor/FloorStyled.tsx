@@ -362,10 +362,11 @@ export const Speaker = styled.div`
     }
 `;
 
-// ---- fire alarm: a red strobe lamp on the wall and a red glow on the floor
+// ---- fire alarm: the lamps of the halls flash red (AlarmFlash over the HallLamp) and a red glow on the floor
+// only the opacity is animated (no shadow, filter or background: the old phones, see style_mixin/keyframes)
 const strobe = keyframes`
-    0%, 49% { opacity: 1; box-shadow: 0 0 8px 3px rgba(255, 40, 30, 0.95); }
-    50%, 100% { opacity: 0.35; box-shadow: 0 0 2px 0 rgba(255, 40, 30, 0.4); }
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0.3; }
 `;
 
 const redPulse = keyframes`
@@ -388,32 +389,6 @@ export const AlarmGlow = styled.div`
     pointer-events: none;
     /* a red tint over the whole floor, people included */
     z-index: 2;
-`;
-
-// the lamp: a red dome on a small gray base
-export const AlarmLamp = styled.div<{ side: string }>`
-    position: absolute;
-    top: 3px;
-    ${props => (props.side === "right" ? "left: 6px;" : "right: 6px;")}
-    width: 9px;
-    height: 7px;
-    border-radius: 5px 5px 1px 1px;
-    background: #ff2d20;
-    border-bottom: 2px solid #555;
-    animation: ${strobe} 0.9s steps(1) infinite;
-    pointer-events: none;
-    /* on the wall in front of everything, speech bubbles too */
-    z-index: 14;
-    &::before {
-        content: "";
-        position: absolute;
-        left: 2px;
-        top: 1px;
-        width: 3px;
-        height: 2px;
-        border-radius: 2px;
-        background: rgba(255, 255, 255, 0.6);
-    }
 `;
 
 // the star over a floor to which you have sent a car
@@ -714,6 +689,10 @@ export const NightShade = styled.div<{ side?: "left" | "right" }>`
     &[data-dead] {
         animation: ${warmOut} 30s linear both;
     }
+    /* the fire alarm: the lamps give no light, only the red flashing is left (by day the light of the windows stays) */
+    &[data-alarm] {
+        opacity: 0;
+    }
     position: absolute;
     top: 0;
     bottom: 0;
@@ -850,6 +829,11 @@ const shardFall = keyframes`
     12%, 100% { opacity: 0; transform: translate(0, 18px); }
 `;
 export const HallLamp = styled.div<{ at: number }>`
+    /* the fire alarm: the bulb itself is out, the red flash (AlarmFlash) lies over it */
+    &[data-alarm] {
+        background: #2a2a31;
+        box-shadow: none;
+    }
     &[data-dead] {
         animation: ${deadLamp} 30s linear both;
         &::after {
@@ -939,5 +923,24 @@ export const EdgeShade = styled.div`
     left: 0;
     right: 0;
     bottom: 0;
+    pointer-events: none;
+`;
+
+// the fire alarm: the hall lamp flashes red. A red dome over the lamp (the same size and place), with its red glow; only its opacity blinks.
+// Not a child of HallLamp: the lamp has a filter of its own bulb (hue-rotate) that would turn the red into another color.
+export const AlarmFlash = styled.div<{ at: number }>`
+    display: var(--sky-on, none);
+    position: absolute;
+    top: 0;
+    left: ${props => props.at}%;
+    margin-left: -5px;
+    width: 10px;
+    height: 7px;
+    box-sizing: border-box;
+    border-top: 2px solid #555;
+    border-radius: 0 0 6px 6px;
+    background: #ff2d20;
+    box-shadow: 0 0 8px 3px rgba(255, 40, 30, 0.95);
+    animation: ${strobe} 0.9s steps(1) infinite;
     pointer-events: none;
 `;
