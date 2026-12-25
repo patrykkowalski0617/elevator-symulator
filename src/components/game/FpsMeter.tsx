@@ -5,6 +5,8 @@ import { Btn } from "../ui";
 // the longest frame and the share of frames that took longer than 33 ms (a picture that visibly jerks). It writes its text straight into the
 // page once a second, so that it costs next to nothing and does not change what it measures.
 export const wantsFpsMeter = (): boolean => typeof window !== "undefined" && /[?&]fps\b/.test(window.location.search);
+// ?perf&fps=auto: the whole test runs by itself (see AUTO below)
+const wantsAuto = (): boolean => typeof window !== "undefined" && /[?&]fps=auto\b/.test(window.location.search) && /[?&]perf\b/.test(window.location.search);
 
 const WINDOW_MS = 5000;
 
@@ -23,26 +25,42 @@ const PROBES: [string, string][] = [
     ["emoji bez filtra", "img.emo{filter:none!important}"]
 ];
 
+// The automatic test (?perf&fps=auto, after Start): it makes the crowd itself, as the measuring scripts of tools/perf do (top floor 7, four cars,
+// guests until there are 50, patience so long that nobody leaves), waits for the crowd, then measures every probe for a few seconds and leaves
+// a table on the screen (one screenshot is the whole report).
+const AUTO = { crowdMs: 20000, settleMs: 2000, measureMs: 6000, people: 50 };
+
+interface Row {
+    name: string;
+    fps: number;
+    slow: number;
+    worst: number;
+}
+
 export const FpsMeter: React.FC = () => {
     const box = useRef<HTMLDivElement>(null);
     const [probe, setProbe] = useState(0);
+    const [status, setStatus] = useState(wantsAuto() ? "test: naciśnij Start" : "");
+    const [rows, setRows] = useState<Row[]>([]);
+    const gapsRef = useRef<{ at: number; ms: number }[]>([]);
     useEffect(() => {
         let raf = 0;
         let last = performance.now();
         let shown = last;
-        const gaps: { at: number; ms: number }[] = [];
+        const gaps = gapsRef.current;
         const loop = (now: number) => {
             gaps.push({ at: now, ms: now - last });
             last = now;
-            while (gaps.length && gaps[0].at < now - WINDOW_MS) {
+            while (gaps.length && gaps[0].at < now - Math.max(WINDOW_MS, AUTO.measureMs + 500)) {
                 gaps.shift();
             }
             if (now - shown > 1000 && box.current) {
                 shown = now;
-                const span = Math.max(1, now - gaps[0].at);
-                const fps = (gaps.length * 1000) / span;
-                const worst = gaps.reduce((m, g) => Math.max(m, g.ms), 0);
-                const slow = gaps.filter(g => g.ms > 33.4).length / Math.max(1, gaps.length);
+                const recent = gaps.filter(g => g.at >= now - WINDOW_MS);
+                const span = Math.max(1, now - (recent[0] ? recent[0].at : now));
+                const fps = (recent.length * 1000) / span;
+                const worst = recent.reduce((m, g) => Math.max(m, g.ms), 0);
+                const slow = recent.filter(g => g.ms > 33.4).length / Math.max(1, recent.length);
                 box.current.textContent = `${fps.toFixed(0)} fps · max ${worst.toFixed(0)} ms · slow ${(slow * 100).toFixed(0)}%`;
                 box.current.style.background = slow > 0.05 || worst > 100 ? "rgba(170, 20, 20, 0.85)" : "rgba(0, 0, 0, 0.7)";
             }
@@ -51,25 +69,104 @@ export const FpsMeter: React.FC = () => {
         raf = requestAnimationFrame(loop);
         return () => cancelAnimationFrame(raf);
     }, []);
+
+    // the automatic test
+    useEffect(() => {
+        if (!wantsAuto()) {
+            return;
+        }
+        let dead = false;
+        let feed = 0;
+        const wait = (ms: number) => new Promise(r => window.setTimeout(r, ms));
+        const run = async () => {
+            // the game is on: the lab's levers are there and the clock runs
+            for (;;) {
+                const perf = (window as any).__perf;
+                if (dead) {
+                    return;
+                }
+                if (perf && perf.api.getSim().time > 1000) {
+                    break;
+                }
+                await wait(500);
+            }
+            const perf = (window as any).__perf;
+            perf.floors(8);
+            await wait(500);
+            for (let i = 0; i < 3; i++) {
+                perf.level("car", 1);
+                await wait(300);
+            }
+            feed = window.setInterval(() => {
+                const sim = perf.api.getSim();
+                sim.patienceScale = 40;
+                if (sim.passengers.length < AUTO.people) {
+                    perf.api.lab("guest");
+                    perf.api.lab("guest");
+                }
+            }, 300);
+            const done: Row[] = [];
+            for (let s = AUTO.crowdMs / 1000; s > 0; s--) {
+                if (dead) {
+                    return;
+                }
+                setStatus(`test: tłok się zbiera… ${s} s`);
+                await wait(1000);
+            }
+            for (let i = 0; i < PROBES.length; i++) {
+                if (dead) {
+                    return;
+                }
+                setProbe(i);
+                setStatus(`test ${i + 1}/${PROBES.length}: ${PROBES[i][0]}`);
+                await wait(AUTO.settleMs + AUTO.measureMs);
+                const now = performance.now();
+                const g = gapsRef.current.filter(x => x.at >= now - AUTO.measureMs);
+                const span = Math.max(1, now - (g[0] ? g[0].at : now));
+                done.push({
+                    name: PROBES[i][0],
+                    fps: (g.length * 1000) / span,
+                    slow: g.filter(x => x.ms > 33.4).length / Math.max(1, g.length),
+                    worst: g.reduce((m, x) => Math.max(m, x.ms), 0)
+                });
+                setRows([...done]);
+            }
+            setProbe(0);
+            setStatus(`test skończony · ${perf.api.getSim().passengers.length} osób · zrób zrzut ekranu`);
+        };
+        run();
+        return () => {
+            dead = true;
+            window.clearInterval(feed);
+        };
+    }, []);
+
     return (
-        <div style={{ position: "fixed", left: 4, bottom: 4, zIndex: 100000, display: "flex", gap: 4, alignItems: "center" }}>
+        <div style={{ position: "fixed", left: 4, bottom: 4, zIndex: 100000, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
             {PROBES[probe][1] ? <style>{PROBES[probe][1]}</style> : null}
-            <div
-                ref={box}
-                style={{
-                    padding: "2px 6px",
-                    borderRadius: 4,
-                    font: "11px/1.4 monospace",
-                    color: "#fff",
-                    background: "rgba(0, 0, 0, 0.7)",
-                    pointerEvents: "none"
-                }}
-            >
-                …
+            {status || rows.length ? (
+                <div style={{ padding: "4px 8px", borderRadius: 4, font: "12px/1.5 monospace", color: "#fff", background: "rgba(0, 0, 0, 0.85)", pointerEvents: "none", whiteSpace: "pre" }}>
+                    {[status, ...rows.map(r => `${r.name.padEnd(16)} ${r.fps.toFixed(0).padStart(3)} fps  slow ${(r.slow * 100).toFixed(0).padStart(3)}%  max ${r.worst.toFixed(0)} ms`)].join("\n")}
+                </div>
+            ) : null}
+            <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                <div
+                    ref={box}
+                    style={{
+                        padding: "2px 6px",
+                        borderRadius: 4,
+                        font: "11px/1.4 monospace",
+                        color: "#fff",
+                        background: "rgba(0, 0, 0, 0.7)",
+                        pointerEvents: "none"
+                    }}
+                >
+                    …
+                </div>
+                <Btn small onClick={() => setProbe(p => (p + 1) % PROBES.length)} title="test: co zabiera klatki">
+                    {PROBES[probe][0]}
+                </Btn>
             </div>
-            <Btn small onClick={() => setProbe(p => (p + 1) % PROBES.length)} title="test: co zabiera klatki">
-                {PROBES[probe][0]}
-            </Btn>
         </div>
     );
 };
