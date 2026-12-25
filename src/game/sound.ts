@@ -51,7 +51,8 @@ export type SoundId =
     | "bell"
     | "catangry"
     | "purr"
-    | "freewheel";
+    | "freewheel"
+    | "snore";
 
 export type Kit = { c: AudioContext; out: AudioNode; t: number };
 
@@ -835,6 +836,17 @@ export const SOUNDS: Def[] = [
         }
     },
     {
+        id: "snore",
+        name: "Snore (stand-in)",
+        use: "The sleepwalker snores softly now and then while he is asleep (public/sounds/snore.mp3 replaces this; it is cut after a few seconds).",
+        gap: 3,
+        gain: 0.42, // 20% louder than at first (the user)
+        play: k => {
+            noise(k, { f: 380, q: 2, a: 0.4, d: 0.9, v: 0.03, type: "bandpass" });
+            noise(k, { f: 900, q: 1, at: 1.4, a: 0.3, d: 0.6, v: 0.015 });
+        }
+    },
+    {
         id: "freewheel",
         name: "Freewheel ticking",
         use: "The cyclist walks his bike over a floor (not on the stairs, not in the car): the rear hub ticks like a cricket, fast and high, with a little room echo.",
@@ -844,9 +856,9 @@ export const SOUNDS: Def[] = [
             // the pawls of the hub: short high clicks, evenly about 14 a second, each with a quiet echo off the lobby walls
             for (let i = 0; i < 13; i++) {
                 const at = i * 0.071;
-                noise(k, { f: 6200, q: 7, at, a: 0.001, d: 0.012, v: 0.06 });
-                tone(k, { f: 4100, at, a: 0.001, d: 0.01, v: 0.008 });
-                noise(k, { f: 6200, q: 7, at: at + 0.045, a: 0.002, d: 0.02, v: 0.012 });
+                noise(k, { f: 5200, q: 3, at, a: 0.001, d: 0.022, v: 0.3 });
+                tone(k, { f: 3900, type: "square", at, a: 0.001, d: 0.015, v: 0.025 });
+                noise(k, { f: 5200, q: 3, at: at + 0.04, a: 0.002, d: 0.03, v: 0.07 });
             }
         }
     },
@@ -913,9 +925,9 @@ export const WANTED: Wanted[] = [
     { id: "scream", name: "Scream", what: "A frightened scream of a person shut in an elevator: short, a few different voices if possible.", length: "1-2 s", loop: false, where: "Power cut: the riders stuck in the dead cars scream, one after another.", wired: true },
     { id: "yawn", name: "Yawn", what: "A long sleepy yawn.", length: "1-2 s", loop: false, where: "The night shift yawns (rarely heard: at most every 3 s).", wired: true },
     // the new scenes (SCENES_PLAN.md): a recording replaces the stand-in of the same id
-    { id: "drill", name: "Drill behind a wall", what: "A power drill heard through a brick wall: one burst that winds up and stops.", length: "1-2 s", loop: false, where: "The drilling neighbor (stand-in synthesized).", wired: true },
+    { id: "drill", name: "Drill behind a wall", what: "A power drill heard through a brick wall: one burst that winds up and stops.", length: "1-2 s", loop: false, where: "The drilling neighbor: once a burst, cut at its end (public/sounds/drill.mp3).", wired: true },
     { id: "meow", name: "Meow", what: "One cat's meow, short and a little plaintive.", length: "0.5-1 s", loop: false, where: "The lost cat (stand-in synthesized).", wired: true },
-    { id: "snore", name: "Soft snore", what: "A quiet sleepy snore or mumble.", length: "1-2 s", loop: false, where: "The sleepwalker (not wired yet).", wired: false },
+    { id: "snore", name: "Soft snore", what: "A quiet sleepy snore or mumble.", length: "1-2 s", loop: false, where: "The sleepwalker, now and then while asleep (public/sounds/snore.mp3, cut after a few seconds).", wired: true },
     { id: "wrench", name: "Wrench on a pipe", what: "A few clanks of a wrench on a metal pipe, behind a ceiling.", length: "1-2 s", loop: false, where: "The plumber at work upstairs (not wired yet).", wired: false }
 ];
 
@@ -1679,7 +1691,7 @@ export const play = (id: SoundId | string, force = false) => {
     }
     if (samples[id]) {
         const v = playBuffer(c, samples[id], 0.8 * ((def && def.gain) || 1) * (levels[id] || 1) * (SAMPLE_TRIM[id] || 1), false, 0, !!FROM_START[id]);
-        track(c, v.g, v.src);
+        track(c, v.g, v.src, id); // (with its id: a long recording can be cut short, stopSound: the drill at the end of a burst, the snore)
         return;
     }
     if (def) {

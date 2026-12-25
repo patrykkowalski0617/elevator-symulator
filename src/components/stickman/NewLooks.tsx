@@ -23,6 +23,11 @@ const level = keyframes`
     from { transform: rotate(7deg); }
     to { transform: rotate(-7deg); }
 `;
+// the wheels of the bike he walks
+const spin = keyframes`
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+`;
 // the heart over the two who hold hands beats softly
 const beat = keyframes`
     0%, 100% { transform: scale(1); }
@@ -184,8 +189,12 @@ export const Bike = styled.i`
         box-sizing: border-box;
         border: 2px solid #1d1d24;
         border-radius: 50%;
-        background: radial-gradient(circle, #1d1d24 0 1.5px, transparent 1.8px), linear-gradient(90deg, transparent 6px, rgba(29, 29, 36, 0.45) 6px 7px, transparent 7px),
-            linear-gradient(0deg, transparent 6px, rgba(29, 29, 36, 0.45) 6px 7px, transparent 7px);
+        /* the hub and eight thin spokes (they turn while he walks the bike: data-roll) */
+        background: radial-gradient(circle, #1d1d24 0 1.5px, transparent 1.8px), repeating-conic-gradient(from 0deg, rgba(29, 29, 36, 0.6) 0 4deg, transparent 4deg 45deg);
+    }
+    &[data-roll]::before,
+    &[data-roll]::after {
+        animation: ${spin} 1.1s linear infinite;
     }
     &::before {
         left: 0;

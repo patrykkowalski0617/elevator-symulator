@@ -5,7 +5,7 @@ import { sceneAfter, sceneCancel, Puddle } from "./scenes";
 import { Gear, Say, STAIR_X, StickManHead, StickManStyled, stairW } from "../stickman/StickManStyled";
 import { Attrs } from "../stickman/Attrs";
 import { stampSay } from "../stickman/sayOrder";
-import { playAt } from "../../game/sound";
+import { hasSample, playAt, stopSound } from "../../game/sound";
 import { catCoat } from "../../game/curiosities";
 import { CAT_COATS, catImg } from "../stickman/NewLooks";
 
@@ -401,6 +401,32 @@ export const wallMid = (width: number, side: "left" | "right", windows: number[]
     return Math.round((best[0] + best[1]) / 2);
 };
 
+/** the picture of a sound of these scenes in the sounds tab of the catalog: the very pieces the lobby draws (SoundsPanel.tsx), on a patch of wall */
+export const HappeningArt: React.FC<{ kind: "drill" | "knock" | "drip" }> = ({ kind }) => (
+    <span style={{ position: "relative", display: "inline-block", width: 44, height: 44, borderRadius: 4, background: "#8d8a62", overflow: "hidden" }}>
+        {kind === "drip" ? (
+            <>
+                <Stain data-v={2} data-wet="" style={{ left: 22 }} />
+                <Drips style={{ left: 22, ["--drop" as any]: "30px" } as React.CSSProperties}>
+                    <i />
+                    <i />
+                    <i />
+                </Drips>
+                <Bucket style={{ left: 22 }} />
+            </>
+        ) : (
+            <>
+                <DrillWall data-on={kind === "drill" ? "" : undefined} style={{ left: 22, bottom: 9, cursor: "inherit", pointerEvents: "none" }}>
+                    <i />
+                    <i />
+                    <i />
+                </DrillWall>
+                <WallHole data-v={kind === "knock" ? 2 : 0} style={{ left: 23, bottom: 17 }} />
+            </>
+        )}
+    </span>
+);
+
 /** the new scenes of one lobby; `width`: the lobby in px (the far end of it is where they happen) */
 export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width: number; demo?: boolean; windows?: number[]; winW?: number }> = ({
     floor,
@@ -476,7 +502,10 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
                         setDrill(d => (d ? { ...d, on: true, say: undefined } : d));
                         playAt(hammer ? "knock" : "drill", side);
                     }, at);
-                    if (len > 1.4) {
+                    if (!hammer && hasSample("drill")) {
+                        // the recording is long: it plays once a burst and is cut (with a short fade) when the burst ends
+                        after("drill", () => stopSound("drill", 0.25), at + len);
+                    } else if (len > 1.4) {
                         after("drill", () => playAt(hammer ? "knock" : "drill", side), at + len * 0.55);
                     }
                     if (i === 0 && !hammer) {

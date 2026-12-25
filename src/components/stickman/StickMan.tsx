@@ -1,7 +1,7 @@
 import { stampSay, sayZ, setSayOwner, sayEdge, lively } from "./sayOrder";
 import { WinterWear } from "./Winter";
 import { Carry } from "./Carry";
-import { isSoundFrozen, isWhistlerSounding, panOfPerson, playAt } from "../../game/sound";
+import { isSoundFrozen, isWhistlerSounding, panOfPerson, playAt, stopSound } from "../../game/sound";
 import { catCoat } from "../../game/curiosities";
 import { PizzaBoxes, Helmet, Bike, BikeFront, Pajamas, NightCap, PlumberKit, PlumberCap, CatPet, catImg, HandArm, Overalls } from "./NewLooks";
 
@@ -539,6 +539,9 @@ const StickMan = ({ data, index }: StickManProps) => {
     // the cyclist's freewheel ticks while he walks the bike over a floor: walking in from the street, into the car, out of it
     // (not on the stairs, where the bike is on his shoulder, and not in the car)
     const walkIn = useRef(cameFromOutside);
+    // on the stairs and on the way to them the bike is on his shoulder (drawn on him); otherwise it stands or rolls at his side
+    const bikeCarried = lifeState === "stairs" || lifeState === "give-up";
+    const [rolling, setRolling] = useState(false);
     useEffect(() => {
         if (data.look !== "cyclist") {
             return;
@@ -548,20 +551,49 @@ const StickMan = ({ data, index }: StickManProps) => {
         if (!s) {
             return;
         }
+        setRolling(true);
         const end = Date.now() + s * 1000;
         let timer = 0;
         const tick = () => {
             if (!isSoundFrozen()) {
-                playAt("freewheel", panOfPerson(id));
+                playAt("freewheel", panOfPerson(id), true);
             }
             if (Date.now() + 920 < end) {
                 timer = window.setTimeout(tick, 920);
             }
         };
         tick();
-        return () => window.clearTimeout(timer);
+        const stop = window.setTimeout(() => setRolling(false), s * 1000);
+        return () => {
+            window.clearTimeout(timer);
+            window.clearTimeout(stop);
+            setRolling(false);
+        };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [lifeState, data.look]);
+    // the sleepwalker snores softly now and then while he is asleep (rarely, and only a few seconds of the recording)
+    const asleep = data.look === "sleeper" && mood === "sleepwalk";
+    useEffect(() => {
+        if (!asleep) {
+            return;
+        }
+        let timer = 0;
+        let cut = 0;
+        const next = () => {
+            if (!isSoundFrozen()) {
+                playAt("snore", panOfPerson(id));
+                cut = window.setTimeout(() => stopSound("snore", 0.8), 3500);
+            }
+            timer = window.setTimeout(next, 16000 + Math.random() * 12000);
+        };
+        timer = window.setTimeout(next, 3000 + Math.random() * 5000);
+        return () => {
+            window.clearTimeout(timer);
+            window.clearTimeout(cut);
+            stopSound("snore", 0.4); // woken up: the snore stops
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [asleep]);
     // the cat's own sounds now and then, while it is on the screen: a meow when it walks with somebody, a purr in the lady's arms
     useEffect(() => {
         if (!data.pet) {
@@ -754,7 +786,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                                     <s />
                                 </BikeFront>
                             ) : null}
-                            {data.look === "cyclist" && mood !== "lifted" && lifeState !== "in-car" ? (
+                            {data.look === "cyclist" && mood !== "lifted" && bikeCarried ? (
                                 <Bike
                                     data-v={((id || 0) >>> 0) % 5}
                                     data-left={facesLeft ? "" : undefined}
@@ -787,11 +819,12 @@ const StickMan = ({ data, index }: StickManProps) => {
                 </div>
             </Walk>
             </MoodBody>
-            {/* lifted, the cyclist lets go of the bike: it stays standing where he stood (outside MoodBody, so it does not rise and swing with him) */}
-            {data.look === "cyclist" && mood === "lifted" ? (
+            {/* the bike he walks (and the one he let go of when lifted: it stays standing where he stood) is drawn outside MoodBody and Walk:
+                it glides along with him, it does not bob with his steps or sway with his moods; its wheels turn while he walks it over a floor */}
+            {data.look === "cyclist" && lifeState !== "in-car" && (mood === "lifted" || !bikeCarried) ? (
                 <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 35, transform: `scale(${PERSON_SCALE})`, transformOrigin: "bottom center", pointerEvents: "none" }}>
                     <div style={{ position: "absolute", left: 0, top: 0, width: 10, height: 35 }}>
-                        <Bike data-v={((id || 0) >>> 0) % 5} data-left={facesLeft ? "" : undefined} style={{ left: -17 }}>
+                        <Bike data-v={((id || 0) >>> 0) % 5} data-left={facesLeft ? "" : undefined} data-roll={rolling && mood !== "lifted" ? "" : undefined} style={{ left: -17 }}>
                             <b />
                             <s />
                         </Bike>

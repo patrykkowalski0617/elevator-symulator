@@ -5,6 +5,8 @@ import { Small, Veil } from "./GameStyled";
 import { Btn, SliderField, Tile } from "../ui";
 import { BoltIcon, BookIcon, CartIcon, CoinIcon, LockIcon, MoonIcon, PauseIcon, PlayIcon, SpeakerIcon, StarIcon, SunIcon } from "./icons";
 import { DoorIcon } from "./DoorIcon";
+import { HappeningArt } from "../floor/Happenings";
+import { Bike, CatPet, catImg } from "../stickman/NewLooks";
 import { SkyWindow } from "../floor/FloorStyled";
 import { Portrait, StillStyle } from "./CatalogPortrait";
 import { FACES } from "../stickman/StickMan";
@@ -33,7 +35,16 @@ const SOUND_NAMES: { [id: string]: string } = {
     jump: "Jump and dizzy landing",
     doorOpen: "Door open/close",
     windowOpen: "Window creak",
-    repair: "Repair"
+    repair: "Repair",
+    drill: "Drill behind the wall",
+    knock: "Knock on the wall",
+    drip: "Leak: drops",
+    meow: "Cat: meow",
+    catangry: "Cat: angry, running",
+    purr: "Cat: purring in the arms",
+    bell: "Bicycle bell",
+    freewheel: "Bike walked: freewheel",
+    snore: "Sleepwalker snoring"
 };
 const ICON: { [id: string]: string } = {
     ding: "🔔", doorOpen: "🚪", alarm: "🚨", powerCut: "🔌", powerOn: "💡",
@@ -69,6 +80,23 @@ const BrokenDoors: React.FC = () => (
     <span style={{ position: "relative", display: "inline-block" }}>
         <DoorIcon size={44} />
         <i style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, background: "repeating-linear-gradient(45deg, rgba(240, 190, 40, 0.85) 0 6px, rgba(30, 30, 30, 0.9) 6px 12px)" }} />
+    </span>
+);
+// the lost cat as the building draws it (CatPet: the standing OpenMoji cat; stretched a little when it runs)
+const CatArt: React.FC<{ coat: number; run?: boolean }> = ({ coat, run }) => (
+    <span style={{ position: "relative", display: "inline-block", width: 40, height: 40 }}>
+        <CatPet data-v={coat} style={{ left: 0, top: 0, width: 40, height: 40, animation: run ? "none" : undefined, transform: run ? "scaleX(1.15)" : undefined }}>
+            <img src={catImg(coat)} alt="" draggable={false} />
+        </CatPet>
+    </span>
+);
+// the bike as he walks it, its wheels turning (Bike data-roll)
+const BikeArt: React.FC = () => (
+    <span style={{ position: "relative", display: "inline-block", width: 44, height: 26 }}>
+        <Bike data-v={1} data-roll="" style={{ left: 0, top: 0 }}>
+            <b />
+            <s />
+        </Bike>
     </span>
 );
 const gold = { color: T.lamp };
@@ -125,7 +153,17 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
     balloon: <span style={{ fontSize: 28 }}>🎈</span>,
     ufo: <span style={{ fontSize: 28 }}>🛸</span>,
     bird: <span style={{ fontSize: 28 }}>🐦</span>,
-    bat: <span style={{ fontSize: 28 }}>🦇</span>
+    bat: <span style={{ fontSize: 28 }}>🦇</span>,
+    // the new scenes: the pieces the building draws (Happenings.tsx, stickman/NewLooks.tsx) and the figures of the People tab
+    drill: <HappeningArt kind="drill" />,
+    knock: <HappeningArt kind="knock" />,
+    drip: <HappeningArt kind="drip" />,
+    meow: <CatArt coat={0} />,
+    catangry: <CatArt coat={0} run />,
+    purr: <Portrait id="catlady" known compact />,
+    bell: <Portrait id="cyclist" known compact />,
+    freewheel: <BikeArt />,
+    snore: <Portrait id="sleeper" known compact />
 };
 
 const GROUPS: Array<{ title: string; ids: string[] }> = [
@@ -133,7 +171,8 @@ const GROUPS: Array<{ title: string; ids: string[] }> = [
     { title: "Your actions", ids: ["send", "deny", "cheer", "lift", "drop", "engineer", "toggle"] },
     { title: "Shop and news", ids: ["surge", "good", "bad", "satLow", "satBack", "coin", "afford", "newItem", "grow"] },
     { title: "The people", ids: ["sneeze", "scream", "gas", "laugh", "bark", "yawn", "whistle", "greet", "jump", "plug", "charge"] },
-    { title: "The world", ids: ["windowOpen", "bulb", "plant", "balloon", "ufo", "bird", "bat"] }
+    { title: "The world", ids: ["windowOpen", "bulb", "plant", "balloon", "ufo", "bird", "bat"] },
+    { title: "The new scenes", ids: ["drill", "knock", "drip", "meow", "catangry", "purr", "bell", "freewheel", "snore"] }
 ];
 
 /** Every sound that can be discovered (samples still missing are left out). */

@@ -8,7 +8,7 @@ import { lively } from "../stickman/sayOrder";
 import { Attrs } from "../stickman/Attrs";
 import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers, FartCloud, PartyHat, HeadGear, DogPet, Woof, Headphones, MusicNotes, Thermos, ThermosHolder, ShoppingBags, ParcelBox, FlatCap, PaintKit, Hat } from "../stickman/StickManStyled";
 import { BucketHand, CanKit, MopKit } from "../floor/scenes";
-import { PizzaBoxes, Helmet, Bike, Pajamas, NightCap, PlumberKit, PlumberCap, HandArm, Overalls } from "../stickman/NewLooks";
+import { PizzaBoxes, Helmet, Bike, Pajamas, NightCap, PlumberKit, PlumberCap, HandArm, Overalls, CatPet, catImg } from "../stickman/NewLooks";
 
 // A still portrait of a kind of guest for the catalog card. The body, the face and the gear are the building's own pieces, and what makes the
 // character recognisable (hat, glasses, flag, lollipop, ...) comes from the same table as in the building (stickman/Attrs.tsx): the portrait,
@@ -258,6 +258,12 @@ const FIGURES: { [id: string]: Figure[] } = {
                 <s />
             </Bike>
         </>
+    ) }],
+    // the regular of the building with her cat in her arms (the trace of the cat series; the purr of the sounds tab)
+    catlady: [{ move: "slump", color: "#8e6fa8", face: FACES.calm, gear: "elder", attr: "elder", head: (
+        <CatPet data-v={0} data-arms="">
+            <img src={catImg(0)} alt="" draggable={false} />
+        </CatPet>
     ) }],
     leak: [{ move: "sway", color: "#d32f2f", face: FACES.calm, head: (
         <>
