@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Btn } from "../ui";
+import { OVERRUN, lobbyPeople } from "../../game/overrun";
 
 // The frame meter for a real phone: add ?fps to the address. A small label in the corner shows, for the last 5 seconds, the frames a second,
 // the longest frame and the share of frames that took longer than 33 ms (a picture that visibly jerks). It writes its text straight into the
@@ -26,9 +27,11 @@ const PROBES: [string, string][] = [
 ];
 
 // The automatic test (?perf&fps=auto, after Start): it makes the crowd itself, as the measuring scripts of tools/perf do (top floor 7, four cars,
-// guests until there are 50, patience so long that nobody leaves), waits for the crowd, then measures every probe for a few seconds and leaves
+// guests until there are 50 but never so many in the ground lobby that the day is lost, patience so long that nobody leaves), waits for the crowd, then measures every probe for a few seconds and leaves
 // a table on the screen (one screenshot is the whole report).
 const AUTO = { crowdMs: 20000, settleMs: 2000, measureMs: 6000, people: 50 };
+// two fewer than the strictest limit of an overrun lobby (all the guests of the lab come in on the ground floor)
+const SAFE_LOBBY = Math.min(...Object.values(OVERRUN).map(l => l.people)) - 2;
 
 interface Row {
     name: string;
@@ -100,7 +103,8 @@ export const FpsMeter: React.FC = () => {
             feed = window.setInterval(() => {
                 const sim = perf.api.getSim();
                 sim.patienceScale = 40;
-                if (sim.passengers.length < AUTO.people) {
+                // never as many in the lobby as would lose the day (game/overrun.ts): the test must not end the round
+                if (sim.passengers.length < AUTO.people && lobbyPeople(sim, 0) < SAFE_LOBBY) {
                     perf.api.lab("guest");
                     perf.api.lab("guest");
                 }
