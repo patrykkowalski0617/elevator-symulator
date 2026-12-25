@@ -19,6 +19,12 @@ const PROBES: [string, string][] = [
     ["bez nieba", "[data-probe=sky]{display:none!important}"],
     ["bez rozmycia", "[data-probe=sky],[data-probe=sky] *{filter:none!important}"],
     ["bez pogody", "[data-probe=weather]{display:none!important}"],
+    // the parts of the sky one by one (found by what they are, the sky has no marks of its own): the hills (SVG paths with a blur filter), the clouds
+    // (blurred boxes), the sun or the moon (the disc of a round gradient), the gradient of the sky (its first box: one flat color instead)
+    ["bez wzgórz", "[data-probe=sky] path[filter]{display:none!important}"],
+    ["bez chmur", "[data-probe=sky] i[style*=blur]{display:none!important}"],
+    ["bez słońca", "[data-probe=sky] div[style*='radial-gradient(circle']{display:none!important}"],
+    ["niebo 1 kolor", "[data-probe=sky]>div:first-child{background:#3a4660!important}"],
     ["bez ozdób", "[data-probe=xmas]{display:none!important}"],
     ["bez animacji", "*,*::before,*::after{animation-play-state:paused!important}"],
     ["bez cieni", "*,*::before,*::after{box-shadow:none!important;text-shadow:none!important}"],
