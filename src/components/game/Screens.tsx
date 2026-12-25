@@ -6,14 +6,13 @@ import { Progress } from "../../game/storage";
 import { forTouch } from "../../screen";
 import { PICKS } from "../../game/runplan";
 import { Card, Display, LevelCard, Overlay, Pill, Row, Small, Stars } from "./GameStyled";
-import { Btn, Disclosure, Segmented, TextField } from "../ui";
+import { Btn, Disclosure, Segmented } from "../ui";
 import { catalogLabel } from "./CatalogOverlay";
 import { BookIcon, PlayIcon } from "./icons";
 import { fmt, starText } from "./shared";
 import { DayReport, STAR_BAR, WEEK_DAYS, stageName, stageTower, starLine, topFloorOf } from "../../game/week";
 import { T, SP, FS, R } from "./theme";
 
-const seedInput: React.CSSProperties = { width: 104, textAlign: "right" };
 
 const levelKeys = Object.keys(DIFFICULTIES) as Difficulty[];
 
@@ -101,11 +100,9 @@ export const MenuScreen: React.FC<{
     difficulty: Difficulty;
     progress: Progress;
     onDifficulty: (d: Difficulty) => void;
-    seedText: string;
-    onSeed: (text: string) => void;
     onStart: () => void;
     onCatalog: () => void;
-}> = ({ difficulty, progress, onDifficulty, seedText, onSeed, onStart, onCatalog }) => {
+}> = ({ difficulty, progress, onDifficulty, onStart, onCatalog }) => {
     // the rules are open for a player who has never played, and one tap away for everybody else
     const [rules, setRules] = React.useState(!progress.coached);
     return (
@@ -152,12 +149,7 @@ export const MenuScreen: React.FC<{
                     </Small>
                 </div>
             ) : null}
-            <Row style={{ margin: `${SP[2]}px 0 ${SP[3]}px` }}>
-                <label htmlFor="seed" style={{ fontSize: FS.sm, color: T.muted }}>
-                    Seed (the same seed plays the same run)
-                </label>
-                <TextField id="seed" value={seedText} placeholder="random" maxLength={9} inputMode="numeric" onChange={e => onSeed(e.target.value.replace(/[^0-9]/g, ""))} style={seedInput} />
-            </Row>
+            <div style={{ height: SP[3] }} />
             <Btn small style={{ width: "100%" }} onClick={() => onCatalog()}>
                 <BookIcon /> Catalog {catalogLabel(progress)}
             </Btn>
@@ -196,12 +188,11 @@ export const ResultScreen: React.FC<{
     g: GameState;
     progress: Progress;
     t: number;
-    seed: number;
     day: number;
     onRetryDay: () => void;
     onAgain: () => void;
     onMenu: () => void;
-}> = ({ g, progress, t, seed, day, onRetryDay, onAgain, onMenu }) => (
+}> = ({ g, progress, t, day, onRetryDay, onAgain, onMenu }) => (
     <Overlay style={{ background: "rgba(8,9,12,0.6)" }}>
         <Card style={{ textAlign: "center" }}>
             <h1>{stageName(day)} is lost</h1>
@@ -220,9 +211,7 @@ export const ResultScreen: React.FC<{
                 <Stat label="Stairs taken" value={g.gaveUp} />
                 <Stat label="VIPs delivered / lost" value={`${g.vipDelivered} / ${g.vipLost}`} />
             </div>
-            <Small style={{ marginBottom: SP[4] }}>
-                Seed of this run: <b style={{ color: T.text }}>{seed}</b>. Type it in the menu to play the same run again.
-            </Small>
+            <div style={{ height: SP[2] }} />
             <Row>
                 <Btn style={{ flex: 1 }} onClick={() => onMenu()}>
                     Menu
@@ -331,7 +320,7 @@ export const NightScreen: React.FC<{ report: DayReport; week: number[]; offer: s
 };
 
 /** the night of the last stage: the tower is complete, the game is won */
-export const WeekScreen: React.FC<{ g: GameState; progress: Progress; seed: number; harder: string | null; onNextWeek: () => void; onMenu: () => void }> = ({ g, progress, seed, harder, onNextWeek, onMenu }) => (
+export const WeekScreen: React.FC<{ g: GameState; progress: Progress; harder: string | null; onNextWeek: () => void; onMenu: () => void }> = ({ g, progress, harder, onNextWeek, onMenu }) => (
     <Overlay style={{ background: "rgba(8,9,12,0.6)" }}>
         <Card style={{ textAlign: "center" }} role="dialog" aria-modal="true" aria-labelledby="week-title">
             <h1 id="week-title">The tower is complete</h1>
@@ -348,7 +337,7 @@ export const WeekScreen: React.FC<{ g: GameState; progress: Progress; seed: numb
                 ))}
             </div>
             <Small style={{ marginBottom: SP[3] }}>
-                Score {g.score} · best tower ★ {progress.stars.long || 0} · seed {seed}
+                Score {g.score} · best tower ★ {progress.stars.long || 0}
             </Small>
             <Row>
                 <Btn style={{ flex: 1 }} onClick={() => onMenu()}>

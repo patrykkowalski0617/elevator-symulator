@@ -80,7 +80,10 @@ import {
     PowerDim
 } from "./GameStyled";
 import { Btn, IconBtn } from "../ui";
-import { PANEL } from "../../layers";
+import { PAGE, PANEL } from "../../layers";
+
+/** the badge with the seed of the run: in the developer version, and on the site with ?dev in the address */
+const SHOW_SEED = IS_DEV || new URLSearchParams(window.location.search).has("dev");
 
 /** tells the page whether the shop is on the screen (the building makes room for it, see DeskVars) */
 const ShopFlag: React.FC<{ on: boolean }> = ({ on }) => {
@@ -227,7 +230,8 @@ const Game: React.FC = () => {
     const lastAlarmAt = useRef(-9999);
     // the plan of this run: decided by the seed
     const run = useRef<RunRef>({ plan: makeRunPlan(1), eventIdx: 0, mem: newAutoMemory(), lastT: 0, done: false });
-    const [seedText, setSeedText] = useState("");
+    // the seed of the run is not asked in the menu: ?seed=123456 in the address plays that run (to replay a reported one); otherwise a new one
+    const [seedText, setSeedText] = useState(() => new URLSearchParams(window.location.search).get("seed") || "");
     const [pickOffer, setPickOffer] = useState<string[]>([]);
     const wasAlarm = useRef(false);
     const level: Level = levelAt(api.getSim().time / 1000);
@@ -1000,8 +1004,6 @@ const Game: React.FC = () => {
                         progress.current.difficulty = d;
                         saveProgress(progress.current);
                     }}
-                    seedText={seedText}
-                    onSeed={setSeedText}
                     onStart={() => openBriefing()}
                     onCatalog={openCatalog}
                 />
@@ -1017,7 +1019,6 @@ const Game: React.FC = () => {
                 <WeekScreen
                     g={g}
                     progress={progress.current}
-                    seed={run.current.plan.seed}
                     harder={harderOf(g.diff) ? DIFFICULTIES[harderOf(g.diff) as Difficulty].name : null}
                     onNextWeek={() => {
                         const next = harderOf(g.diff) || g.diff;
@@ -1031,8 +1032,18 @@ const Game: React.FC = () => {
                 />
             ) : null}
 
+            {SHOW_SEED && screen !== "menu" ? (
+                /* the developer version (or ?dev in the address): the number of this run, always in the lower right corner, over everything */
+                <div
+                    title="The seed of this run: add ?seed=this number to the address to play it again"
+                    style={{ position: "fixed", right: 4, bottom: 4, zIndex: PAGE.devBadge, padding: "2px 6px", borderRadius: 4, font: "11px/1.4 monospace", color: "#fff", background: "rgba(0, 0, 0, 0.7)", pointerEvents: "none" }}
+                >
+                    #{run.current.plan.seed}
+                </div>
+            ) : null}
+
             {screen === "result" ? (
-                <ResultScreen g={g} progress={progress.current} t={t} seed={run.current.plan.seed} day={hudDay} onRetryDay={retryDay} onAgain={() => openBriefing(difficulty, newSeed())} onMenu={() => setScreen("menu")} />
+                <ResultScreen g={g} progress={progress.current} t={t} day={hudDay} onRetryDay={retryDay} onAgain={() => openBriefing(difficulty, newSeed())} onMenu={() => setScreen("menu")} />
             ) : null}
 
             {screen === "pick" ? (
