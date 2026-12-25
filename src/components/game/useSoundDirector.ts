@@ -6,6 +6,7 @@ import { currentWeather } from "../../game/weatherStore";
 import { isTouch } from "../../screen";
 
 import { sayZ } from "../stickman/sayOrder";
+import { fuseSounded } from "../floor/FuseBox";
 import { coffeePhase, DOOR_CLOSE_MS, DOOR_OPEN_MS, isCalling, moodOf, repairMs } from "../../simulation/engine";
 
 // counts the beats (every 100 ms) so that the sky is looked at twice a second
@@ -115,7 +116,9 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
             }
             const power = sim.powerMs > 0;
             if (power !== wasPower) {
-                play(power ? "powerCut" : "powerOn", true);
+                if (power || !fuseSounded()) {
+                    play(power ? "powerCut" : "powerOn", true); // (the fuse box has played "power is back" itself, before the power came on)
+                }
                 if (power) {
                     // the people shut in the dead cars scream, one after another (the first as the lights go out)
                     const riders = sim.passengers.filter(p => p.state === "riding" && p.kind !== "tech").slice(0, 5);

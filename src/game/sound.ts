@@ -1283,6 +1283,12 @@ export const soundLength = (id: string): number => {
     return b ? Math.max(0, tailOf(b) - leadOf(b)) : 0;
 };
 
+/** how long the synthesized "power is back" sound lasts (its bell dies away at about 4 s): the power comes back at its end (FuseBox.tsx; the bot
+ * of longstudy.ts waits for it too) */
+export const POWER_ON_MS = 4000;
+/** how long the "power is back" sound lasts, ms: the recording if there is one, else the synthesis */
+export const powerOnMs = (): number => Math.round(soundLength("powerOn") * 1000) || POWER_ON_MS;
+
 /** play a sound (a recorded sample if there is one, else the synthesis); it does nothing until the player has touched the page */
 // a sample that is still too loud after levelling gets its own trim
 const SAMPLE_TRIM: { [id: string]: number } = {

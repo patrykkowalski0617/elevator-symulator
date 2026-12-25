@@ -1088,7 +1088,7 @@ DEMOS.cat = {
 // the action card of the fuse box is played by the player: the power goes, the scene stops, and it goes on when the fuse box has been clicked
 DEMOS.fusebox = {
     ...DEMOS.power,
-    look: "A power cut does not end by itself: the cars stand still and the building stays dark until you click the fuse box, the gray box with the yellow high-voltage sign high on the wall by the stairs of the ground floor. While the power is off it pulses and says so.",
+    look: "A power cut does not end by itself: the cars stand still and the building stays dark until you click the fuse box, the gray box with the yellow high-voltage sign high on the wall by the stairs of the ground floor. While the power is off it pulses and says so. The click plays the sound of the power coming back, and when it ends the lamps go on and the cars move.",
     setup: (sim, st) => {
         st.manual = true; // nobody clicks it for the player here
         DEMOS.power.setup(sim, st);

@@ -16,11 +16,15 @@ import { makeRunPlan, isUnlocked, isOpen } from "./runplan";
 import { AttentionEvent, AttentionSummary, loadAt, makeNovelty, summarize } from "./attention";
 import { callOldMan, runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
 import { seeded, Profile } from "./study";
+import { POWER_ON_MS } from "./sound";
 import { newPace, noted, paceLoad } from "./pacing";
 import { SURPRISE_GAP, applyCuriosity, canApplyCuriosity, dressArrivals, curiosityTune, isScene, newCuriosities, planCuriosity } from "./curiosities";
 
 /** the bot resets the breaker this long after a power cut (a human's reaction, with the scroll down to the ground floor) */
 export const POWER_REACT_MS = 6000;
+/** the power comes back this long after a power cut: the bot's reaction, then the whole sound of the power coming back (the fuse box plays it
+ * first and the power is on at its end, FuseBox.tsx) */
+export const POWER_BACK_MS = POWER_REACT_MS + POWER_ON_MS;
 
 // The one long game, played by a bot (see DESIGN_LONG_GAME.md and BALANCE_STUDY.md).
 
@@ -93,7 +97,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     resetGrowth();
     let lastAlarm = -9999;
     let wasAlarm = false;
-    let powerOutMs = 0; // how long the breaker has been out (the bot resets it at the fuse box after POWER_REACT_MS)
+    let powerOutMs = 0; // how long the breaker has been out (the bot presses the fuse box after POWER_REACT_MS; the power is on at POWER_BACK_MS)
     let downSince = -1;
     let era = 0;
     let fullAt = -1;
@@ -321,7 +325,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         // a power cut lasts until the player resets the breaker at the fuse box on the ground floor: the bot does it after a human's reaction and the scroll
         if (sim.powerHeld) {
             powerOutMs += TICK;
-            if (powerOutMs >= POWER_REACT_MS) {
+            if (powerOutMs >= POWER_BACK_MS) {
                 restorePower(sim);
             }
         } else {

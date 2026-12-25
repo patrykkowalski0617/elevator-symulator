@@ -1,15 +1,22 @@
-import React, { useContext, useEffect, useRef } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { ShaftSlowContext } from "../../context";
 import { Hotspot } from "../ui";
 import { STAIR_X, stairW } from "../stickman/StickManStyled";
 import { BUILDING } from "../../layers";
+import { play, powerOnMs } from "../../game/sound";
 
 // THE FUSE BOX. On the ground floor, high on the wall by the stairs (the left lobby): a gray box with the yellow sign of high voltage. A power cut
 // lasts until the player clicks it (engine.ts restorePower): then it pulses and a label says what to do. The click is told to whoever owns the
-// simulation (the game, Game.tsx; or the small building of the catalog, DemoStage.tsx) by FUSE_EVENT.
+// simulation (the game, Game.tsx; or the small building of the catalog, DemoStage.tsx) by FUSE_EVENT. The click first plays the whole sound of
+// the power coming back (sound.ts powerOn) and only at its end is FUSE_EVENT sent: then the cars move and the lamps go on.
 export const FUSE_EVENT = "lift-fuse-box";
+
+// when the fuse box last played the sound of the power coming back: the sound director does not play it again when the power comes on
+let soundedAt = -Infinity;
+/** the sound of the power coming back has just been played by the fuse box (useSoundDirector.ts skips its own) */
+export const fuseSounded = () => Date.now() - soundedAt < powerOnMs() + 2000;
 
 // only the opacity and the transform are animated (the old phones, see style_mixin/keyframes)
 const ringPulse = keyframes`
@@ -71,8 +78,27 @@ const Ask = styled.b`
 /** the fuse box itself (drawn in the left lobby of the ground floor) */
 export const FuseBox: React.FC<{ demo: boolean }> = ({ demo }) => {
     const sim = useContext(ShaftSlowContext);
-    const out = !!sim.powerHeld;
+    const held = !!sim.powerHeld;
+    const [busy, setBusy] = useState(false); // pressed: the sound plays, the power is not back yet
+    const out = held && !busy;
     const ref = useRef<HTMLButtonElement>(null);
+    const timer = useRef(0);
+    useEffect(() => {
+        if (!held) {
+            setBusy(false);
+        }
+    }, [held]);
+    useEffect(() => () => window.clearTimeout(timer.current), []);
+    // the sound first, the power at its end
+    const reset = () => {
+        setBusy(true);
+        soundedAt = Date.now();
+        play("powerOn", true);
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => window.dispatchEvent(new CustomEvent(FUSE_EVENT, { detail: { demo } })), powerOnMs());
+    };
+    const press = useRef(reset);
+    press.current = reset;
     // The press itself restores the power (a click, the press and the release on the same box, was often lost when the people walking past redrew it).
     // The people stand in front of the box and would take the press, so it is caught on its way down, before it reaches them, by its place on the
     // screen. Only a press inside this building counts: a window or a panel that covers the box keeps its own presses.
@@ -91,11 +117,11 @@ export const FuseBox: React.FC<{ demo: boolean }> = ({ demo }) => {
                 return;
             }
             e.stopPropagation();
-            window.dispatchEvent(new CustomEvent(FUSE_EVENT, { detail: { demo } }));
+            press.current();
         };
         window.addEventListener("pointerdown", onPress, true);
         return () => window.removeEventListener("pointerdown", onPress, true);
-    }, [out, demo]);
+    }, [out]);
     return (
         <Box
             ref={ref}
@@ -107,7 +133,7 @@ export const FuseBox: React.FC<{ demo: boolean }> = ({ demo }) => {
             onClick={e => {
                 e.stopPropagation();
                 if ((e.nativeEvent as unknown as { detail: number }).detail === 0) {
-                    window.dispatchEvent(new CustomEvent(FUSE_EVENT, { detail: { demo } })); // the keyboard (Enter, Space)
+                    reset(); // the keyboard (Enter, Space)
                 }
             }}
         >
