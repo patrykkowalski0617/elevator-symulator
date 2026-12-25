@@ -85,7 +85,7 @@ export const FuseBox: React.FC<{ demo: boolean }> = ({ demo }) => {
             }}
             onClick={e => {
                 e.stopPropagation();
-                if (e.detail === 0) {
+                if ((e.nativeEvent as unknown as { detail: number }).detail === 0) {
                     window.dispatchEvent(new CustomEvent(FUSE_EVENT, { detail: { demo } })); // the keyboard (Enter, Space)
                 }
             }}
