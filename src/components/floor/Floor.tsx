@@ -432,6 +432,7 @@ const Floor = ({
                     ) : null}
                 </>
             )}
+            {/* the people come last: they stand in front of everything on the wall and on the floor by it (see layers.ts) */}
             <StickManSet
                 data={people}
             />

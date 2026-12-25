@@ -23,6 +23,7 @@ import { LandscapePreview } from "../landscape/Landscape";
 import { FaceCard, Faces, Small } from "./GameStyled";
 import { Btn, Select, SliderField } from "../ui";
 import { SP, T } from "./theme";
+import { PANEL } from "../../layers";
 
 /**
  * The weather tab of the catalog: where the seasons of the sky come from (the date, a country, the game), how often each kind of weather comes
@@ -118,8 +119,8 @@ export const WeatherPanel: React.FC<{ stickTop: number; wide?: boolean }> = ({ s
             <div
                 style={
                     wide
-                        ? { position: "sticky", top: stickTop + SP[2], zIndex: 4, flex: "0 0 44%", minWidth: 0, marginTop: SP[2] }
-                        : { position: "sticky", top: stickTop, zIndex: 4, background: "rgb(23, 26, 31)", padding: `${SP[2]}px 0`, marginTop: SP[2], order: 0 }
+                        ? { position: "sticky", top: stickTop + SP[2], zIndex: PANEL.stickyWeather, flex: "0 0 44%", minWidth: 0, marginTop: SP[2] }
+                        : { position: "sticky", top: stickTop, zIndex: PANEL.stickyWeather, background: "rgb(23, 26, 31)", padding: `${SP[2]}px 0`, marginTop: SP[2], order: 0 }
                 }
             >
                 <div style={wide ? undefined : { maxWidth: 440 }}>

@@ -1,6 +1,7 @@
 import styled from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { emojiSrc } from "../../emoji";
+import { PERSON } from "../../layers";
 
 // THE LOOKS OF THE NEW CHARACTERS (SCENES_PLAN.md): the pizza man, the cyclist, the sleepwalker, the plumber, the lost cat, the two who hold hands.
 // Every variant is a data attribute (data-v), never a prop of the style: a prop that changes would write a new class into the page each time.
@@ -59,7 +60,7 @@ export const PizzaBoxes = styled.i`
     background: #e9d3a4;
     border: 1px solid #9c7a43;
     pointer-events: none;
-    z-index: 2;
+    z-index: ${PERSON.worn};
     &[data-level] {
         animation: ${level} 0.5s ease-in-out infinite alternate;
     }
@@ -153,7 +154,7 @@ export const Bike = styled.i`
     width: 44px;
     height: 26px;
     pointer-events: none;
-    z-index: 1;
+    z-index: ${PERSON.held};
     --frame: #c62828;
     &[data-v="1"] {
         --frame: #1565c0;
@@ -233,7 +234,7 @@ export const BikeFront = styled.i`
     width: 12px;
     height: 24px;
     pointer-events: none;
-    z-index: 1;
+    z-index: ${PERSON.held};
     --frame: #c62828;
     &[data-v="1"] {
         --frame: #1565c0;
@@ -400,7 +401,7 @@ export const PlumberKit = styled.i`
     width: 22px;
     height: 12px;
     pointer-events: none;
-    z-index: 2;
+    z-index: ${PERSON.worn};
     /* the toolbox */
     &::before {
         content: "";
@@ -438,7 +439,7 @@ export const Overalls = styled.i`
     width: 10px;
     height: 23px;
     pointer-events: none;
-    z-index: 1;
+    z-index: ${PERSON.held};
     /* the bib and the trousers in one piece */
     &::before {
         content: "";

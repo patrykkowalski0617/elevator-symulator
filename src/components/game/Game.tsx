@@ -80,6 +80,7 @@ import {
     PowerDim
 } from "./GameStyled";
 import { Btn, IconBtn } from "../ui";
+import { PANEL } from "../../layers";
 
 /** tells the page whether the shop is on the screen (the building makes room for it, see DeskVars) */
 const ShopFlag: React.FC<{ on: boolean }> = ({ on }) => {
@@ -917,7 +918,7 @@ const Game: React.FC = () => {
             {miniBar}
             <SidePanel ref={shopRef}>
                 {/* the head of the shop, as on the phone: the coins, the title, the lab */}
-                <div style={{ position: "sticky", top: -SP[3], zIndex: 2, margin: `-${SP[3]}px -${SP[3]}px ${SP[2]}px`, padding: `${SP[2]}px ${SP[3]}px`, background: "rgba(24, 27, 33, 0.99)", borderBottom: `1px solid ${T.line}`, borderRadius: `${R.lg}px ${R.lg}px 0 0` }}>
+                <div style={{ position: "sticky", top: -SP[3], zIndex: PANEL.head, margin: `-${SP[3]}px -${SP[3]}px ${SP[2]}px`, padding: `${SP[2]}px ${SP[3]}px`, background: "rgba(24, 27, 33, 0.99)", borderBottom: `1px solid ${T.line}`, borderRadius: `${R.lg}px ${R.lg}px 0 0` }}>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", minHeight: 32 }}>
                         <div />
                         <b style={{ fontSize: FS.lg, letterSpacing: "0.04em" }}>Shop</b>

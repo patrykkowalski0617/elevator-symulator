@@ -2,6 +2,7 @@ import styled, { css } from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { FloorStyled } from "../floor/FloorStyled";
 import { DOOR_TOP } from "../cabin";
+import { BUILDING } from "../../layers";
 
 export const ShaftStyled = styled.div<{ carWidth: string }>`
     background-color: transparent;
@@ -36,7 +37,7 @@ export const Slabs = styled.div`
     bottom: 0;
     display: flex;
     flex-direction: column;
-    z-index: 0;
+    z-index: ${BUILDING.wall};
 `;
 
 // dark recess in the wall where the car doors are when the car is elsewhere
@@ -66,7 +67,7 @@ export const DoorLayer = styled.div`
     bottom: 0;
     display: flex;
     flex-direction: column;
-    z-index: 0;
+    z-index: ${BUILDING.wall};
 `;
 
 // one floor of the door layer: transparent, only the wall pieces and doors paint

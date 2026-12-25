@@ -1,9 +1,10 @@
-import React, { useContext } from "react";
+import React, { useContext, useEffect, useRef } from "react";
 import styled from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { ShaftSlowContext } from "../../context";
 import { Hotspot } from "../ui";
 import { STAIR_X, stairW } from "../stickman/StickManStyled";
+import { BUILDING } from "../../layers";
 
 // THE FUSE BOX. On the ground floor, high on the wall by the stairs (the left lobby): a gray box with the yellow sign of high voltage. A power cut
 // lasts until the player clicks it (engine.ts restorePower): then it pulses and a label says what to do. The click is told to whoever owns the
@@ -20,11 +21,13 @@ const nudge = keyframes`
     to { transform: translateX(3px); }
 `;
 
+// It hangs on the wall: the people walk in front of it. The box has no z-index of its own on purpose (that is the layer of the wall, BUILDING.wall):
+// with one it would shut its label in with it, behind the people, and the label must be read (BUILDING.prompt).
+const HIT = 10; // the hit area is this much bigger than the box on every side (see Hotspot)
 const Box = styled(Hotspot)`
     top: 3px;
     width: 16px;
     height: 20px;
-    z-index: 11;
     svg {
         display: block;
         width: 100%;
@@ -59,6 +62,7 @@ const Ask = styled.b`
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
     animation: ${nudge} 0.45s ease-in-out infinite alternate;
     pointer-events: none;
+    z-index: ${BUILDING.prompt};
     &::before {
         content: "◀ ";
     }
@@ -68,21 +72,38 @@ const Ask = styled.b`
 export const FuseBox: React.FC<{ demo: boolean }> = ({ demo }) => {
     const sim = useContext(ShaftSlowContext);
     const out = !!sim.powerHeld;
+    const ref = useRef<HTMLButtonElement>(null);
+    // The press itself restores the power (a click, the press and the release on the same box, was often lost when the people walking past redrew it).
+    // The people stand in front of the box and would take the press, so it is caught on its way down, before it reaches them, by its place on the
+    // screen. Only a press inside this building counts: a window or a panel that covers the box keeps its own presses.
+    useEffect(() => {
+        if (!out) {
+            return;
+        }
+        const onPress = (e: PointerEvent) => {
+            const box = ref.current;
+            const house = box && box.closest("[data-building]");
+            if (!box || !house || !house.contains(e.target as Node)) {
+                return;
+            }
+            const r = box.getBoundingClientRect();
+            if (e.clientX < r.left - HIT || e.clientX > r.right + HIT || e.clientY < r.top - HIT || e.clientY > r.bottom + HIT) {
+                return;
+            }
+            e.stopPropagation();
+            window.dispatchEvent(new CustomEvent(FUSE_EVENT, { detail: { demo } }));
+        };
+        window.addEventListener("pointerdown", onPress, true);
+        return () => window.removeEventListener("pointerdown", onPress, true);
+    }, [out, demo]);
     return (
         <Box
+            ref={ref}
             type="button"
             disabled={!out}
             title={out ? "Fuse box: click to restore the power" : "Fuse box"}
             aria-label={out ? "Fuse box: click to restore the power" : "Fuse box"}
             style={{ left: STAIR_X + stairW() + 6 }}
-            // the press itself restores the power: the building under the box takes the pointer on a press (and the people walking past
-            // redraw it), so a click (the press and the release on the same box) was often lost and only a later one worked
-            onPointerDown={e => {
-                e.stopPropagation();
-                if (out) {
-                    window.dispatchEvent(new CustomEvent(FUSE_EVENT, { detail: { demo } }));
-                }
-            }}
             onClick={e => {
                 e.stopPropagation();
                 if ((e.nativeEvent as unknown as { detail: number }).detail === 0) {

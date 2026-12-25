@@ -2,6 +2,7 @@ import React from "react";
 import styled from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { lookAt, resetVariety } from "../../game/variety";
+import { BUILDING } from "../../layers";
 
 // Life on the walls, in two kinds. Very subtle things (a crack, a stain, damp, scuffs, a flake of paint, a faded square, a grubby halo
 // round the call panel): 1 or 2 on a floor. Less subtle things (a cobweb, a spider on its thread, a notice board, a fire extinguisher):
@@ -163,7 +164,7 @@ const Layer = styled.div`
     bottom: 0;
     overflow: hidden;
     pointer-events: none;
-    z-index: 0;
+    z-index: ${BUILDING.wall};
     /* the skirting board: a dark line with a light edge above it */
     &::after {
         content: "";

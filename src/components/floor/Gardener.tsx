@@ -8,6 +8,7 @@ import { playAt } from "../../game/sound";
 import { GardenPlan, GardenPoint, GardenStop, gardenFloorAt, gardenLeft, gardenStops, planGarden } from "../../game/gardener";
 import { STAIR_X, stairW } from "../stickman/StickManStyled";
 import { Figure, SCENE_EVENT, WATERED_EVENT, sceneAfter, sceneCancel } from "./scenes";
+import { BUILDING } from "../../layers";
 
 // THE GARDENER. He is one man who walks one route through the whole building (game/gardener.ts): he is drawn here, over the lobbies and the shaft block,
 // not by the single lobbies, so that he never leaves the picture: he goes from plant to plant, across in front of the elevators, up the stairs
@@ -19,7 +20,7 @@ export const Layer = styled.div`
     right: 0;
     top: 0;
     bottom: 0;
-    z-index: 8;
+    z-index: ${BUILDING.routes};
     pointer-events: none;
 `;
 const MoverBox = styled.div`

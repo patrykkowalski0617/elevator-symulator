@@ -12,6 +12,7 @@ import { SimClock } from "./Clock";
 import { useSoundDirector } from "./useSoundDirector";
 import { Small } from "./GameStyled";
 import { Btn } from "../ui";
+import { PREVIEW } from "../../layers";
 
 // The real building, small: the same components, the same engine. The scenario
 // (see game/demos.ts) only puts people and events into it.
@@ -132,7 +133,7 @@ const Scene = ({
     return (
         <>
             {demo.clock ? (
-                <div style={{ position: "absolute", top: 6, left: 6, zIndex: 5, pointerEvents: "none" }}>
+                <div style={{ position: "absolute", top: 6, left: 6, zIndex: PREVIEW.badge, pointerEvents: "none" }}>
                     <SimClock />
                 </div>
             ) : null}

@@ -2,6 +2,7 @@ import React from "react";
 import styled, { css } from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { CAB_H, CAB_PX } from "../cabin";
+import { BUILDING, CABIN, CAR_SIGN } from "../../layers";
 
 // the room the cabin travels in: one floor high, it moves with the cabin; the cabin itself stands on its floor
 export const CarSlot = styled.div<{ numberOfFloors: number }>`
@@ -57,7 +58,7 @@ export const CabLight = styled.div`
     border-radius: 0 0 2px 2px;
     box-shadow: 0 0 6px 2px rgba(255, 215, 110, 0.55), 0 4px 10px 2px rgba(255, 215, 110, 0.18);
     pointer-events: none;
-    z-index: 1;
+    z-index: ${CABIN.light};
 `;
 
 export const Door = styled.div<{
@@ -75,7 +76,7 @@ export const Door = styled.div<{
     border-left-width: ${props => (props.left ? "" : "0.5px")};
     border-right-width: ${props => (props.left ? "0.5px" : "")};
     position: absolute;
-    z-index: 2;
+    z-index: ${CABIN.doors};
 `;
 
 // the cabin is closed for maintenance
@@ -96,7 +97,7 @@ export const OutOfService = styled.div`
     align-items: center;
     justify-content: center;
     text-align: center;
-    z-index: 5;
+    z-index: ${CAR_SIGN.stripes};
     span {
         background: rgba(0, 0, 0, 0.75);
         padding: 1px 2px;
@@ -118,7 +119,7 @@ const RepairBarBox = styled.div`
     border-radius: 2px;
     background: rgba(0, 0, 0, 0.65);
     box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
-    z-index: 6;
+    z-index: ${CAR_SIGN.progress};
     pointer-events: none;
     &[data-waiting] {
         animation: ${wait} 0.7s ease-in-out infinite alternate;
@@ -169,7 +170,7 @@ export const Buzzer = styled.div`
     background: #ff3b30;
     box-shadow: 0 0 6px 2px rgba(255, 59, 48, 0.8);
     animation: ${flash} 0.25s ease-in-out infinite alternate;
-    z-index: 5;
+    z-index: ${CABIN.buzzer};
 `;
 
 const blinkBtn = keyframes`
@@ -188,7 +189,7 @@ export const Buttons = styled.div`
     padding: 2px;
     background: #1b1c20;
     border-radius: 2px;
-    z-index: 4;
+    z-index: ${CABIN.panel};
     i {
         display: block;
         width: 3px;
@@ -213,7 +214,7 @@ export const Express = styled.div`
     color: #4a3300;
     font: 700 6px/8px Arial, sans-serif;
     text-align: center;
-    z-index: 4;
+    z-index: ${CABIN.panel};
 `;
 
 // the express car wears a red band on top
@@ -227,7 +228,7 @@ export const ExpressTag = styled.div`
     font: 700 5px/6px Arial, sans-serif;
     text-align: center;
     letter-spacing: 0.3px;
-    z-index: 4;
+    z-index: ${CABIN.panel};
     pointer-events: none;
 `;
 
@@ -241,7 +242,7 @@ export const SpeedMarks = styled.div`
     letter-spacing: -1px;
     color: #6cd0ff;
     text-shadow: 0 0 3px rgba(108, 208, 255, 0.8);
-    z-index: 4;
+    z-index: ${CABIN.panel};
     pointer-events: none;
 `;
 
@@ -256,12 +257,12 @@ const CarOverlayBox = styled.div<{ numberOfFloors: number }>`
     height: calc(${props => 100 / props.numberOfFloors}% + 4px);
     border: solid transparent;
     border-width: 2px 1px;
-    z-index: 3;
+    z-index: ${BUILDING.carSigns};
     pointer-events: none;
 `;
 // the layer of the overlay follows whoever speaks in the car (the bubbles are numbered): it is set on the element, not written into the styles
 export const CarOverlay: React.FC<{ numberOfFloors: number; z?: number; style?: React.CSSProperties }> = ({ numberOfFloors, z, style, children }) => (
-    <CarOverlayBox numberOfFloors={numberOfFloors} style={{ ...style, zIndex: z || 3 }}>
+    <CarOverlayBox numberOfFloors={numberOfFloors} style={{ ...style, zIndex: z || BUILDING.carSigns }}>
         {children}
     </CarOverlayBox>
 );
@@ -316,7 +317,7 @@ export const ButtonPanel = styled.div<{ prank?: boolean }>`
     grid-template-columns: repeat(3, 2px);
     gap: 1px;
     border-radius: 2px;
-    z-index: 4;
+    z-index: ${CABIN.panel};
     pointer-events: none;
     i {
         display: block;

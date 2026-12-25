@@ -12,6 +12,7 @@ import { ShaftContext } from "../../context";
 import { isDown, expressLineOf, serviceCarId, moodOf, cabinButtons, kidButtons, repairMs, REPAIR_WALK_MS } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
 import { Burst, useRise } from "../floor/Burst";
+import { BUILDING, CABIN } from "../../layers";
 
 type CarProps = { numberOfFloors: number; carId: number };
 
@@ -38,7 +39,7 @@ const Stink = styled.div`
     top: 6px;
     bottom: 4px;
     pointer-events: none;
-    z-index: 0;
+    z-index: ${CABIN.smell};
     i {
         position: absolute;
         display: block;
@@ -63,7 +64,7 @@ const HereGlow = styled.div`
     background: rgba(255, 210, 63, 0.22);
     box-shadow: 0 0 12px 4px rgba(255, 210, 63, 0.75);
     pointer-events: none;
-    z-index: 6;
+    z-index: ${CABIN.glow};
     animation: ${hereGlow} 1.4s ease-out both;
 `;
 // counts the events of one kind that name this car (each new one restarts its flash)
@@ -260,7 +261,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
         </CarStyled>
         </CarSlot>
             <CarOverlay
-                z={Math.max(down ? 11 : 3, ...passengers.map(p => sayZ(p.id)))}
+                z={Math.max(down ? BUILDING.brokenCar : BUILDING.carSigns, ...passengers.map(p => sayZ(p.id)))}
                 numberOfFloors={numberOfFloors}
                 // the overlay is 4px taller than a floor: do not let that add up with the floor number
                 style={{ transform: `translateY(calc(${-car.pos} * (100% - 4px)))` }}

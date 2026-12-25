@@ -3,6 +3,7 @@ import { keyframes } from "../../style_mixin/keyframes";
 import { BAR, BODY, DISPLAY, FS, H, R as RAD, SP, T } from "./theme";
 import { BUILDING_MAX_W, DESK_BAR, DESK_BW, DESK_GAP_CSS, DESK_GROUP, DESK_PANEL_W, DESK_X, DESK_X_ALONE, DESK_X_SHOP } from "../../layout";
 import { Btn, focusRing, uiFont } from "../ui";
+import { PAGE, PANEL } from "../../layers";
 
 const fadeIn = keyframes`
     from { opacity: 0; }
@@ -52,7 +53,7 @@ export const Hud = styled.div`
     left: 14px;
     top: 62px;
     width: 248px;
-    z-index: 50;
+    z-index: ${PAGE.panels};
     /* taller than the window: scroll inside the panel */
     max-height: calc(100vh - 76px);
     overflow-y: auto;
@@ -89,7 +90,7 @@ export const SidePanel = styled.div`
     top: calc(${DESK_BAR}px + (100vh - ${DESK_BAR}px) / 2);
     transform: translateY(-50%);
     width: ${DESK_PANEL_W}px;
-    z-index: 50;
+    z-index: ${PAGE.panels};
     animation: ${fadeIn} 0.6s ease-out;
     max-height: calc(100vh - ${DESK_BAR}px - 28px);
     overflow-y: auto;
@@ -261,7 +262,7 @@ export const LabeledMeter = styled.div<{ flash?: boolean; calm?: boolean }>`
         left: ${SP[2]}px;
         right: ${SP[2]}px;
         top: 0;
-        z-index: 1;
+        z-index: ${PANEL.label};
         display: flex;
         justify-content: space-between;
         font-size: ${FS.xs}px;
@@ -557,7 +558,7 @@ export const Overlay = styled.div<{ full?: boolean }>`
     ${uiFont}
     position: fixed;
     inset: 0;
-    z-index: 80;
+    z-index: ${PAGE.window};
     display: flex;
     align-items: center;
     justify-content: center;
@@ -570,7 +571,7 @@ export const Overlay = styled.div<{ full?: boolean }>`
         ${props =>
             props.full
                 ? css`
-                      z-index: 95;
+                      z-index: ${PAGE.windowFull};
                       padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
                       > * {
                           height: 100%;
@@ -701,7 +702,7 @@ export const Toasts = styled.div`
     /* --roof-top = 20px above the building; the roof itself is 30px tall, so the message (about 30px) stands right above the roof:
        building top - 62px. The room above the tallest building (DESK_TOP - bar = 62px) is made for exactly this. */
     top: calc(var(--roof-top, 70px) - 42px);
-    z-index: 70;
+    z-index: ${PAGE.messages};
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -787,7 +788,7 @@ export const MiniBar = styled.div`
     top: 0;
     left: 0;
     right: 0;
-    z-index: 85;
+    z-index: ${PAGE.topBar};
     box-sizing: border-box;
     height: ${BAR.top}px;
     padding: ${SP[2]}px ${SP[3]}px;
@@ -797,7 +798,7 @@ export const MiniBar = styled.div`
     font-size: ${FS.md}px;
     @media (min-width: 821px) {
         /* on a computer the windows (the catalog, the menu) cover the bar: on a phone the bar stays above them */
-        z-index: 60;
+        z-index: ${PAGE.topBarDesk};
         padding-left: ${DESK_X};
         padding-right: max(${SP[3]}px, calc(100vw - ${DESK_X} - ${DESK_BW}));
         /* the strip with the difficulty reaches the edges of the window */
@@ -842,7 +843,7 @@ export const Bar = styled.div`
     bottom: 0;
     box-sizing: border-box;
     height: calc(${BAR.bottom}px + env(safe-area-inset-bottom, 0px));
-    z-index: 86;
+    z-index: ${PAGE.bottomBar};
     display: flex;
     align-items: center;
     gap: ${SP[2]}px;
@@ -871,7 +872,7 @@ export const Sheet = styled.div`
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 88;
+    z-index: ${PAGE.sheet};
     max-height: 72vh;
     overflow: auto;
     padding: ${SP[2]}px ${SP[3]}px calc(${SP[4]}px + env(safe-area-inset-bottom, 0px));
@@ -952,7 +953,7 @@ export const PowerDim = styled.div`
     top: 0;
     left: 0;
     right: 0;
-    z-index: 29;
+    z-index: ${PAGE.powerStrip};
     pointer-events: none;
     div {
         padding: ${SP[2]}px ${SP[3]}px;
@@ -1004,7 +1005,7 @@ export const LabDock = styled.div`
     bottom: 0;
     width: 236px;
     overflow-y: auto;
-    z-index: 40;
+    z-index: ${PAGE.lab};
     padding: ${SP[2]}px ${SP[3]}px ${SP[4]}px;
     background: rgba(18, 20, 26, 0.93);
     border-right: 1px solid ${T.line};
@@ -1067,7 +1068,7 @@ export const CoachStrip = styled.div`
     top: ${BAR.top + SP[2]}px;
     left: ${SP[3]}px;
     right: ${SP[3]}px;
-    z-index: 84;
+    z-index: ${PAGE.lesson};
     padding: ${SP[2]}px ${SP[3]}px;
     border-radius: ${RAD.md}px;
     border-left: 2px solid ${T.lamp};

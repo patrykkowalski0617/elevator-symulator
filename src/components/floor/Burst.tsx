@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
+import { BUILDING } from "../../layers";
 
 const glow = keyframes`
     0% { transform: scale(0.2); opacity: 0; }
@@ -26,7 +27,7 @@ const BurstStyled = styled.div`
     top: 50%;
     width: 0;
     height: 0;
-    z-index: 9;
+    z-index: ${BUILDING.flash};
     pointer-events: none;
     &::before {
         content: "";

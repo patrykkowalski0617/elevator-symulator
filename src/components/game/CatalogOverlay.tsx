@@ -20,6 +20,7 @@ import { WeatherPanel } from "./WeatherPanel";
 import { HEARABLE, SoundsPanel } from "./SoundsPanel";
 import { isHeard } from "../../game/sound";
 import { isDecember, setXmasOff, xmasOff, XmasButton } from "../xmas/Xmas";
+import { PANEL } from "../../layers";
 
 /** ". Salary: 8 / 16 coins a day" for what is paid every day of the clock */
 const feeText = (id: string): string => {
@@ -95,7 +96,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
             <Card ref={cardRef} onClick={e => e.stopPropagation()} style={{ maxWidth: wide ? 1180 : 680, paddingTop: 0, height: "100vh" /* always as tall as the window allows (max-height of the card caps it): never changes with the category */ }}>
                 {/* no padding above the card: the scene below sticks to its very top edge, so nothing can scroll by above it */}
                 {/* the title with the close button and the categories (one row that scrolls sideways) stay at the top; the scene sticks right below */}
-                <div style={{ position: "sticky", top: 0, zIndex: 6, background: "rgb(23, 26, 31)", margin: `0 -${SP[1]}px`, padding: `0 ${SP[1]}px` }}>
+                <div style={{ position: "sticky", top: 0, zIndex: PANEL.stickyTop, background: "rgb(23, 26, 31)", margin: `0 -${SP[1]}px`, padding: `0 ${SP[1]}px` }}>
                 <div style={{ height: HEAD_H, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                     <h2 style={{ margin: 0 }}>Catalog</h2>
                     {IS_DEV ? (
@@ -197,7 +198,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                             ? {
                                                   position: "sticky",
                                                   top: TOP_H + SP[2],
-                                                  zIndex: 5,
+                                                  zIndex: PANEL.stickyStage,
                                                   flex: "0 0 44%",
                                                   minWidth: 0,
                                                   marginTop: SP[2]
@@ -205,7 +206,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                             : {
                                                   position: "sticky",
                                                   top: TOP_H,
-                                                  zIndex: 5,
+                                                  zIndex: PANEL.stickyStage,
                                                   padding: `${SP[2]}px 0 ${SP[1]}px`,
                                                   margin: "0 -4px",
                                                   background: "rgb(23, 26, 31)",

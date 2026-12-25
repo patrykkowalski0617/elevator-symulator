@@ -4,10 +4,11 @@ import { keyframes } from "../../style_mixin/keyframes";
 import { sceneAfter, sceneCancel, Puddle } from "./scenes";
 import { Gear, Say, STAIR_X, StickManHead, StickManStyled, stairW } from "../stickman/StickManStyled";
 import { Attrs } from "../stickman/Attrs";
-import { stampSay } from "../stickman/sayOrder";
+import { sayEdge, sayZ, setSayOwner, stampSay } from "../stickman/sayOrder";
 import { hasSample, playAt, stopSound } from "../../game/sound";
 import { catCoat } from "../../game/curiosities";
 import { CAT_COATS, catImg } from "../stickman/NewLooks";
+import { BUILDING } from "../../layers";
 
 // THE NEW SCENES OF A LOBBY (SCENES_PLAN.md): the neighbor who drills behind the wall, the leak from the flat above, the lost cat.
 // The simulation does what counts (the line that loses patience, the plumber who rides, the cat that comes home: engine.ts and curiosities.ts);
@@ -59,6 +60,7 @@ function pickOf<T>(list: T[]): T {
 // the ids of the bubbles that are not people (sayOrder): the wall of each lobby, the lady of each lobby
 const wallId = (floor: number, side: string) => -5000 - floor * 2 - (side === "right" ? 1 : 0);
 const ladyId = (floor: number, side: string) => -6000 - floor * 2 - (side === "right" ? 1 : 0);
+const LADY_COLOR = "#8e6fa8"; // her clothes, and the edge of her bubbles
 
 const shake = keyframes`
     0% { transform: translate(0, 0); }
@@ -122,7 +124,7 @@ const DrillWall = styled.div`
     width: 18px;
     height: 26px;
     margin-left: -9px;
-    z-index: 3;
+    z-index: ${BUILDING.wall};
     pointer-events: none;
     /* cracks in the plaster, a little darker than the wall */
     background: linear-gradient(115deg, transparent 45%, rgba(0, 0, 0, 0.22) 46%, transparent 49%), linear-gradient(60deg, transparent 58%, rgba(0, 0, 0, 0.18) 59%, transparent 62%);
@@ -174,7 +176,7 @@ const WallHole = styled.div`
     background: #1c1a18;
     box-shadow: 0 0 0 1px rgba(240, 230, 210, 0.35);
     pointer-events: none;
-    z-index: 1;
+    z-index: ${BUILDING.wallMark};
     &[data-v="1"] {
         box-shadow: 0 0 0 1px rgba(240, 230, 210, 0.35), 6px 1px 0 0 #1c1a18;
     }
@@ -194,9 +196,19 @@ const Bubble = styled.div`
     position: absolute;
     bottom: 44px;
     transform: translateX(-50%);
+    /* the bubble inside is one box, also when its words take two lines */
+    display: flex;
     pointer-events: none;
-    z-index: 7;
 `;
+/** a bubble of a scene, for somebody who is not a guest of the queue. It is in the system of the bubbles like all the others (sayOrder.ts): the last to
+ * speak is in front, the bubbles make way for one another, the edge has the color of the owner. Ask stampSay for the words first */
+const SceneSay: React.FC<{ id: number; left: number; text: string }> = ({ id, left, text }) => (
+    <Bubble style={{ left, zIndex: sayZ(id) || BUILDING.speech }}>
+        <Say long data-say={id} style={sayEdge(id)}>
+            {text}
+        </Say>
+    </Bubble>
+);
 /** the stain on the ceiling (seven shapes, data-v), dark while it is wet (data-wet) */
 const Stain = styled.div`
     position: absolute;
@@ -207,7 +219,7 @@ const Stain = styled.div`
     border-radius: 0 0 50% 50%;
     background: rgba(122, 92, 44, 0.26);
     pointer-events: none;
-    z-index: 1;
+    z-index: ${BUILDING.wallMark};
     transition: background 4s;
     &[data-wet] {
         background: rgba(98, 74, 36, 0.45);
@@ -226,7 +238,7 @@ const Drips = styled.div`
     width: 0;
     height: 0;
     pointer-events: none;
-    z-index: 2;
+    z-index: ${BUILDING.inFront};
     & > i {
         position: absolute;
         left: -1px;
@@ -267,7 +279,7 @@ const Bucket = styled.div`
     background: linear-gradient(#c7ccd3, #8d949d);
     clip-path: polygon(0 0, 100% 0, 85% 100%, 15% 100%);
     pointer-events: none;
-    z-index: 3;
+    z-index: ${BUILDING.staff};
 `;
 /** the cat that runs through the lobby (the same coat as the one that comes home, data-v): the OpenMoji cat on its four legs, stretched a little, as in a run */
 const RunCat = styled.div`
@@ -276,7 +288,7 @@ const RunCat = styled.div`
     left: 0;
     width: 34px;
     height: 30px;
-    z-index: 4;
+    z-index: ${BUILDING.visitors};
     cursor: pointer;
     pointer-events: auto;
     animation: ${dash} ${CAT_RUN_S}s linear both;
@@ -295,7 +307,7 @@ const Lady = styled.div`
     position: absolute;
     bottom: 0;
     left: 0;
-    z-index: 4;
+    z-index: ${BUILDING.visitors};
     pointer-events: none;
     animation: ${stroll} ${SEARCH_S}s ease-in-out both;
     & > div {
@@ -317,9 +329,9 @@ const Note = styled.div`
     color: #c62828;
     text-align: center;
     pointer-events: auto;
-    z-index: 2;
+    z-index: ${BUILDING.wall};
     transform: rotate(-4deg);
-    animation: ${pin} 0.5s ease-out both;
+    animation: ${pin} 0.5s ease-out backwards; /* (it ends as it hangs, so nothing of it is left running behind the people) */
     /* the red pin, and the drawing of a cat under the words */
     &::before {
         content: "";
@@ -350,7 +362,7 @@ const Heart = styled.div`
     font-size: 10px;
     line-height: 10px;
     pointer-events: none;
-    z-index: 7;
+    z-index: ${BUILDING.symbol};
     animation: ${heart} 2.2s ease-out both;
 `;
 
@@ -557,6 +569,9 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
     const zone = `floor${floor}`;
     const wallSay = drill && drill.say ? stampSay(wallId(floor, side), drill.say, false, { mood: "drilled", side }, zone) : stampSay(wallId(floor, side), undefined);
     const ladySay = cat && cat.say ? stampSay(ladyId(floor, side), cat.say, false, { mood: "catspot", kind: "elder", side }, zone) : home ? stampSay(ladyId(floor, side), home.say, false, { mood: "aww", kind: "elder", side }, zone) : stampSay(ladyId(floor, side), undefined);
+    if (ladySay) {
+        setSayOwner(ladyId(floor, side), LADY_COLOR);
+    }
     const meow = () => playAt("meow", side, true);
     return (
         <>
@@ -571,9 +586,7 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
                 </DrillWall>
             ) : null}
             {wallSay ? (
-                <Bubble style={{ left: wall }}>
-                    <Say long>{wallSay}</Say>
-                </Bubble>
+                <SceneSay id={wallId(floor, side)} left={wall} text={wallSay} />
             ) : null}
             {leak ? (
                 <>
@@ -611,7 +624,7 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
                     {/* the regular of the building (an elder: the cap, the glasses, the walking stick), worried */}
                     <div style={{ width: 10, height: 35 }}>
                         <Gear kind="elder" />
-                        <StickManStyled color="#8e6fa8">
+                        <StickManStyled color={LADY_COLOR}>
                             <StickManHead>
                                 <Attrs k="elder" />
                                 {cat.say ? "😟" : "😕"}
@@ -621,9 +634,7 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
                 </Lady>
             ) : null}
             {ladySay && cat ? (
-                <Bubble style={{ left: mid - 8 }}>
-                    <Say long>{ladySay}</Say>
-                </Bubble>
+                <SceneSay id={ladyId(floor, side)} left={mid - 8} text={ladySay} />
             ) : null}
             {home ? (
                 <>
@@ -631,9 +642,7 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
                         ❤
                     </Heart>
                     {ladySay ? (
-                        <Bubble style={{ left: home.at }}>
-                            <Say long>{ladySay}</Say>
-                        </Bubble>
+                        <SceneSay id={ladyId(floor, side)} left={home.at} text={ladySay} />
                     ) : null}
                 </>
             ) : null}

@@ -9,6 +9,7 @@ import { MOP_FLOORS } from "../../game/cleaner";
 import { isSoundFrozen, isWhistlerSounding, keepWhistler, panOf, playAt, setWhistlerPan, soundLength, stopWhistler } from "../../game/sound";
 import { StickManStyled, StickManHead, Hat, PaintKit, FlatCap, HeadGear, Gear, STAIR_X, stairW } from "../stickman/StickManStyled";
 import { lookFor } from "../../game/variety";
+import { BUILDING, PERSON } from "../../layers";
 
 // SMALL SCENES IN THE BUILDING. A few of the little surprises (game/curiosities.ts) happen in the building itself: a lamp burns out
 // and somebody changes it, somebody opens a window (and somebody else closes it a minute later), somebody paints the stair railing
@@ -598,7 +599,7 @@ const revealLeft = keyframes`
 export const Walker = styled.div<{ s: number; mode: "errand" | "across" | "bulb"; p1?: string; p2?: string }>`
     position: absolute;
     bottom: 0;
-    z-index: 3;
+    z-index: ${BUILDING.staff};
     pointer-events: none;
     margin-left: -5px;
     ${props => css`animation: ${props.mode === "across" ? across : props.mode === "bulb" ? bulbTrip : errandFor(props.p1 || "28%", props.p2 || "70%")} ${props.s}s linear both;`}
@@ -617,7 +618,7 @@ export const Ladder = styled.div<{ s: number }>`
     transform: skewX(-6deg);
     animation: ${rise} ${props => props.s}s linear both;
     pointer-events: none;
-    z-index: 2;
+    z-index: ${BUILDING.inFront};
 `;
 
 export const PaintRail = styled.div<{ done: boolean; s: number; flip: boolean }>`
@@ -636,7 +637,7 @@ export const Climber = styled.div<{ s: number; up: boolean; d?: number }>`
     width: 48px;
     top: 0;
     bottom: 0;
-    z-index: 3;
+    z-index: ${BUILDING.staff};
     pointer-events: none;
     > i {
         position: absolute;
@@ -701,7 +702,7 @@ export const FloorBucket = styled.div<{ s: number }>`
     opacity: 0;
     animation: ${bucketFloor} ${props => props.s}s linear both;
     pointer-events: none;
-    z-index: 2;
+    z-index: ${BUILDING.inFront};
 `;
 export const Sweep = styled.div<{ s: number }>`
     animation: ${scrub} ${props => props.s}s ease-in-out both;
@@ -772,7 +773,7 @@ const WaterBox = styled.i`
     height: 12px;
     opacity: 0;
     pointer-events: none;
-    z-index: 4;
+    z-index: ${PERSON.effect};
     border-radius: 1px;
     background: repeating-linear-gradient(#bfe9ff 0 3px, #3fa7e8 3px 5px);
     box-shadow: 0 0 3px 1px rgba(111, 200, 255, 0.85);
@@ -815,7 +816,7 @@ export const Puddle = styled.div`
     background: rgba(111, 182, 232, 0.28);
     box-shadow: 14px -1px 0 -1px rgba(111, 182, 232, 0.2), -16px 0 0 -1px rgba(111, 182, 232, 0.2);
     pointer-events: none;
-    z-index: 1;
+    z-index: ${BUILDING.onFloor};
     animation: ${puddleIn} 2s ease-in both;
     /* seven shapes: 0 a long patch with two side drops, 1 a round pool, 2 a thin streak, 3 two blobs, 4 a trail of drops, 5 a wide pool with a pale rim, 6 slanted mop strokes */
     &[data-v="1"] { width: 26px; height: 5px; margin-left: -13px; box-shadow: none; }
@@ -834,7 +835,7 @@ export const WetSign = styled.div<{ s: number }>`
     background: #ffd21f;
     clip-path: polygon(50% 0, 100% 100%, 0 100%);
     pointer-events: none;
-    z-index: 2;
+    z-index: ${BUILDING.inFront};
     ${props => (props.s ? css`opacity: 0; animation: ${signShow} ${props.s}s linear both;` : "")}
 `;
 // the plant that somebody has brought: it stays
@@ -856,7 +857,7 @@ export const WetPaint = styled.div`
     text-transform: uppercase;
     letter-spacing: 0.2px;
     pointer-events: none;
-    z-index: 2;
+    z-index: ${BUILDING.inFront};
     &::before,
     &::after {
         content: "";
@@ -1026,7 +1027,7 @@ export const Plant = styled.div<{ model: number; watered: number }>`
     height: 17px;
     margin-left: -7px;
     pointer-events: none;
-    z-index: 1;
+    z-index: ${BUILDING.onFloor};
     transform-origin: 50% 100%;
     ${props => (props.watered ? css`animation: ${perk} 1.8s ease-out;` : "")}
     &::before {

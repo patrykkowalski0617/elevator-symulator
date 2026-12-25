@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Btn } from "../ui";
+import { PAGE } from "../../layers";
 import { OVERRUN, lobbyPeople } from "../../game/overrun";
 
 // The frame meter for a real phone: add ?fps to the address. A small label in the corner shows, for the last 5 seconds, the frames a second,
@@ -152,7 +153,7 @@ export const FpsMeter: React.FC = () => {
     }, []);
 
     return (
-        <div style={{ position: "fixed", left: 4, bottom: 4, zIndex: 100000, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
+        <div style={{ position: "fixed", left: 4, bottom: 4, zIndex: PAGE.meter, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
             {PROBES[probe][1] ? <style>{PROBES[probe][1]}</style> : null}
             {status || rows.length ? (
                 <div style={{ padding: "4px 8px", borderRadius: 4, font: "12px/1.5 monospace", color: "#fff", background: "rgba(0, 0, 0, 0.85)", pointerEvents: "none", whiteSpace: "pre" }}>

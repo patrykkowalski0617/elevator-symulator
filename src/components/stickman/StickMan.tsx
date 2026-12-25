@@ -48,6 +48,7 @@ import {
     stairW,
     spotVars
 } from "./StickManStyled";
+import { BUILDING } from "../../layers";
 
 // people wear the exact hue of the wall of their floor, saturated (the wall is the pale one)
 const vivid = lively;
@@ -702,7 +703,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             side={side || "left"}
             kind={data.kind}
             dog={data.look === "dog"}
-            speaking={talk ? sayZ(id !== undefined ? id : -1 - index) || 12 : 0}
+            speaking={talk ? sayZ(id !== undefined ? id : -1 - index) || BUILDING.speech : 0}
             seed={(id !== undefined ? id : index) % 9}
         >
             <MoodBody

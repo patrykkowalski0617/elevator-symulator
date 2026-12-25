@@ -16,6 +16,8 @@ to the user (what was done, which files) and leave the commit to the lead. Do no
   There are NO hidden levers: no thermostat of the arrivals, no valve, no kinder start, no quiet help of the patience, no forgiving of waves of give-ups
   (all removed in 1.9.0). The number of people is governed by the throughput of the cars (`src/game/throughput.ts`, the wait it is built for is FROZEN).
 - **Small UI controls (button, slider, select, checkbox, text field, tile, segmented, disclosure) live only in `src/components/ui/`** and are imported from `../ui`. Never draw a raw `<button>`/`<input>`/`<select>` or a one-off styled copy in a panel; a new kind of control is added there.
+- **What stands in front of what is decided only in `src/layers.ts`.** Every `z-index` is a name from there (`BUILDING.wall`, `PERSON.worn`, `PAGE.window`...), never a
+  bare number; the guide on top of the file says which name a new thing takes. What hangs on the wall is always behind the people. `src/layers.test.ts` guards it.
 - Answers to the user are in Polish and short.
 - **When you write a prompt for another instance, start it with who you are**, e.g. "Od: szef projektu (gameplay i balans)", "Od: instancja UI",
   "Od: instancja katalogu", "Od: instancja dźwięku", "Od: instancja pogody". The reader must know at once who is asking and what that instance owns.

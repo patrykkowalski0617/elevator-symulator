@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { useWear } from "../../game/winterwear";
 import { lookFor } from "../../game/variety";
 import { HeadWear } from "./Attrs";
+import { PERSON } from "../../layers";
 
 // What an ordinary guest wears and carries, apart from the winter clothes: a backpack, a shoulder bag, glasses, a rolling suitcase, a badge on a lanyard
 // (always the same for the same person: they are his things, picked by his number), and what the weather asks for: an umbrella in the rain, sunglasses in the
@@ -25,7 +26,7 @@ const tint = (c: string) => ({ "--c": c } as React.CSSProperties);
 const Thing = styled.i`
     position: absolute;
     pointer-events: none;
-    z-index: 1;
+    z-index: ${PERSON.held};
 `;
 const Backpack = styled(Thing)`
     left: -0.5px;
@@ -169,7 +170,7 @@ const Lanyard = styled.svg`
     position: absolute;
     left: 3px;
     top: 11.5px;
-    z-index: 1;
+    z-index: ${PERSON.held};
     pointer-events: none;
 `;
 
@@ -177,7 +178,7 @@ const Glasses: React.FC<{ look: number; sun: boolean }> = ({ look, sun }) => {
     const stroke = sun ? "#101014" : "#1b1b1b";
     const fill = sun ? "#101014" : "none";
     return (
-        <svg width="14" height="12" viewBox="0 0 14 12" style={{ position: "absolute", left: -0.4, top: -0.6, zIndex: 3, pointerEvents: "none" }}>
+        <svg width="14" height="12" viewBox="0 0 14 12" style={{ position: "absolute", left: -0.4, top: -0.6, zIndex: PERSON.inFront, pointerEvents: "none" }}>
             <g fill={fill} stroke={stroke} strokeWidth="0.9">
                 {look === 3 || sun ? (
                     <>

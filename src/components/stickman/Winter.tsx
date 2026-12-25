@@ -4,6 +4,7 @@ import { useCold } from "../../game/winterwear";
 import { lookFor } from "../../game/variety";
 import { HeadWear } from "./Attrs";
 import { toHsl } from "./sayOrder";
+import { PERSON } from "../../layers";
 
 // The winter clothes: when the weather is cold (see isCold in game/weather.ts) people put on a scarf, and those who have no hat of their own
 // put on a woolly one too. A hat and a scarf are ONE SET: the same color family, picked by one of seven rules that go with the color of the person
@@ -27,7 +28,7 @@ export const WINTER_RULES = 7;
 export const WinterHat = styled.i<{ shape: number; fold?: boolean }>`
     position: absolute;
     pointer-events: none;
-    z-index: 2;
+    z-index: ${PERSON.worn};
     ${props => {
         const fold = props.fold ? "inset 0 -2px 0 var(--w3, #f4f1e8)" : "inset 0 -2px 0 var(--w2, #9c2d21)";
         switch (props.shape) {
@@ -188,7 +189,7 @@ export const Scarf = styled.i<{ look: number }>`
     height: ${props => (props.look >= 7 ? 4 : 3)}px;
     border-radius: 2px;
     pointer-events: none;
-    z-index: 3;
+    z-index: ${PERSON.inFront};
     ${props => {
         const bg = [
             "var(--w1, #c0392b)",

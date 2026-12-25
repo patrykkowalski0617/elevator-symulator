@@ -3,6 +3,7 @@ import { keyframes } from "../../style_mixin/keyframes";
 import { MAX_FLOOR_PX } from "../building/BuildingStyled";
 import { stairW } from "../stickman/StickManStyled";
 import { WALL_NUMBER_EDGE } from "../../palette";
+import { BUILDING, SASH } from "../../layers";
 
 export const FloorStyled = styled.div<{
     numberOfFloors: number;
@@ -123,7 +124,7 @@ export const FloorNumber = styled.div<{
     font-family: "Arial Black", Arial, sans-serif;
     pointer-events: none;
     user-select: none;
-    z-index: 0;
+    z-index: ${BUILDING.wall};
 `;
 
 
@@ -136,7 +137,7 @@ export const Flight = styled.svg<{ flip: boolean }>`
     top: 0;
     bottom: 0;
     height: 100%;
-    z-index: 0;
+    z-index: ${BUILDING.wall};
     pointer-events: none;
     ${props => (props.flip ? "transform: scaleX(-1);" : "")}
 `;
@@ -166,7 +167,7 @@ export const HallDisplay = styled.div`
     font: 700 7px/8px "Courier New", monospace;
     text-align: center;
     white-space: nowrap;
-    z-index: 0;
+    z-index: ${BUILDING.wall};
     pointer-events: none;
     user-select: none;
     b {
@@ -220,7 +221,7 @@ export const HoldSign = styled.div`
     font-size: 8px;
     line-height: 11px;
     text-align: center;
-    z-index: 0;
+    z-index: ${BUILDING.wall};
     pointer-events: none;
     user-select: none;
 `;
@@ -241,7 +242,7 @@ export const Decor = styled.div`
     flex-direction: row-reverse;
     align-items: flex-end;
     gap: 4px;
-    z-index: 0;
+    z-index: ${BUILDING.wall};
     pointer-events: none;
     user-select: none;
     /* the coffee machine stands on a little table */
@@ -344,7 +345,7 @@ export const Speaker = styled.div`
     border-radius: 0 0 4px 4px;
     background: #3b3f46;
     border: 1px solid rgba(0, 0, 0, 0.6);
-    z-index: 0;
+    z-index: ${BUILDING.wall};
     pointer-events: none;
     user-select: none;
     span {
@@ -388,7 +389,7 @@ export const AlarmGlow = styled.div`
     animation: ${redPulse} 0.5s ease-in-out infinite alternate;
     pointer-events: none;
     /* a red tint over the whole floor, people included */
-    z-index: 2;
+    z-index: ${BUILDING.alarm};
 `;
 
 // the star over a floor to which you have sent a car
@@ -425,7 +426,7 @@ export const PriorityMark = styled.div`
     text-shadow: 0 0 3px #ff9a2e, 0 0 9px #ff9a2e, 0 1px 0 #7a3d00;
     animation: ${starPop} 0.55s ease-out both, ${starPulse} 0.6s ease-in-out 0.55s infinite alternate;
     pointer-events: none;
-    z-index: 13;
+    z-index: ${BUILDING.star};
     &::before {
         content: "";
         position: absolute;
@@ -490,7 +491,7 @@ export const ConciergeWalk = styled.div`
     width: 48px;
     top: 0;
     bottom: 0;
-    z-index: 3;
+    z-index: ${BUILDING.staff};
     pointer-events: none;
     i {
         position: absolute;
@@ -567,7 +568,7 @@ export const Utility = styled.div`
     display: flex;
     align-items: flex-end;
     gap: 7px;
-    z-index: 0;
+    z-index: ${BUILDING.wall};
     pointer-events: none;
     /* the service closet door with a wrench sign */
     b {
@@ -736,7 +737,7 @@ export const SkyWindow = styled.div<{ at: number }>`
     display: var(--sky-on, none);
     position: absolute;
     /* its own stacking context: the sashes (z-index 1 and 2) must never climb over the people standing in front of the window */
-    z-index: 0;
+    z-index: ${BUILDING.wall};
     /* the lower edge at half the height of a person (17 px) */
     bottom: 17px;
     height: 30px;
@@ -774,7 +775,7 @@ export const SkyWindow = styled.div<{ at: number }>`
         bottom: 0;
         height: 52%;
         transition: transform 1.6s ease-in-out;
-        z-index: 1; /* it slides up behind the upper sash */
+        z-index: ${SASH.lower}; /* it slides up behind the upper sash */
         /* its bottom rail: when the window is open it is seen well below the upper sash, with the clear sky under it */
         border-bottom: 3px solid var(--fr);
     }
@@ -786,7 +787,7 @@ export const SkyWindow = styled.div<{ at: number }>`
     &::after {
         top: 0;
         height: 48%;
-        z-index: 2;
+        z-index: ${SASH.upper};
         /* the bottom rail of the upper sash: the lower sash never covers it */
         border-bottom: 2px solid var(--fr);
         background: linear-gradient(var(--fb), var(--fb)) var(--b1x, 33%) 0 / var(--b1w, 1px) 100% no-repeat,
@@ -902,7 +903,7 @@ export const FloorBackdrop = styled.div`
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: -1;
+    z-index: ${BUILDING.backdrop};
     background: #555;
     pointer-events: none;
 `;

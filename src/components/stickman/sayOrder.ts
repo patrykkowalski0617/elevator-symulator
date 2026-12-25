@@ -4,9 +4,10 @@
 import { hasSample, panOfPerson, playAt } from "../../game/sound";
 import { Voice, speak } from "../../game/voice";
 import { personColor } from "../../palette";
+import { BUILDING, SPEECH_PRIORITY_SPAN, SPEECH_SPAN } from "../../layers";
 
-const BASE = 12;
-const SPAN = 16;
+const BASE = BUILDING.speech;
+const SPAN = SPEECH_SPAN;
 const LIVE_MS = 6000; // a bubble stays 5 s after the words
 
 let counter = 0;
@@ -14,7 +15,7 @@ const stamps = new Map<number, { text: string; z: number; seen: number; tier: Sa
 
 /** call while rendering somebody who is talking */
 // A quarrel has priority: the bubbles of the people who argue are above everybody else's, and the one who speaks last is on top.
-const PRIORITY_SPAN = 6;
+const PRIORITY_SPAN = SPEECH_PRIORITY_SPAN;
 let priorityCounter = 0;
 
 // While the game is frozen (paused, or the shop covers the building on a phone) the bubbles stay as they are and nobody babbles: the wall

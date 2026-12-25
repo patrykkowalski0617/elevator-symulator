@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { T } from "./theme";
+import { PANEL } from "../../layers";
 
 // every gain and every spend of coins floats up from the number itself like a note: green for a gain (money), red for a spend
 const drift = keyframes`
@@ -33,7 +34,7 @@ const Note = styled.b<{ gain: boolean; onGold?: boolean }>`
     color: ${props => (props.gain ? (props.onGold ? "#0b6b32" : T.good) : T.alarm)};
     text-shadow: ${props => (props.onGold ? "0 0 3px rgba(255, 244, 214, 0.95), 0 0 1px rgba(255, 244, 214, 1)" : "0 0 4px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(0, 0, 0, 0.7)")};
     animation: ${drift} 1.9s ease-out both;
-    z-index: 30;
+    z-index: ${PANEL.coins};
 `;
 
 interface Note {

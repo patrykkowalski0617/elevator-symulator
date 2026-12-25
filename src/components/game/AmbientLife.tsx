@@ -7,6 +7,7 @@ import { flyBy, panOfFlyer, play, playAt, setUfoTune, UFO_NOTES, UFO_PAUSE_S, UF
 import { DESK_TOP } from "../../layout";
 import { currentWeather } from "../../game/weatherStore";
 import { BAR, SP } from "./theme";
+import { PAGE, PREVIEW } from "../../layers";
 
 // Fillers of the sky: the empty space above a low building. They are no surprises (the surprise scheduler never draws them): the game
 // launches one on its own timer while the building is low (see fillerPlan in useHeartbeat), and every one of them flies above the roof,
@@ -47,7 +48,7 @@ const Mover = styled.div<{ s: number; y: number; reverse?: boolean; plane?: bool
     position: ${props => (props.box ? "absolute" : "fixed")};
     left: 0;
     top: ${props => props.y}${props => (props.box ? "%" : "px")};
-    z-index: ${props => (props.box ? 3 : 45)};
+    z-index: ${props => (props.box ? PREVIEW.flyers : PAGE.flyers)};
     pointer-events: none;
     font-size: ${props => (props.box ? 16 : 22)}px;
     white-space: nowrap;

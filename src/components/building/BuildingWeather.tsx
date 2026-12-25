@@ -6,6 +6,7 @@ import { snowCover, roll } from "../../game/weather";
 import { lastStrike, onStrike, useWeather } from "../../game/weatherStore";
 import { setWear } from "../../game/winterwear";
 import { runLook } from "../../game/variety";
+import { BUILDING } from "../../layers";
 
 /**
  * The weather on the body of the tower (the roof has its own, see Roof): a drift of snow at its foot and a veil over the whole house (fog, the gray of rain, the glare of a heat wave,
@@ -15,7 +16,7 @@ import { runLook } from "../../game/variety";
 const Veil = styled.div`
     position: absolute;
     inset: 0;
-    z-index: 39;
+    z-index: ${BUILDING.veil};
     pointer-events: none;
     transition: opacity 1.2s linear;
     @media (prefers-reduced-motion: reduce) {
@@ -28,7 +29,7 @@ const Drift = styled.div`
     right: -10px;
     bottom: -9px;
     height: 16px;
-    z-index: 38;
+    z-index: ${BUILDING.snowdrift};
     pointer-events: none;
     transform-origin: 50% 100%;
     transition: transform 1.2s ease-out;
@@ -60,7 +61,7 @@ const lit = keyframes`
 const Lit = styled.div`
     position: absolute;
     inset: 0;
-    z-index: 41;
+    z-index: ${BUILDING.lightning};
     pointer-events: none;
     opacity: 0;
     background: rgba(214, 224, 255, 1);

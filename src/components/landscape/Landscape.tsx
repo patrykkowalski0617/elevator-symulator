@@ -14,6 +14,7 @@ import { Strike, emitStrike, nextStrike, publishWeather, rollWeatherSeed, useWea
 import { Deck, StrikeLayer, WeatherFront, heatTremble } from "./WeatherLayers";
 import { isTouch } from "../../screen";
 import { thunder } from "../../game/sound";
+import { PAGE, PREVIEW } from "../../layers";
 
 /**
  * The landscape behind the building: a soft, blurred sky with the sun or the moon, drifting clouds and layers of hills.
@@ -109,7 +110,7 @@ const twinkle = keyframes`
 const Root = styled.div.attrs({ "data-probe": "sky" })`
     position: fixed;
     inset: 0;
-    z-index: -1;
+    z-index: ${PAGE.landscape};
     overflow: hidden;
     pointer-events: none;
 `;
@@ -439,7 +440,7 @@ export const LandscapeView: React.FC<ViewProps> = React.memo(({ hour, wx, box, f
     const stars = p.stars * (1 - Math.min(1, f.deck + f.fog * 0.7 + f.dust * 0.5));
 
     const unit: React.CSSProperties = box
-        ? ({ position: "absolute", zIndex: 0, ["--vw" as any]: `${box.w / 100}px`, ["--vh" as any]: `${box.h / 100}px`, ["--vmin" as any]: `${Math.min(box.w, box.h) / 100}px`, ["--bz" as any]: box.w / 1200 } as React.CSSProperties)
+        ? ({ position: "absolute", zIndex: PREVIEW.sky, ["--vw" as any]: `${box.w / 100}px`, ["--vh" as any]: `${box.h / 100}px`, ["--vmin" as any]: `${Math.min(box.w, box.h) / 100}px`, ["--bz" as any]: box.w / 1200 } as React.CSSProperties)
         : ({ ["--vw" as any]: "1vw", ["--vh" as any]: "1vh", ["--vmin" as any]: "1vmin", ["--bz" as any]: 1 } as React.CSSProperties);
 
     const gh = groundHeight(box ? PREVIEW_FLOORS : floors);

@@ -3,6 +3,7 @@ import { emojiSrc } from "../../emoji";
 import styled, { css } from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { carW, slot, CAR_PAD, INK, socketSide, SOCKET_LEFT, fleet } from "../../layout";
+import { BUILDING, CABIN, PERSON } from "../../layers";
 
 // How far from the doors the person number `index` of a crowd stands: `step`
 // pixels apart, but never further than half the lobby, so a big crowd packs
@@ -160,7 +161,7 @@ const moodCss = ({ mood, seed }: { mood?: string; seed: number }) => {
             return css`
                 transform-origin: 50% 0;
                 animation: ${swing} 0.5s ease-in-out infinite alternate;
-                z-index: 5;
+                z-index: ${PERSON.lifted};
             `;
         case "surprised":
             return css`
@@ -366,18 +367,18 @@ export const placeStyle = (p: PlaceProps): PlaceStyle => {
     const st: PlaceStyle = {};
     // the layer, in the order the rules used to override one another: the speaker on top, the lifted one, the dog walker,
     // then the cabin (the later somebody boarded, the more in front), and the engineer in front of the car he repairs
-    let z = speaking || 1;
+    let z = speaking || BUILDING.people;
     if (p.mood === "lifted") {
-        z = 5;
+        z = BUILDING.lifted;
     }
     if (p.dog) {
-        z = 13;
+        z = BUILDING.dogWalker;
     }
     if (lifeState === "get-into-car" || lifeState === "kill" || (lifeState === "in-car" && !speaking)) {
-        z = 2 + (depth || 0);
+        z = (lifeState === "in-car" ? CABIN.riders : BUILDING.boarding) + (depth || 0);
     }
     if (lifeState === "repair") {
-        z = 40;
+        z = BUILDING.repairing;
     }
     st.zIndex = z;
     const cw = carW();
@@ -666,7 +667,7 @@ export const StickManHead = styled.div<{ nod?: boolean; laugh?: boolean; yawn?: 
     isolation: isolate;
     img.emo {
         position: relative;
-        z-index: -1;
+        z-index: ${PERSON.face};
         transform: scale(1.38);
         transform-origin: 50% 75%;
     }
@@ -712,7 +713,7 @@ export const ShoppingBags = styled.i`
     top: 19px;
     width: 10px;
     height: 9px;
-    z-index: 2;
+    z-index: ${PERSON.worn};
     pointer-events: none;
     &::before,
     &::after {
@@ -851,7 +852,7 @@ export const Say = styled.span<{ long?: boolean }>`
     font-weight: 700;
     white-space: ${props => (props.long ? "normal" : "nowrap")};
     ${props => (props.long ? "width: max-content; max-width: 54px; text-align: center;" : "")}
-    z-index: 6;
+    z-index: ${PERSON.speech};
     pointer-events: none;
     /* the edge is the color of the owner, more intense (see sayOrder) */
     border: 2px solid var(--say-edge, #8a8a8a);
@@ -921,7 +922,7 @@ export const Cup = styled.div`
     /* raised to the face: the hand holds it right beside the mouth and tilts it for a sip */
     left: 11px;
     top: 5px;
-    z-index: 3;
+    z-index: ${PERSON.inFront};
     transform-origin: 50% 100%;
     animation: ${sip} 2s ease-in-out infinite;
     width: 6px;
@@ -968,7 +969,7 @@ export const Socket = styled.div`
     border: 1px solid #8a8678;
     border-radius: 1px;
     pointer-events: none;
-    z-index: 0;
+    z-index: ${BUILDING.wall};
     &::before,
     &::after {
         content: "";
@@ -1013,7 +1014,7 @@ export const ChargePhone = styled.div`
     width: 5px;
     height: 9px;
     pointer-events: none;
-    z-index: 3;
+    z-index: ${PERSON.inFront};
     &::before {
         content: "";
         position: absolute;
@@ -1062,7 +1063,7 @@ const pramRock = keyframes`
 export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
     position: absolute;
     pointer-events: none;
-    z-index: 2;
+    z-index: ${PERSON.worn};
     /* mirrored around the person when he goes to the left */
     ${props =>
         props.faceLeft && props.kind === "wheelchair"
@@ -1272,7 +1273,7 @@ export const ParcelBox = styled.i`
     background: #c9975a;
     border: 1px solid #8d6a38;
     pointer-events: none;
-    z-index: 2;
+    z-index: ${PERSON.worn};
     &::after {
         content: "";
         position: absolute;
@@ -1533,7 +1534,7 @@ export const Woof = styled.span`
     /* high above the heads (over the patience bars): the guests standing next to the owner must not cover it */
     left: -4px;
     top: -56px;
-    z-index: 30;
+    z-index: ${PERSON.bark};
     padding: 0 2px;
     border-radius: 3px;
     background: #fff;
@@ -1611,7 +1612,7 @@ export const Headphones = styled.i`
     border-bottom: none;
     border-radius: 8px 8px 0 0;
     pointer-events: none;
-    z-index: 2;
+    z-index: ${PERSON.worn};
     &::before,
     &::after {
         content: "";
@@ -1645,7 +1646,7 @@ export const MusicNotes = styled.i`
     width: 14px;
     height: 12px;
     pointer-events: none;
-    z-index: 2;
+    z-index: ${PERSON.worn};
     span {
         position: absolute;
         top: 2px;
@@ -1681,7 +1682,7 @@ export const FartCloud = styled.i<{ still?: boolean; loop?: boolean }>`
     width: 26px;
     height: 20px;
     pointer-events: none;
-    z-index: 4;
+    z-index: ${PERSON.effect};
     b {
         position: absolute;
         display: block;
@@ -1719,5 +1720,5 @@ export const Thermos = styled.i`
     background: linear-gradient(90deg, #b9c2cc, #e9eef2 45%, #8e98a3);
     border-top: 2px solid #d9534f;
     pointer-events: none;
-    z-index: 2;
+    z-index: ${PERSON.worn};
 `;

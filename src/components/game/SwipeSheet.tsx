@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { Sheet } from "./GameStyled";
 import { BAR, SP, FS, T } from "./theme";
+import { PAGE, PANEL } from "../../layers";
 
 const CLOSE_PX = 70; // dragged down this far (or flicked down fast), the sheet closes
 const FLICK = 0.6; // px per ms
@@ -64,7 +65,7 @@ const SwipeSheet: React.FC<{ onClose: () => void; title: string; left?: React.Re
         <>
             {/* the building above the sheet: a tap closes the shop */}
             {/* (it starts under the bar on top: the bar stays lit, and its pause button shows the game is paused) */}
-            <div onClick={onClose} style={{ position: "fixed", top: BAR.top, left: 0, right: 0, bottom: 0, zIndex: 87, background: "rgba(0, 0, 0, 0.25)" }} />
+            <div onClick={onClose} style={{ position: "fixed", top: BAR.top, left: 0, right: 0, bottom: 0, zIndex: PAGE.sheetShade, background: "rgba(0, 0, 0, 0.25)" }} />
             <Sheet
                 ref={ref}
                 onTouchStart={onStart}
@@ -79,7 +80,7 @@ const SwipeSheet: React.FC<{ onClose: () => void; title: string; left?: React.Re
                     style={{
                         position: "sticky",
                         top: 0,
-                        zIndex: 2,
+                        zIndex: PANEL.head,
                         margin: `0 -${SP[3]}px ${SP[2]}px`,
                         padding: `${SP[1]}px ${SP[3]}px ${SP[1]}px`,
                         background: "rgba(20, 22, 27, 0.99)",

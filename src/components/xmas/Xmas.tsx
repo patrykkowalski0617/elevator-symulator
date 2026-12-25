@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import styled from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
+import { BUILDING, PANEL } from "../../layers";
 
 /**
  * Christmas decorations of the building: tangled strings of colored lights along the roof, down both outer walls and over the catalog buttons,
@@ -209,7 +210,7 @@ const Garland: React.FC<{ w: number; h: number; line: [number, number][]; n: num
 
 // the same box as the roof (see RoofWrap), so that the lights lie exactly on it
 const RoofLayer = styled(Layer)`
-    z-index: 11;
+    z-index: ${BUILDING.garland};
     left: -30px;
     right: -30px;
     bottom: calc(100% - 2px);
@@ -220,7 +221,7 @@ const RoofLayer = styled(Layer)`
     }
 `;
 const WallLayer = styled(Layer)`
-    z-index: 11;
+    z-index: ${BUILDING.garland};
     top: -6px;
     bottom: -6px;
     width: 18px;
@@ -268,7 +269,7 @@ export const XmasWalls: React.FC<{ numberOfFloors: number }> = React.memo(({ num
 
 const ButtonLayer = styled(Layer)`
     inset: 0;
-    z-index: 2;
+    z-index: ${PANEL.garland};
     overflow: hidden;
 `;
 const BTN_LINE: [number, number][] = [[2, 4], [118, 4]];
@@ -291,7 +292,7 @@ const TreeSvg = styled.svg`
     height: 74%;
     max-height: 58px;
     aspect-ratio: 40 / 48;
-    z-index: 1;
+    z-index: ${BUILDING.onFloor};
     pointer-events: none;
     overflow: visible;
     g[data-b] {
