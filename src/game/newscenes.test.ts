@@ -44,7 +44,7 @@ test("the sleepwalker does not count, never gives up, and a click wakes him and 
     expect(p.to).toBe(home);
 });
 
-test("the drill costs only the line of its own lobby, and a knock stops it", () => {
+test("the drill costs only the line of its own lobby, and it can be ended (stopDrill: tests, lab)", () => {
     const sim = createSim(5, 1);
     sim.cars[0].oos = true;
     spawn(sim, 2, 0, 1);

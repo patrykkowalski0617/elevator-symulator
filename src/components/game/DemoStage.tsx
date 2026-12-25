@@ -6,8 +6,6 @@ import { BuildingView } from "../building/Building";
 import { perksFor } from "../../game/game";
 import { Demo } from "../../game/demos";
 import { Sim, restorePower } from "../../simulation/engine";
-import { stopDrill } from "../../game/curiosities";
-import { KNOCK_EVENT } from "../floor/Happenings";
 import { FUSE_EVENT } from "../floor/FuseBox";
 import AmbientLife from "./AmbientLife";
 import { SimClock } from "./Clock";
@@ -124,18 +122,9 @@ const Scene = ({
             }
         };
         window.addEventListener(FUSE_EVENT, onFuse);
-        // the shaking wall of the small building is knocked on: the neighbor of this scene stops drilling (the game's stops in useHeartbeat)
-        const onKnock = (e: Event) => {
-            if (((e as CustomEvent).detail || {}).demo) {
-                stopDrill(api.getSim());
-                st.knocked = true;
-            }
-        };
-        window.addEventListener(KNOCK_EVENT, onKnock);
         return () => {
             window.clearInterval(id);
             window.removeEventListener(FUSE_EVENT, onFuse);
-            window.removeEventListener(KNOCK_EVENT, onKnock);
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [run]);

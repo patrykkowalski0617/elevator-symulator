@@ -45,7 +45,6 @@ export type SoundId =
     | "pickOk"
     | "bat"
     | "drill"
-    | "knock"
     | "drip"
     | "meow"
     | "bell"
@@ -776,19 +775,6 @@ export const SOUNDS: Def[] = [
         }
     },
     {
-        id: "knock",
-        name: "Knock on the wall",
-        use: "The player knocks on the wall of the drilling neighbor: three dull knocks.",
-        gap: 0.4,
-        gain: 0.7,
-        play: k => {
-            [0, 0.16, 0.32].forEach(at => {
-                tone(k, { f: 150, to: 70, at, d: 0.1, v: 0.12 });
-                noise(k, { f: 400, q: 1.2, at, d: 0.05, v: 0.06 });
-            });
-        }
-    },
-    {
         id: "drip",
         name: "Drip",
         use: "A drop from the leaking ceiling falls into the puddle or the plumber's bucket.",
@@ -865,7 +851,7 @@ export const SOUNDS: Def[] = [
     {
         id: "bell",
         name: "Bicycle bell",
-        use: "A click on the cyclist: two rings of the bell on his handlebar.",
+        use: "A click on the cyclist (his thank you): the bell on his handlebar (public/sounds/bell.mp3; this synthesis only if the recording cannot be loaded).",
         gap: 0.5,
         gain: 0.5,
         play: k => {

@@ -47,7 +47,7 @@ export const TOOLS: { [id: string]: ToolSpec } = {
     plant: { group: "story", gap: 480, jitter: 0.6, effect: "None." },
     painter: { group: "story", gap: 1200, jitter: 0.5, effect: "None." },
     // the new ones (SCENES_PLAN.md; the numbers are the lead's)
-    drill: { group: "dent", gap: 400, jitter: 0.8, effect: "The line of that one lobby loses 15% of its patience over 15 seconds. A knock on the wall stops it at once." },
+    drill: { group: "dent", gap: 400, jitter: 0.8, effect: "The line of that one lobby loses 15% of its patience over 15 seconds. It cannot be stopped: the neighbor drills until the job is done." },
     cat: { group: "lift", gap: 600, jitter: 0.8, effect: "Only in its third episode: when the cat is home, up to three people waiting on the lady's floor get 30% of their patience back." },
     pizza: { group: "story", gap: 140, jitter: 1.0, effect: "None." },
     hands: { group: "story", gap: 120, jitter: 1.0, effect: "They board and get out together: they wait for a car with two free places." },

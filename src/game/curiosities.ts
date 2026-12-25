@@ -88,7 +88,7 @@ export const CURIOSITIES: Curiosity[] = [
     { id: "sleeper", name: "The sleepwalker", kind: "guest", when: "night", minT: 0, weight: 1, cooldown: 600, rarity: "rare" },
     // the bike takes the second place in the car (CYCLIST_ON: off until the lead's study)
     { id: "cyclist", name: "The cyclist", kind: "guest", when: "any", minT: 60, weight: 1.2, cooldown: 150 },
-    // the neighbor drills behind the wall of a lobby with a line: the line loses patience (a knock on the wall stops it)
+    // the neighbor drills behind the wall of a lobby with a line: the line loses patience (nothing stops it: he drills until the job is done)
     { id: "drill", name: "The neighbor with a drill", kind: "scene", when: "any", minT: 90, weight: 0.8, cooldown: 400, rarity: "rare" },
     // a pipe bursts in a flat: it drips from the ceiling of the lobby below, the plumber rides up and fixes it
     { id: "leak", name: "The plumber", kind: "scene", when: "any", minT: 100, weight: 0.8, cooldown: 900, rarity: "rare" },
@@ -556,7 +556,7 @@ export const plumberOut = (sim: Sim): boolean =>
 /** the leak of a run: the floor below a flat (never the top floor), the left lobby (by the stairs, where the plumber passes) */
 export const leakFloor = (floors: number, rnd: () => number = Math.random): number => 1 + Math.floor(rnd() * Math.max(1, floors - 2));
 
-/** the neighbor drills behind the wall of this lobby: its line loses DRILL_SHARE of the patience over DRILL_MS (a knock stops it, stopDrill) */
+/** the neighbor drills behind the wall of this lobby: its line loses DRILL_SHARE of the patience over DRILL_MS (nothing the player does stops it; stopDrill ends it early for the tests and the lab) */
 export const DRILL_SHARE = 0.15;
 export const DRILL_MS = 15000;
 export const startDrill = (sim: Sim, floor: number, side: Side) => {

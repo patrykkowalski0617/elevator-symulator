@@ -1053,12 +1053,6 @@ const drillDemo = (look: string): Demo => ({
         })
 });
 DEMOS.drill = drillDemo("The wall at the far end of the lobby shakes, dust falls, the tip of the drill pokes through once and a hole is left. The line of this lobby covers its ears and loses patience; the other lobbies hear nothing.");
-DEMOS.knock = {
-    ...drillDemo("While the neighbor drills, a click on the shaking wall is a knock: \"Sorry!\" from behind it, and the drilling stops at once."),
-    task: "Your turn: click the shaking wall on the first floor.",
-    hint: { floor: 1, text: "Click the shaking wall" },
-    done: (sim, st) => !!st.knocked
-};
 DEMOS.cat = {
     floors: 4,
     cars: 1,

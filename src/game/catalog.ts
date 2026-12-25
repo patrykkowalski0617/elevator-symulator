@@ -196,15 +196,6 @@ export const CATALOG: Entry[] = [
         hint: "Good boy.",
         needs: "dogwalker"
     },
-    {
-        id: "knock",
-        cat: "actions",
-        name: "Knock on the wall",
-        text: "While the neighbor drills, click the shaking wall: three knocks, a \"Sorry!\" from behind it, and the drilling stops at once. The line keeps the patience it has not lost yet.",
-        where: "Click the shaking wall at the far end of a lobby",
-        hint: "Something to do when the wall shakes.",
-        needs: "drill"
-    },
     // ---- upgrades (the prices come from the shop) ---------------------
     {
         id: "car",
@@ -693,7 +684,7 @@ export const CATALOG: Entry[] = [
         id: "drill",
         cat: "events",
         name: "The neighbor with a drill",
-        text: "Somebody behind the wall at the far end of a lobby is putting up a shelf: the wall shakes, dust falls, once the tip of the drill pokes through (the hole stays for the rest of the run), and words come through the wall. Two to four bursts in fifteen seconds, sometimes a hammer instead. Only the line of that one lobby hears it: they cover their ears (\"Again?!\") and lose about 15% of their patience over the fifteen seconds. Knock on the wall to stop it.",
+        text: "Somebody behind the wall of a lobby (in the middle of the bare wall, between the windows) is putting up a shelf: the wall shakes, dust falls, once the tip of the drill pokes through (the hole stays for the rest of the run), and words come through the wall. Two to four bursts in fifteen seconds. Only the line of that one lobby hears it: they cover their ears (\"Again?!\") and lose about 15% of their patience over the fifteen seconds. Nothing stops him: he drills until the job is done.",
         where: "A lobby with a line, 10:00-19:00",
         chance: "A rare surprise.",
         hint: "Bzzzzz!"

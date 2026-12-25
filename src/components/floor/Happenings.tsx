@@ -15,8 +15,6 @@ import { CAT_COATS, catImg } from "../stickman/NewLooks";
 // What stays behind stays for the rest of the run: the hole of the drill, the stain on the ceiling, the "LOST CAT" note until the cat is home.
 
 export const HAPPENING_EVENT = "lift-happening";
-/** the player knocked on the wall of the drilling neighbor: { floor, side, demo } (the game stops the drill: useHeartbeat) */
-export const KNOCK_EVENT = "lift-knock";
 export type HappeningId = "drill" | "drillstop" | "leak" | "bucket" | "leakfix" | "catrun" | "catsearch" | "cathome";
 export interface Happening {
     id: HappeningId;
@@ -52,8 +50,6 @@ export const resetHappenings = () => marks.clear();
 
 // the words (plain words, no digits: the voice reads them)
 const WALL_LINES = ["Bzzzzz!", "Just one more hole!", "Nearly done!", "Where is that stud...", "One more shelf!"];
-const HAMMER_LINES = ["Bang! Bang! Bang!", "Just one more nail!", "Ouch, my thumb!"];
-const SORRY = ["Sorry!", "Oops, sorry!", "Sorry, I will stop!"];
 const CALLS = ["Kitty, kitty...", "Psst psst psst!", "Where are you, sweetie?", "Has anyone seen my cat?"];
 const HOME_LINES = ["My kitty! You are home!", "There you are, sweetie!", "Oh, thank you! My baby!"];
 function pickOf<T>(list: T[]): T {
@@ -119,7 +115,7 @@ const heart = keyframes`
     100% { transform: translateY(-22px) scale(0.9); opacity: 0; }
 `;
 
-/** the patch of wall that shakes while the neighbor drills (a click: a knock on the wall) */
+/** the patch of wall that shakes while the neighbor drills */
 const DrillWall = styled.div`
     position: absolute;
     bottom: 24px;
@@ -127,16 +123,12 @@ const DrillWall = styled.div`
     height: 26px;
     margin-left: -9px;
     z-index: 3;
-    cursor: pointer;
-    pointer-events: auto;
+    pointer-events: none;
     /* cracks in the plaster, a little darker than the wall */
     background: linear-gradient(115deg, transparent 45%, rgba(0, 0, 0, 0.22) 46%, transparent 49%), linear-gradient(60deg, transparent 58%, rgba(0, 0, 0, 0.18) 59%, transparent 62%);
     border-radius: 3px;
     &[data-on] {
         animation: ${shake} 0.07s linear infinite alternate;
-    }
-    &[data-hammer][data-on] {
-        animation-duration: 0.22s;
     }
     /* the dust that falls while it shakes */
     & > i {
@@ -365,7 +357,6 @@ const Heart = styled.div`
 interface DrillState {
     key: number;
     on: boolean;
-    hammer: boolean;
     bit: boolean;
     say?: string;
 }
@@ -403,7 +394,7 @@ export const wallMid = (width: number, side: "left" | "right", windows: number[]
 };
 
 /** the picture of a sound of these scenes in the sounds tab of the catalog: the very pieces the lobby draws (SoundsPanel.tsx), on a patch of wall */
-export const HappeningArt: React.FC<{ kind: "drill" | "knock" | "drip" }> = ({ kind }) => (
+export const HappeningArt: React.FC<{ kind: "drill" | "drip" }> = ({ kind }) => (
     <span style={{ position: "relative", display: "inline-block", width: 44, height: 44, borderRadius: 4, background: "#8d8a62", overflow: "hidden" }}>
         {kind === "drip" ? (
             <>
@@ -422,7 +413,7 @@ export const HappeningArt: React.FC<{ kind: "drill" | "knock" | "drip" }> = ({ k
                     <i />
                     <i />
                 </DrillWall>
-                <WallHole data-v={kind === "knock" ? 2 : 0} style={{ left: 23, bottom: 17 }} />
+                <WallHole data-v={0} style={{ left: 23, bottom: 17 }} />
             </>
         )}
     </span>
@@ -440,7 +431,6 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
     const [drill, setDrill] = useState<DrillState | null>(null);
     const [leak, setLeak] = useState<LeakState | null>(null);
     const [cat, setCat] = useState<CatState | null>(null);
-    const [sorry, setSorry] = useState<string | null>(null);
     const [home, setHome] = useState<{ key: number; at: number; say: string } | null>(null);
     const [, redraw] = useState(0);
     const timers = useRef<{ [k: string]: ReturnType<typeof sceneAfter>[] }>({});
@@ -458,14 +448,9 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
     const m = markOf(floor, side, demo);
     const wall = wallMid(width, side, windows, winW); // the drill: in the middle of the wall, never on a window
 
-    const stopDrill = (knocked: boolean) => {
+    const stopDrill = () => {
         cancel("drill");
         setDrill(null);
-        if (knocked) {
-            setSorry(pickOf(SORRY));
-            cancel("sorry");
-            after("sorry", () => setSorry(null), 2.4);
-        }
     };
 
     useEffect(() => {
@@ -493,23 +478,22 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
             if (h.id === "drill") {
                 cancel("drill");
                 const bursts = 2 + Math.floor(Math.random() * 3);
-                const hammer = Math.random() < 0.25;
                 const slot = DRILL_S / bursts;
                 const len = Math.min(2.6, slot - 1.2);
-                setDrill({ key: Date.now(), on: false, hammer, bit: false });
+                setDrill({ key: Date.now(), on: false, bit: false });
                 for (let i = 0; i < bursts; i++) {
                     const at = i * slot + 0.2;
                     after("drill", () => {
                         setDrill(d => (d ? { ...d, on: true, say: undefined } : d));
-                        playAt(hammer ? "knock" : "drill", side);
+                        playAt("drill", side);
                     }, at);
-                    if (!hammer && hasSample("drill")) {
+                    if (hasSample("drill")) {
                         // the recording is long: it plays once a burst and is cut (with a short fade) when the burst ends
                         after("drill", () => stopSound("drill", 0.25), at + len);
                     } else if (len > 1.4) {
-                        after("drill", () => playAt(hammer ? "knock" : "drill", side), at + len * 0.55);
+                        after("drill", () => playAt("drill", side), at + len * 0.55);
                     }
-                    if (i === 0 && !hammer) {
+                    if (i === 0) {
                         // the bit comes through the wall once; then a hole is left there for the rest of the run
                         after("drill", () => setDrill(d => (d ? { ...d, bit: true } : d)), at + Math.max(0.2, len - 1.2));
                         after("drill", () => {
@@ -517,12 +501,12 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
                             setDrill(d => (d ? { ...d, bit: false } : d));
                         }, at + len);
                     }
-                    after("drill", () => setDrill(d => (d ? { ...d, on: false, say: i < bursts - 1 || Math.random() < 0.5 ? pickOf(hammer ? HAMMER_LINES : WALL_LINES) : undefined } : d)), at + len);
+                    after("drill", () => setDrill(d => (d ? { ...d, on: false, say: i < bursts - 1 || Math.random() < 0.5 ? pickOf(WALL_LINES) : undefined } : d)), at + len);
                     after("drill", () => setDrill(d => (d ? { ...d, say: undefined } : d)), at + len + Math.min(2, slot - len - 0.1));
                 }
                 after("drill", () => setDrill(null), DRILL_S + 0.3);
             } else if (h.id === "drillstop") {
-                stopDrill(false);
+                stopDrill();
             } else if (h.id === "leak") {
                 cancel("leak");
                 m.stain = Math.floor(Math.random() * 7);
@@ -571,20 +555,15 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
     );
 
     const zone = `floor${floor}`;
-    const wallSay = drill && drill.say ? stampSay(wallId(floor, side), drill.say, false, { mood: "drilled", side }, zone) : sorry ? stampSay(wallId(floor, side), sorry, false, { mood: "embarrassed", side }, zone) : stampSay(wallId(floor, side), undefined);
+    const wallSay = drill && drill.say ? stampSay(wallId(floor, side), drill.say, false, { mood: "drilled", side }, zone) : stampSay(wallId(floor, side), undefined);
     const ladySay = cat && cat.say ? stampSay(ladyId(floor, side), cat.say, false, { mood: "catspot", kind: "elder", side }, zone) : home ? stampSay(ladyId(floor, side), home.say, false, { mood: "aww", kind: "elder", side }, zone) : stampSay(ladyId(floor, side), undefined);
-    const knock = () => {
-        playAt("knock", side);
-        stopDrill(true);
-        window.dispatchEvent(new CustomEvent(KNOCK_EVENT, { detail: { floor, side, demo } }));
-    };
     const meow = () => playAt("meow", side, true);
     return (
         <>
             {m.hole !== undefined ? <WallHole data-v={m.hole} style={{ left: wall + 1 }} /> : null}
             {m.stain !== undefined || leak ? <Stain data-v={m.stain || 0} data-wet={leak && leak.phase !== "fixed" ? "" : undefined} style={{ left: far }} /> : null}
             {drill ? (
-                <DrillWall key={drill.key} data-on={drill.on ? "" : undefined} data-hammer={drill.hammer ? "" : undefined} style={{ left: wall }} title="Knock on the wall" onClick={knock} onPointerDown={e => e.stopPropagation()}>
+                <DrillWall key={drill.key} data-on={drill.on ? "" : undefined} style={{ left: wall }}>
                     <i />
                     <i />
                     <i />

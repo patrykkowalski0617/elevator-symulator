@@ -22,8 +22,8 @@ import { Progress, saveProgress } from "../../game/storage";
 import { RunPlan, isOpen, LEVEL_STEP_S } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
 import { offHours } from "../../game/hours";
-import { CuriosityState, SURPRISE_GAP, WORKERS, WORKER_S, workerFree, canApplyCuriosity, COSTUMED, dressArrivals, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget, CAT_EPISODES, catEpisode, catPlayed, catOnScreen, setCatHome, stopDrill, plumberOut } from "../../game/curiosities";
-import { KNOCK_EVENT, happen } from "../floor/Happenings";
+import { CuriosityState, SURPRISE_GAP, WORKERS, WORKER_S, workerFree, canApplyCuriosity, COSTUMED, dressArrivals, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget, CAT_EPISODES, catEpisode, catPlayed, catOnScreen, setCatHome, plumberOut } from "../../game/curiosities";
+import { happen } from "../floor/Happenings";
 import { launchSurprise } from "./surprises";
 import { SceneRoom, newSceneRoom, lobbyCrowd, windowCrowd, roomBlocks, SCENE_ROOM_S, SEEK_GIVE_UP_S, EXEMPT } from "../../game/sceneroom";
 import { AutoMemory, Story, newStory, callOldMan, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
@@ -648,19 +648,6 @@ const CAT_IN_ARMS = 0.3;
 export const useHeartbeat = (deps: HeartbeatDeps) => {
     const latest = useRef(deps);
     latest.current = deps;
-    // the player knocked on the wall of the drilling neighbor (Happenings): the drill stops at once
-    useEffect(() => {
-        const onKnock = (e: Event) => {
-            if (((e as CustomEvent).detail || {}).demo) {
-                return;
-            }
-            stopDrill(latest.current.api.getSim());
-            latest.current.refs.run.current.drillAt = undefined;
-            latest.current.markSeen("knock");
-        };
-        window.addEventListener(KNOCK_EVENT, onKnock);
-        return () => window.removeEventListener(KNOCK_EVENT, onKnock);
-    }, []);
     useEffect(() => {
         if (!deps.active) {
             return;

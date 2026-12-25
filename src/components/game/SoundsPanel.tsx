@@ -37,7 +37,6 @@ const SOUND_NAMES: { [id: string]: string } = {
     windowOpen: "Window creak",
     repair: "Repair",
     drill: "Drill behind the wall",
-    knock: "Knock on the wall",
     drip: "Leak: drops",
     meow: "Cat: meow",
     catangry: "Cat: angry, running",
@@ -156,7 +155,6 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
     bat: <span style={{ fontSize: 28 }}>🦇</span>,
     // the new scenes: the pieces the building draws (Happenings.tsx, stickman/NewLooks.tsx) and the figures of the People tab
     drill: <HappeningArt kind="drill" />,
-    knock: <HappeningArt kind="knock" />,
     drip: <HappeningArt kind="drip" />,
     meow: <CatArt coat={0} />,
     catangry: <CatArt coat={0} run />,
@@ -172,7 +170,7 @@ const GROUPS: Array<{ title: string; ids: string[] }> = [
     { title: "Shop and news", ids: ["surge", "good", "bad", "satLow", "satBack", "coin", "afford", "newItem", "grow"] },
     { title: "The people", ids: ["sneeze", "scream", "gas", "laugh", "bark", "yawn", "whistle", "greet", "jump", "plug", "charge"] },
     { title: "The world", ids: ["windowOpen", "bulb", "plant", "balloon", "ufo", "bird", "bat"] },
-    { title: "The new scenes", ids: ["drill", "knock", "drip", "meow", "catangry", "purr", "bell", "freewheel", "snore"] }
+    { title: "The new scenes", ids: ["drill", "drip", "meow", "catangry", "purr", "bell", "freewheel", "snore"] }
 ];
 
 /** Every sound that can be discovered (samples still missing are left out). */

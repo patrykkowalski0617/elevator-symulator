@@ -102,11 +102,11 @@ Kolejność pracy:
 - **Przebieg (~15 s):** trzy serie wiercenia z przerwami. Drży ściana na końcu holu, z dala od drzwi windy, gdzie stoi kolejka, żeby wiertło i ludzie nie nachodzili na siebie. Reaguje tylko kolejka tego jednego holu (to samo piętro, ta sama strona szybów). Inne piętra i druga strona nic nie słyszą. Kolejka zatyka uszy, robi złe miny i mówi „Again?!”, „Not now!”.
 - **Pasek:** obniża. Każdy w tym holu traci ~0,15 cierpliwości (liczba do zatwierdzenia przez szefa). Wiertarka ma być rzadka, żeby proporcje puli zostały jak dziś.
 - **Godziny 10–19:** zwyczaj ciszy w bloku: nie wcześnie rano, nie wieczorem. Rzadkość: rzadka. Potrzebuje kolejki na piętrze (bez ludzi nie ma kogo denerwować).
-- **Klik (nowa akcja gracza):** klik w drżącą ścianę to pukanie. Wiercenie przestaje od razu, zza ściany słychać „Sorry!”, a strata cierpliwości kończy się w tej chwili. Dopóki gracz tego nie zobaczy, w katalogu jest to ukryta akcja „Knock on the wall” (needs: drill), tak jak „Calm the dog”.
+- **Klik (USUNIĘTE 2026-12-25 na życzenie usera: nie ma pukania w ścianę; wiertarki nie da się przerwać, nie ma też wariantu młotka):** ~~klik w drżącą ścianę to pukanie. Wiercenie przestaje od razu, zza ściany słychać „Sorry!”, a strata cierpliwości kończy się w tej chwili. Dopóki gracz tego nie zobaczy, w katalogu jest to ukryta akcja „Knock on the wall” (needs: drill), tak jak „Calm the dog”.~~
 - **Uniesienie:** nie dotyczy, bo nie ma postaci. Ludzie w holu reagują normalnie.
-- **Katalog:** wydarzenie (events) z animacją w budynku: 4 piętra, kolejka na piętrze 1, ściana drży, wychodzi wiertło. Plus karta akcji „Knock on the wall”.
+- **Katalog:** wydarzenie (events) z animacją w budynku: 4 piętra, kolejka na piętrze 1, ściana drży, wychodzi wiertło.
 - **Różnorodność:** 2–4 serie wiercenia w różnym rytmie, czasem młotek zamiast wiertarki (stuk-stuk, ściana też drży). Dziurka w losowym miejscu. Głosy kolejki ~6 („Again?!”, „Not now!”, „Every single day…”). Zza ściany ~4 („Oops”, „Sorry!”, „Almost done!”).
-- **Dźwięki:** wiercenie (seria), pukanie w ścianę, sypiący się tynk. Głosy: „Again?!”, „Oops”, „Sorry!”.
+- **Dźwięki:** wiercenie (seria, sample od usera). Głosy kolejki: „Again?!”.
 
 ## 8. Zalanie i hydraulik — ZAAKCEPTOWANA
 
@@ -152,10 +152,10 @@ Kolejność pracy:
 Wdrożone (tsc czysty, wszystkie testy zielone, nowy plik testów src/game/newscenes.test.ts):
 - **Kot** 3 odcinki w pętli (localStorage "lift-cat-episode"), karta w Zdarzeniach z etapami 1/3-3/3, ślad: stała bywalczyni (elder) z kotem na rękach (30% jej wizyt, gdy nie ma innego kota). Klik w kota: miau + serce. Podniesienie: kot zeskakuje (znika z rąk). Umaszczenie 1 z 4 na wieżę (seed).
 - **Za ręce** (zachowanie), **lunatyk**, **pizza** (karty w Ludziach/Zachowaniach, portrety, laboratorium).
-- **Wiertarka** (zdarzenie z demem) + akcja **Zapukaj w ścianę** (needs: drill, demo „Your turn”).
+- **Wiertarka** (zdarzenie z demem; akcja pukania usunięta).
 - **Hydraulik / zalanie** (karta „The plumber”, zacieki 7 kształtów, kałuża 7 kształtów, wiadro).
 - **Rowerzysta**: gotowy, ale WYŁĄCZONY flagą `CYCLIST_ON = false` w `src/game/curiosities.ts` (karta i demo pojawią się same po włączeniu).
-- Dźwięki syntezowane (zastępcze): drill, knock, drip, meow, bell. W liście „Wanted”: drill, meow, snore, wrench.
+- Dźwięki syntezowane (zastępcze): drill, drip, meow, bell. W liście „Wanted”: drill, meow, snore, wrench.
 
 Ograniczenia techniczne (1 godzina gry = 10 s):
 - Lunatyk 23:00-1:00 (musi wrócić do domu przed zamknięciem nocy o 2:30).
@@ -177,7 +177,9 @@ Do sprawdzenia przez szefa: bot study rowerzysty (miejsce w kabinie), wpływ wie
 - **Skrzynka z bezpiecznikami** (awaria prądu): działa przy pierwszym kliknięciu (akcja na pointerdown) i jest większa (16×20).
 - **Dźwięki kota (sample od użytkownika, public/sounds):** catangry.mp3 gra, gdy kot wybiega przez hol. purr.mp3 gra co 10–20 s, gdy kot jest na rękach. meow.mp3 gra co 10–20 s, gdy kot idzie z kimś, oraz po kliknięciu. Kot jest 2 razy większy.
 - **Wolnobieg roweru (syntezator, „freewheel”):** szybkie, wysokie cykanie (~14 na sekundę) z cichym echem. Słychać je tylko wtedy, gdy rowerzysta prowadzi rower po piętrze: przy wejściu z ulicy, przy wsiadaniu i przy wysiadaniu. Nie słychać go na schodach ani w kabinie.
-- **Wiertarka i chrapanie (sample od użytkownika):** drill.mp3 gra raz na serię wiercenia i jest ucinany z krótkim wyciszeniem, gdy seria się kończy. Przy młotku zostaje „knock”. snore.mp3: śpiący lunatyk chrapie cicho i rzadko, co 16–28 s, przez ok. 3,5 s (fragment nagrania). Po obudzeniu chrapanie od razu cichnie.
-- **Katalog, zakładka Sounds, grupa „The new scenes”:** drill, knock, drip, meow, catangry, purr, bell, freewheel, snore. Obrazki to te same elementy, które rysuje gra: drżąca ściana z pyłem, ściana z dziurą, zaciek z kroplami i wiadrem, kot OpenMoji, sąsiadka z kotem na rękach (nowy portret catlady), portret rowerzysty, rower z kręcącymi się kołami, portret lunatyka.
+- **Wiertarka i chrapanie (sample od użytkownika):** drill.mp3 gra raz na serię wiercenia i jest ucinany z krótkim wyciszeniem, gdy seria się kończy. snore.mp3: śpiący lunatyk chrapie cicho i rzadko, co 16–28 s, przez ok. 3,5 s (fragment nagrania). Po obudzeniu chrapanie od razu cichnie.
+- **Katalog, zakładka Sounds, grupa „The new scenes”:** drill, drip, meow, catangry, purr, bell, freewheel, snore. Obrazki to te same elementy, które rysuje gra: drżąca ściana z pyłem, zaciek z kroplami i wiadrem, kot OpenMoji, sąsiadka z kotem na rękach (nowy portret catlady), portret rowerzysty, rower z kręcącymi się kołami, portret lunatyka.
 - **Rower prowadzony:** jest rysowany poza ciałem ludzika, więc nie podskakuje z jego krokiem, tylko sunie razem z nim. Koła mają 8 szprych i kręcą się przy prowadzeniu po piętrze, nie w windzie i nie na schodach. Cykanie jest głośniejsze. Chrapanie jest o 20% głośniejsze.
 - **Chrapanie w częściach (sample od użytkownika):** w grze gra snore1a, potem 1b, 2a, 2b (wdech, wydech, wdech, wydech) w kółko, dopóki lunatyk stoi uśpiony pod windą albo w kabinie (nie podczas chodzenia). W czasie wdechu odchyla się o 6° do tyłu, czyli od rąk. Oś obrotu jest przy stopach. W czasie wydechu wraca do pionu. Ruch trwa dokładnie tyle co dana część nagrania. W kabinie zachowuje się tak samo jak pod windą. W katalogu gra całe snore.mp3. Cichość części to SAMPLE_TRIM 0.42.
+
+- **Pukanie w ścianę USUNIĘTE (user):** nie ma akcji, karty, dema, dźwięku „knock”, „Sorry!” ani wariantu młotka. Wiertarki nie da się przerwać (szef: liczby zostają, boty i tak nigdy nie pukały). Dzwonek roweru gra z nagrania użytkownika (public/sounds/bell.mp3).
