@@ -494,14 +494,16 @@ export const CatPet = styled.i`
     height: 30px;
     pointer-events: none;
     animation: ${purr} 0.4s ease-in-out infinite alternate;
+    /* (the OpenMoji cat looks to the left: turned round, it looks to the right; data-left keeps it as drawn) */
     img {
         display: block;
         width: 100%;
         height: 100%;
+        transform: scaleX(-1);
     }
     ${CAT_COATS}
     &[data-left] img {
-        transform: scaleX(-1);
+        transform: none;
     }
     &[data-arms] {
         left: -6px;

@@ -927,7 +927,11 @@ export const WANTED: Wanted[] = [
     // the new scenes (SCENES_PLAN.md): a recording replaces the stand-in of the same id
     { id: "drill", name: "Drill behind a wall", what: "A power drill heard through a brick wall: one burst that winds up and stops.", length: "1-2 s", loop: false, where: "The drilling neighbor: once a burst, cut at its end (public/sounds/drill.mp3).", wired: true },
     { id: "meow", name: "Meow", what: "One cat's meow, short and a little plaintive.", length: "0.5-1 s", loop: false, where: "The lost cat (stand-in synthesized).", wired: true },
-    { id: "snore", name: "Soft snore", what: "A quiet sleepy snore or mumble.", length: "1-2 s", loop: false, where: "The sleepwalker, now and then while asleep (public/sounds/snore.mp3, cut after a few seconds).", wired: true },
+    { id: "snore", name: "Soft snore", what: "A quiet sleepy snore or mumble.", length: "1-2 s", loop: false, where: "The whole snore: the sounds tab of the catalog (public/sounds/snore.mp3). In the game the four parts below.", wired: true },
+    { id: "snore1a", name: "Snore: breath in 1", what: "The first breath in of the snore.", length: "about 3.6 s", loop: false, where: "The sleepwalker standing asleep: he leans back while it sounds.", wired: true },
+    { id: "snore1b", name: "Snore: breath out 1", what: "The first breath out.", length: "about 2.9 s", loop: false, where: "The sleepwalker: he comes back upright while it sounds.", wired: true },
+    { id: "snore2a", name: "Snore: breath in 2", what: "The second breath in.", length: "about 3 s", loop: false, where: "The sleepwalker: he leans back.", wired: true },
+    { id: "snore2b", name: "Snore: breath out 2", what: "The second breath out; then breath in 1 again.", length: "about 2.1 s", loop: false, where: "The sleepwalker: he comes back upright.", wired: true },
     { id: "wrench", name: "Wrench on a pipe", what: "A few clanks of a wrench on a metal pipe, behind a ceiling.", length: "1-2 s", loop: false, where: "The plumber at work upstairs (not wired yet).", wired: false }
 ];
 
@@ -1295,7 +1299,13 @@ export const soundLength = (id: string): number => {
 
 /** play a sound (a recorded sample if there is one, else the synthesis); it does nothing until the player has touched the page */
 // a sample that is still too loud after levelling gets its own trim
-const SAMPLE_TRIM: { [id: string]: number } = {};
+const SAMPLE_TRIM: { [id: string]: number } = {
+    // the sleepwalker's snore in four parts (in, out, in, out), as quiet as the whole snore ("snore", gain 0.42)
+    snore1a: 0.42,
+    snore1b: 0.42,
+    snore2a: 0.42,
+    snore2b: 0.42
+};
 /** the music that leaks from the headphones of the music lover: a kick and a hat, muffled by a filter (that is how music sounds out of somebody
  * else's headphones), `delay` seconds from now so that they fall on the nods of the head */
 export const headBeat = (kind: "kick" | "clap" | "hat", delay = 0) => {

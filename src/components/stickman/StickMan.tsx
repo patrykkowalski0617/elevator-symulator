@@ -1,7 +1,7 @@
 import { stampSay, sayZ, setSayOwner, sayEdge, lively } from "./sayOrder";
 import { WinterWear } from "./Winter";
 import { Carry } from "./Carry";
-import { isSoundFrozen, isWhistlerSounding, panOfPerson, playAt, stopSound } from "../../game/sound";
+import { isSoundFrozen, isWhistlerSounding, panOfPerson, playAt, soundLength, stopSound } from "../../game/sound";
 import { catCoat } from "../../game/curiosities";
 import { PizzaBoxes, Helmet, Bike, BikeFront, Pajamas, NightCap, PlumberKit, PlumberCap, CatPet, catImg, HandArm, Overalls } from "./NewLooks";
 
@@ -54,6 +54,13 @@ const vivid = lively;
 
 // people are a little bigger than their layout box (the boxes and slots stay as they are)
 const PERSON_SCALE = 1.12;
+/** the sleepwalker's snore in parts: [sound, breath, its length when the recording is missing (s)] */
+const SNORE_PARTS: Array<[string, "in" | "out", number]> = [
+    ["snore1a", "in", 3.6],
+    ["snore1b", "out", 2.9],
+    ["snore2a", "in", 3.0],
+    ["snore2b", "out", 2.1]
+];
 const IN_CAR_SCALE = 0.95; // inside the cabin, in front (at the walls, or alone or two): a little smaller than outside
 const IN_CAR_SCALE_BACK = 0.86; // at the back of a crowded cabin: smaller still
 
@@ -571,29 +578,37 @@ const StickMan = ({ data, index }: StickManProps) => {
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [lifeState, data.look]);
-    // the sleepwalker snores softly now and then while he is asleep (rarely, and only a few seconds of the recording)
+    // the sleepwalker snores while he stands asleep (by the doors, or in the car): breath in 1, out 1, in 2, out 2, round and round. Every breath in
+    // he leans back (away from his arms), pivoting on his feet, and every breath out he comes back upright, in step with the recording
     const asleep = data.look === "sleeper" && mood === "sleepwalk";
+    const standing = lifeState === "in-car" || lifeState === "wait-for-car";
+    const [breath, setBreath] = useState<{ phase: "in" | "out"; s: number } | null>(null);
     useEffect(() => {
-        if (!asleep) {
+        if (!asleep || !standing) {
             return;
         }
+        let i = 0;
         let timer = 0;
-        let cut = 0;
-        const next = () => {
+        const step = () => {
+            const [part, phase, fallback] = SNORE_PARTS[i % SNORE_PARTS.length];
+            i++;
+            const s = soundLength(part) || fallback;
+            setBreath({ phase, s });
             if (!isSoundFrozen()) {
-                playAt("snore", panOfPerson(id));
-                cut = window.setTimeout(() => stopSound("snore", 0.8), 3500);
+                playAt(part, panOfPerson(id), true);
             }
-            timer = window.setTimeout(next, 16000 + Math.random() * 12000);
+            timer = window.setTimeout(step, s * 1000);
         };
-        timer = window.setTimeout(next, 3000 + Math.random() * 5000);
+        // (walking in from the street he does not breathe like that yet: he starts once he stands)
+        timer = window.setTimeout(step, lifeState === "wait-for-car" && cameFromOutside ? 2200 : 400);
         return () => {
             window.clearTimeout(timer);
-            window.clearTimeout(cut);
-            stopSound("snore", 0.4); // woken up: the snore stops
+            setBreath(null);
+            SNORE_PARTS.forEach(p => stopSound(p[0], 0.3));
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [asleep]);
+    }, [asleep, standing]);
+    const lean = breath && breath.phase === "in" ? (facesLeft ? 6 : -6) : 0;
     // the cat's own sounds now and then, while it is on the screen: a meow when it walks with somebody, a purr in the lady's arms
     useEffect(() => {
         if (!data.pet) {
@@ -729,9 +744,10 @@ const StickMan = ({ data, index }: StickManProps) => {
                 <div
                     style={{
                         // a little smaller in the cabin, and back to the full size on getting off
-                        transform: `scale(${(data.kind === "kid" ? 0.75 : 1) * (lifeState === "in-car" || lifeState === "get-into-car" ? (row === 0 ? IN_CAR_SCALE : IN_CAR_SCALE_BACK) : PERSON_SCALE)})`,
+                        transform: `scale(${(data.kind === "kid" ? 0.75 : 1) * (lifeState === "in-car" || lifeState === "get-into-car" ? (row === 0 ? IN_CAR_SCALE : IN_CAR_SCALE_BACK) : PERSON_SCALE)})${lean ? ` rotate(${lean}deg)` : ""}`,
                         transformOrigin: "bottom center",
-                        transition: "transform 0.6s ease-in-out"
+                        // (the sleepwalker's breath: the lean takes as long as the breath that sounds)
+                        transition: breath ? `transform ${breath.s}s ease-in-out` : "transform 0.6s ease-in-out"
                     }}
                 >
                     <StickManStyled color={color}>

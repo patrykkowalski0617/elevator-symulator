@@ -292,7 +292,8 @@ const RunCat = styled.div`
         display: block;
         width: 100%;
         height: 100%;
-        transform: scaleX(1.12);
+        /* the OpenMoji cat looks to the left: turned round here, so that the run (scaleX by --face) has the head in front */
+        transform: scaleX(-1.12);
         pointer-events: none;
     }
     ${CAT_COATS}
