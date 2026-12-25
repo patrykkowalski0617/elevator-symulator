@@ -22,7 +22,8 @@ import { Progress, saveProgress } from "../../game/storage";
 import { RunPlan, isOpen, LEVEL_STEP_S } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
 import { offHours } from "../../game/hours";
-import { CuriosityState, SURPRISE_GAP, WORKERS, WORKER_S, workerFree, canApplyCuriosity, COSTUMED, dressArrivals, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget } from "../../game/curiosities";
+import { CuriosityState, SURPRISE_GAP, WORKERS, WORKER_S, workerFree, canApplyCuriosity, COSTUMED, dressArrivals, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget, CAT_EPISODES, catEpisode, catPlayed, catOnScreen, setCatHome, stopDrill } from "../../game/curiosities";
+import { KNOCK_EVENT, happen } from "../floor/Happenings";
 import { launchSurprise } from "./surprises";
 import { SceneRoom, newSceneRoom, lobbyCrowd, windowCrowd, roomBlocks, SCENE_ROOM_S, SEEK_GIVE_UP_S, EXEMPT } from "../../game/sceneroom";
 import { AutoMemory, Story, newStory, callOldMan, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
@@ -64,7 +65,12 @@ export interface RunRef {
     santaAt?: number; // the second of the run when Santa comes in that era
     santaDone?: boolean; // he has come in that era
     fillerAt?: number; // when the next filler of the sky may fly (see FILLER_MAX_FLOORS)
+    marked?: { [k: string]: boolean }; // the steps of the new scenes already shown (the plumber's bucket, the fix, the cat home: SCENES_PLAN.md)
+    drillAt?: { floor: number; side: "left" | "right" }; // the lobby where the neighbor drills now (its end is shown when the simulation's drill ends)
 }
+
+/** the new scenes that start at once, where they belong (not in an empty lobby: the drill wants a line, the cat runs past one, the leak is where the pipe is) */
+const AT_ONCE = ["drill", "leak", "catrun"];
 
 /** the sky has fillers only while the tower is this low (5 and 6 floors: the first two levels) */
 export const FILLER_MAX_FLOORS = 6;
@@ -276,14 +282,28 @@ const beat = (d: HeartbeatDeps) => {
     // one worker of the building at a time: the painter or the cleaner riding down still counts
     const room0 = run.current.room;
     const workerBusy =
-        t < (run.current.workerUntil || 0) || sim.passengers.some(p => p.paint || p.cleaner) || (!!room0 && !!room0.seeking && WORKERS.includes(room0.seeking.id));
+        t < (run.current.workerUntil || 0) || sim.passengers.some(p => p.paint || p.cleaner || p.role === "plumber" || p.role === "plumberback") || (!!room0 && !!room0.seeking && WORKERS.includes(room0.seeking.id));
     const workerIn = (id: string) => {
         if (WORKERS.includes(id)) {
             run.current.workerUntil = t + (WORKER_S[id] || 60);
         }
     };
     const seenBefore = (id: string) => !!(progress.current.seen || {})["cur:" + id];
-    const curId = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isDark(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id) && workerFree(id, workerBusy) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), seenBefore, g.satisfaction, hourAt(t));
+    // the lost cat lives with the regular of the run (regularOf): her floor and the coat of the cat come from the seed
+    setCatHome(Math.min(regularOf(run.current.plan.seed).home, sim.floors - 1), run.current.plan.seed);
+    // an episode of the lost cat has been played: the next one comes next time, and the catalog shows one part more
+    const catDone = (id: string) => {
+        const n = CAT_EPISODES.indexOf(id);
+        if (n >= 0) {
+            catPlayed(id);
+            markSeen("cat");
+            markSeen("cat#" + (n + 1));
+            markSeen("cur:cat");
+        }
+    };
+    const drawn = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isDark(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id) && workerFree(id, workerBusy) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), seenBefore, g.satisfaction, hourAt(t));
+    // the scheduler draws "the lost cat": what plays is its next episode
+    const curId = drawn === "cat" ? CAT_EPISODES[catEpisode()] : drawn;
     if (oldManDue(t, run.current.liftAt === undefined ? -9999 : run.current.liftAt, TICK_MS, Math.random)) {
         // the elevator group: the old man "no rush", or a guest who puts on headphones and listens until he leaves
         const phones = Math.random() < 0.35 && canApplyCuriosity(sim, "headphones");
@@ -299,15 +319,21 @@ const beat = (d: HeartbeatDeps) => {
     if (curId) {
         if (isScene(curId)) {
             // a scene waits for an empty lobby (sceneroom.ts); one at a time
-            if (EXEMPT.includes(curId)) {
+            if (AT_ONCE.includes(curId)) {
+                // the new scenes that need no empty lobby (SCENES_PLAN.md): each finds its own place
+                if (launchSurprise(sim, curId, Math.random, false)) {
+                    workerIn(curId);
+                    catDone(curId);
+                }
+            } else if (EXEMPT.includes(curId)) {
                 // the painter and the cleaner do not wait for an empty lobby (sceneroom.ts): the emptiest place is enough
                 launchSurprise(sim, curId, Math.random, false, sceneTarget(curId, sim.floors, Math.random, (f, side) => lobbyCrowd(sim, f, side)));
                 workerIn(curId);
             } else if (!room.seeking && t >= room.until) {
                 room.seeking = { id: curId, since: t };
             }
-        } else {
-            launchSurprise(sim, curId, Math.random, false);
+        } else if (launchSurprise(sim, curId, Math.random, false)) {
+            catDone(curId);
         }
         // a part with a costume is only booked now: it is seen when the newcomer walks in dressed for it (dressArrivals below)
         if (!COSTUMED.includes(curId)) {
@@ -358,6 +384,7 @@ const beat = (d: HeartbeatDeps) => {
         } else if (crowd(sk.spot.floor, sk.spot.side) === 0 && !(t < (run.current.workerUntil || 0) || sim.passengers.some(p => p.paint || p.cleaner))) {
             launchSurprise(sim, sk.id, Math.random, false, sk.spot);
             workerIn(sk.id);
+            catDone(sk.id);
             room.floor = sk.spot.floor;
             room.until = t + (SCENE_ROOM_S[sk.id] || 15);
             room.playId = sk.id;
@@ -392,6 +419,28 @@ const beat = (d: HeartbeatDeps) => {
             toast("A VIP has arrived! Look for the suit and the red tie.", "vip");
         }
         markSeen("vip");
+    }
+
+    // the steps of the new scenes (SCENES_PLAN.md) that the simulation decides: the plumber puts his bucket under the leak, the pipe is
+    // fixed (he comes back down for his bucket), the lost cat walks out on its own floor; and the end of a drill
+    const mk = run.current.marked || (run.current.marked = {});
+    sim.passengers.forEach(p => {
+        if (p.role === "plumber" && (p.state === "leaving" || p.state === "stairs") && p.upTo !== undefined && !mk["b" + p.id]) {
+            mk["b" + p.id] = true;
+            happen({ id: "bucket", floor: p.upTo - 1, side: "left" });
+        } else if (p.role === "plumberback" && !mk["f" + p.id]) {
+            mk["f" + p.id] = true;
+            happen({ id: "leakfix", floor: p.from, side: "left" });
+        } else if (p.pet === "cat" && p.state === "exiting" && !mk["c" + p.id]) {
+            mk["c" + p.id] = true;
+            happen({ id: "cathome", floor: p.to, side: p.side });
+        }
+    });
+    if (sim.drill) {
+        run.current.drillAt = { floor: sim.drill.floor, side: sim.drill.side };
+    } else if (run.current.drillAt) {
+        happen({ id: "drillstop", ...run.current.drillAt });
+        run.current.drillAt = undefined;
     }
 
     // things we have seen with our own eyes
@@ -433,8 +482,14 @@ const beat = (d: HeartbeatDeps) => {
     const regular = regularOf(run.current.plan.seed);
     const regularHome = Math.min(regular.home, sim.floors - 1);
     const goingOut = Math.random() < 0.5;
+    const catFree = !catOnScreen(sim);
     if (plan.guest === "elder" && spawn(sim, goingOut ? regularHome : 0, goingOut ? 0 : regularHome, 1, false, "elder")) {
         rec("sp", "elder");
+        // the trace of the lost cat: now and then the regular carries her cat in her arms (one cat on the screen at a time)
+        if (catFree && Math.random() < CAT_IN_ARMS) {
+            sim.passengers[sim.passengers.length - 1].pet = "catarms";
+            markSeen("catlady");
+        }
         const first = !(progress.current.seen || {}).elder;
         markSeen("elder");
         toast(
@@ -585,10 +640,26 @@ const beat = (d: HeartbeatDeps) => {
     redraw();
 };
 
+/** how often the regular carries her cat (the trace of the lost cat, SCENES_PLAN.md): story only */
+const CAT_IN_ARMS = 0.3;
+
 /** runs `beat` every tick while the game is on; the beat always sees the latest props */
 export const useHeartbeat = (deps: HeartbeatDeps) => {
     const latest = useRef(deps);
     latest.current = deps;
+    // the player knocked on the wall of the drilling neighbor (Happenings): the drill stops at once
+    useEffect(() => {
+        const onKnock = (e: Event) => {
+            if (((e as CustomEvent).detail || {}).demo) {
+                return;
+            }
+            stopDrill(latest.current.api.getSim());
+            latest.current.refs.run.current.drillAt = undefined;
+            latest.current.markSeen("knock");
+        };
+        window.addEventListener(KNOCK_EVENT, onKnock);
+        return () => window.removeEventListener(KNOCK_EVENT, onKnock);
+    }, []);
     useEffect(() => {
         if (!deps.active) {
             return;

@@ -9,7 +9,7 @@ import { Sim } from "../simulation/engine";
 // (the exceptions: EXEMPT)
 
 /** how long a scene needs its place (seconds) */
-export const SCENE_ROOM_S: { [id: string]: number } = { bulb: 30, window: 11, painter: 20, mop: 27, plant: 24 };
+export const SCENE_ROOM_S: { [id: string]: number } = { bulb: 30, window: 11, painter: 20, mop: 27, plant: 24, catsearch: 14 };
 /** a scene that finds no fitting place for this long is let go (the building is not emptied for it) */
 export const SEEK_GIVE_UP_S = 60;
 /**
@@ -46,7 +46,7 @@ export const windowCrowd = (sim: Sim, floor: number, side: "left" | "right"): nu
     const n = lobbyCrowd(sim, floor, side);
     const ordinary = sim.passengers.some(
         p =>
-            p.state === "waiting" && p.from === floor && p.side === side && p.arriveMs <= 0 && p.coffeeMs <= 0 && p.kind === "person" && !p.vip && !p.held && !p.role && !p.bags && !p.parcel && !p.party && !p.quarrelled && p.size <= 1
+            p.state === "waiting" && p.from === floor && p.side === side && p.arriveMs <= 0 && p.coffeeMs <= 0 && p.kind === "person" && !p.vip && !p.held && !p.role && !p.bags && !p.parcel && !p.party && !p.quarrelled && p.size <= 1 && p.hand === undefined && !p.pet
     );
     return n >= 1 && n <= 2 && ordinary ? 0 : n === 0 ? 3 : n + 2;
 };

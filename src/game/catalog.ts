@@ -1,3 +1,5 @@
+import { CYCLIST_ON } from "./curiosities";
+
 // The catalog: everything the game can do, in categories. One simple rule: only what the player has seen is filled in; the rest are faded, empty cards (an entry is written down the
 // moment it is met in a run: see markSeen in useHeartbeat.ts). The total in "12/98" tells how much there is still to find.
 export type CatId = "people" | "behaviours" | "actions" | "upgrades" | "events" | "faces" | "xmas";
@@ -29,7 +31,8 @@ export const isSeen = (e: { id: string; cat: string; needs?: string }, seen: { [
     e.cat === "xmas" ? true : e.cat === "actions" ? !e.needs || !!(seen || {})[e.needs] : !!(seen || {})[e.id] || (SEEN_ALSO[e.id] || []).some(id => !!(seen || {})[id]);
 
 // one card told by two sightings: the lamp scene ("bulb") is the inspector at work, so an old save that has only seen the lamp knows the card too
-const SEEN_ALSO: { [id: string]: string[] } = { bowler: ["bulb"] };
+// the lost cat: the lady with her cat in her arms is the first trace of the story (the card is known, its episodes are not yet)
+const SEEN_ALSO: { [id: string]: string[] } = { bowler: ["bulb"], cat: ["catlady"] };
 
 /** the name and the text of a card with stages: the more sightings, the more it tells */
 export const stageOf = (e: Entry, seen: { [id: string]: boolean } | undefined): { name: string; text: string } => {
@@ -192,6 +195,15 @@ export const CATALOG: Entry[] = [
         where: "Click the dog walker",
         hint: "Good boy.",
         needs: "dogwalker"
+    },
+    {
+        id: "knock",
+        cat: "actions",
+        name: "Knock on the wall",
+        text: "While the neighbor drills, click the shaking wall: three knocks, a \"Sorry!\" from behind it, and the drilling stops at once. The line keeps the patience it has not lost yet.",
+        where: "Click the shaking wall at the far end of a lobby",
+        hint: "Something to do when the wall shakes.",
+        needs: "drill"
     },
     // ---- upgrades (the prices come from the shop) ---------------------
     {
@@ -626,6 +638,79 @@ export const CATALOG: Entry[] = [
         where: "Wheelchairs, strollers and carts",
         chance: "Whenever such a guest runs out of patience (once per guest).",
         hint: "Somebody who could not walk away."
+    },
+    // ---- the new scenes (SCENES_PLAN.md) --------------------------------------
+    {
+        id: "pizza",
+        cat: "people",
+        name: "The pizza delivery",
+        text: "A red cap and a red jacket, one to three flat boxes held level in front of him (now and then a can of a drink on top) and a wisp of steam. He rides up from the street, leaves the pizza in a flat and comes back down without it. Whoever waits next to him sniffs the air: \"Mmm, pizza!\" Lift him by the scruff and the boxes stay level. Just for the eyes: no tip, no cost.",
+        where: "Up from the street, in the evening and at night (18:00-1:00)",
+        chance: "A little surprise, one of the common ones.",
+        hint: "Still hot."
+    },
+    {
+        id: "hands",
+        cat: "behaviours",
+        name: "Holding hands",
+        text: "Two people of one party come in hand in hand, stand in line hand in hand and ride to the same floor together. Lift one of them and the other one reaches after. Just for the eyes.",
+        where: "Any line, 8:00-23:00",
+        chance: "A little surprise: one every few minutes.",
+        hint: "Two of a kind."
+    },
+    {
+        id: "sleeper",
+        cat: "people",
+        name: "The sleepwalker",
+        text: "Pajamas, a nightcap, the arms held out, the eyes shut and a 💤 over the head. In the middle of the night he comes out of his flat, rides to a floor where he does not live, sways there for a moment and rides home again. He never loses patience and does not count for the score. The line whispers: \"Shh, don't wake him!\" A click wakes him up (😳 \"Where... am I?\") and he goes straight home. Lift him and he wakes with a fright 😱.",
+        where: "The upper floors, late at night (23:00-1:00)",
+        chance: "A rare surprise.",
+        hint: "Never wake a sleepwalker."
+    },
+    ...(CYCLIST_ON
+        ? [
+              {
+                  id: "cyclist",
+                  cat: "people" as CatId,
+                  name: "The cyclist",
+                  text: "A helmet, a high-visibility vest and a bike (five colors of bike, four helmets). The bike takes a second place in the car. When the wait runs out he carries the bike up the stairs on his shoulder. A click rings his bell. Lift him and the bike stays where it stands.",
+                  where: "Down to the street in the morning (6:00-9:00), up from it in the late afternoon (16:00-19:00)",
+                  chance: "A little surprise.",
+                  hint: "Ding ding!"
+              }
+          ]
+        : []),
+    {
+        id: "leak",
+        cat: "people",
+        name: "The plumber",
+        text: "A pipe bursts in a flat: it drips from the ceiling at the far end of the lobby below, a brown stain spreads over the ceiling and a puddle grows on the floor. The plumber, in navy overalls with a red wrench and a toolbox, rides up from the street, puts a bucket under the drops, takes the stairs to the flat above and fixes the pipe. Then he comes back down, picks up his bucket and rides down. The stain stays on the ceiling for the rest of the run (seven shapes). He is a worker of the building (one at a time) and does not count for the score.",
+        where: "Any floor but the top one. A burst pipe keeps no hours (only the small hours are spared: the job must be done before the night closes the day).",
+        chance: "A rare surprise.",
+        hint: "Drip, drip, drip."
+    },
+    {
+        id: "drill",
+        cat: "events",
+        name: "The neighbor with a drill",
+        text: "Somebody behind the wall at the far end of a lobby is putting up a shelf: the wall shakes, dust falls, once the tip of the drill pokes through (the hole stays for the rest of the run), and words come through the wall. Two to four bursts in fifteen seconds, sometimes a hammer instead. Only the line of that one lobby hears it: they cover their ears (\"Again?!\") and lose about 15% of their patience over the fifteen seconds. Knock on the wall to stop it.",
+        where: "A lobby with a line, 10:00-19:00",
+        chance: "A rare surprise.",
+        hint: "Bzzzzz!"
+    },
+    {
+        id: "cat",
+        cat: "events",
+        name: "The lost cat",
+        text: "The regular of the building sometimes carries her cat in her arms. Every tower has its own cat: a ginger tabby, a black one, a gray one or a calico. Is there a story behind it?",
+        where: "By day (8:00-19:00), the episodes in their order; they go round and round",
+        chance: "A rare surprise: the next episode each time. The lady and her cat can be met at any time, even before the story begins. One cat on the screen at a time.",
+        hint: "Meow?",
+        stages: [
+            { name: "The lost cat 1/3: the escape", text: "A cat dashes through a lobby, past the line and up the stairs. Everybody turns: \"A cat!\" Whose is it? (Click it: it meows.)" },
+            { name: "The lost cat 2/3: the search", text: "The regular of the building walks into her lobby calling \"Kitty, kitty...\" and pins a LOST CAT note on the wall. The note stays until the cat is back." },
+            { name: "The lost cat 3/3: home at last", text: "A neighbor comes in from the street with the cat at his feet and rides with it to the lady's floor. The note comes down, a heart goes up, and the people waiting there are touched: they forgive a part of their wait (about 30%). Some day the cat will run off again. A click on the cat: a meow and a heart; it does not let itself be lifted." }
+        ]
     },
     // ---- Christmas (December only) ----------------------------------------
     {

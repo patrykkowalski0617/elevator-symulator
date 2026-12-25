@@ -34,7 +34,15 @@ export const HOURS: { [id: string]: Hours } = {
     charger: [14, 2], // the battery dies after a long day on the phone
     chat: [8, 23], // the neighbors stop for a word in the daytime and the evening, not in the early-morning hurry
     joke: [8, 2], // a joke is told any time people are awake, and after a party too
-    quarrel: [9, 1] // a quarrel needs people who are awake and tired of each other
+    quarrel: [9, 1], // a quarrel needs people who are awake and tired of each other
+    // the new ones (SCENES_PLAN.md)
+    pizza: [18, 1], // dinner, a match on the television, a late order after a party
+    hands: [8, 23], // home together from the shops, the cinema, friends
+    sleeper: [23, 1], // in the dead of the night; he starts no later than one, so that he is home before the night closes the day (an hour of the clock is 10 s)
+    cyclist: [6, 19], // to work 6-9 (down), home 16-19 (up): the two windows are checked where the part is booked (curiosities.ts)
+    drill: [10, 19], // the quiet hours of a block of flats: not early in the morning, not in the evening
+    cat: [8, 19] // a cat slips out when people come and go; the lady searches by day and is home before dark
+    // (the plumber keeps no hours: a pipe bursts when it bursts; leakHourOk only keeps him from starting a job the night would cut short)
 };
 
 /** this character keeps hours and the clock is outside them (no clock: the catalog and the test lab, any hour will do) */

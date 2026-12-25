@@ -43,7 +43,12 @@ export type SoundId =
     | "shopOpen"
     | "shopClose"
     | "pickOk"
-    | "bat";
+    | "bat"
+    | "drill"
+    | "knock"
+    | "drip"
+    | "meow"
+    | "bell";
 
 export type Kit = { c: AudioContext; out: AudioNode; t: number };
 
@@ -751,6 +756,70 @@ export const SOUNDS: Def[] = [
             noise(k, { f: 1600, q: 0.8, at: 0.2, d: 0.14, v: 0.1 });
             tone(k, { f: hz(G4 - 12), to: hz(C4 - 12), at: 0.2, d: 0.12, v: 0.04 });
         }
+    },
+    // the new scenes (SCENES_PLAN.md): stand-ins until the recordings come
+    {
+        id: "drill",
+        name: "Drill behind the wall (stand-in)",
+        use: "The neighbor drills behind the wall of a lobby: one burst. A recorded drill is wanted, this is only a stand-in.",
+        gap: 0.8,
+        gain: 0.45,
+        play: k => {
+            // a buzzing motor that winds up and down, muffled by the wall, with the grit of the bit in the brick
+            tone(k, { f: 118, to: 150, type: "sawtooth", a: 0.08, d: 1.1, v: 0.035 });
+            tone(k, { f: 236, to: 300, type: "square", a: 0.08, d: 1.1, v: 0.012 });
+            noise(k, { f: 900, q: 1.4, a: 0.1, d: 1.0, v: 0.05 });
+        }
+    },
+    {
+        id: "knock",
+        name: "Knock on the wall",
+        use: "The player knocks on the wall of the drilling neighbor: three dull knocks.",
+        gap: 0.4,
+        gain: 0.7,
+        play: k => {
+            [0, 0.16, 0.32].forEach(at => {
+                tone(k, { f: 150, to: 70, at, d: 0.1, v: 0.12 });
+                noise(k, { f: 400, q: 1.2, at, d: 0.05, v: 0.06 });
+            });
+        }
+    },
+    {
+        id: "drip",
+        name: "Drip",
+        use: "A drop from the leaking ceiling falls into the puddle or the plumber's bucket.",
+        gap: 0.5,
+        gain: 0.5,
+        play: k => {
+            tone(k, { f: 900, to: 1800, d: 0.07, v: 0.05 });
+            tone(k, { f: 1400, to: 700, at: 0.05, d: 0.09, v: 0.025 });
+        }
+    },
+    {
+        id: "meow",
+        name: "Meow (stand-in)",
+        use: "The lost cat (a click on it, its run through a lobby). A recorded meow is wanted, this is only a stand-in.",
+        gap: 0.8,
+        gain: 0.5,
+        play: k => {
+            // a rising then falling glide with a nasal edge
+            tone(k, { f: hz(A4), to: hz(A4 + 7), type: "triangle", a: 0.05, d: 0.22, v: 0.06 });
+            tone(k, { f: hz(A4 + 7), to: hz(A4 - 3), type: "triangle", at: 0.2, d: 0.3, v: 0.06 });
+            tone(k, { f: hz(A4 + 12), to: hz(A4 + 9), type: "square", at: 0.05, d: 0.4, v: 0.008 });
+        }
+    },
+    {
+        id: "bell",
+        name: "Bicycle bell",
+        use: "A click on the cyclist: two rings of the bell on his handlebar.",
+        gap: 0.5,
+        gain: 0.5,
+        play: k => {
+            [0, 0.18].forEach(at => {
+                tone(k, { f: 2350, at, d: 0.35, v: 0.035 });
+                tone(k, { f: 3160, at, d: 0.25, v: 0.02 });
+            });
+        }
     }
 ];
 
@@ -800,7 +869,12 @@ export const WANTED: Wanted[] = [
     { id: "charge", name: "Charging", what: "A soft electric hum, the phone charging.", length: "2-3 s", loop: false, where: "While the guest charges the phone.", wired: true },
     { id: "bird", name: "Birds", what: "Birdsong and chirps (this one recording is used for a bird and for a flock).", length: "2-8 s", loop: false, where: "A bird or a flock crosses the sky.", wired: true },
     { id: "scream", name: "Scream", what: "A frightened scream of a person shut in an elevator: short, a few different voices if possible.", length: "1-2 s", loop: false, where: "Power cut: the riders stuck in the dead cars scream, one after another.", wired: true },
-    { id: "yawn", name: "Yawn", what: "A long sleepy yawn.", length: "1-2 s", loop: false, where: "The night shift yawns (rarely heard: at most every 3 s).", wired: true }
+    { id: "yawn", name: "Yawn", what: "A long sleepy yawn.", length: "1-2 s", loop: false, where: "The night shift yawns (rarely heard: at most every 3 s).", wired: true },
+    // the new scenes (SCENES_PLAN.md): a recording replaces the stand-in of the same id
+    { id: "drill", name: "Drill behind a wall", what: "A power drill heard through a brick wall: one burst that winds up and stops.", length: "1-2 s", loop: false, where: "The drilling neighbor (stand-in synthesized).", wired: true },
+    { id: "meow", name: "Meow", what: "One cat's meow, short and a little plaintive.", length: "0.5-1 s", loop: false, where: "The lost cat (stand-in synthesized).", wired: true },
+    { id: "snore", name: "Soft snore", what: "A quiet sleepy snore or mumble.", length: "1-2 s", loop: false, where: "The sleepwalker (not wired yet).", wired: false },
+    { id: "wrench", name: "Wrench on a pipe", what: "A few clanks of a wrench on a metal pipe, behind a ceiling.", length: "1-2 s", loop: false, where: "The plumber at work upstairs (not wired yet).", wired: false }
 ];
 
 // ---- the engine --------------------------------------------------------------------------------------------------------------

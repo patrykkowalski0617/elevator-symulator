@@ -8,6 +8,7 @@ import { lively } from "../stickman/sayOrder";
 import { Attrs } from "../stickman/Attrs";
 import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers, FartCloud, PartyHat, HeadGear, DogPet, Woof, Headphones, MusicNotes, Thermos, ThermosHolder, ShoppingBags, ParcelBox, FlatCap, PaintKit, Hat } from "../stickman/StickManStyled";
 import { BucketHand, CanKit, MopKit } from "../floor/scenes";
+import { PizzaBoxes, Helmet, Bike, Pajamas, NightCap, PlumberKit, PlumberCap, HandArm } from "../stickman/NewLooks";
 
 // A still portrait of a kind of guest for the catalog card. The body, the face and the gear are the building's own pieces, and what makes the
 // character recognisable (hat, glasses, flag, lollipop, ...) comes from the same table as in the building (stickman/Attrs.tsx): the portrait,
@@ -230,6 +231,38 @@ const FIGURES: { [id: string]: Figure[] } = {
         <>
             <ParcelBox />
             <FlatCap tone={2} />
+        </>
+    ) }],
+    // the new characters (SCENES_PLAN.md), with the same pieces as in the building (stickman/NewLooks.tsx)
+    pizza: [{ move: "run", color: "#c62828", face: FACES.calm, head: (
+        <>
+            <FlatCap tone={0} />
+            <PizzaBoxes data-v={2} />
+        </>
+    ) }],
+    hands: [
+        { move: "sway", color: GUEST, face: FACES.chatting, head: <HandArm data-to="right" /> },
+        { move: "sway", color: OTHER, face: FACES.chatting, head: <HandArm data-to="left" /> }
+    ],
+    sleeper: [{ move: "wobble", color: "#7e8bc9", face: FACES.sleepwalk, mood: "sleepwalk", head: (
+        <>
+            <NightCap data-v={0} />
+            <Pajamas data-v={0} />
+        </>
+    ) }],
+    cyclist: [{ move: "sway", color: "#cddc39", face: FACES.calm, head: (
+        <>
+            <Helmet data-v={0} />
+            <Bike data-v={1}>
+                <b />
+                <s />
+            </Bike>
+        </>
+    ) }],
+    leak: [{ move: "sway", color: "#1f3a68", face: FACES.calm, head: (
+        <>
+            <PlumberCap />
+            <PlumberKit />
         </>
     ) }]
 };

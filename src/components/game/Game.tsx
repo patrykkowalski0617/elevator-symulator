@@ -43,6 +43,7 @@ import AmbientLife from "./AmbientLife";
 import { holdFlashes } from "../floor/Burst";
 import { launchSurprise } from "./surprises";
 import { PAINTER_DONE_EVENT, resetCoat, setSceneFrozen } from "../floor/scenes";
+import { resetHappenings } from "../floor/Happenings";
 import { resetWalls } from "../floor/WallWear";
 import { spawn, evacuateWorker, restorePower } from "../../simulation/engine";
 import { FUSE_EVENT } from "../floor/FuseBox";
@@ -340,6 +341,7 @@ const Game: React.FC = () => {
         });
         setClock(() => api.getSim().time);
         resetCoat(); // a new run: bare railings
+        resetHappenings(); // ...no holes of the drill, no stains of a leak, no "lost cat" notes
         resetWalls(); // ...and a new draw of what is on the walls and in the lamps
         firstPlay.current = !progress.current.coached;
         if (firstPlay.current) {

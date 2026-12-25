@@ -54,10 +54,11 @@ const ZONE_CAP: { [tier: number]: number } = { 1: 3, 2: 2, 3: 1 };
 
 // the people of the surprises: whatever they say is a scene
 const SCENE_KINDS = ["kid"]; // the child is a surprise of its own (the buttons, the balloon, the giggles)
-const SCENE_LOOKS = ["quarrel0", "quarrel1", "hop", "party", "dog", "inspector", "music", "cleaner", "gas", "sniffle", "courier", "tourlead"];
+const SCENE_LOOKS = ["quarrel0", "quarrel1", "hop", "party", "dog", "inspector", "music", "cleaner", "gas", "sniffle", "courier", "tourlead", "pizza", "pizzaback", "sleeper", "plumber", "plumberback", "cyclist", "catlady"];
 const SCENE_MOODS = [
     "arguing", "glaring", "makeup", "joking", "laughing", "sneezing", "embarrassed", "offended", "stink", "toot",
-    "balloon", "shush", "naughty", "jumper", "jumping", "dizzy", "cutting"
+    "balloon", "shush", "naughty", "jumper", "jumping", "dizzy", "cutting",
+    "sleepwalk", "woke", "whisper", "aww", "catspot", "sniffing", "drilled", "drip", "bell"
 ];
 const REACTION_MOODS = ["panic", "crying", "fleeing", "complaining", "cursing", "scolding", "cheered", "flattered", "quitting", "stormoff"];
 

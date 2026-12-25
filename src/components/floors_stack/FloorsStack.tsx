@@ -40,7 +40,7 @@ const signature = (items: PersonItem[]) =>
     items
         .map(
             i =>
-                `${i.id}|${i.kind}|${i.mood}|${i.lifeState}|${i.carId}|${i.placeInCar}|${i.row}|${i.frac}|${i.patience}|${i.cheers}|${i.cheerReady}|${i.bags}|${i.paint}|${i.parcel}|${i.look}|${i.barking}`
+                `${i.id}|${i.kind}|${i.mood}|${i.lifeState}|${i.carId}|${i.placeInCar}|${i.row}|${i.frac}|${i.patience}|${i.cheers}|${i.cheerReady}|${i.bags}|${i.paint}|${i.parcel}|${i.look}|${i.barking}|${i.hand}|${i.pet}`
         )
         .join(";");
 
@@ -76,7 +76,10 @@ const baseOf = (sim: Sim, p: Sim["passengers"][number]) => ({
                 p.sneezeFx <= 0 && p.sneezeMs > 0 && p.sneezeMs <= 600,
             noBalloon: p.kind === "kid" && !!p.balloonGone,
             // the actors of the surprises are dressed a little differently from everybody else
-            look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : p.role || undefined
+            look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : p.role || undefined,
+            // the two who hold hands, and the cat (at somebody's feet or in the lady's arms): SCENES_PLAN.md
+            ...(p.hand !== undefined ? { hand: p.hand } : null),
+            ...(p.pet ? { pet: p.pet } : null)
         });
 const peopleOf = (sim: Sim) => {
     let v = basesOf.get(sim);

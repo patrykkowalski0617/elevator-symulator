@@ -2,7 +2,7 @@ import { plantLobbies } from "./plants";
 import { MOP_FLOORS } from "./cleaner";
 import { offHours } from "./hours";
 import { BOOST_BELOW, HOLD_ABOVE } from "./pacing";
-import { ARRIVE_MS, CHARGE_MS, QUARREL_MS, Passenger, Sim } from "../simulation/engine";
+import { ARRIVE_MS, CHARGE_MS, QUARREL_MS, PATIENCE_BASE_MS, Passenger, SLEEPER_PATIENCE_MS, Side, Sim, spawn } from "../simulation/engine";
 import { gapOf, TOOLS } from "./tools";
 import { CHATS, jokeTotalMs, JOKES } from "./jokes";
 
@@ -78,8 +78,91 @@ export const CURIOSITIES: Curiosity[] = [
     { id: "gas", name: "The smelly guest", kind: "guest", when: "any", minT: 80, weight: 1, cooldown: 260, rarity: "rare" },
     // a cold: sneezes again and again (the others in line or the car are not amused), then is embarrassed
     { id: "sniffle", name: "The sniffler", kind: "guest", when: "any", minT: 90, weight: 1, cooldown: 300, rarity: "rare" },
-    { id: "railing", name: "The railing jumper", kind: "guest", when: "any", minT: 100, weight: 0.9, cooldown: 420, rarity: "rare" }
+    { id: "railing", name: "The railing jumper", kind: "guest", when: "any", minT: 100, weight: 0.9, cooldown: 420, rarity: "rare" },
+    // ---- the new ones (SCENES_PLAN.md): the pool grows, the gap between two surprises stays the same ----
+    // the pizza man: in from the street with the box held flat, up to a flat, back down without it a little later
+    { id: "pizza", name: "The pizza delivery", kind: "guest", when: "any", minT: 60, weight: 1.2, cooldown: 140 },
+    // two people of one party come in hand in hand and go to one floor together
+    { id: "hands", name: "Holding hands", kind: "guest", when: "any", minT: 40, weight: 1.2, cooldown: 120 },
+    // in pajamas, eyes shut: down to a floor he does not live on, a sway, and home again (a click or a lift wakes him)
+    { id: "sleeper", name: "The sleepwalker", kind: "guest", when: "night", minT: 0, weight: 1, cooldown: 600, rarity: "rare" },
+    // the bike takes the second place in the car (CYCLIST_ON: off until the lead's study)
+    { id: "cyclist", name: "The cyclist", kind: "guest", when: "any", minT: 60, weight: 1.2, cooldown: 150 },
+    // the neighbor drills behind the wall of a lobby with a line: the line loses patience (a knock on the wall stops it)
+    { id: "drill", name: "The neighbor with a drill", kind: "scene", when: "any", minT: 90, weight: 0.8, cooldown: 400, rarity: "rare" },
+    // a pipe bursts in a flat: it drips from the ceiling of the lobby below, the plumber rides up and fixes it
+    { id: "leak", name: "The plumber", kind: "scene", when: "any", minT: 100, weight: 0.8, cooldown: 900, rarity: "rare" },
+    // the lost cat: three episodes in a loop (CAT_EPISODES), one at a time; the scheduler draws "cat", the episode is the next one
+    { id: "cat", name: "The lost cat", kind: "scene", when: "any", minT: 60, weight: 1, cooldown: 600, rarity: "rare" },
+    // the episodes themselves and the trace are never drawn (canApplyCuriosity says no): the heartbeat plays them, the lab calls them by name
+    // (not "manual": a manual chip of the lab goes to the shafts' own list)
+    { id: "catrun", name: "The lost cat: 1 The escape", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0 },
+    { id: "catsearch", name: "The lost cat: 2 The search", kind: "scene", when: "any", minT: 0, weight: 0, cooldown: 0 },
+    { id: "cathome", name: "The lost cat: 3 Home at last", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0 },
+    { id: "catlady", name: "The lost cat: the lady and her cat", kind: "guest", when: "any", minT: 0, weight: 0, cooldown: 0 }
 ];
+
+// ---- the lost cat ----------------------------------------------------------------------------------------------------------
+/** the episodes of the lost cat, in their order; they go round and round (cats run away again and again), one at a time */
+export const CAT_EPISODES = ["catrun", "catsearch", "cathome"];
+const CAT_KEY = "lift-cat-episode";
+let catEpMem = 0; // without a storage (the tests): kept here
+const store = (): Storage | null => {
+    try {
+        return typeof window !== "undefined" && window.localStorage ? window.localStorage : null;
+    } catch (e) {
+        return null;
+    }
+};
+/** the episode that comes next (0, 1, 2): remembered between the runs */
+export const catEpisode = (): number => {
+    const st = store();
+    const v = st ? Number(st.getItem(CAT_KEY) || 0) : catEpMem;
+    return Number.isFinite(v) && v >= 0 ? v % CAT_EPISODES.length : 0;
+};
+/** an episode has been played: the next one comes next time */
+export const catPlayed = (id: string) => {
+    const i = CAT_EPISODES.indexOf(id);
+    if (i < 0) {
+        return;
+    }
+    const n = (i + 1) % CAT_EPISODES.length;
+    const st = store();
+    if (st) {
+        st.setItem(CAT_KEY, String(n));
+    } else {
+        catEpMem = n;
+    }
+};
+/** the floor of the cat lady (the regular of the run, useHeartbeat regularOf): the search and the homecoming happen there */
+let catHome = 1;
+let coat = 0;
+/** the cat of this tower: the lady's floor and its coat (0 ginger tabby, 1 black, 2 gray, 3 calico), both from the seed of the run */
+export const setCatHome = (floor: number, seed = 0) => {
+    catHome = Math.max(1, floor);
+    coat = Math.abs(Math.floor(seed / 3)) % 4;
+};
+export const catCoat = () => coat;
+export const catHomeFloor = (floors: number) => Math.max(1, Math.min(catHome, floors - 1));
+/** one cat on the screen at a time: the one at somebody's feet, the one in the lady's arms, or a cat scene that plays (catScene) */
+let catSceneUntil = 0;
+export const catSceneOn = (untilMs: number) => {
+    catSceneUntil = untilMs;
+};
+export const catOnScreen = (sim: Sim): boolean => sim.passengers.some(p => !!p.pet) || Date.now() < catSceneUntil;
+
+// ---- the cyclist -----------------------------------------------------------------------------------------------------------
+/** OFF until the lead has studied it with the bots: the bike takes a second place in the car (a change of the throughput) */
+export const CYCLIST_ON = false;
+/** to work in the morning (down to the lobby), home in the late afternoon (up from it) */
+const cyclistDown = (h: number) => h >= 6 && h < 9;
+const cyclistUp = (h: number) => h >= 16 && h < 19;
+
+// ---- the plumber -----------------------------------------------------------------------------------------------------------
+/** how long the plumber works in the flat above the leak before he comes back down (ms) */
+export const PLUMBER_WORK_MS = 9000;
+/** a leak starts only when the plumber can be done before the night closes the day (one hour of the clock is 10 s: the whole job is a few hours) */
+export const leakHourOk = (h: number) => h < 0 || (h >= 4.5 && h < 22);
 
 export interface CuriosityState {
     next: number; // the earliest second for the next one
@@ -101,8 +184,9 @@ export const curiosityTune = { gap: 0 };
  * saw the painter and the cleaner at once: too much). A worker is "in" from the moment his scene starts until he has left (for the painter and the cleaner:
  * until they have ridden down; for the others: at most WORKER_S seconds).
  */
-export const WORKERS = ["painter", "mop", "plant", "bulb"];
-export const WORKER_S: { [id: string]: number } = { painter: 240, mop: 240, plant: 100, bulb: 45 };
+export const WORKERS = ["painter", "mop", "plant", "bulb", "leak"];
+// (the plumber: also while he is in the building, useHeartbeat workerBusy)
+export const WORKER_S: { [id: string]: number } = { painter: 240, mop: 240, plant: 100, bulb: 45, leak: 60 };
 /** may this surprise start now? (false only for a worker while another worker is in the building) */
 export const workerFree = (id: string, busy: boolean): boolean => !busy || !WORKERS.includes(id);
 export const SURPRISE_GAP: { [diff: string]: number } = { easy: 24, normal: 30, hard: 34 };
@@ -216,7 +300,7 @@ const railingGuest = (sim: Sim) =>
 // two people next to each other in one line (different parties, nobody important, nobody about to give up)
 const quarrelPair = (sim: Sim): [Sim["passengers"][number], Sim["passengers"][number]] | null => {
     const ok = (p: Sim["passengers"][number]) =>
-        p.state === "waiting" && p.arriveMs <= 0 && p.kind === "person" && !p.vip && !p.held && p.quarrelMs <= 0 && p.jokeMs <= 0 && p.phoneMs <= 0 && p.waitedMs - p.soothedMs < p.patienceMs * 0.55;
+        p.state === "waiting" && p.arriveMs <= 0 && p.kind === "person" && !p.vip && !p.held && p.quarrelMs <= 0 && p.jokeMs <= 0 && p.phoneMs <= 0 && p.waitedMs - p.soothedMs < p.patienceMs * 0.55 && !p.role && p.hand === undefined && !p.pet;
     const list = sim.passengers.filter(ok);
     for (let i = 0; i < list.length; i++) {
         for (let j = i + 1; j < list.length; j++) {
@@ -232,7 +316,7 @@ const quarrelPair = (sim: Sim): [Sim["passengers"][number], Sim["passengers"][nu
 // the part: the user saw an ordinary guest in the line suddenly grow a hat. So the costume goes on somebody who is only just walking in (the first
 // moments of his walk from the door, ARRIVE_MS); when nobody is walking in, the part is booked and the next fitting newcomer gets it. A behaviour
 // without a costume (the phone, the headphones, the sneezing, the joke) may still start in the middle of the wait, as it would in life.
-export const COSTUMED = ["quarrel", "courier", "dogwalker", "nightshift", "inspector", "shopper"];
+export const COSTUMED = ["quarrel", "courier", "dogwalker", "nightshift", "inspector", "shopper", "pizza", "hands", "cyclist"];
 const FRESH_MS = 400; // "only just walking in": the first ticks of the walk from the door
 const BOOKED_MS = 30000; // a booked part waits this long for a fitting newcomer, then it is dropped
 const booked = new WeakMap<Sim, { id: string; until: number }>();
@@ -260,7 +344,7 @@ const arrivingPair = (sim: Sim): [Passenger, Passenger] | null => {
     return null;
 };
 
-const plainGuest = (p: Sim["passengers"][number]) => !p.bags && !p.parcel && !p.role && !p.party && !p.hopper && !p.quarrelled && p.size <= 1;
+const plainGuest = (p: Sim["passengers"][number]) => !p.bags && !p.parcel && !p.role && !p.party && !p.hopper && !p.quarrelled && p.size <= 1 && p.hand === undefined && !p.pet;
 // no clock (the catalog scenes, the test lab): any time of the day will do
 const hour = (sim: Sim) => sim.clockH;
 const anyTime = (sim: Sim) => sim.clockH < 0;
@@ -299,7 +383,22 @@ export const canApplyCuriosity = (sim: Sim, id: string): boolean => {
     if (sim.clockH >= 0 && COSTUMED.includes(id)) {
         // a costumed part can always be booked (one at a time); the night shift only in its two windows
         const h = sim.clockH;
-        return !booked.has(sim) && (id !== "nightshift" || (h >= 5 && h < 8) || (h >= 20 && h < 23));
+        return !booked.has(sim) && (id !== "nightshift" || (h >= 5 && h < 8) || (h >= 20 && h < 23)) && (id !== "cyclist" || (CYCLIST_ON && (cyclistDown(h) || cyclistUp(h))));
+    }
+    if (id === "sleeper") {
+        return sim.floors > 2 && !sim.passengers.some(p => p.role === "sleeper");
+    }
+    if (id === "leak") {
+        return sim.floors > 2 && leakHourOk(sim.clockH) && !sim.passengers.some(p => p.role === "plumber" || p.role === "plumberback");
+    }
+    if (id === "drill") {
+        return !sim.drill && sim.passengers.some(p => p.state === "waiting" && p.arriveMs <= 0);
+    }
+    if (id === "cat") {
+        return !catOnScreen(sim);
+    }
+    if (CAT_EPISODES.includes(id) || id === "catlady") {
+        return false; // never drawn by themselves: "cat" is drawn, and the heartbeat plays its next episode
     }
     return canApplyNow(sim, id);
 };
@@ -373,8 +472,141 @@ const dress = (sim: Sim, id: string): boolean => {
         }
         return false;
     }
+    if (id === "pizza") {
+        // in from the street, alone, on the way up: the box goes to a flat, and he comes back down without it
+        const p = sim.passengers.find(q => aloneNow(sim, q) && q.from === 0 && q.to > 0 && plainGuest(q));
+        if (p) {
+            p.role = "pizza";
+            p.phoneAt = -1;
+            p.back = { to: 0, ms: PIZZA_BACK_MS, role: "pizzaback" };
+            return true;
+        }
+        return false;
+    }
+    if (id === "hands") {
+        const pair = arrivingPair(sim);
+        if (pair && pair[0].to === pair[1].to) {
+            pair.forEach((q, i) => {
+                q.hand = i;
+                q.phoneAt = -1; // they have each other: no phone
+                q.side = pair[0].side;
+            });
+            return true;
+        }
+        return false;
+    }
+    if (id === "cyclist") {
+        const h = sim.clockH;
+        const p = sim.passengers.find(q => aloneNow(sim, q) && plainGuest(q) && (anyTime(sim) ? q.from === 0 || q.to === 0 : cyclistDown(h) ? q.to === 0 && q.from > 0 : q.from === 0));
+        if (p) {
+            p.role = "cyclist";
+            p.size = 2; // the bike stands next to him
+            p.hopper = false;
+            return true;
+        }
+        return false;
+    }
     return false;
 };
+/** how long the pizza man is up in the flat before he walks back to the elevator (ms) */
+export const PIZZA_BACK_MS = 6000;
+
+/** the sleepwalker comes out of his flat on an upper floor and rides to a floor he does not live on; there he sways, and goes home */
+export const sleeperOut = (sim: Sim, rnd: () => number = Math.random): boolean => {
+    const top = sim.floors - 1;
+    if (top < 2) {
+        return false;
+    }
+    const home = 1 + Math.floor(rnd() * top); // 1..top
+    let to = 1 + Math.floor(rnd() * (top - 1)); // 1..top-1: never the street (the ground floor is not his)
+    if (to >= home) {
+        to++;
+    }
+    const before = sim.passengers.length;
+    if (!spawn(sim, home, to, 1)) {
+        return false;
+    }
+    const p = sim.passengers[before];
+    p.role = "sleeper";
+    p.sleeping = true;
+    p.hopper = false;
+    p.phoneAt = -1;
+    p.patienceMs = SLEEPER_PATIENCE_MS;
+    p.back = { to: home, ms: SLEEPER_SWAY_MS, role: "sleeper" };
+    return true;
+};
+/** how long he wanders on the wrong floor before he comes back to the elevator (ms) */
+export const SLEEPER_SWAY_MS = 2500;
+
+/** a pipe bursts: the plumber comes in from the street and rides to the floor of the leak; from there the stairs to the flat above */
+export const leakAt = (sim: Sim, floor: number): boolean => {
+    const f = Math.max(1, Math.min(floor, sim.floors - 2));
+    const before = sim.passengers.length;
+    if (!spawn(sim, 0, f, 1)) {
+        return false;
+    }
+    const p = sim.passengers[before];
+    p.role = "plumber";
+    p.hopper = false;
+    p.phoneAt = -1;
+    p.patienceMs = Math.max(p.patienceMs, PATIENCE_BASE_MS * 3); // he is at work: he waits long before he takes the stairs
+    p.upTo = f + 1;
+    p.back = { to: 0, ms: PLUMBER_WORK_MS, role: "plumberback" };
+    return true;
+};
+/** the leak of a run: the floor below a flat (never the top floor), the left lobby (by the stairs, where the plumber passes) */
+export const leakFloor = (floors: number, rnd: () => number = Math.random): number => 1 + Math.floor(rnd() * Math.max(1, floors - 2));
+
+/** the neighbor drills behind the wall of this lobby: its line loses DRILL_SHARE of the patience over DRILL_MS (a knock stops it, stopDrill) */
+export const DRILL_SHARE = 0.15;
+export const DRILL_MS = 15000;
+export const startDrill = (sim: Sim, floor: number, side: Side) => {
+    sim.drill = { floor, side, ms: DRILL_MS, share: DRILL_SHARE, total: DRILL_MS };
+};
+export const stopDrill = (sim: Sim) => {
+    sim.drill = undefined;
+};
+/** the lobby where most people wait (the bots have no scene to place: the drill goes where it is heard most) */
+export const busiestLobby = (sim: Sim): { floor: number; side: Side } | null => {
+    const count: { [k: string]: number } = {};
+    sim.passengers.forEach(p => {
+        if (p.state === "waiting" && p.arriveMs <= 0) {
+            count[p.from + ":" + p.side] = (count[p.from + ":" + p.side] || 0) + 1;
+        }
+    });
+    const best = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
+    if (!best) {
+        return null;
+    }
+    const [f, side] = best.split(":");
+    return { floor: Number(f), side: side as Side };
+};
+
+/** the lost cat comes home: a neighbor coming in from the street has it at his feet, and rides with it to the lady's floor */
+export const catComesHome = (sim: Sim): boolean => {
+    const home = catHomeFloor(sim.floors);
+    const before = sim.passengers.length;
+    if (!spawn(sim, 0, home, 1)) {
+        return false;
+    }
+    const p = sim.passengers[before];
+    p.pet = "cat";
+    p.hopper = false;
+    p.phoneAt = -1;
+    return true;
+};
+/** the trace of the story: the lady rides with her cat in her arms */
+export const catLadyOut = (sim: Sim, rnd: () => number = Math.random): boolean => {
+    const home = catHomeFloor(sim.floors);
+    const out = rnd() < 0.5;
+    const before = sim.passengers.length;
+    if (!spawn(sim, out ? home : 0, out ? 0 : home, 1, false, "elder")) {
+        return false;
+    }
+    sim.passengers[before].pet = "catarms";
+    return true;
+};
+
 const applyOther = (sim: Sim, id: string): boolean => {
     if (id === "phone") {
         const p = phoneGuest(sim);
@@ -438,6 +670,26 @@ const applyOther = (sim: Sim, id: string): boolean => {
         }
         return false;
     }
+    if (id === "sleeper") {
+        return sleeperOut(sim);
+    }
+    if (id === "leak") {
+        // (the bots: no lobby to show it in, only the plumber's trip counts)
+        return leakAt(sim, leakFloor(sim.floors));
+    }
+    if (id === "drill") {
+        const at = busiestLobby(sim);
+        if (at) {
+            startDrill(sim, at.floor, at.side);
+        }
+        return !!at;
+    }
+    if (id === "cathome") {
+        return catComesHome(sim);
+    }
+    if (id === "catlady") {
+        return catLadyOut(sim);
+    }
     if (id === "railing") {
         const p = railingGuest(sim);
         if (p) {
@@ -472,6 +724,8 @@ export const sceneTarget = (
             ? Array.from({ length: Math.max(1, floors - MOP_FLOORS + 1) }, (_, f) => ({ floor: f, side: "left" as const }))
             : id === "plant"
             ? plantLobbies(floors)
+            : id === "catsearch"
+            ? [{ floor: catHomeFloor(floors), side: "left" as const }, { floor: catHomeFloor(floors), side: "right" as const }]
             : [];
     if (!spots.length) {
         spots = [];

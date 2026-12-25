@@ -21,6 +21,7 @@ import { useXmas, XmasTree } from "../xmas/Xmas";
 import { LobbyScene, Plant, Puddle, WetSign, StairScene, useFloorScene, DUR_WINDOW } from "./scenes";
 import { BuildingContext, CarCountContext, GameApiContext } from "../../context";
 import { FuseBox } from "./FuseBox";
+import { Happenings } from "./Happenings";
 import { carW, socketSide } from "../../layout";
 import { floorNumberColor } from "../../style_mixin";
 import { coffeeAt } from "../../simulation/engine";
@@ -62,6 +63,8 @@ export type PersonItem = {
     depth?: number;
     fromCar?: number; // the engineer who rode up in a free car: where he steps out (he walks from there to the broken one)
     errand?: { to: number; s: number }; // a guest of the queue goes to the window (percent of the lobby) and back to his place, in s seconds
+    hand?: number; // holding hands with the other one of his party (SCENES_PLAN.md)
+    pet?: string; // the lost cat: "cat" at the feet, "catarms" in the lady's arms
 };
 
 // everything one floor has to draw, built once per frame by FloorsStack
@@ -184,7 +187,7 @@ const Floor = ({
             const off = Math.min(15 * i, dim.w * 0.5) + Math.min(i, 60) * 0.4;
             return { p, at: ((side === "right" ? 10 + off : dim.w - 24 - off) / Math.max(1, dim.w)) * 100 };
         })
-        .filter(({ p }) => p.id !== undefined && p.lifeState === "wait-for-car" && p.patience !== undefined && p.kind === "person" && !p.vip && !p.look && !p.bags && !p.parcel)
+        .filter(({ p }) => p.id !== undefined && p.lifeState === "wait-for-car" && p.patience !== undefined && p.kind === "person" && !p.vip && !p.look && !p.bags && !p.parcel && p.hand === undefined && !p.pet)
         .map(({ p, at }) => ({ id: p.id as number, at }));
     const scene = useFloorScene(floorNumber, side, winAt, lampAt, numberOfFloors, numberOfCars * carW() + 8, isDemo, waiters);
     // the guest who has gone to the window walks as himself (the same body and color); the others stand where they stood
@@ -289,6 +292,8 @@ const Floor = ({
                     {scene.watered[i] ? <i /> : null}
                 </Plant>
             ))}
+            {/* the drilling neighbor, the leak, the lost cat (SCENES_PLAN.md) */}
+            <Happenings floor={floorNumber} side={side} width={dim.w} demo={!!isDemo} />
             {/* the fuse box: high on the wall by the stairs; a power cut lasts until the player clicks it */}
             {floorNumber === 0 && side === "left" ? <FuseBox demo={!!isDemo} /> : null}
             {xmas && floorNumber === 0 && side === "left" ? <XmasTree style={{ left: STAIR_X + stairW() + 3 }} /> : null}

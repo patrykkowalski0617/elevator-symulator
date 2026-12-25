@@ -1,4 +1,4 @@
-import { MUSIC_PATIENCE, applyCuriosity } from "./curiosities";
+import { CYCLIST_ON, MUSIC_PATIENCE, applyCuriosity, catHomeFloor, leakAt, startDrill } from "./curiosities";
 import { runEvent, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
 import {
     Sim,
@@ -143,6 +143,8 @@ const upgradeScene = (
 
 // a little play in the building (components/floor/scenes.tsx listens for it)
 const scene = (id: string, floor: number, side: "left" | "right") => window.dispatchEvent(new CustomEvent("lift-scene", { detail: { id, floor, side, demo: true } }));
+// the new scenes of a lobby (components/floor/Happenings.tsx: the drill, the leak, the lost cat)
+const happening = (id: string, floor: number, side: "left" | "right") => window.dispatchEvent(new CustomEvent("lift-happening", { detail: { id, floor, side, demo: true } }));
 // the window is opened by a guest of the queue: one ordinary guest waits in that lobby (the car stands still), and he is the one who walks to the window and back
 const windowGuest = (sim: Sim, floor: number, side: "left" | "right") => {
     still(sim);
@@ -939,6 +941,156 @@ DEMOS.bowler = {
 // the cards that show a scene of another card: the actions are done on the scenes
 // of what they act on (the broken car, the express doors, the dog walker)
 DEMOS.callengineer = DEMOS.breakdown;
+
+// ---- the new scenes (SCENES_PLAN.md) ----------------------------------------------------------------------------------------
+// the people have only their portrait in the catalog (the lab shows them in the building); their scene is the plain one of the game
+const lonePart = (from: number, to: number, set: (p: Sim["passengers"][number]) => void) => (sim: Sim) => {
+    still(sim);
+    const p = waiting(sim, from, to);
+    p.hopper = false;
+    p.phoneAt = -1;
+    set(p);
+};
+DEMOS.pizza = {
+    floors: 4,
+    cars: 1,
+    lengthS: 20,
+    look: "The pizza man waits for a car with the boxes held level; whoever waits next to him sniffs the air.",
+    setup: sim => {
+        lonePart(0, 3, p => (p.role = "pizza"))(sim);
+        waiting(sim, 0, 2).phoneAt = -1;
+    }
+};
+DEMOS.hands = {
+    floors: 4,
+    cars: 1,
+    lengthS: 20,
+    look: "Two of one party wait hand in hand for the same floor.",
+    setup: sim => {
+        still(sim);
+        const a = waiting(sim, 1, 3);
+        const b = waiting(sim, 1, 3);
+        b.group = a.group;
+        b.side = a.side;
+        [a, b].forEach((p, i) => {
+            p.hand = i;
+            p.phoneAt = -1;
+            p.hopper = false;
+        });
+    }
+};
+DEMOS.sleeper = {
+    floors: 4,
+    cars: 1,
+    lengthS: 24,
+    look: "The sleepwalker rides to a floor where he does not live, sways there and rides home again.",
+    setup: sim => {
+        sim.clockH = 0;
+        spawn(sim, 3, 1, 1);
+        const p = last(sim);
+        p.role = "sleeper";
+        p.sleeping = true;
+        p.hopper = false;
+        p.phoneAt = -1;
+        p.patienceMs = 600000;
+        p.back = { to: 3, ms: 2500, role: "sleeper" };
+    }
+};
+DEMOS.cyclist = {
+    floors: 4,
+    cars: 1,
+    lengthS: 20,
+    look: "The cyclist waits for a car with his bike: it takes a second place.",
+    setup: lonePart(0, 2, p => {
+        p.role = "cyclist";
+        p.size = 2;
+    })
+};
+if (!CYCLIST_ON) {
+    delete DEMOS.cyclist; // no card while the cyclist is switched off (curiosities.ts)
+}
+DEMOS.leak = {
+    floors: 4,
+    cars: 1,
+    lengthS: 60,
+    look: "It drips from the ceiling of the first floor; the plumber rides up, puts a bucket under the drops, fixes the pipe upstairs and rides down.",
+    setup: sim => {
+        sim.clockH = 12;
+        leakAt(sim, 1);
+    },
+    tick: (sim, ms, st) => {
+        once(st, "leak", ms, 500, () => happening("leak", 1, "left"));
+        sim.passengers.forEach(p => {
+            if (p.role === "plumber" && (p.state === "leaving" || p.state === "stairs")) {
+                once(st, "bucket", ms, 0, () => happening("bucket", 1, "left"));
+            }
+            if (p.role === "plumberback") {
+                once(st, "fix", ms, 0, () => happening("leakfix", 1, "left"));
+            }
+        });
+    }
+};
+// the line of one lobby, and the neighbor who drills behind its far wall
+const drillDemo = (look: string): Demo => ({
+    floors: 4,
+    cars: 1,
+    lengthS: 26,
+    look,
+    setup: sim => {
+        still(sim);
+        for (let i = 0; i < 3; i++) {
+            const p = waiting(sim, 1, 0);
+            p.side = "right";
+            p.phoneAt = -1;
+            p.hopper = false;
+            p.patienceMs = 90000;
+        }
+    },
+    tick: (sim, ms, st) =>
+        once(st, "drill", ms, 1500, () => {
+            startDrill(sim, 1, "right");
+            happening("drill", 1, "right");
+        })
+});
+DEMOS.drill = drillDemo("The wall at the far end of the lobby shakes, dust falls, the tip of the drill pokes through once and a hole is left. The line of this lobby covers its ears and loses patience; the other lobbies hear nothing.");
+DEMOS.knock = {
+    ...drillDemo("While the neighbor drills, a click on the shaking wall is a knock: \"Sorry!\" from behind it, and the drilling stops at once."),
+    task: "Your turn: click the shaking wall on the first floor.",
+    hint: { floor: 1, text: "Click the shaking wall" },
+    done: (sim, st) => !!st.knocked
+};
+DEMOS.cat = {
+    floors: 4,
+    cars: 1,
+    lengthS: 60,
+    look: "The lost cat in three episodes: it runs past a line and up the stairs; the lady calls \"Kitty, kitty...\" and pins a LOST CAT note; a neighbor brings it home in the elevator, the note comes down and a heart goes up.",
+    setup: sim => {
+        still(sim);
+        const p = waiting(sim, 0, 3);
+        p.phoneAt = -1;
+        p.hopper = false;
+        p.patienceMs = 90000;
+    },
+    tick: (sim, ms, st) => {
+        const home = catHomeFloor(sim.floors);
+        once(st, "run", ms, 800, () => happening("catrun", 0, "left"));
+        once(st, "search", ms, 7000, () => happening("catsearch", home, "left"));
+        once(st, "home", ms, 22000, () => {
+            sim.cars[0].oos = false;
+            sim.cars[0].asleep = false;
+            spawn(sim, 0, home, 1);
+            const c = last(sim);
+            c.pet = "cat";
+            c.hopper = false;
+            c.phoneAt = -1;
+        });
+        sim.passengers.forEach(p => {
+            if (p.pet === "cat" && p.state === "exiting") {
+                once(st, "heart", ms, 0, () => happening("cathome", p.to, p.side));
+            }
+        });
+    }
+};
 // the action card of the fuse box is played by the player: the power goes, the scene stops, and it goes on when the fuse box has been clicked
 DEMOS.fusebox = {
     ...DEMOS.power,

@@ -2,6 +2,8 @@ import { stampSay, sayZ, setSayOwner, sayEdge, lively } from "./sayOrder";
 import { WinterWear } from "./Winter";
 import { Carry } from "./Carry";
 import { isSoundFrozen, isWhistlerSounding, panOfPerson, playAt } from "../../game/sound";
+import { catCoat } from "../../game/curiosities";
+import { PizzaBoxes, Helmet, Bike, Pajamas, NightCap, PlumberKit, PlumberCap, CatPet, HandArm } from "./NewLooks";
 
 import { Attrs, attrKey, HeadWear } from "./Attrs";
 import React, { useContext, useEffect, useRef, useState } from "react";
@@ -118,7 +120,17 @@ export const FACES: { [mood: string]: string } = {
     cutting: "😇",
     working: "🙂",
     stink: "🤢",
-    toot: "😳"
+    toot: "😳",
+    // the new surprises (SCENES_PLAN.md)
+    sleepwalk: "😴",
+    whisper: "🤫",
+    aww: "🥰",
+    catspot: "😮",
+    sniffing: "😋",
+    drilled: "😤",
+    drip: "😮",
+    bell: "😄",
+    woke: "😳"
 };
 
 // extra symbol floating next to the head
@@ -147,7 +159,14 @@ export const EXTRAS: { [mood: string]: string } = {
     tired: "💦",
     cheered: "❤️",
     cursing: "💢",
-    scolding: "💢"
+    scolding: "💢",
+    sleepwalk: "💤",
+    aww: "💕",
+    catspot: "❗",
+    drilled: "💢",
+    drip: "💦",
+    bell: "🔔",
+    woke: "❓"
 };
 
 // words said out loud: giving up gets its own, unmistakable line
@@ -200,7 +219,17 @@ const SAYS: { [mood: string]: string | string[] } = {
     ],
     flattered: "Aww, thanks!",
     scolding: ["Hey, stop that!", "That's enough!", "Quit it!", "I'm waiting!"],
-    cursing: ["#@%&!", "You pest!", "Get lost!", "Bleep off!", "Go away!!"]
+    cursing: ["#@%&!", "You pest!", "Get lost!", "Bleep off!", "Go away!!"],
+    // the new surprises (SCENES_PLAN.md): plain words only, the voice says them (voice.ts)
+    sleepwalk: ["Five more minutes...", "Mmm... pancakes...", "Not now, mother...", "Where is my teddy...", "The elevator... is a boat..."],
+    whisper: ["Shh, don't wake him!", "Is he asleep?", "Let him be.", "Never wake a sleepwalker."],
+    woke: ["Where... am I?", "How did I get here?", "Oh no, my pajamas!"],
+    aww: ["Aww!", "Aww, look!", "Welcome home, kitty!", "So sweet!"],
+    catspot: ["A cat!", "Kitty!", "Whose cat is this?", "Aww, look!", "Here, kitty kitty!", "Was that a cat?"],
+    sniffing: ["Mmm, pizza!", "Is that for me?", "Pepperoni?", "Now I'm hungry.", "That smells so good!", "Lucky neighbors!", "Extra cheese?", "I want one too!"],
+    drilled: ["Again?!", "Not now!", "Every single day...", "My ears!", "Is he building a tunnel?", "Can you hear that?"],
+    drip: ["Is it raining in here?!", "Not again...", "The ceiling is leaking!", "Somebody call a plumber!", "Drip, drip, drip..."],
+    bell: ["Ding ding!", "Excuse me, bike coming through!"]
 };
 
 // The characters say who they are when they walk in: one line, once, so that the tower is full of people and not of stick figures.
@@ -219,9 +248,15 @@ const GREETINGS: { [who: string]: string[] } = {
     cart: ["Mind your toes!", "Heavy one!"],
     shopper: ["The ice cream is melting!", "Groceries!"],
     kid: ["Can I press the buttons?", "Weee!"],
+    pizza: ["Pizza delivery!", "Still hot!", "Who ordered the pepperoni?"],
+    pizzaback: ["Enjoy your meal!", "Next stop, the street.", "Back to the oven!"],
+    cyclist: ["Excuse me, bike coming through!", "Ding ding!", "Mind the wheel!", "Off to work!"],
+    plumber: ["Here we go.", "Where is the leak?", "Pipes, pipes, pipes."],
+    plumberback: ["Fixed!", "All dry now.", "Good as new."],
+    catlady: ["Say hello, kitty.", "My little rascal.", "No more running away, you."],
     santa: ["Ho ho ho! Merry Christmas!", "Have you all been good?", "Ho ho ho! Presents for everybody!", "Is this the way to the chimney?", "Ho ho ho, I am a little late this year!", "Who wants a present?", "Ho ho, mind the sack, children!", "Merry Christmas, everybody!"]
 };
-export const greetingOf = (d: { vip?: boolean; kind?: string; look?: string; bags?: boolean; destination: number }, seed: number): string | undefined => {
+export const greetingOf = (d: { vip?: boolean; kind?: string; look?: string; bags?: boolean; pet?: string; destination: number }, seed: number): string | undefined => {
     const who = d.vip
         ? "vip"
         : d.kind === "elder" || d.kind === "kid" || d.kind === "cart" || d.kind === "santa"
@@ -236,8 +271,10 @@ export const greetingOf = (d: { vip?: boolean; kind?: string; look?: string; bag
             : undefined
         : d.bags
         ? "shopper"
-        : d.look === "tourlead" || d.look === "courier" || d.look === "dog" || d.look === "inspector" || d.look === "music"
+        : d.look === "tourlead" || d.look === "courier" || d.look === "dog" || d.look === "inspector" || d.look === "music" || d.look === "pizza" || d.look === "pizzaback" || d.look === "cyclist" || d.look === "plumber" || d.look === "plumberback"
         ? d.look
+        : d.pet === "catarms"
+        ? "catlady"
         : undefined;
     const lines = who ? GREETINGS[who] : undefined;
     return lines ? lines[seed % lines.length] : undefined;
@@ -330,6 +367,8 @@ type StickManProps = {
         depth?: number; // in the cabin: how late they boarded (the later, the more in front)
         fromCar?: number; // the engineer who rode up: the car he stepped out of
         errand?: { to: number; s: number }; // a guest of the queue who goes to the window and back (percent of the lobby, seconds)
+        hand?: number; // holding hands with the next one (0) or the one before (1) of the same party, in line
+        pet?: string; // "cat" at the feet, "catarms" in the arms
     };
     index: number;
 };
@@ -408,6 +447,13 @@ const StickMan = ({ data, index }: StickManProps) => {
         if (mood === "yawning") {
             playAt("yawn", panOfPerson(id));
         }
+        // the cyclist's bell, the lost cat's meow (a click: engine poke)
+        if (mood === "bell") {
+            playAt("bell", panOfPerson(id));
+        }
+        if (mood === "aww" && data.pet) {
+            playAt("meow", panOfPerson(id));
+        }
     }, [mood]);
     const said = useHeldSay(mood, id !== undefined ? id : index, data.kind);
     // a role line when somebody walks in (only the characters: see GREETINGS)
@@ -435,7 +481,13 @@ const StickMan = ({ data, index }: StickManProps) => {
         dog: "#7a8f3b",
         night: "#2c4f86",
         inspector: "#2b2b30",
-        cleaner: "#2f8f9d"
+        cleaner: "#2f8f9d",
+        pizza: "#c62828",
+        pizzaback: "#c62828",
+        cyclist: "#cddc39", // a high-visibility vest
+        plumber: "#1f3a68",
+        plumberback: "#1f3a68",
+        sleeper: ["#7e8bc9", "#7fbfb5", "#d98ca7"][((id || 0) >>> 0) % 3] // the pajamas (their pattern is drawn over them)
     };
     const color =
         data.kind === "tech"
@@ -630,6 +682,10 @@ const StickMan = ({ data, index }: StickManProps) => {
                                 {data.look === "inspector" ? <HeadGear gear="bowler" /> : null}
                                 {data.look === "party" ? <PartyHat /> : null}
                                 {data.look === "cleaner" ? <FlatCap tone={3} /> : null}
+                                {data.look === "pizza" || data.look === "pizzaback" ? <FlatCap tone={0} /> : null}
+                                {data.look === "cyclist" ? <Helmet data-v={((id || 0) >>> 0) % 4} /> : null}
+                                {data.look === "sleeper" ? <NightCap data-v={((id || 0) >>> 1) % 3} /> : null}
+                                {data.look === "plumber" || data.look === "plumberback" ? <PlumberCap /> : null}
                                 <WinterWear id={data.id} kind={data.kind} look={data.look} bags={data.bags} bow={bowStyle} color={color} />
                             <Carry id={data.id} plain={!data.look && !data.vip && !data.late && !data.bags && !data.parcel && !data.paint && (!data.kind || data.kind === "person")} side={side} bow={bowStyle} />
                             </HeadWear>
@@ -643,6 +699,25 @@ const StickMan = ({ data, index }: StickManProps) => {
                                 </MusicNotes>
                             ) : null}
                             {data.look === "cleaner" ? <CleanerKit /> : null}
+                            {data.look === "pizza" ? <PizzaBoxes data-v={[1, 1, 2, 1, 3][((id || 0) >>> 0) % 5]} data-can={((id || 0) >>> 0) % 4 === 1 ? "" : undefined} data-level={mood === "lifted" ? "" : undefined} /> : null}
+                            {data.look === "plumber" || data.look === "plumberback" ? <PlumberKit /> : null}
+                            {data.look === "sleeper" ? <Pajamas data-v={((id || 0) >>> 0) % 3} data-left={side === "right" ? "" : undefined} /> : null}
+                            {/* lifted, the cyclist lets go of his bike and the cat jumps out of the arms (they are never carried through the air) */}
+                            {data.look === "cyclist" && mood !== "lifted" ? (
+                                <Bike data-v={((id || 0) >>> 0) % 5} data-left={(side || "left") === "left" ? "" : undefined}>
+                                    <b />
+                                    <s />
+                                </Bike>
+                            ) : null}
+                            {data.pet && mood !== "lifted" ? (
+                                <CatPet data-v={catCoat()} data-arms={data.pet === "catarms" ? "" : undefined}>
+                                    <s />
+                                    <b />
+                                </CatPet>
+                            ) : null}
+                            {data.hand !== undefined && lifeState === "wait-for-car" && !data.errand && mood !== "lifted" ? (
+                                <HandArm data-to={(data.hand === 0) === ((side || "left") === "left") ? "left" : "right"} />
+                            ) : null}
                             {phoneNow ? (
                                 <>
                                     {/* the head is bowed towards the phone, which is held in front of the chest at about 45 degrees */}

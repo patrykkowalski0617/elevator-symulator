@@ -235,6 +235,25 @@ export interface Passenger {
     pokes: number; // how many times this person was bothered
     pokeMood: Mood | null; // reaction to the latest poke
     pokeMs: number; // how long that reaction stays visible
+    // --- the characters of the new surprises (SCENES_PLAN.md): all optional, an ordinary guest has none of them ---
+    back?: { to: number; ms: number; role: string }; // an errand: gets out here, and after `ms` comes back (on this floor) and rides to `to` (the pizza, the sleepwalker, the plumber)
+    sleeping?: boolean; // the sleepwalker, asleep: never runs out of patience, never counts for the score; a click or a lift wakes him
+    hand?: number; // holding hands with the other one of the same group (0 or 1): they come in together and go to one floor together
+    noticed?: number; // the id of the character this person has already reacted to (the sleepwalker, the pizza): one reaction each
+    pet?: string; // "cat": the lost cat walks at the feet of this guest (and rides with him); "catarms": the cat lady carries her cat
+    upTo?: number; // the plumber: from the floor of the leak he climbs the stairs to this floor (the flat above it), and works there
+}
+
+/** the characters who are at work or asleep, not guests: they are never counted (no delivery, no give-up) */
+export const offScore = (p: { kind: string; role: string; sleeping?: boolean }): boolean => p.kind === "tech" || p.role === "plumber" || p.role === "sleeper";
+
+/** a waiting guest who comes back later: see Sim.later */
+export interface LaterGuest {
+    at: number; // sim.time (ms) when he walks in
+    from: number;
+    to: number;
+    role: string;
+    side: Side;
 }
 
 export interface Car {
@@ -338,6 +357,8 @@ export interface Sim {
     clockH: number; // the hour of the day in the game (-1: no clock, e.g. the sandbox)
     timeS: number; // seconds of play since the start of the run (-1: no clock): the weather of the sky is a plan over this time
     expressSet: number[] | null; // the floors (above the lobby) where the express car stops; null: the default, the upper half
+    later?: LaterGuest[]; // the people who are out on an errand and will come back (the pizza man after the delivery, the sleepwalker, the plumber)
+    drill?: { floor: number; side: Side; ms: number; share: number; total: number }; // the neighbor drilling behind the wall of one lobby: its line loses `share` of the patience over `total` ms
 }
 
 export const createSim = (floors: number, numberOfCars: number): Sim => ({
@@ -1034,6 +1055,87 @@ const stepMoving = (sim: Sim, car: Car, dt: number) => {
     }
 };
 
+// ---- the characters of the new surprises (SCENES_PLAN.md) ----------------------------------------------------------------
+/** the lost cat is home: the lady takes it in her arms and the people waiting on her floor say "Aww" (a share of their patience back; the lead's number) */
+export const CAT_HOME_SOOTHE = 0.3;
+export const CAT_HOME_NEAR = 3;
+/** the hours of the hush (clock.ts: nobody new comes in): an errand that would bring somebody back then is dropped (he stays at home) */
+const hushedClock = (h: number) => h >= 2 && h < 4.5;
+
+/** somebody has got where he was going (by car or on foot): the errands of the characters go on from here */
+const arrivedAt = (sim: Sim, p: Passenger, floor: number, onFoot = false) => {
+    if (p.role === "plumber" && p.upTo !== undefined && p.upTo > floor) {
+        // the plumber got out on the floor of the leak: he walks to the stairs and climbs to the flat above it, where the pipe has burst
+        p.state = "leaving";
+        p.timer = onFoot ? 300 : LEAVE_MS;
+        p.from = floor;
+        p.to = p.upTo;
+        p.stairPos = floor;
+        p.carId = null;
+        p.place = null;
+        p.slot = null;
+        p.viaStairs = true;
+        return;
+    }
+    if (p.back) {
+        // out on an errand: he comes back after a while and rides on (the pizza man without the box, the sleepwalker to his own floor)
+        // (the plumber comes back down the stairs to the floor of the leak, picks up his bucket there and rides down from it)
+        (sim.later = sim.later || []).push({ at: sim.time + EXIT_MS + p.back.ms, from: p.role === "plumber" ? Math.max(0, floor - 1) : floor, to: p.back.to, role: p.back.role, side: p.role === "plumber" ? "left" : p.side });
+        p.back = undefined;
+    }
+    if (p.pet === "cat") {
+        // the cat is home: the people waiting here are touched
+        sim.passengers
+            .filter(q => q !== p && q.state === "waiting" && q.arriveMs <= 0 && q.from === floor && q.kind !== "tech")
+            .slice(0, CAT_HOME_NEAR)
+            .forEach(q => {
+                q.soothedMs += q.patienceMs * CAT_HOME_SOOTHE;
+                q.pokeMood = "aww";
+                q.pokeMs = 3500;
+            });
+    }
+};
+
+/** the people who come back from an errand walk in now (see Sim.later) */
+const comeBack = (sim: Sim) => {
+    if (!sim.later || !sim.later.length) {
+        return;
+    }
+    const due = sim.later.filter(l => l.at <= sim.time);
+    if (!due.length) {
+        return;
+    }
+    sim.later = sim.later.filter(l => l.at > sim.time);
+    due.forEach(l => {
+        if (sim.alarmMs > 0) {
+            sim.later!.push({ ...l, at: sim.time + 5000 }); // nobody comes back into a building with the alarm on
+            return;
+        }
+        if (sim.clockH >= 0 && hushedClock(sim.clockH)) {
+            return; // the night has come: he stays where he is
+        }
+        const before = sim.passengers.length;
+        if (!spawn(sim, Math.min(l.from, sim.floors - 1), Math.min(l.to, sim.floors - 1), 1)) {
+            return;
+        }
+        dressBack(sim.passengers[before], l);
+    });
+};
+
+/** the look and the habits of somebody who comes back from an errand */
+export const dressBack = (p: Passenger, l: { role: string; side: Side }) => {
+    p.role = l.role;
+    p.side = l.side;
+    p.hopper = false;
+    p.phoneAt = -1;
+    if (l.role === "sleeper") {
+        p.sleeping = true;
+        p.patienceMs = SLEEPER_PATIENCE_MS;
+    }
+};
+/** the sleepwalker never runs out of patience: he is asleep (he still leaves if a whole night passes) */
+export const SLEEPER_PATIENCE_MS = 600000;
+
 const stepOpen = (sim: Sim, car: Car, dt: number) => {
     const floor = Math.round(car.pos);
     car.actionCd -= dt;
@@ -1063,6 +1165,9 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
             }
             leaving.state = "exiting";
             leaving.timer = EXIT_MS;
+            if (!leaving.evac && leaving.to === floor) {
+                arrivedAt(sim, leaving, floor);
+            }
             if (leaving.role === "gas" && car.stinkMs <= 0) {
                 // he lets one go on the way out: the smell stays in the car for a while, and so do the people still in it
                 car.stinkMs = STINK_MS;
@@ -1073,7 +1178,7 @@ const stepOpen = (sim: Sim, car: Car, dt: number) => {
                     q.pokeMs = STINK_FACE_MS;
                 });
             }
-            if (sim.collect && sim.alarmMs <= 0 && leaving.kind !== "tech") {
+            if (sim.collect && sim.alarmMs <= 0 && !offScore(leaving)) {
                 sim.log.push({
                     kind: "delivered",
                     time: sim.time,
@@ -1367,6 +1472,38 @@ export const step = (sim: Sim, dtMs: number): Sim => {
         });
     });
 
+    // back from an errand (the pizza man, the sleepwalker, the plumber), and the neighbor who drills behind the wall
+    comeBack(sim);
+    // the line notices a character next to it, once: the sleepwalker ("Shh, don't wake him!"), the pizza ("Mmm, pizza!")
+    sim.passengers.forEach(c => {
+        const why: Mood | null = c.sleeping ? "whisper" : c.role === "pizza" ? "sniffing" : null;
+        if (!why || c.state !== "waiting" || c.arriveMs > 0) {
+            return;
+        }
+        sim.passengers.forEach(q => {
+            if (q !== c && q.noticed !== c.id && q.state === "waiting" && q.arriveMs <= 0 && q.from === c.from && q.side === c.side && q.kind === "person" && !q.role && !q.held && q.pokeMs <= 0) {
+                q.noticed = c.id;
+                q.pokeMood = why;
+                q.pokeMs = 3500;
+            }
+        });
+    });
+    if (sim.drill) {
+        const d = sim.drill;
+        d.ms -= dtMs;
+        sim.passengers.forEach(q => {
+            if (q.state === "waiting" && q.arriveMs <= 0 && q.from === d.floor && q.side === d.side && q.coffeeMs <= 0 && !offScore(q)) {
+                q.waitedMs += (q.patienceMs * d.share * dtMs) / d.total;
+                if (!q.held && q.kind !== "santa" && (q.pokeMs <= 0 || q.pokeMood === "drilled")) {
+                    q.pokeMood = "drilled"; // hands over the ears for as long as it lasts
+                    q.pokeMs = 600;
+                }
+            }
+        });
+        if (d.ms <= 0 || sim.alarmMs > 0) {
+            sim.drill = undefined;
+        }
+    }
     sim.passengers.forEach(p => {
         if (p.arriveMs > 0) {
             p.arriveMs -= dtMs;
@@ -1516,6 +1653,9 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                     p.state = "exiting";
                     p.exitSide = "left";
                     p.timer = EXIT_MS;
+                    if (!p.evac) {
+                        arrivedAt(sim, p, p.to, true);
+                    }
                 }
             }
         }
@@ -1544,12 +1684,13 @@ export const step = (sim: Sim, dtMs: number): Sim => {
             p.arriveMs <= 0 &&
             p.coffeeMs <= 0 &&
             !p.held &&
+            !p.sleeping &&
             (effectiveWait(p) + (p.snubs * 10000 + p.tease * 5000) * sim.perks.calm >=
                 p.patienceMs ||
                 p.tease >= STORM_OFF_TEASE)
         ) {
-            if (p.size > 1 && p.kind !== "santa") {
-                // nobody on wheels takes the stairs: they stay, and complain
+            if (p.size > 1 && p.kind !== "santa" && p.role !== "cyclist") {
+                // nobody on wheels takes the stairs (the cyclist does: the bike on his shoulder): they stay, and complain
                 if (!p.complained) {
                     p.complained = true;
                     if (sim.collect) {
@@ -1560,8 +1701,8 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                 // Santa has waited long enough: "it is nothing, I will take the stairs". Nothing is counted (no give-up, no complaint, no bad face: see StickMan.tsx "santastairs")
                 p.state = "leaving";
                 p.timer = LEAVE_MS;
-            } else if (p.kind === "tech") {
-                // the engineer has waited long enough: he climbs the stairs to the broken car (he is at work, not a guest who gives up: nothing is counted)
+            } else if (offScore(p)) {
+                // the engineer (or the plumber) has waited long enough: he climbs the stairs to the broken car (he is at work, not a guest who gives up: nothing is counted)
                 p.state = "leaving";
                 p.timer = LEAVE_MS;
             } else {
@@ -2383,7 +2524,17 @@ export type Mood =
     | "fleeing" // ran out of a dead car and takes the stairs (not the same as being stuck inside)
     | "phone" // looking at the phone while waiting or riding
     | "panic" // stuck in a dead car, or running from it
-    | "cutting"; // a parent with a stroller pushing to the front // sprinting for a car that is about to leave
+    | "cutting" // a parent with a stroller pushing to the front // sprinting for a car that is about to leave
+    // the new surprises (SCENES_PLAN.md)
+    | "sleepwalk" // the sleepwalker: eyes shut, mumbling in his sleep
+    | "whisper" // next to the sleepwalker: "Shh, don't wake him!"
+    | "aww" // the lost cat is home
+    | "catspot" // a cat runs past the line
+    | "sniffing" // a pizza goes past: "Mmm, pizza!"
+    | "drilled" // the neighbor drills behind the wall
+    | "drip" // it drips from the ceiling
+    | "bell" // the cyclist rings his bell
+    | "woke"; // the sleepwalker, woken up: "Where... am I?"
 
 // The music lover (big headphones) does not care: the wait, the line and the empty patience bar do not move him. Only a real reason
 // (the power cut, a smell, a sneeze...) shows on his face, and now and then (rarely) he is annoyed like everybody else.
@@ -2419,8 +2570,11 @@ const plainMoodOf = (sim: Sim, p: Passenger): Mood => {
     if (p.role === "sniffle" && p.sneezeFx > 0 && !p.held && (p.state === "waiting" || p.state === "riding")) {
         return p.sneezeFx > SNEEZE_FX_MS - 1000 ? "sneezing" : "embarrassed";
     }
-    if (p.kind === "tech" && (p.state === "repairing" || p.state === "stairs" || p.state === "leaving")) {
+    if ((p.kind === "tech" && (p.state === "repairing" || p.state === "stairs" || p.state === "leaving")) || (p.role === "plumber" && (p.state === "stairs" || p.state === "leaving"))) {
         return "working";
+    }
+    if (p.sleeping && !p.held && (p.pokeMs <= 0 || !p.pokeMood) && (p.state === "waiting" || p.state === "riding" || p.state === "boarding" || p.state === "exiting")) {
+        return "sleepwalk";
     }
     // the engineer is on his way to work, not a guest on a long ride: no boredom, no yawning, no sleep
     const techBusy = p.kind === "tech" && p.state !== "outside";
@@ -2430,7 +2584,7 @@ const plainMoodOf = (sim: Sim, p: Passenger): Mood => {
         p.state !== "stairs"
     ) {
         if (p.held) {
-            return p.kind === "santa" ? "laughing" : "lifted"; // Santa laughs when he is picked up
+            return p.kind === "santa" ? "laughing" : p.role === "sleeper" ? "panic" : "lifted"; // Santa laughs when he is picked up; the sleepwalker wakes up in the air, frightened
         }
         if (p.pokeMs > 0 && p.pokeMood) {
             return p.pokeMood;
@@ -2720,6 +2874,44 @@ export const poke = (sim: Sim, id: number, action: PokeAction): Mood | null => {
         p.pokeMs = action === "lift" ? 0 : REACTION_MS;
         return action === "lift" ? "laughing" : p.pokeMood;
     }
+    if (p.sleeping) {
+        // the sleepwalker wakes up (a click or a lift): ashamed, and he goes straight home now. It is no kind word and no teasing.
+        p.sleeping = false;
+        if (p.back && p.state === "waiting" && p.from !== p.back.to) {
+            p.to = p.back.to;
+        } else if (p.back && p.state === "waiting" && action === "click") {
+            // woken on his own floor before the ride: he walks straight back into his flat
+            p.state = "exiting";
+            p.to = p.from;
+            p.timer = EXIT_MS;
+            p.exitSide = p.side;
+        }
+        // (lifted on his own floor before the ride, he keeps the way home: put down, he goes in, see the drop below)
+        if (p.back && (p.to === p.back.to || p.state === "exiting")) {
+            p.back = undefined;
+        }
+        p.held = action === "lift";
+        p.heldMs = 0;
+        p.pokeMood = action === "lift" ? null : "woke";
+        p.pokeMs = action === "lift" ? 0 : REACTION_MS;
+        p.pokes++;
+        return action === "lift" ? "panic" : "woke";
+    }
+    if (p.role === "sleeper" && action === "drop") {
+        // put down after the fright: ashamed ("Where... am I?")
+        p.held = false;
+        if (p.back && p.state === "waiting" && p.from === p.back.to) {
+            // he was still on his own floor: he walks back into his flat
+            p.state = "exiting";
+            p.to = p.from;
+            p.timer = EXIT_MS;
+            p.exitSide = p.side;
+            p.back = undefined;
+        }
+        p.pokeMood = "woke";
+        p.pokeMs = REACTION_MS;
+        return "woke";
+    }
     if (action === "lift") {
         p.held = true;
         p.heldMs = 0;
@@ -2727,7 +2919,24 @@ export const poke = (sim: Sim, id: number, action: PokeAction): Mood | null => {
         p.pokes++;
         p.pokeMood = null;
         p.pokeMs = 0;
+        if (p.hand !== undefined) {
+            // the two who held hands: the hands let go, and the other one reaches after the one in the air
+            sim.passengers.forEach(q => {
+                if (q !== p && q.group === p.group && q.hand !== undefined && q.state === "waiting") {
+                    q.pokeMood = "surprised";
+                    q.pokeMs = REACTION_MS;
+                }
+            });
+        }
         return "lifted";
+    }
+    // a click on the cyclist rings his bell; a click on the lost cat (or the one in the lady's arms) gets a meow and a heart (SCENES_PLAN.md):
+    // neither is a kind word nor teasing
+    if (action === "click" && (p.role === "cyclist" || p.pet)) {
+        p.held = false;
+        p.pokeMood = p.role === "cyclist" ? "bell" : "aww";
+        p.pokeMs = REACTION_MS;
+        return p.pokeMood;
     }
     // a click on the dog walker is for the dog, never a kind word for the owner: it calms the dog, and while the dog is quiet
     // a click does nothing at all
