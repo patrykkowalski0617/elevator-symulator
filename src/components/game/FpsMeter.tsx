@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { Btn } from "../ui";
 
 // The frame meter for a real phone: add ?fps to the address. A small label in the corner shows, for the last 5 seconds, the frames a second,
 // the longest frame and the share of frames that took longer than 33 ms (a picture that visibly jerks). It writes its text straight into the
@@ -7,8 +8,24 @@ export const wantsFpsMeter = (): boolean => typeof window !== "undefined" && /[?
 
 const WINDOW_MS = 5000;
 
+// The probe (only with ?fps): the button beside the label takes one part of the picture away (or stops one kind of work) at a time, so that on the
+// phone itself one can see which part costs the frames. The game goes on as it was; only the looks change, until the button comes back to "wszystko".
+// The parts are marked in the page with data-probe (Landscape: the sky and the weather, Xmas: the decorations).
+const PROBES: [string, string][] = [
+    ["wszystko", ""],
+    ["bez nieba", "[data-probe=sky]{display:none!important}"],
+    ["bez rozmycia", "[data-probe=sky],[data-probe=sky] *{filter:none!important}"],
+    ["bez pogody", "[data-probe=weather]{display:none!important}"],
+    ["bez ozdób", "[data-probe=xmas]{display:none!important}"],
+    ["bez animacji", "*,*::before,*::after{animation-play-state:paused!important}"],
+    ["bez cieni", "*,*::before,*::after{box-shadow:none!important;text-shadow:none!important}"],
+    ["bez ludzików", "[data-ls]{visibility:hidden!important}"],
+    ["emoji bez filtra", "img.emo{filter:none!important}"]
+];
+
 export const FpsMeter: React.FC = () => {
     const box = useRef<HTMLDivElement>(null);
+    const [probe, setProbe] = useState(0);
     useEffect(() => {
         let raf = 0;
         let last = performance.now();
@@ -35,22 +52,24 @@ export const FpsMeter: React.FC = () => {
         return () => cancelAnimationFrame(raf);
     }, []);
     return (
-        <div
-            ref={box}
-            style={{
-                position: "fixed",
-                left: 4,
-                bottom: 4,
-                zIndex: 100000,
-                padding: "2px 6px",
-                borderRadius: 4,
-                font: "11px/1.4 monospace",
-                color: "#fff",
-                background: "rgba(0, 0, 0, 0.7)",
-                pointerEvents: "none"
-            }}
-        >
-            …
+        <div style={{ position: "fixed", left: 4, bottom: 4, zIndex: 100000, display: "flex", gap: 4, alignItems: "center" }}>
+            {PROBES[probe][1] ? <style>{PROBES[probe][1]}</style> : null}
+            <div
+                ref={box}
+                style={{
+                    padding: "2px 6px",
+                    borderRadius: 4,
+                    font: "11px/1.4 monospace",
+                    color: "#fff",
+                    background: "rgba(0, 0, 0, 0.7)",
+                    pointerEvents: "none"
+                }}
+            >
+                …
+            </div>
+            <Btn small onClick={() => setProbe(p => (p + 1) % PROBES.length)} title="test: co zabiera klatki">
+                {PROBES[probe][0]}
+            </Btn>
         </div>
     );
 };

@@ -109,7 +109,7 @@ const Phase = styled.div`
     }
 `;
 
-const Layer = styled.div.attrs({ className: "deco" })`
+const Layer = styled.div.attrs({ "data-probe": "xmas" })`
     position: absolute;
     pointer-events: none;
     opacity: var(--xmas, 1);
@@ -307,7 +307,7 @@ const TreeSvg = styled.svg`
 
 /** the tree by the foot of the stairs, with a star, lights, and presents under it */
 export const XmasTree: React.FC<{ style?: React.CSSProperties }> = React.memo(({ style }) => (
-    <TreeSvg viewBox="0 0 40 48" style={style} aria-label="Christmas tree">
+    <TreeSvg viewBox="0 0 40 48" style={style} aria-label="Christmas tree" data-probe="xmas">
         <title>Christmas tree</title>
         {/* the trunk and the three tiers */}
         <rect x="17" y="40" width="6" height="8" fill="#6b4422" />

@@ -106,7 +106,7 @@ const twinkle = keyframes`
     50% { opacity: 1; }
 `;
 
-const Root = styled.div.attrs({ className: "deco" })`
+const Root = styled.div.attrs({ "data-probe": "sky" })`
     position: fixed;
     inset: 0;
     z-index: -1;
@@ -127,6 +127,12 @@ const Orb = styled.div`
     top: 0;
     will-change: transform, opacity;
     transition: transform 0.8s linear, opacity 0.8s linear;
+`;
+/* the disc itself, blurred: the blur is on this inner box, not on the gliding layer, so that the browser draws it once into the layer's picture
+   (a blur on the layer itself is drawn again by the graphics chip on every frame of the screen) */
+const OrbDisc = styled.div`
+    position: absolute;
+    inset: 0;
     filter: blur(calc(5px * var(--bz)));
 `;
 /**
@@ -167,6 +173,13 @@ const CloudBody = styled.div`
     width: 100%;
     height: 100%;
     animation: ${breathe} ease-in-out infinite alternate;
+    /* the blobs, blurred: the blur sits on this inner box (drawn once into the picture of the breathing layer), not on the drifting layer
+       (where the graphics chip would blur the cloud again on every frame) */
+    & > i {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
     @media (prefers-reduced-motion: reduce) {
         animation: none;
     }
@@ -494,7 +507,9 @@ export const LandscapeView: React.FC<ViewProps> = React.memo(({ hour, wx, box, f
                     ))}
                 </div>
             ) : null}
-            <Orb style={{ filter: o.sun ? undefined : "blur(calc(0.6px * var(--bz)))", transform: `translate(calc(${o.x.toFixed(2)} * var(--vw)), calc(${o.y.toFixed(2)} * var(--vh)))`, opacity: o.fade * (1 - hidden), background: orbBg }} />
+            <Orb style={{ transform: `translate(calc(${o.x.toFixed(2)} * var(--vw)), calc(${o.y.toFixed(2)} * var(--vh)))`, opacity: o.fade * (1 - hidden) }}>
+                <OrbDisc style={{ filter: o.sun ? undefined : "blur(calc(0.6px * var(--bz)))", background: orbBg }} />
+            </Orb>
             {f.deck > 0.02 ? <Deck deck={f.deck} col={deckCol} /> : null}
             <div style={{ position: "absolute", inset: 0, transform: wx.windDir < 0 ? "scaleX(-1)" : undefined }}>
                 {CLOUDS.map((c, i) => (
@@ -506,18 +521,19 @@ export const LandscapeView: React.FC<ViewProps> = React.memo(({ hour, wx, box, f
                             height: `calc(${c.h} * var(--vh))`,
                             animationDuration: `${c.secs}s`,
                             animationDelay: `-${c.at * c.secs}s`,
-                            opacity: Math.min(1, cp.cloudA * (0.55 + c.k * 0.6)) * (1 - 0.55 * f.fog),
-                            filter: `blur(calc(${c.blur}px * var(--bz)))`
+                            opacity: Math.min(1, cp.cloudA * (0.55 + c.k * 0.6)) * (1 - 0.55 * f.fog)
                         }}
                     >
-                        <CloudBody
-                            style={{
-                                animationDuration: `${50 + i * 13}s`,
-                                background: c.blobs
-                                    .map(([x, y, rx, ry]) => `radial-gradient(ellipse ${rx}% ${ry}% at ${x}% ${y}%, ${css(cloudCol, 0.95)} 0, ${css(cloudCol, 0.55)} 55%, ${css(cloudCol, 0)} 100%)`)
-                                    .join(", ")
-                            }}
-                        />
+                        <CloudBody style={{ animationDuration: `${50 + i * 13}s` }}>
+                            <i
+                                style={{
+                                    filter: `blur(calc(${c.blur}px * var(--bz)))`,
+                                    background: c.blobs
+                                        .map(([x, y, rx, ry]) => `radial-gradient(ellipse ${rx}% ${ry}% at ${x}% ${y}%, ${css(cloudCol, 0.95)} 0, ${css(cloudCol, 0.55)} 55%, ${css(cloudCol, 0)} 100%)`)
+                                        .join(", ")
+                                }}
+                            />
+                        </CloudBody>
                     </Cloud>
                 ))}
             </div>
@@ -539,7 +555,7 @@ export const LandscapeView: React.FC<ViewProps> = React.memo(({ hour, wx, box, f
                 <path d={HILL_NEAR} fill={css(near)} filter="url(#ls-b3)" />
             </Hills>
             {/* the weather is only in the sky: it ends where the ground begins */}
-            <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: gh, overflow: "hidden" }}>
+            <div data-probe="weather" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: gh, overflow: "hidden" }}>
                 <WeatherFront fx={quantized(f)} season={wx.season} lum={Math.round(lum * 8) / 8} fogCol={fogCol.map(Math.round)} lite={lite} dir={wx.windDir} />
             </div>
             <svg viewBox="0 0 1000 100" preserveAspectRatio="none" style={{ position: "absolute", left: 0, bottom: 0, width: "100%", height: `calc(${gh} * 1.2)`, overflow: "visible" }}>

@@ -71,10 +71,3 @@ img.emo {
     -webkit-user-drag: none;
     user-select: none;
 }
-
-/* A slow device (see the frame watch in context/ShaftContext.tsx) stops the decorations that only move for the eye: the sky (stars, clouds, weather)
-   and the lights of the building. Everything that carries the game (the people, the cars, the lamps of the calls) keeps moving. */
-html[data-lite] .deco,
-html[data-lite] .deco * {
-    animation: none !important;
-}
