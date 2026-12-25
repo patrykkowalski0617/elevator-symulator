@@ -1,4 +1,4 @@
-import { createSim, poke, step } from "../simulation/engine";
+import { createSim, poke, restorePower, step } from "../simulation/engine";
 import { CATALOG } from "./catalog";
 import { DEMOS } from "./demos";
 import { perksFor } from "./game";
@@ -125,4 +125,47 @@ test("power cut: the breaker goes as soon as the first car is on its way with ri
     expect(ms).toBeLessThan(9000);
     expect(sim.passengers.some(p => p.state === "riding")).toBe(true);
     expect(sim.passengers.filter(p => p.state === "riding" && p.carId !== null).every(p => p.from === 0)).toBe(true);
+});
+
+// the action of the fuse box is played by the player: the power goes, the scene stops, and only the click brings it back
+test("fuse box: the scene stops in the dark, and the click on the fuse box brings the power back", () => {
+    const d = DEMOS.fusebox;
+    expect(d.task).toMatch(/^Your turn/);
+    const sim = createSim(d.floors, d.cars);
+    const st: { [k: string]: any } = {};
+    d.setup(sim, st);
+    let ms = 0;
+    while (!d.ready!(sim, st, ms) && ms < 40000) {
+        step(sim, 250);
+        ms += 250;
+        d.tick && d.tick(sim, ms, st);
+    }
+    expect(sim.powerHeld).toBe(true);
+    expect(d.done!(sim, st)).toBe(false);
+    // nobody clicks it for the player, however long it lasts
+    for (let k = 0; k < 120; k++) {
+        step(sim, 250);
+        ms += 250;
+        d.tick!(sim, ms, st);
+    }
+    expect(sim.powerHeld).toBe(true);
+    expect(restorePower(sim)).toBe(true);
+    expect(d.done!(sim, st)).toBe(true);
+});
+
+test("power cut card: the fuse box is clicked for the player after a while, the scene does not stay dark", () => {
+    const d = DEMOS.power;
+    const sim = createSim(d.floors, d.cars);
+    const st: { [k: string]: any } = {};
+    d.setup(sim, st);
+    let ms = 0;
+    let dark = false;
+    for (; ms < 40000; ms += 250) {
+        step(sim, 250);
+        d.tick!(sim, ms + 250, st);
+        dark = dark || sim.powerHeld;
+    }
+    expect(dark).toBe(true);
+    expect(sim.powerHeld).toBe(false);
+    expect(sim.powerMs).toBe(0);
 });

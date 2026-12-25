@@ -30,7 +30,7 @@ import { AMBIENT_EVENT, pickAmbient } from "./AmbientLife";
 import { flies } from "../../game/weather";
 import { currentWeather } from "../../game/weatherStore";
 import { rec, sample } from "../../game/telemetry";
-import { moodOf, powerReady, spawn } from "../../simulation/engine";
+import { moodOf, powerReady, restorePower, spawn } from "../../simulation/engine";
 import { carLimit, TICK_MS } from "./shared";
 import { play } from "../../game/sound";
 import { xmasOn } from "../xmas/Xmas";
@@ -557,6 +557,8 @@ const beat = (d: HeartbeatDeps) => {
     const built = day >= WEEK_DAYS - 1 || eraRef.current >= day + 1;
     if (g.status === "playing" && run.current.nightShown !== day && t >= at && (built || late) && (sim.passengers.length === 0 || late)) {
         run.current.nightShown = day;
+        // a cut nobody has reset: the night closing resets the breaker, a new day never starts in the dark (runevents.ts: it does not end by itself)
+        restorePower(sim);
         const report = reportOf(day, g, run.current.dayStart, sim.floors, day < WEEK_DAYS - 1 && built);
         g.days = (g.days || []).slice(0, day).concat([report.stars]);
         g.stars = g.days.reduce((a, b) => a + b, 0);

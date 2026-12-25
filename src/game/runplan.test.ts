@@ -2,7 +2,7 @@ import { FROM_START, GROWTH_AT, OPENING, SHELF_AFTER_S, PICKS, fitsHour, isOpen,
 import { hourAt } from "./clock";
 import { UPGRADES, nextText } from "./game";
 import { ERA_S } from "./director";
-import { createSim, step, spawn, poke, breakDown, isDown, patienceLeft, expressCarId, expressLineOf, expressStops, toggleExpressStop, prioritize, moodOf, Sim } from "../simulation/engine";
+import { createSim, step, spawn, poke, breakDown, isDown, patienceLeft, expressCarId, expressLineOf, expressStops, toggleExpressStop, prioritize, moodOf, restorePower, Sim } from "../simulation/engine";
 import { perksFor, priceOf, newGame } from "./game";
 import { LEVELS } from "./levels";
 import { applyCuriosity } from "./curiosities";
@@ -111,7 +111,7 @@ const run = (sim: Sim, ms: number) => {
     }
 };
 
-test("a power cut: the cars stand still, with the riders inside, then it goes on", () => {
+test("a power cut: the cars stand still, with the riders inside, until the fuse box is reset; then it goes on", () => {
     const sim = world(5, 1);
     spawn(sim, 0, 4, 2);
     for (let t = 0; t < 20000 && !sim.passengers.some(p => p.state === "riding"); t += 50) {
@@ -121,8 +121,10 @@ test("a power cut: the cars stand still, with the riders inside, then it goes on
     const res = runEvent(sim, "power", () => 0.5);
     expect(res).not.toBeNull();
     const pos = sim.cars[0].pos;
-    run(sim, 10000);
-    expect(sim.cars[0].pos).toBe(pos);
+    run(sim, 40000);
+    expect(sim.cars[0].pos).toBe(pos); // it does not end by itself
+    expect(sim.powerMs).toBeGreaterThan(0);
+    expect(restorePower(sim)).toBe(true); // the player clicks the fuse box
     run(sim, 40000);
     expect(sim.powerMs).toBe(0);
     expect(sim.passengers.filter(p => p.state === "riding").length).toBe(0); // everybody got where they were going

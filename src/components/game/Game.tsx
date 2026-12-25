@@ -44,7 +44,8 @@ import { holdFlashes } from "../floor/Burst";
 import { launchSurprise } from "./surprises";
 import { PAINTER_DONE_EVENT, resetCoat, setSceneFrozen } from "../floor/scenes";
 import { resetWalls } from "../floor/WallWear";
-import { spawn, evacuateWorker } from "../../simulation/engine";
+import { spawn, evacuateWorker, restorePower } from "../../simulation/engine";
+import { FUSE_EVENT } from "../floor/FuseBox";
 import { CoinFloat } from "./CoinFloat";
 import { maxFloorPx } from "../building/BuildingStyled";
 import { GameClock } from "./Clock";
@@ -576,6 +577,20 @@ const Game: React.FC = () => {
         return () => window.removeEventListener(PAINTER_DONE_EVENT, onDone);
     }, [api]);
 
+    // the player clicks the fuse box on the ground floor: the breaker goes back in (the cut lasts until then, runevents.ts)
+    useEffect(() => {
+        const onFuse = (e: Event) => {
+            if (((e as CustomEvent).detail || {}).demo) {
+                return; // the small building of the catalog has its own simulation (DemoStage.tsx)
+            }
+            if (restorePower(api.getSim())) {
+                toast("⚡ The power is back!", "good");
+            }
+        };
+        window.addEventListener(FUSE_EVENT, onFuse);
+        return () => window.removeEventListener(FUSE_EVENT, onFuse);
+    }, [api, toast]);
+
     // a fire alarm: the cleaner, the painter, the caretaker ... leave the building like everybody else (and come back after it)
     useEffect(() => {
         const onEvac = (e: Event) => {
@@ -951,7 +966,7 @@ const Game: React.FC = () => {
             ) : null}
             {screen === "playing" && api.getSim().powerMs > 0 ? (
                 <PowerDim>
-                    <div>Power cut: the cars stand still. Hold on!</div>
+                    <div>⚡ Power cut: the cars stand still until you click the fuse box on the ground floor, by the stairs.</div>
                 </PowerDim>
             ) : null}
             <AmbientLife active={live} isNight={isNightNow} floors={sim.floors} />

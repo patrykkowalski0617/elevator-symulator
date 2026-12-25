@@ -167,6 +167,15 @@ export const CATALOG: Entry[] = [
         needs: "breakdown"
     },
     {
+        id: "fusebox",
+        cat: "actions",
+        name: "Reset the fuse box",
+        text: "A power cut lasts until you click the fuse box: the gray box with the yellow high-voltage sign, high on the wall by the stairs of the ground floor. While the power is off it pulses, a yellow label says to click it, and the bar at the top says where it is. Every second in the dark costs patience, so scroll down and click it fast.",
+        where: "Click the fuse box on the ground floor, by the stairs",
+        hint: "Something to do once the lights go out.",
+        needs: "power"
+    },
+    {
         id: "expressstop",
         cat: "actions",
         name: "Switch an express stop",
@@ -563,10 +572,10 @@ export const CATALOG: Entry[] = [
         id: "power",
         cat: "events",
         name: "Power cut",
-        text: "18 seconds of darkness. It always strikes while a car is moving with riders inside. The breaker slams, every lamp in the building goes out (by day the sun still shines through the windows, so it only dims; at night the building goes dark) and every car stops where it is. The riders shut inside scream and panic, and the people waiting keep losing patience. Whoever is in a car with its doors still open runs for the stairs; people on wheels stay inside. Then the tubes flicker, the breaker slams back in, a bell rings, and everything picks up where it left off.",
+        text: "Darkness until you act. It always strikes while a car is moving with riders inside. The breaker slams, every lamp in the building goes out (by day the sun still shines through the windows, so it only dims; at night the building goes dark) and every car stops where it is. The riders shut inside scream and panic, and the people waiting keep losing patience. Whoever is in a car with its doors still open runs for the stairs; people on wheels stay inside. The power does not come back by itself: click the fuse box on the ground floor, high on the wall by the stairs (it pulses and says so). Then the tubes flicker, the breaker slams back in, a bell rings, and everything picks up where it left off. A day that ends in the dark has its breaker reset at night.",
         where: "By day, from stage 4 (up to floor 7)",
         chance: "Very rare: a planned event, once or twice a game, never twice within 15 minutes.",
-        hint: "Eighteen seconds of darkness."
+        hint: "Darkness until somebody finds the fuse box."
     },
     {
         id: "railing",

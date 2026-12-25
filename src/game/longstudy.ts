@@ -1,6 +1,6 @@
 import {
     createSim, step, spawn, spawnLatecomer, spawnSpecial, startAlarm, poke, patienceLeft,
-    resize, moodOf, prioritize, isDown, callEngineer, expressCarId, expressDemand, expressStops, toggleExpressStop, Sim
+    resize, moodOf, prioritize, isDown, callEngineer, expressCarId, expressDemand, expressStops, toggleExpressStop, restorePower, Sim
 } from "../simulation/engine";
 import { LEVELS } from "./levels";
 import { newGame, applyEvent, perksFor, priceOf, scaledPrice, UPGRADES, hourAt, isNight, netPerSecond, DIFFICULTIES, Difficulty, GameState } from "./game";
@@ -18,6 +18,9 @@ import { callOldMan, runEvent, runBreakdown, runAutomatics, newAutoMemory, spawn
 import { seeded, Profile } from "./study";
 import { newPace, noted, paceLoad } from "./pacing";
 import { SURPRISE_GAP, applyCuriosity, canApplyCuriosity, dressArrivals, curiosityTune, isScene, newCuriosities, planCuriosity } from "./curiosities";
+
+/** the bot resets the breaker this long after a power cut (a human's reaction, with the scroll down to the ground floor) */
+export const POWER_REACT_MS = 6000;
 
 // The one long game, played by a bot (see DESIGN_LONG_GAME.md and BALANCE_STUDY.md).
 
@@ -90,6 +93,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     resetGrowth();
     let lastAlarm = -9999;
     let wasAlarm = false;
+    let powerOutMs = 0; // how long the breaker has been out (the bot resets it at the fuse box after POWER_REACT_MS)
     let downSince = -1;
     let era = 0;
     let fullAt = -1;
@@ -314,6 +318,15 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             ev("allclear");
         }
         wasAlarm = sim.alarmMs > 0;
+        // a power cut lasts until the player resets the breaker at the fuse box on the ground floor: the bot does it after a human's reaction and the scroll
+        if (sim.powerHeld) {
+            powerOutMs += TICK;
+            if (powerOutMs >= POWER_REACT_MS) {
+                restorePower(sim);
+            }
+        } else {
+            powerOutMs = 0;
+        }
 
         // the player
         if (profile.buy) {
@@ -547,6 +560,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         // the night closes the day (week.ts): its stars; Sunday night wins the week
         const dNow = dayIndexAt(t);
         if (days.length === dNow && t >= nightAt(dNow)) {
+            restorePower(sim); // (as in the game: the night closing resets the breaker, a new day never starts in the dark)
             days.push(dayStars(g.satisfaction));
             stars = days.reduce((a, b) => a + b, 0);
         }

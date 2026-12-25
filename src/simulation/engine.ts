@@ -322,6 +322,7 @@ export interface Sim {
     log: SimEvent[];
     alarmMs: number; // fire alarm: all cars go down, everybody leaves
     powerMs: number; // power cut: the cars stand still where they are (people inside are stuck)
+    powerHeld: boolean; // the breaker stays out until the player resets it at the fuse box (restorePower): the cut does not end by itself
     heatMs: number; // heat wave: the people who arrive now are less patient
     dispatchMs: number; // the dispatcher has just sent a car (the lamp in the lobby)
     // the concierge picks the busiest floor, walks the stairs to it, cheers up a few guests, then picks the next
@@ -374,6 +375,7 @@ export const createSim = (floors: number, numberOfCars: number): Sim => ({
     log: [],
     alarmMs: 0,
     powerMs: 0,
+    powerHeld: false,
     heatMs: 0,
     dispatchMs: 0,
     concierge: null,
@@ -1247,7 +1249,9 @@ export const step = (sim: Sim, dtMs: number): Sim => {
     } else if (sim.regroupMs > 0) {
         sim.regroupMs = Math.max(0, sim.regroupMs - dtMs);
     }
-    sim.powerMs = Math.max(0, sim.powerMs - dtMs);
+    if (!sim.powerHeld) {
+        sim.powerMs = Math.max(0, sim.powerMs - dtMs);
+    }
     sim.heatMs = Math.max(0, sim.heatMs - dtMs);
     sim.dispatchMs = Math.max(0, sim.dispatchMs - dtMs);
     sim.priorityCd = Math.max(0, sim.priorityCd - dtMs);
@@ -2096,6 +2100,16 @@ export const breakDown = (sim: Sim, force = false, extra = false): number | null
 export const powerReady = (sim: Sim): boolean =>
     sim.powerMs <= 0 &&
     sim.cars.some(c => c.phase === "moving" && !c.oos && sim.passengers.some(p => p.state === "riding" && p.carId === c.id && p.kind !== "tech"));
+
+/** the player clicks the fuse box (ground floor, by the stairs): the breaker goes back in and the power is on again. false: there was no cut to end */
+export const restorePower = (sim: Sim): boolean => {
+    if (sim.powerMs <= 0 && !sim.powerHeld) {
+        return false;
+    }
+    sim.powerHeld = false;
+    sim.powerMs = 0;
+    return true;
+};
 
 export const isDown = (sim: Sim, car: Car): boolean =>
     car.oos && !car.asleep && car.phase === "idle" && onboard(sim, car.id).length === 0;

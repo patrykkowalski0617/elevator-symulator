@@ -16,6 +16,7 @@ import { EventId } from "./runplan";
 // What the special events do to the building, and what the automatic helpers do for you.
 // Pure functions on the simulation: the game, the catalog scenes and the bots all use these.
 
+// (the cut has no length of its own any more: powerHeld keeps it until the player resets the breaker; this is only what powerMs holds meanwhile)
 export const POWER_CUT_MS = 18000;
 // the concierge: floors per second, and how little patience a guest may have left to be cheered
 export const CONCIERGE_SLOW = 0.5;
@@ -128,12 +129,14 @@ export const runEvent = (sim: Sim, id: EventId, rnd: () => number, story: Story 
             sim.heatMs = HEAT_WAVE_MS;
             return { text: "🥵 Heat wave! People who arrive now are less patient.", tone: "bad" };
         case "power": {
+            // the power stays out until the player resets the breaker at the fuse box (engine.ts restorePower)
             sim.powerMs = POWER_CUT_MS;
+            sim.powerHeld = true;
             const stuck = sim.passengers.filter(p => p.state === "riding").length;
             return {
                 text: stuck
-                    ? `⚡ Power cut! The cars stand still, ${stuck} ${stuck === 1 ? "person is" : "people are"} stuck inside.`
-                    : "⚡ Power cut! The cars stand still for a while.",
+                    ? `⚡ Power cut! ${stuck} ${stuck === 1 ? "person is" : "people are"} stuck. Click the fuse box on the ground floor, by the stairs!`
+                    : "⚡ Power cut! Click the fuse box on the ground floor, by the stairs!",
                 tone: "bad"
             };
         }

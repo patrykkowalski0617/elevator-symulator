@@ -5,7 +5,8 @@ import ShaftContextProvider, { GameApiContext } from "../../context/ShaftContext
 import { BuildingView } from "../building/Building";
 import { perksFor } from "../../game/game";
 import { Demo } from "../../game/demos";
-import { Sim } from "../../simulation/engine";
+import { Sim, restorePower } from "../../simulation/engine";
+import { FUSE_EVENT } from "../floor/FuseBox";
 import AmbientLife from "./AmbientLife";
 import { SimClock } from "./Clock";
 import { useSoundDirector } from "./useSoundDirector";
@@ -114,7 +115,17 @@ const Scene = ({
                 onPause(true);
             }
         }, 250);
-        return () => window.clearInterval(id);
+        // the fuse box of the small building is clicked: the breaker of this scene goes back in (the game's goes in Game.tsx)
+        const onFuse = (e: Event) => {
+            if (((e as CustomEvent).detail || {}).demo) {
+                restorePower(api.getSim());
+            }
+        };
+        window.addEventListener(FUSE_EVENT, onFuse);
+        return () => {
+            window.clearInterval(id);
+            window.removeEventListener(FUSE_EVENT, onFuse);
+        };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [run]);
 

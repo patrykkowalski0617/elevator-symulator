@@ -20,6 +20,7 @@ import {
 import { useXmas, XmasTree } from "../xmas/Xmas";
 import { LobbyScene, Plant, Puddle, WetSign, StairScene, useFloorScene, DUR_WINDOW } from "./scenes";
 import { BuildingContext, CarCountContext, GameApiContext } from "../../context";
+import { FuseBox } from "./FuseBox";
 import { carW, socketSide } from "../../layout";
 import { floorNumberColor } from "../../style_mixin";
 import { coffeeAt } from "../../simulation/engine";
@@ -288,6 +289,8 @@ const Floor = ({
                     {scene.watered[i] ? <i /> : null}
                 </Plant>
             ))}
+            {/* the fuse box: high on the wall by the stairs; a power cut lasts until the player clicks it */}
+            {floorNumber === 0 && side === "left" ? <FuseBox demo={!!isDemo} /> : null}
             {xmas && floorNumber === 0 && side === "left" ? <XmasTree style={{ left: STAIR_X + stairW() + 3 }} /> : null}
             {prio && side === "left" ? <PriorityMark title="A car is on its way, sent by you">★</PriorityMark> : null}
             {alarm ? (

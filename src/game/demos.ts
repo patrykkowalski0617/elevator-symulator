@@ -7,7 +7,8 @@ import {
     spawnLatecomer,
     breakDown,
     startAlarm,
-    patienceLeft
+    patienceLeft,
+    restorePower
 } from "../simulation/engine";
 
 // The catalog's pictures are not pictures: each entry has a small scenario
@@ -794,7 +795,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 2,
         lengthS: 40,
         sky: true,
-        look: "Late in the evening, with the lamps on: a group gets into a car and the car starts. Then the breaker slams and every lamp goes out. The car freezes between the floors, the riders shut inside scream and cry, and the guests in the lobbies keep waiting in the dark. After eighteen seconds the tubes flicker, the breaker slams back in, a bell rings and the lamps are lit again.",
+        look: "Late in the evening, with the lamps on: a group gets into a car and the car starts. Then the breaker slams and every lamp goes out. The car freezes between the floors, the riders shut inside scream and cry, and the guests in the lobbies keep waiting in the dark. The fuse box on the ground floor, by the stairs, pulses: the power stays off until somebody clicks it (here it is clicked for you after a while). Then the tubes flicker, the breaker slams back in, a bell rings and the lamps are lit again.",
         setup: sim => {
             sim.clockH = 22; // the lamps are on, so that it is seen when they go out
             guest(sim, 0, 3, 2); // the only trip before the cut: they get in, the car starts, and that is all
@@ -808,11 +809,17 @@ export const DEMOS: { [id: string]: Demo } = {
             });
             if (between || ms >= 12000) {
                 once(st, "power", ms, 0, () => {
+                    st.powerAt = ms;
                     runEvent(sim, "power", () => 0.5);
                     // the lobbies: the people who come now wait in the dark, and their patience runs down
                     guest(sim, 2, 0, 2);
                     guest(sim, 3, 0, 1);
                 });
+            }
+            // the power stays off until the fuse box is clicked: in this card it is clicked for the player after a while (the action card fusebox
+            // leaves it to the player)
+            if (!st.manual && st.power && sim.powerHeld && ms >= st.powerAt + 18000) {
+                restorePower(sim);
             }
         }
     },
@@ -932,6 +939,20 @@ DEMOS.bowler = {
 // the cards that show a scene of another card: the actions are done on the scenes
 // of what they act on (the broken car, the express doors, the dog walker)
 DEMOS.callengineer = DEMOS.breakdown;
+// the action card of the fuse box is played by the player: the power goes, the scene stops, and it goes on when the fuse box has been clicked
+DEMOS.fusebox = {
+    ...DEMOS.power,
+    look: "A power cut does not end by itself: the cars stand still and the building stays dark until you click the fuse box, the gray box with the yellow high-voltage sign high on the wall by the stairs of the ground floor. While the power is off it pulses and says so.",
+    setup: (sim, st) => {
+        st.manual = true; // nobody clicks it for the player here
+        DEMOS.power.setup(sim, st);
+    },
+    task: "Your turn: click the fuse box on the ground floor, by the stairs.",
+    hint: { floor: 0, text: "Click the fuse box" },
+    done: (sim, st) => !!st.power && !sim.powerHeld,
+    ready: (sim, st, ms) => !!st.power && ms >= (st.powerAt || 0) + 2500,
+    lengthS: 40
+};
 DEMOS.expressstop = DEMOS.express;
 // the action card is played as the game plays it: the dog barks, the scene stops, and it goes on when the player has hushed the dog
 DEMOS.calmdog = {

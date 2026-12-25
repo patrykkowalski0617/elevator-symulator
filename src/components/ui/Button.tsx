@@ -108,3 +108,28 @@ export const Disclosure = styled.button`
         transform: rotate(180deg);
     }
 `;
+
+// a thing in the building that can be pressed (the fuse box): a bare button with no look of its own, the picture inside is the thing. Its hit area
+// is bigger than the picture (a finger must find a small box on the wall); it presses only while it is not disabled
+export const Hotspot = styled.button`
+    ${focusRing}
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    &::before {
+        content: "";
+        position: absolute;
+        inset: -10px;
+    }
+    &:disabled {
+        cursor: default;
+    }
+    &:disabled::before {
+        display: none;
+    }
+`;

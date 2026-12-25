@@ -7,8 +7,10 @@ import {
     poke,
     Sim,
     CAR_CAPACITY,
-    MAX_SPEED
+    MAX_SPEED,
+    restorePower
 } from "./engine";
+import { runEvent } from "../game/runevents";
 
 const TICK = 33;
 
@@ -439,4 +441,30 @@ test("the music lover keeps a good mood while his patience runs out, and still s
     p.carId = 0;
     sim.powerMs = 10000;
     expect(["panic", "crying"]).toContain(moodOf(sim, p));
+});
+
+test("a power cut lasts until the player resets the fuse box: the cars stand still, then go on", () => {
+    const sim = createSim(5, 1);
+    spawn(sim, 0, 4, 1);
+    for (let t = 0; t < 30000 && !(sim.cars[0].phase === "moving" && sim.passengers.some(p => p.state === "riding")); t += 50) {
+        step(sim, 50);
+    }
+    expect(runEvent(sim, "power", () => 0.5)).not.toBeNull();
+    expect(sim.powerHeld).toBe(true);
+    const pos = sim.cars[0].pos;
+    // a whole minute: it does not end by itself
+    for (let t = 0; t < 60000; t += 50) {
+        step(sim, 50);
+    }
+    expect(sim.powerMs).toBeGreaterThan(0);
+    expect(sim.cars[0].pos).toBe(pos);
+    // the click on the fuse box
+    expect(restorePower(sim)).toBe(true);
+    expect(sim.powerMs).toBe(0);
+    expect(sim.powerHeld).toBe(false);
+    expect(restorePower(sim)).toBe(false); // a second click does nothing
+    for (let t = 0; t < 3000; t += 50) {
+        step(sim, 50);
+    }
+    expect(sim.cars[0].pos).not.toBe(pos);
 });
