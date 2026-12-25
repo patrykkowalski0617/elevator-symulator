@@ -159,6 +159,29 @@ const toneOne = (k: Kit, o: ToneOpt) => {
     osc.stop(t0 + a + o.d + 0.05);
 };
 
+/** a steady sine (toneOne dies away over its length, this one stays level): it comes in and goes out over `a` (at least 20 ms, no click) */
+const hold = (k: Kit, o: { f: number; at?: number; a?: number; d: number; v: number }) => {
+    const t0 = k.t + (o.at || 0);
+    const a = Math.max(0.02, o.a || 0);
+    const v = o.v * ear(o.f);
+    const osc = k.c.createOscillator();
+    const g = k.c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(o.f, t0);
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(v, t0 + a);
+    g.gain.setValueAtTime(v, t0 + o.d - a);
+    g.gain.linearRampToValueAtTime(0, t0 + o.d);
+    osc.connect(g);
+    g.connect(k.out);
+    osc.start(t0);
+    osc.stop(t0 + o.d + 0.05);
+    osc.onended = () => {
+        osc.disconnect();
+        g.disconnect();
+    };
+};
+
 // The speaker of a phone does not play anything below about 300 Hz, so a low note would be silent there. Every low sine or triangle note
 // therefore carries its own octaves above (the same note, one and two octaves up, the first of them above 300 Hz): the phone plays those,
 // and the ear still hears the low note (the missing fundamental). The octaves keep the sound in the same key.
@@ -387,14 +410,15 @@ export const SOUNDS: Def[] = [
         id: "engineer",
         gain: 0.7,
         name: "Call the engineer",
-        use: "The player calls the engineer to a broken car.",
+        use: "The player calls the engineer to a broken car: the phone rings three times at his end.",
         group: "act",
         gap: 0.5,
         play: k => {
-            // two metal knocks and a low note: a spanner on a pipe
-            [0, 0.16].forEach(at => {
-                noise(k, { f: 1500, q: 6, at, d: 0.07, v: 0.09 });
-                tone(k, { f: hz(D4 - 24), type: "square", at, d: 0.06, v: 0.04 });
+            // the ringing tone heard in the handset while the call goes through: 440 and 480 Hz together (they beat 40 times a second, the
+            // trill of the ring), steady, three rings of 0.7 s that start 1.1 s apart (about 2.9 s in all); nothing in the game waits for its end
+            [0, 1.1, 2.2].forEach(at => {
+                hold(k, { f: 440, at, d: 0.7, v: 0.1 });
+                hold(k, { f: 480, at, d: 0.7, v: 0.1 });
             });
         }
     },
@@ -1061,7 +1085,7 @@ const decode = (c: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> =>
 // synthesized sounds carry a fixed correction in dB (SYNTH_FIX, from the same measurement). Unknown ids get LEVEL_DEFAULT.
 const LEVEL_DEFAULT = -38;
 const LEVEL_TARGET: { [id: string]: number } = {repair: -30, windowOpen: -38, windowClose: -38, powerCut: -26, powerOn: -27, scream: -30, alarm: -36.2, grow: -32, newItem: -33, ufo: -34, balloon: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -37.2, plant: -36, dizzy: -33, face: -34, engineer: -34, surge: -36, sneeze: -35, gas: -35, bark: -36, jump: -36, pickOk: -38, start: -36, pause: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, tap: -46, toggle: -44, greet: -40, laugh: -38.3, yawn: -40, whistle: -43, bird: -44};
-const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: 6, doorClose: 6, coin: -3, buy: -3, deny: -2, cheer: 1, lift: 0, drop: 0, toggle: 6, engineer: 9, grow: 4, newItem: 4, afford: -2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, alarm: 4.8, powerCut: 2.6, powerOn: 2.6, scream: -1.4, sneeze: 8};
+const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: 6, doorClose: 6, coin: -3, buy: -3, deny: -2, cheer: 1, lift: 0, drop: 0, toggle: 6, engineer: -6, grow: 4, newItem: 4, afford: -2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, alarm: 4.8, powerCut: 2.6, powerOn: 2.6, scream: -1.4, sneeze: 8};
 
 const levels: { [id: string]: number } = {};
 const levelOf = (b: AudioBuffer, id: string): number => {
