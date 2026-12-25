@@ -1010,14 +1010,18 @@ export const TOON = {
     drift: 5,
     /** how much of the warm low tone is heard besides the resonances */
     body: 0.15,
+    /** every mood talks this much slower than its rate in PROSODY (quick talk is a blur) */
+    tempo: 1.3,
     /** the shortest syllable time (s): quicker than that the words are a blur */
-    minRate: 0.095,
+    minRate: 0.12,
+    /** the gap between two words of a phrase, in syllable times */
+    gap: 0.25,
     /** a long line is sped up at most this much to fit (what still does not fit is not babbled) */
-    squeeze: 0.85
+    squeeze: 0.92
 };
 
 /** the longest a line may babble (a long joke is only babbled at the start): the voice does not talk over the next thing */
-export const MAX_S = 2.3;
+export const MAX_S = 3;
 
 /** how long a sound lasts, in syllable times of the speaker */
 const consDur = (ph: string, coda: boolean): number => {
@@ -1135,7 +1139,7 @@ export const plan = (text: string, voice: Voice): Plan | undefined => {
     }
     const count = items.reduce((n, it) => n + (it.kind === "word" ? it.syl.length : 1), 0);
     // the quickest talker is still clear: no syllable time under TOON.minRate
-    const R = Math.max(TOON.minRate, (pr.rate * who.speed) / 1000);
+    const R = Math.max(TOON.minRate, (pr.rate * who.speed * TOON.tempo) / 1000);
     // a clipped mood says its vowels short, a flowing one lets them run
     const gf = 0.65 + 0.45 * pr.gate;
     const question = /\?\s*$/.test(text);
@@ -1211,7 +1215,7 @@ export const plan = (text: string, voice: Voice): Plan | undefined => {
             });
         }
         // words run into one another; a comma or a full stop is a breath
-        t += R * (pause ? 1 : 0.12);
+        t += R * (pause ? 1 : TOON.gap);
     });
     // too long: a little quicker, and what still does not fit is not babbled
     if (t > MAX_S) {
