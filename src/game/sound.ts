@@ -1830,10 +1830,11 @@ export const setRain = (level: number) =>
     );
 
 /** the wind: a low, breathing roar that rises and falls in gusts. 0..1 */
-export const setWind = (level: number) =>
+/** the wind 0..1; `snow` 0..1: in falling snow (the blizzard) the wind is a quarter as loud (the user: the snow and the blizzard 75% quieter) */
+export const setWind = (level: number, snow = 0) =>
     setBed(
         "wind",
-        level <= 0.05 ? 0 : steady(level),
+        level <= 0.05 ? 0 : steady(level) * (snow > 0.05 ? SNOW_QUIET : 1),
         loopOf("wind", c => {
             const src = c.createBufferSource();
             src.buffer = noiseOf(c);
@@ -1879,11 +1880,13 @@ export const setWind = (level: number) =>
         1.5
     );
 
+/** how loud the snow and the wind of a blizzard are, against what they were (the user: 75% quieter) */
+const SNOW_QUIET = 0.25;
 /** snow: hardly a sound, a soft hush that muffles everything. 0..1 */
 export const setSnowHush = (level: number) =>
     setBed(
         "snowhush",
-        level <= 0.05 ? 0 : WEATHER_LEVEL * 0.5,
+        level <= 0.05 ? 0 : WEATHER_LEVEL * 0.5 * SNOW_QUIET,
         loopOf("snowhush", c => {
             const src = c.createBufferSource();
             src.buffer = noiseOf(c);

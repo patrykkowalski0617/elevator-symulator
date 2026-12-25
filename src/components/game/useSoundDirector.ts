@@ -101,7 +101,7 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                 const sky = !isTouch() && window.innerWidth > 820 ? currentWeather() : null;
                 setRain(sky ? sky.fx.rain : 0);
                 setSnowHush(sky ? sky.fx.snow : 0);
-                setWind(sky ? sky.fx.wind : 0);
+                setWind(sky ? sky.fx.wind : 0, sky ? sky.fx.snow : 0);
             }
             // the alarm bell rings again every few seconds while it lasts
             const alarm = sim.alarmMs > 0;
