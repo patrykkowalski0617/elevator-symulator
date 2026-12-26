@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { PIECES } from "../../game/muzak";
 import { SOUNDS, getPiece, getVolume, hasSample, isHeard, isMuted, loadSamples, onSoundChange, play, preview, soundLength, stopSounds, setMusic, setMuted, setPiece, setVolume } from "../../game/sound";
 import { Small, Veil } from "./GameStyled";
-import { Btn, SliderField, Tile } from "../ui";
+import { Btn, LampRow, SliderField, Tile } from "../ui";
 import { BoltIcon, BookIcon, CartIcon, CoinIcon, LockIcon, MoonIcon, PauseIcon, PlayIcon, SpeakerIcon, StarIcon, SunIcon } from "./icons";
 import { DoorIcon } from "./DoorIcon";
 import { HappeningArt } from "../floor/Happenings";
@@ -35,8 +35,8 @@ const SOUND_NAMES: { [id: string]: string } = {
     flock: "Flock of birds",
     bat: "Bat",
     jump: "Jump and dizzy landing",
-    doorOpen: "Door open/close",
-    windowOpen: "Window creak",
+    windowOpen: "Window opens",
+    windowClose: "Window closes",
     repair: "Repair",
     drill: "Drill behind the wall",
     drip: "Leak: drops",
@@ -186,28 +186,31 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
     snore: <Portrait id="sleeper" known compact />
 };
 
-const GROUPS: Array<{ title: string; ids: string[] }> = [
+// One tile is one thing of the game, and a thing that makes several sounds has them all in its tile, played one after another, a press each
+// (the lamps in its corner tell which). Several sounds are one thing when they are the same object or the same act: the doors open and
+// close, the cat meows, runs off angry and purrs, the power goes and comes back. A sound that is one event stays whole (the lamp that
+// fizzes and bursts, the jump and its dizzy landing), and two people or two pieces of news are never one tile.
+const GROUPS: Array<{ title: string; things: string[][] }> = [
     // Three kinds, never by when a sound was added: what tells the player something from outside the building (the news, the coins, the
     // shop), what answers the player's own moves in the game, and everything the world of the game makes. The world is one grid, in an order
     // that keeps the neighbors together: the elevators, the building, the people, the things they carry, the animals, the sky.
-    { title: "Notifications", ids: ["surge", "good", "bad", "satLow", "satBack", "coin", "afford", "newItem", "grow"] },
-    { title: "Your actions", ids: ["send", "deny", "cheer", "lift", "drop", "engineer", "toggle"] },
+    { title: "Notifications", things: [["surge"], ["good"], ["bad"], ["satLow", "satBack"], ["coin"], ["afford"], ["newItem"], ["grow"]] },
+    { title: "Your actions", things: [["send"], ["deny"], ["cheer"], ["lift", "drop"], ["engineer"], ["toggle"]] },
     {
         title: "In the game world",
-        ids: [
-            "ding", "doorOpen", "repair",
-            "alarm", "powerCut", "powerOn", "windowOpen", "bulb", "plant", "drill", "drip",
-            "sneeze", "scream", "gas", "laugh", "yawn", "whistle", "greet", "jump", "snore",
-            "bell", "freewheel", "plug", "charge",
-            "bark", "meow", "catangry", "purr",
-            "bird", "bat", "balloon", "ufo",
-            "balloonPop", "planeAway", "ufoAway"
+        things: [
+            ["ding"], ["doorOpen", "doorClose"], ["repair"],
+            ["alarm"], ["powerCut", "powerOn"], ["windowOpen", "windowClose"], ["bulb"], ["plant"], ["drill"], ["drip"],
+            ["sneeze"], ["scream"], ["gas"], ["laugh"], ["yawn"], ["whistle"], ["greet"], ["jump"], ["snore"],
+            ["bell", "freewheel"], ["plug", "charge"],
+            ["bark"], ["meow", "catangry", "purr"],
+            ["bird"], ["bat"], ["balloon", "balloonPop"], ["ufo", "ufoAway"], ["planeAway"]
         ]
     }
 ];
 
 /** Every sound that can be discovered (samples still missing are left out). */
-export const HEARABLE: string[] = GROUPS.flatMap(g => g.ids).filter(id => id !== "plug" && id !== "charge");
+export const HEARABLE: string[] = GROUPS.flatMap(g => g.things.flat()).filter(id => id !== "plug" && id !== "charge");
 
 // the name under the picture of a tile: always two lines tall (a longer name is cut after the second), so that a name on two lines does not move its picture
 const NAME_BOX: React.CSSProperties = {
@@ -253,14 +256,6 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
         stopSounds();
         preview(id);
         let length = soundLength(id);
-        if (id === "windowOpen") {
-            later.current.push(window.setTimeout(() => preview("windowClose"), (soundLength("windowOpen") + 0.5) * 1000)); // open, then close
-            length += 0.5 + soundLength("windowClose");
-        }
-        if (id === "doorOpen") {
-            later.current.push(window.setTimeout(() => preview("doorClose"), 1700)); // open, then close
-            length = 0; // (it is short: no fade)
-        }
         if (id === "jump") {
             later.current.push(window.setTimeout(() => preview("dizzy"), 900)); // the jump lasts 0.9 s, then the landing
             length = 0.9 + soundLength("dizzy");
@@ -270,6 +265,17 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
         }
         setLit(id);
         window.setTimeout(() => setLit(l => (l === id ? "" : l)), 220);
+    };
+    // the sound of each thing that was played last (by its first sound): the next press plays the one after it that has been heard
+    const [last, setLast] = useState<{ [thing: string]: number }>({});
+    const pressThing = (parts: string[], heard: boolean[]) => {
+        const from = last[parts[0]];
+        let i = from === undefined ? 0 : (from + 1) % parts.length;
+        for (let n = 0; n < parts.length && !heard[i]; n++) {
+            i = (i + 1) % parts.length;
+        }
+        setLast(l => ({ ...l, [parts[0]]: i }));
+        press(parts[i]);
     };
     const synth = (id: string) => SOUNDS.find(s => s.id === id);
     const nameOf = (id: string) => SOUND_NAMES[id] || (synth(id) ? synth(id)!.name.replace(/\s*\(stand-in\)/, "") : id);
@@ -342,30 +348,37 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
             </div>
 
             {GROUPS.map(g => {
-                const ids = g.ids.filter(id => synth(id) || hasSample(id));
-                if (!ids.length) {
+                const things = g.things.map(t => t.filter(id => synth(id) || hasSample(id))).filter(t => t.length);
+                if (!things.length) {
                     return null;
                 }
                 return (
                     <div key={g.title}>
                         <h3 style={heading}>{g.title}</h3>
                         <div style={grid(104)}>
-                            {ids.map(id => {
-                                // a sound the player has not heard yet is a dark shape (as the people of the catalog are)
-                                const known = !!revealAll || isHeard(id);
+                            {things.map(parts => {
+                                // a sound the player has not heard yet is a dark shape (as the people of the catalog are); a thing is shown
+                                // once one of its sounds has been heard, and only its heard sounds are played
+                                const heard = parts.map(id => !!revealAll || isHeard(id));
+                                const known = heard.some(h => h);
+                                const at = last[parts[0]];
+                                const id = parts[at !== undefined && heard[at] ? at : Math.max(0, heard.indexOf(true))];
+                                const sounding = parts.indexOf(lit) >= 0;
                                 return (
                                     <Tile
-                                        key={id}
-                                        style={{ justifyContent: "flex-start", gap: SP[2] }}
+                                        key={parts[0]}
+                                        style={{ position: "relative", justifyContent: "flex-start", gap: SP[2] }}
                                         title={known ? (synth(id) ? synth(id)!.use : nameOf(id)) : "You have not heard this one yet"}
-                                        lit={lit === id}
+                                        lit={sounding}
                                         disabled={!known}
-                                        onClick={() => press(id)}
+                                        onClick={() => pressThing(parts, heard)}
                                     >
+                                        {/* one little hall lamp for each sound of the thing, the one played last lit */}
+                                        {known && <LampRow count={parts.length} on={at === undefined ? -1 : at} flash={sounding} dark={heard.map(h => !h)} />}
                                         {/* the picture stands still (pstill: every animation inside is held on one frame) in a box of its own height, and
                                             the name has room for two lines, so that every tile of the grid has its picture at the same height */}
                                         <span className="pstill" style={{ height: 58, flex: "none", display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1, filter: known ? "none" : "brightness(0) opacity(0.45)" }}>
-                                            {SYMBOL[id] || <span style={{ fontSize: 28 }}>{ICON[id] || "🔊"}</span>}
+                                            {SYMBOL[id] || SYMBOL[parts[0]] || <span style={{ fontSize: 28 }}>{ICON[id] || ICON[parts[0]] || "🔊"}</span>}
                                         </span>
                                         <span style={NAME_BOX}>{known ? nameOf(id) : <Veil />}</span>
                                     </Tile>
