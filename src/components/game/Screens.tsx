@@ -425,6 +425,13 @@ export const WeekScreen: React.FC<{ g: GameState; progress: Progress; harder: st
                     </div>
                 ))}
             </div>
+            {/* the whole week: the counts of GameState run from the first stage (week.ts takes each day's share by subtracting) */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: SP[2], marginBottom: SP[3] }}>
+                <Stat label="Delivered" value={g.delivered} />
+                <Stat label="Stairs taken" value={g.gaveUp} />
+                <Stat label="VIPs delivered / lost" value={`${g.vipDelivered} / ${g.vipLost}`} />
+                <Stat label="Coins left" value={Math.floor(g.coins)} />
+            </div>
             <Small style={{ marginBottom: SP[3] }}>
                 Score {g.score} · best tower ★ {progress.stars.long || 0}
             </Small>
