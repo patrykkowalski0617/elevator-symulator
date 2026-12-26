@@ -111,3 +111,13 @@ export const SpeakerIcon: React.FC<P & { off?: boolean }> = ({ size, off }) => (
         {off ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />}
     </Svg>
 );
+
+/** a golden moon with the z's of somebody asleep floating up from it (the Bedtime mode; the button moves the z's, see NightBtn) */
+export const SnoozeIcon: React.FC<P> = ({ size = 44 }) => (
+    <svg width={size} height={size} viewBox="2 0 40 38" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M27.5 30.6A13.2 13.2 0 1 1 15.8 11.4a10.6 10.6 0 0 0 11.7 19.2z" fill="currentColor" stroke="none" />
+        <path className="z" d="M20.6 20h3.8l-3.8 4.6h3.8" strokeWidth="1.6" />
+        <path className="z" d="M26.8 11.8h4.8l-4.8 5.6h4.8" strokeWidth="1.9" />
+        <path className="z" d="M34 2.8h5.8L34 9.6h5.8" strokeWidth="2.2" />
+    </svg>
+);

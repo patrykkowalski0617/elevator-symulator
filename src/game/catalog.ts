@@ -347,6 +347,15 @@ export const CATALOG: Entry[] = [
         hint: "Floor by floor."
     },
     {
+        id: "bedtime",
+        cat: "events",
+        name: "Bedtime mode",
+        text: "A tower to fall asleep to, with a button of its own under Start. It is Easy with some things switched off: the satisfaction may fall to zero and climb back, and nothing is lost; no fire alarm, no power cut, no drill, no quarrels, nobody jumps over the railing, and no screen stops the play at night: the building empties, the floor is built by itself, the morning comes. The rush hours, the breakdowns, the shop and the tempers of the guests stay as they are. What there is more of: yawns (they are catching), a sleepwalker every night, the gardener every day. The sky is a northern one late in the year: a long night, a long dusk and a short day, a little darker every day, with rain that turns into snow. The elevator music plays for free from the start and slows down by itself after 14 minutes. The tower grows for about half an hour, stands still for one more day, and when the last guest is home it goes to sleep.",
+        where: "The menu, under Start",
+        chance: "Whenever you want it; about 32 minutes.",
+        hint: "Yaaawn."
+    },
+    {
         id: "growth",
         cat: "events",
         name: "The tower grows",

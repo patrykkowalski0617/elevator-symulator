@@ -245,6 +245,9 @@ export interface Passenger {
     hand?: number; // holding hands with the other one of the same group (0 or 1): they come in together and go to one floor together
     noticed?: number; // the id of the character this person has already reacted to (the sleepwalker, the pizza): one reaction each
     pet?: string; // "cat": the lost cat walks at the feet of this guest (and rides with him); "catarms": the cat lady carries her cat
+    yawnMs?: number; // Bedtime only (game/bedtime.ts): time left of a yawn; below zero: how long ago it ended
+    yawnNo?: number; // Bedtime only: which of the recorded yawns it is (sound.ts, pickYawn)
+    yawnInMs?: number; // Bedtime only: he has caught a yawn and yawns in this many ms
     upTo?: number; // the plumber: from the floor of the leak he climbs the stairs to this floor (the flat above it), and works there
 }
 
@@ -2649,7 +2652,11 @@ const musicMood = (sim: Sim, p: Passenger, mood: Mood): Mood => {
 };
 
 /** how a person feels right now; drives faces and body language */
-export const moodOf = (sim: Sim, p: Passenger): Mood => santaMood(p, musicMood(sim, p, plainMoodOf(sim, p)));
+export const moodOf = (sim: Sim, p: Passenger): Mood => yawnMood(p, santaMood(p, musicMood(sim, p, plainMoodOf(sim, p))));
+
+/** a person who feels like this may yawn; whoever is cross or busy keeps his face. A yawn is only for the eyes: it changes no patience and no time */
+export const YAWNABLE: Mood[] = ["calm", "bored", "chatting", "tired", "sleepy", "worried", "impatient"];
+const yawnMood = (p: Passenger, mood: Mood): Mood => (p.yawnMs !== undefined && p.yawnMs > 0 && YAWNABLE.indexOf(mood) >= 0 ? "yawning" : mood);
 
 // Santa is never shown with a negative face: whatever the wait or the ride would do to anybody else, he stays cheerful or at least calm.
 // ("quitting"/"stormoff" stay: StickMan.tsx draws them as the smiling "santastairs")

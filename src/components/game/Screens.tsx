@@ -1,18 +1,20 @@
 import React from "react";
 import { DoorIcon } from "./DoorIcon";
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
 import { DIFFICULTIES, Difficulty, GameState } from "../../game/game";
 import { Progress } from "../../game/storage";
 import { forTouch } from "../../screen";
 import { PICKS } from "../../game/runplan";
 import { Card, Display, LevelCard, Overlay, Pill, Row, Small, Stars } from "./GameStyled";
-import { Btn, Disclosure, Segmented } from "../ui";
+import { Btn, Disclosure, NightBtn, Segmented } from "../ui";
 import { catalogLabel } from "./CatalogOverlay";
-import { BookIcon, PlayIcon } from "./icons";
+import { BookIcon, PlayIcon, SnoozeIcon } from "./icons";
 import { fmt, starText } from "./shared";
 import { DayReport, STAR_BAR, WEEK_DAYS, stageName, stageTower, starLine, topFloorOf } from "../../game/week";
 import { T, SP, FS, R } from "./theme";
 import { GAME_NAME, VERSION } from "../../version";
+import { BEDTIME_NAME, BED_FADE_S } from "../../game/bedtime";
+import { PAGE } from "../../layers";
 
 
 const levelKeys = Object.keys(DIFFICULTIES) as Difficulty[];
@@ -86,6 +88,14 @@ const HOW_TO = [
     "Every ride brings coins: spend them in the shop on more cars and upgrades.",
     "A car with a yellow sign is broken: click it to call the engineer."
 ];
+const HOW_BEDTIME = [
+    "You play as always: send the cars, spend your coins, call the engineer when a car breaks down. Or just watch.",
+    "You cannot lose. The satisfaction bar may drop to zero, and it climbs back by itself as people get home.",
+    "No fire alarm, no power cut, no drilling and no quarrels. No screen stops the play at night: the new floor is built by itself.",
+    "The nights are long, and every day is a little darker. Slow rain turns into snow, and the residents yawn.",
+    "The elevator music is free, and it slows down after 14 minutes.",
+    "After about half an hour the last resident goes home, the sound and the light fade, and the tower falls asleep. Then your screen can switch off too."
+];
 const HowTo = styled.ul`
     margin: 0 0 ${SP[3]}px;
     padding-left: ${SP[4]}px;
@@ -102,10 +112,12 @@ export const MenuScreen: React.FC<{
     progress: Progress;
     onDifficulty: (d: Difficulty) => void;
     onStart: () => void;
+    onBedtime: () => void;
     onCatalog: () => void;
-}> = ({ difficulty, progress, onDifficulty, onStart, onCatalog }) => {
+}> = ({ difficulty, progress, onDifficulty, onStart, onBedtime, onCatalog }) => {
     // the rules are open for a player who has never played, and one tap away for everybody else
     const [rules, setRules] = React.useState(!progress.coached);
+    const [night, setNight] = React.useState(false);
     return (
     <Overlay bare>
         <Card>
@@ -133,6 +145,24 @@ export const MenuScreen: React.FC<{
             <Btn primary style={{ width: "100%", fontSize: FS.lg, padding: `${SP[3]}px ${SP[4]}px` }} onClick={() => onStart()}>
                 <PlayIcon size={15} /> Start
             </Btn>
+            {/* the mode to fall asleep to: not a difficulty, so it has a button of its own */}
+            <NightBtn style={{ marginTop: SP[2] }} onClick={() => onBedtime()}>
+                <SnoozeIcon size={46} />
+                <span>
+                    <b>{BEDTIME_NAME}</b>
+                    <small>Soft rain, nothing to lose, and in half an hour the tower falls asleep.</small>
+                </span>
+            </NightBtn>
+            <Disclosure style={{ borderTop: 0 }} aria-expanded={night} aria-controls="bedtime-rules" onClick={() => setNight(n => !n)}>
+                How {BEDTIME_NAME} works <span aria-hidden>▾</span>
+            </Disclosure>
+            {night ? (
+                <HowTo id="bedtime-rules">
+                    {HOW_BEDTIME.map(line => (
+                        <li key={line}>{line}</li>
+                    ))}
+                </HowTo>
+            ) : null}
             <Small style={{ textAlign: "center", margin: `${SP[2]}px 0 ${SP[4]}px` }}>
                 Best tower ★ {progress.stars.long || 0} of {WEEK_DAYS * 3} · best score {progress.best.long || 0}
             </Small>
@@ -322,6 +352,61 @@ export const NightScreen: React.FC<{ report: DayReport; week: number[]; offer: s
         </Overlay>
     );
 };
+
+// ---- Bedtime: the tower goes to sleep (bedtime.ts) ----
+const darken = keyframes`
+    from { opacity: 0; }
+    to { opacity: 1; }
+`;
+const goOut = keyframes`
+    from { opacity: 1; }
+    to { opacity: 0.35; }
+`;
+/** the dark that falls slowly over the whole page while the sounds fade */
+export const Dusk = styled.div`
+    position: fixed;
+    inset: 0;
+    z-index: ${PAGE.asleep};
+    background: #000;
+    pointer-events: none;
+    animation: ${darken} ${BED_FADE_S}s ease-in both;
+`;
+// nearly black, so that it lights the room as little as it can; the words come slowly and after a while go dim (the phone switches the screen off by itself)
+const Asleep = styled.div`
+    position: fixed;
+    inset: 0;
+    z-index: ${PAGE.windowFull};
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: ${SP[5]}px;
+    background: #000;
+    color: ${T.muted};
+    text-align: center;
+    > div {
+        width: 100%;
+        max-width: 320px;
+        animation: ${darken} 4s ease-out both;
+    }
+    > div > div {
+        animation: ${goOut} 20s ease-in 25s both;
+    }
+`;
+export const AsleepScreen: React.FC<{ delivered: number; nights: number; onMenu: () => void }> = ({ delivered, nights, onMenu }) => (
+    <Asleep role="dialog" aria-modal="true" aria-labelledby="asleep-title">
+        <div>
+            <div>
+                <h2 id="asleep-title" style={{ margin: `0 0 ${SP[3]}px`, fontSize: FS.h2, fontWeight: 600 }}>The tower is asleep</h2>
+                <Small style={{ marginBottom: SP[1], fontSize: FS.md }}>{delivered} people are home, after {nights} quiet nights.</Small>
+                <Small style={{ marginBottom: SP[5], fontSize: FS.md }}>Good night.</Small>
+                <Btn small onClick={() => onMenu()}>
+                    Menu
+                </Btn>
+            </div>
+        </div>
+    </Asleep>
+);
 
 /** the night of the last stage: the tower is complete, the game is won */
 export const WeekScreen: React.FC<{ g: GameState; progress: Progress; harder: string | null; onNextWeek: () => void; onMenu: () => void }> = ({ g, progress, harder, onNextWeek, onMenu }) => (

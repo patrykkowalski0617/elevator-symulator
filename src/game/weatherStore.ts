@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Conditions, DEFAULT_SETTINGS, Lab, Resolved, SEASON_BY_ID, Settings, WEATHER_BY_ID, resolveWeather } from "./weather";
+import { isBedtime } from "./bedtime";
+import { resolveBedtime } from "./bedtimeSky";
 
 // What the player set for the weather (kept in the browser), what the test lab forces, and the dice of the run.
 
@@ -59,6 +61,9 @@ export const rollWeatherSeed = () => {
     emit();
 };
 
+/** the mode has changed (Bedtime has a sky of its own): draw the sky again */
+export const refreshWeather = () => emit();
+
 /** the sky as the game sees it now: set by the landscape every time it is drawn, read by whatever has to know (what flies, the windows of the tower) */
 let current: Resolved | null = null;
 export const currentWeather = (): Resolved | null => current;
@@ -111,8 +116,9 @@ const useSubscribed = () => {
 export const useWeather = (timeS: number): Resolved => {
     useSubscribed();
     const t = Math.max(0, Math.round(timeS * 2) / 2);
+    const bed = isBedtime();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    const r = useMemo(() => resolveWeather(settings, t, seed, new Date(), lab), [t, settings, lab, seed]);
+    const r = useMemo(() => (bed ? resolveBedtime(t, seed, lab) : resolveWeather(settings, t, seed, new Date(), lab)), [t, settings, lab, seed, bed]);
     return r;
 };
 

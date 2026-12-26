@@ -75,6 +75,7 @@ const baseOf = (sim: Sim, p: Sim["passengers"][number]) => ({
             sneezeWind: p.role === "sniffle" && !p.held && ((p.state === "waiting" && p.arriveMs <= 0) || p.state === "riding") &&
                 p.sneezeFx <= 0 && p.sneezeMs > 0 && p.sneezeMs <= 600,
             noBalloon: p.kind === "kid" && !!p.balloonGone,
+            yawnNo: p.yawnNo,
             // the actors of the surprises are dressed a little differently from everybody else
             look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : p.role || undefined,
             // the two who hold hands, and the cat (at somebody's feet or in the lady's arms): SCENES_PLAN.md

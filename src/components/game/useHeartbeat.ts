@@ -35,6 +35,7 @@ import { moodOf, powerReady, restorePower, spawn } from "../../simulation/engine
 import { carLimit, TICK_MS } from "./shared";
 import { play } from "../../game/sound";
 import { xmasOn } from "../xmas/Xmas";
+import { BedtimeState, bedtimeDraws, fallsAsleep, giftMusic, isBedtime, isGift, lastNight, newBedtime, stepBedtime } from "../../game/bedtime";
 
 const SPECIAL_TOAST: { [k: string]: string } = {
     wheelchair: "A wheelchair user is waiting. No stairs for them, so be quick!",
@@ -66,6 +67,8 @@ export interface RunRef {
     santaDone?: boolean; // he has come in that era
     fillerAt?: number; // when the next filler of the sky may fly (see FILLER_MAX_FLOORS)
     marked?: { [k: string]: boolean }; // the steps of the new scenes already shown (the plumber's bucket, the fix, the cat home: SCENES_PLAN.md)
+    bed?: BedtimeState; // Bedtime: the yawns and the timetable of the sleepy ones (bedtime.ts)
+    asleep?: boolean; // Bedtime: the tower has gone to sleep
     drillAt?: { floor: number; side: "left" | "right" }; // the lobby where the neighbor drills now (its end is shown when the simulation's drill ends)
 }
 
@@ -126,13 +129,16 @@ export interface HeartbeatDeps {
     markSeen: (id: string) => void;
     onPick: (offer: string[]) => void; // a new floor: the player chooses one of three perks
     onNight: (report: DayReport, offer: string[] | null) => void; // the night closes the day (week.ts): the summary, the perks of the new floor, the shop
+    onGift: () => void; // Bedtime: something came for free (the elevator music)
+    onAsleep: () => void; // Bedtime: the last night, the building is empty
     finish: () => void;
     redraw: () => void;
 }
 
 /** one beat of the game: events of the building are scored, the day brings what the director planned, the end is checked */
 const beat = (d: HeartbeatDeps) => {
-    const { api, spawnPassengers, setNumberOfFloors, toast, markSeen, onPick, onNight, finish, redraw } = d;
+    const { api, spawnPassengers, setNumberOfFloors, toast, markSeen, onPick, onNight, onGift, onAsleep, finish, redraw } = d;
+    const bed = isBedtime() ? d.refs.run.current.bed || (d.refs.run.current.bed = newBedtime()) : null;
     const { game, progress, couldBuy, prevPhase, lastAlarmAt, wasAlarm, era: eraRef, run } = d.refs;
     const g = game.current;
     const sim = api.getSim();
@@ -167,7 +173,7 @@ const beat = (d: HeartbeatDeps) => {
         }
         rec("era", [eraRef.current, lv.floors]);
         markSeen("growth");
-        if (eraRef.current >= 1 && run.current.plan.picks[eraRef.current - 1]) {
+        if (!bed && eraRef.current >= 1 && run.current.plan.picks[eraRef.current - 1]) {
             markSeen("picks");
             // the floor is built in the night: its choice of a strategy is on the night screen (if the night was already shown, it comes on its own)
             const offer = run.current.plan.picks[eraRef.current - 1];
@@ -180,7 +186,11 @@ const beat = (d: HeartbeatDeps) => {
     }
 
     // the first things a player meets: the guests, the day, and everything the shop shows
-    ["guest", "flow", "week"].forEach(markSeen);
+    ["guest", "flow", bed ? "bedtime" : "week"].forEach(markSeen);
+    if (bed && (g.bought.music || 0) < giftMusic(t)) {
+        g.bought.music = giftMusic(t);
+        onGift();
+    }
     // the behaviours are written down the moment a guest does them, however they came about (everyday phone use, the elevator group's headphones, a lab guest)
     sim.passengers.forEach(p => {
         if (p.phoneMs > 0) {
@@ -218,7 +228,7 @@ const beat = (d: HeartbeatDeps) => {
     const fresh = UPGRADES.filter(up => {
         const have = g.bought[up.id] || 0;
         const opens = run.current.plan.unlock[up.id] + (up.id === "car" || have === 0 ? 0 : Math.min(have, up.prices.length - 1) * LEVEL_STEP_S);
-        return have < up.prices.length && opens > run.current.lastT && isOpen(run.current.plan, up, have, t);
+        return !isGift(up.id) && have < up.prices.length && opens > run.current.lastT && isOpen(run.current.plan, up, have, t);
     });
     run.current.lastT = t;
     if (fresh.length) {
@@ -227,7 +237,7 @@ const beat = (d: HeartbeatDeps) => {
         toast(`New in the shop: ${fresh.map(u => u.name).join(", ")}`, "surge");
     }
     const canBuy = UPGRADES.filter(up => {
-        if (!isOpen(run.current.plan, up, g.bought[up.id] || 0, t)) {
+        if (isGift(up.id) || !isOpen(run.current.plan, up, g.bought[up.id] || 0, t)) {
             return false;
         }
         const price = priceOf(g, up, sim.cars.length, carLimit(), sim.floors);
@@ -264,6 +274,7 @@ const beat = (d: HeartbeatDeps) => {
             floorWaiting: sim.passengers.reduce((a: number[], p) => { if (p.state === "waiting") { a[p.from] = (a[p.from] || 0) + 1; } return a; }, []),
             mu: buildingThroughput(sim.cars.filter(c => !c.oos).length, sim.floors, sim.perks.speed || 0, sim.perks.boardScale, sim.perks.parking),
             broken: sim.cars.some(c => c.oos),
+            gentle: !!bed,
             alarmActive: sim.alarmMs > 0,
             lastAlarmAt: lastAlarmAt.current,
             maintenance: g.bought.maintenance || 0,
@@ -274,6 +285,10 @@ const beat = (d: HeartbeatDeps) => {
         },
         Math.random
     );
+    if (bed && lastNight(t)) {
+        // the last night: nobody new comes in and no car breaks down, so that the building empties for good
+        Object.assign(plan, { arrival: null, vip: null, special: null, guest: null, kid: false, breakdown: false, event: null });
+    }
     // the little surprises: a bird, the phone, the jumper; mostly in the first minutes
     const pace = run.current.pace || (run.current.pace = newPace());
     const cur = run.current.cur || (run.current.cur = newCuriosities());
@@ -304,7 +319,7 @@ const beat = (d: HeartbeatDeps) => {
     // a lamp burns out only while the lamps are on, and they follow the sky (lampsOn)
     const skyNow = currentWeather();
     const lit = (id: string) => sceneLit(id, hourAt(t), skyNow ? skyNow.dayH : undefined);
-    const drawn = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isDark(hourAt(t)), Math.random, paceLoad(pace, t), id => lit(id) && canApplyCuriosity(sim, id) && workerFree(id, workerBusy) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), seenBefore, g.satisfaction, hourAt(t));
+    const drawn = t < (run.current.quietUntil || 0) || (bed && lastNight(t)) ? null : planCuriosity(cur, t, isDark(hourAt(t)), Math.random, paceLoad(pace, t), id => bedtimeDraws(id) && lit(id) && canApplyCuriosity(sim, id) && workerFree(id, workerBusy) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), seenBefore, g.satisfaction, hourAt(t));
     // the scheduler draws "the lost cat": what plays is its next episode
     const curId = drawn === "cat" ? CAT_EPISODES[catEpisode()] : drawn;
     if (oldManDue(t, run.current.liftAt === undefined ? -9999 : run.current.liftAt, TICK_MS, Math.random)) {
@@ -319,6 +334,17 @@ const beat = (d: HeartbeatDeps) => {
         }
     }
     const room = run.current.room || (run.current.room = newSceneRoom());
+    if (bed) {
+        // the yawns, a sleepwalker every night, the gardener every day (bedtime.ts)
+        const { due, done } = stepBedtime(bed, sim, t, TICK_MS, Math.random);
+        if (due === "sleeper" && canApplyCuriosity(sim, "sleeper") && launchSurprise(sim, "sleeper", Math.random, false)) {
+            done();
+            markSeen("sleeper");
+            markSeen("cur:sleeper");
+        } else if (due === "plant" && !room.seeking && t >= room.until && workerFree("plant", workerBusy)) {
+            room.seeking = { id: "plant", since: t }; // he waits for an empty lobby like every scene; he is done when he has come (below)
+        }
+    }
     if (curId) {
         if (isScene(curId)) {
             // a scene waits for an empty lobby (sceneroom.ts); one at a time
@@ -391,6 +417,11 @@ const beat = (d: HeartbeatDeps) => {
             room.floor = sk.spot.floor;
             room.until = t + (SCENE_ROOM_S[sk.id] || 15);
             room.playId = sk.id;
+            if (bed && sk.id === "plant") {
+                bed.plantAt = Infinity;
+                markSeen("plant");
+                markSeen("cur:plant");
+            }
             room.seeking = undefined;
         }
     }
@@ -466,7 +497,7 @@ const beat = (d: HeartbeatDeps) => {
     sim.cars.forEach((c, i) => {
         const was = prevPhase.current[i];
         prevPhase.current[i] = c.phase;
-        if (c.phase === "open" && was !== "open" && Math.random() < latecomerChance(t)) {
+        if (c.phase === "open" && was !== "open" && !(bed && lastNight(t)) && Math.random() < latecomerChance(t)) {
             if (api.spawnLate()) {
                 rec("late");
                 markSeen("late");
@@ -593,6 +624,15 @@ const beat = (d: HeartbeatDeps) => {
     }
 
     sample(sim, g);
+    if (bed) {
+        // nothing can be lost, and no night screen stops the play: the nights come and go until the last one, when the empty tower goes to sleep
+        if (!run.current.asleep && fallsAsleep(sim, t)) {
+            run.current.asleep = true;
+            onAsleep();
+        }
+        redraw();
+        return;
+    }
     checkEnd(g);
     if (g.status === "playing") {
         const ov = run.current.overrun || (run.current.overrun = newOverrun());

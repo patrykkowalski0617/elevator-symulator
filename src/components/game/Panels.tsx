@@ -14,6 +14,7 @@ import { CoinIcon, LockIcon, SendIcon } from "./icons";
 import { carLimit } from "./shared";
 import { SEASONS, WEATHERS } from "../../game/weather";
 import { setWeatherLab, useWeatherLab } from "../../game/weatherStore";
+import { isGift } from "../../game/bedtime";
 
 type Api = React.ContextType<typeof GameApiContext>;
 export type ToastFn = (text: string, tone: string) => void;
@@ -110,7 +111,7 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
                 // a thing that has been on the shelf never leaves it: when its next level is not in the shop yet (or cars are missing), the shelf says so
                 const have = g.bought[up.id] || 0;
                 const later = have < up.prices.length && !isOpen(plan, up, have, t);
-                const price = later ? null : priceOf(g, up, cars, carLimit(), floors);
+                const price = later || isGift(up.id) ? null : priceOf(g, up, cars, carLimit(), floors);
                 const levels = up.prices.length;
                 return (
                     <ShopItem
@@ -123,7 +124,7 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
                             <span>{up.name}</span>
                             {price === null ? (
                                 <span className="price plain">
-                                    {have >= levels ? "Complete" : later ? "With next floor" : up.id === "express" || up.id === "service" ? `Needs ${carsNeeded(g.bought, up.id)} cars` : "Needs 2 cars"}
+                                    {have >= levels ? "Complete" : isGift(up.id) ? "Free" : later ? "With next floor" : up.id === "express" || up.id === "service" ? `Needs ${carsNeeded(g.bought, up.id)} cars` : "Needs 2 cars"}
                                 </span>
                             ) : (
                                 <span className="price">
@@ -132,7 +133,7 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
                                 </span>
                             )}
                         </div>
-                        <div className="text">{nextText(up, have)}</div>
+                        <div className="text">{isGift(up.id) && have < up.prices.length ? "It plays already, and later tonight it slows down by itself. " : ""}{nextText(up, have)}</div>
                         {up.fee && (price !== null || have > 0 || have < levels) ? (
                             <div className={"fee " + up.feeKind}>
                                 <b>{FEE_WORD[up.feeKind || "subscription"]}</b>

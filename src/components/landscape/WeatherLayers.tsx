@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import styled, { css as scss } from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { FX_KEYS, Fx, SeasonId, roll } from "../../game/weather";
+import { isBedtime } from "../../game/bedtime";
 
 /**
  * What falls and blows across the landscape: rain, snow, fog, lightning, the wind with what it carries, the sparkles of frost.
@@ -306,7 +307,7 @@ export const WeatherFront: React.FC<Props> = React.memo(({ fx, season, lum, fogC
     const whirl = fx.wind >= 0.6 && cargo.w >= 7 ? (lite ? 1 : 2) : 0;
     const bright = 0.55 + 0.45 * lum;
     // the sun peeks through a shower, by day: a rainbow (not in a steady rain, and never in the dark)
-    const rainbow = lum > 0.6 ? Math.round(Math.min(1, fx.rain / 0.3) * Math.max(0, 1 - fx.rain * 1.4) * 0.9 * 20) / 20 : 0;
+    const rainbow = lum > 0.6 && !isBedtime() ? Math.round(Math.min(1, fx.rain / 0.3) * Math.max(0, 1 - fx.rain * 1.4) * 0.9 * 20) / 20 : 0;
     return (
         <>
             {fx.fog > 0.02 ? (

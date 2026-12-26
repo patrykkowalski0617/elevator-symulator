@@ -1,4 +1,4 @@
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
 import { FS, H, R as RAD, SP, T } from "../game/theme";
 import { focusRing, uiFont } from "./base";
 
@@ -131,5 +131,77 @@ export const Hotspot = styled.button`
     }
     &:disabled::before {
         display: none;
+    }
+`;
+
+// THE BUTTON OF THE NIGHT (Bedtime mode): a warm, dusky blue with a glow of gold in the corner where the moon hangs, a few stars, and the z's that float up
+// from the moon as slowly as somebody asleep breathes. An icon on the left, a title and one line of what it is on the right
+const snooze = keyframes`
+    0%, 100% { opacity: 0.45; transform: translate(0, 0); }
+    50% { opacity: 1; transform: translate(0.6px, -1.4px); }
+`;
+const NIGHT = { top: "#5a64b4", bottom: "#3a3f80", line: "#858cd6", gold: "#ffd27a", text: "#f6f3ea", soft: "#dcdcf6" };
+export const NightBtn = styled.button`
+    ${uiFont}
+    ${focusRing}
+    display: flex;
+    align-items: center;
+    gap: ${SP[3]}px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: ${SP[2]}px ${SP[4]}px;
+    cursor: pointer;
+    text-align: left;
+    color: ${NIGHT.text};
+    border: 1px solid ${NIGHT.line};
+    border-radius: ${RAD.md}px;
+    background-color: ${NIGHT.bottom};
+    background-image:
+        radial-gradient(circle at 40px 45%, rgba(255, 176, 150, 0.3), rgba(255, 176, 150, 0) 70px),
+        radial-gradient(circle at 93% 20px, rgba(255, 226, 168, 0.95) 0.9px, transparent 1.5px),
+        radial-gradient(circle at 87% 11px, rgba(255, 255, 255, 0.6) 0.7px, transparent 1.3px),
+        radial-gradient(circle at 97% 9px, rgba(255, 226, 168, 0.75) 0.7px, transparent 1.3px),
+        radial-gradient(circle at 79% 17px, rgba(255, 255, 255, 0.55) 0.7px, transparent 1.3px),
+        linear-gradient(to bottom, ${NIGHT.top}, ${NIGHT.bottom});
+    transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.08s;
+    > svg {
+        flex: none;
+        color: ${NIGHT.gold};
+    }
+    > svg .z {
+        animation: ${snooze} 4.5s ease-in-out infinite;
+    }
+    > svg .z:nth-of-type(2) {
+        animation-delay: 0.7s;
+    }
+    > svg .z:nth-of-type(3) {
+        animation-delay: 1.4s;
+    }
+    b {
+        display: block;
+        font-size: ${FS.lg}px;
+        font-weight: 600;
+        line-height: 1.25;
+    }
+    small {
+        display: block;
+        margin-top: 2px;
+        font-size: ${FS.sm}px;
+        line-height: 1.35;
+        color: ${NIGHT.soft};
+    }
+    @media (hover: hover) {
+        &:hover {
+            border-color: ${NIGHT.gold};
+            box-shadow: 0 0 14px rgba(255, 210, 122, 0.22);
+        }
+    }
+    &:active {
+        transform: translateY(1px);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        > svg .z {
+            animation: none;
+        }
     }
 `;

@@ -246,6 +246,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                         paint: p.paint,
                         parcel: p.parcel,
                         late: p.late,
+                        yawnNo: p.yawnNo,
                         look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : p.role || undefined,
                         ...(p.pet ? { pet: p.pet } : null), // the cat rides along (SCENES_PLAN.md)
                         mood: moodOf(sim, p),

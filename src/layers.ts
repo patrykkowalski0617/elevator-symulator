@@ -31,6 +31,7 @@ export const PAGE = {
     bottomBar: 86,
     sheetShade: 87,
     sheet: 88,
+    asleep: 94, // Bedtime: the dark that falls over the whole page when the tower goes to sleep
     windowFull: 95, // a window over the whole phone
     meter: 100000, // the frame meter of the performance tests
     devBadge: 100001 // the badge of the developer version: over everything, always the highest

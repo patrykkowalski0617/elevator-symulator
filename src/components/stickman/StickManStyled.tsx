@@ -633,6 +633,15 @@ const headYawn = keyframes`
     0%, 100% { transform: scale(1); }
     30%, 65% { transform: scale(1.8) translateY(-1px); }
 `;
+// a yawn in the game has a sound of two parts, and the head follows it: it grows for the whole breath in, and shrinks for the whole breath out
+const yawnIn = keyframes`
+    from { transform: scale(1); }
+    to { transform: scale(1.8) translateY(-1px); }
+`;
+const yawnOut = keyframes`
+    from { transform: scale(1.8) translateY(-1px); }
+    to { transform: scale(1); }
+`;
 // sneezing: the head swells while he draws breath (headWind, the last 0.6 s before the sneeze), and at the moment the face changes and the
 // "choo" is heard it shrinks fast, bounces back a little too big and settles (headSneeze, the 1 s of the sneeze itself)
 const headWind = keyframes`
@@ -645,9 +654,14 @@ const headSneeze = keyframes`
     38% { transform: scale(1.15); }
     62%, 100% { transform: scale(1); }
 `;
-export const StickManHead = styled.div<{ nod?: boolean; laugh?: boolean; yawn?: boolean; sneeze?: boolean; wind?: boolean }>`
+export const StickManHead = styled.div<{ nod?: boolean; laugh?: boolean; yawn?: boolean | { a: number; b: number }; sneeze?: boolean; wind?: boolean }>`
     ${props => (props.laugh ? css`animation: ${headLaugh} 0.28s ease-in-out infinite;` : "")}
-    ${props => (props.yawn ? css`animation: ${headYawn} 2.6s ease-in-out infinite; transform-origin: 50% 100%;` : "")}
+    ${props =>
+        props.yawn === true
+            ? css`animation: ${headYawn} 2.6s ease-in-out infinite; transform-origin: 50% 100%;` /* the pictures of the catalog, which are silent */
+            : props.yawn
+            ? css`animation: ${yawnIn} ${props.yawn.a}s ease-in-out, ${yawnOut} ${props.yawn.b}s ease-in-out ${props.yawn.a}s forwards; transform-origin: 50% 100%;`
+            : ""}
     ${props => (props.wind ? css`animation: ${headWind} 0.6s ease-in both; transform-origin: 50% 100%;` : "")}
     ${props => (props.sneeze ? css`animation: ${headSneeze} 1s ease-out both; transform-origin: 50% 100%;` : "")}
     ${props => (props.nod ? css`animation: ${headNod} 2.2s ease-in-out infinite; transform-origin: 50% 100%;` : "")}

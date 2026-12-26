@@ -378,7 +378,12 @@ export const dayLength = (season: SeasonId, cold = false): number => {
 /**
  * The hour of the sky for an hour of the clock: the sun rises and sets by the length of the day, symmetrical round noon (a 16-hour day: up at 4, down at 20).
  * The landscape is drawn for a day of 12 hours (up at 6, down at 18); this stretches the daytime and the night to fit it. The clock itself is not touched.
+ * A day shorter than TWILIGHT_BELOW hours is a day of the far north (only Bedtime has it, bedtimeSky.ts): the dusk and the dawn last for hours.
  */
+export const TWILIGHT_BELOW = 5;
+const DUSK_H = 5; // from the sunset to the full night
+const DAWN_H = 4; // from the first light to the sunrise
+const DEEP = 2.5; // the hours of the landscape the dusk (and the dawn) takes
 export const skyHour = (hour: number, dayH: number): number => {
     const h = ((hour % 24) + 24) % 24;
     const rise = 12 - dayH / 2;
@@ -387,6 +392,16 @@ export const skyHour = (hour: number, dayH: number): number => {
         return 6 + ((h - rise) / dayH) * 12;
     }
     const n = h >= set ? h - set : h + 24 - set;
+    if (dayH < TWILIGHT_BELOW) {
+        const night = 24 - dayH;
+        if (n < DUSK_H) {
+            return 18 + (n / DUSK_H) * DEEP;
+        }
+        if (n > night - DAWN_H) {
+            return 6 - ((night - n) / DAWN_H) * DEEP;
+        }
+        return (18 + DEEP + ((n - DUSK_H) / (night - DUSK_H - DAWN_H)) * (12 - 2 * DEEP)) % 24;
+    }
     return (18 + (n / (24 - dayH)) * 12) % 24;
 };
 

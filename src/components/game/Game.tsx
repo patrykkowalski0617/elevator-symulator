@@ -14,7 +14,7 @@ import {
     ShaftActionsContext
 } from "../../context";
 import { CatalogOverlay, catalogLabel } from "./CatalogOverlay";
-import { MenuScreen, NightScreen, PausedScreen, PickScreen, ResultScreen, WeekScreen } from "./Screens";
+import { AsleepScreen, Dusk, MenuScreen, NightScreen, PausedScreen, PickScreen, ResultScreen, WeekScreen } from "./Screens";
 import { Chips, ShopPanel, TestLab } from "./Panels";
 import { IS_DEV, carLimit, fmt } from "./shared";
 import { RunRef, useHeartbeat } from "./useHeartbeat";
@@ -82,6 +82,9 @@ import {
 } from "./GameStyled";
 import { Btn, IconBtn } from "../ui";
 import { PAGE, PANEL } from "../../layers";
+import { BEDTIME_NAME, BED_FADE_S, BED_NO_EVENTS, giftMusic, isBedtime, isGift, nightsOf, setBedtime } from "../../game/bedtime";
+import { refreshWeather } from "../../game/weatherStore";
+import { sleepSounds, wakeSounds } from "../../game/sound";
 
 /** the badge with the seed of the run: in the developer version, and on the site with ?dev in the address */
 const SHOW_SEED = IS_DEV || new URLSearchParams(window.location.search).has("dev");
@@ -102,7 +105,7 @@ const ShopFlag: React.FC<{ on: boolean }> = ({ on }) => {
     return null;
 };
 
-type Screen = "off" | "menu" | "playing" | "paused" | "pick" | "result" | "night" | "week";
+type Screen = "off" | "menu" | "playing" | "paused" | "pick" | "result" | "night" | "week" | "asleep";
 
 /** the building as it was when the player started the night before (week.ts): a lost day is played again from here */
 interface DayCheckpoint {
@@ -319,8 +322,36 @@ const Game: React.FC = () => {
         setSayFrozen(frozen); // nobody babbles again because the screen was drawn again during the pause
     }, [screen, setPaused, phone, shopOpen]);
 
-    const openBriefing = (diffNow: Difficulty | null = null, seedNow: number | null = null) => {
+    // BEDTIME (bedtime.ts): the tower goes to sleep: the light and the sounds fade, then the last screen comes (and the phone may go dark)
+    const [dusk, setDusk] = useState(false);
+    useEffect(() => {
+        if (!dusk || screen !== "playing") {
+            return undefined;
+        }
+        sleepSounds(BED_FADE_S);
+        const id = window.setTimeout(() => {
+            const gg = game.current;
+            endRun({ status: "asleep", sat: Math.round(gg.satisfaction * 10) / 10, delivered: gg.delivered, gaveUp: gg.gaveUp, coins: Math.round(gg.coins), bought: gg.bought });
+            setScreen("asleep");
+        }, BED_FADE_S * 1000);
+        return () => window.clearTimeout(id);
+    }, [dusk, screen]);
+    // back in the menu: the mode is over, its sky and its silence too
+    useEffect(() => {
+        if (screen === "menu") {
+            setBedtime(false);
+            setDusk(false);
+            wakeSounds();
+            refreshWeather();
+        }
+    }, [screen]);
+
+    const openBriefing = (diffNow: Difficulty | null = null, seedNow: number | null = null, bedtime = false) => {
         setLongRules(true);
+        setBedtime(bedtime);
+        setDusk(false);
+        wakeSounds();
+        refreshWeather();
         eraRef.current = 0;
         checkpoint.current = null;
         setNight(null);
@@ -330,7 +361,11 @@ const Game: React.FC = () => {
         const lv = levelAt(0);
         labFloors.value = null;
         game.current = newGame(LEVELS[0], difficulty);
-        setBought({});
+        if (bedtime) {
+            run.current.plan.events = run.current.plan.events.filter(e => !BED_NO_EVENTS.includes(e.id));
+            game.current.bought = { music: giftMusic(0) }; // the elevator music plays from the start
+        }
+        setBought({ ...game.current.bought });
         couldBuy.current = false;
         prevPhase.current = [];
         shown.current = {};
@@ -343,7 +378,7 @@ const Game: React.FC = () => {
             floors: lv.floors,
             cars: lv.cars,
             patienceScale: LEVELS[0].patienceScale * DIFFICULTIES[difficulty].patience,
-            perks: perksFor({}),
+            perks: perksFor(game.current.bought),
             collect: true
         });
         setClock(() => api.getSim().time);
@@ -356,7 +391,7 @@ const Game: React.FC = () => {
             saveProgress(progress.current);
         }
         startRun({
-            level: "long",
+            level: bedtime ? "bedtime" : "long",
             diff: difficulty,
             floors: lv.floors,
             cars: lv.cars,
@@ -483,6 +518,11 @@ const Game: React.FC = () => {
             setNight({ report, offer });
             setScreen("night");
         },
+        onGift: () => {
+            setBought({ ...game.current.bought });
+            api.setPerks(perksFor(game.current.bought, game.current.picks));
+        },
+        onAsleep: () => setDusk(true),
         setNumberOfFloors,
         toast,
         markSeen,
@@ -544,6 +584,10 @@ const Game: React.FC = () => {
             if (screen === "paused") {
                 toast("Paused: resume to buy.", "surge");
             }
+            return;
+        }
+        if (isGift(upId)) {
+            toast("The elevator music is free tonight: it plays by itself.", "surge");
             return;
         }
         const g = game.current;
@@ -678,7 +722,7 @@ const Game: React.FC = () => {
     // otherwise the item can be bought a moment before the message about it arrives
     const t = Math.min(sim.time / 1000, run.current.lastT);
     const affordableCount = UPGRADES.filter(up => {
-        if (!isOpen(run.current.plan, up, g.bought[up.id] || 0, t)) {
+        if (isGift(up.id) || !isOpen(run.current.plan, up, g.bought[up.id] || 0, t)) {
             return false;
         }
         const price = priceOf(g, up, sim.cars.length, carLimit(), sim.floors);
@@ -701,6 +745,10 @@ const Game: React.FC = () => {
     const satWasRed = useRef(false);
     useEffect(() => {
         const red = g.satisfaction <= 30;
+        if (isBedtime()) {
+            satWasRed.current = red; // no shaking, no glow and no sound: the bar only changes its color
+            return undefined;
+        }
         if (red && !satWasRed.current) {
             play("satLow");
             setSatCalm(false);
@@ -731,6 +779,7 @@ const Game: React.FC = () => {
     const avgWait = g.delivered ? g.waitTotalMs / g.delivered / 1000 : 0;
 
     // the running income (rent minus the electricity of the cars), per minute
+    const bedtime = isBedtime();
     const perMin = Math.round(netPerSecond(g, sim.cars.length, sim.floors) * 60);
     const clockH = sim.clockH;
     const clockChip = clockH < 0 ? null : <GameClock hour={clockH} />;
@@ -816,6 +865,12 @@ const Game: React.FC = () => {
                     justifyContent: "space-between"
                 }}
             >
+                {bedtime ? (
+                    <span title="Nothing can be lost here. The tower grows by itself, and after about half an hour it goes to sleep." style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <span style={{ fontWeight: 700, color: "#a9b8e8" }}>{BEDTIME_NAME}</span>
+                        <span style={{ color: T.muted, fontWeight: 400 }}>{` · up to floor ${sim.floors - 1}`}</span>
+                    </span>
+                ) : (
                 <span title="The difficulty, the stage (one for every height of the tower) and its goal: get through to the night, with the bar at 50% or more for two stars, 75% for three" style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {/* the difficulty first, in its own color, on a phone too */}
                     <span style={{ fontWeight: 700, color: difficulty === "hard" ? T.alarm : difficulty === "easy" ? "#7fd39a" : T.text }}>{DIFFICULTIES[difficulty].name}</span>
@@ -826,6 +881,7 @@ const Game: React.FC = () => {
                     <span style={{ color: T.lamp }}>{goalText(g.satisfaction)}</span>
                     {phone ? null : <span style={{ color: T.muted, fontWeight: 400 }}>{` · tower ★${g.stars}`}</span>}
                 </span>
+                )}
                 <span title="The name and the version of the game" style={{ color: T.muted, fontWeight: 400 }}>
                     {GAME_NAME} v{VERSION}
                 </span>
@@ -1007,13 +1063,17 @@ const Game: React.FC = () => {
                         saveProgress(progress.current);
                     }}
                     onStart={() => openBriefing()}
+                    onBedtime={() => openBriefing("easy", null, true)}
                     onCatalog={openCatalog}
                 />
             ) : null}
 
             {screen === "paused" && !showFaces ? (
-                <PausedScreen onResume={() => setScreen("playing")} onRestart={() => openBriefing()} onMenu={() => setScreen("menu")} />
+                <PausedScreen onResume={() => setScreen("playing")} onRestart={() => (isBedtime() ? openBriefing("easy", null, true) : openBriefing())} onMenu={() => setScreen("menu")} />
             ) : null}
+
+            {dusk && (screen === "playing" || screen === "asleep") ? <Dusk /> : null}
+            {screen === "asleep" ? <AsleepScreen delivered={g.delivered} nights={nightsOf(t)} onMenu={() => setScreen("menu")} /> : null}
 
             {screen === "night" && night ? <NightScreen report={night.report} week={g.days || []} offer={night.offer} onNext={nextDay} /> : null}
 

@@ -52,6 +52,7 @@ export type PersonItem = {
     parcel?: boolean;
     barking?: boolean;
     sneezeWind?: boolean;
+    yawnNo?: number; // which recorded yawn (Bedtime)
     line?: string; // a joke told in line: what this person says now
     look?: string;
     mood: string;

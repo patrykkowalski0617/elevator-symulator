@@ -1,7 +1,7 @@
 import { stampSay, sayZ, setSayOwner, sayEdge, lively } from "./sayOrder";
 import { WinterWear } from "./Winter";
 import { Carry } from "./Carry";
-import { isSoundFrozen, isWhistlerSounding, panOfPerson, playAt, soundLength, stopSound } from "../../game/sound";
+import { isSoundFrozen, isWhistlerSounding, panOfPerson, playAt, soundLength, stopSound, pickYawn, playYawn, yawnParts } from "../../game/sound";
 import { catCoat } from "../../game/curiosities";
 import { PizzaBoxes, Helmet, Bike, BikeFront, Pajamas, NightCap, PlumberKit, PlumberCap, CatPet, catImg, HandArm, Overalls } from "./NewLooks";
 
@@ -49,6 +49,7 @@ import {
     spotVars
 } from "./StickManStyled";
 import { BUILDING } from "../../layers";
+import { yawnHeard } from "../../game/bedtime";
 
 // people wear the exact hue of the wall of their floor, saturated (the wall is the pale one)
 const vivid = lively;
@@ -367,6 +368,7 @@ type StickManProps = {
         barking?: boolean;
         sneezeWind?: boolean; // the sniffler is about to sneeze: the head swells
         noBalloon?: boolean; // a kid whose balloon has flown away
+        yawnNo?: number; // which of the recorded yawns this one is (Bedtime decides it; otherwise it is drawn here)
         lifeState: string;
         destination: number;
         carId: number | null;
@@ -468,11 +470,40 @@ const StickMan = ({ data, index }: StickManProps) => {
         pucker(true);
         return () => window.clearTimeout(timer);
     }, [whistler]);
-    // a yawn is heard (a recorded one, when there is one) as it begins
+    // A YAWN: the head grows for as long as the recorded breath in lasts and shrinks for as long as the breath out does (sound.ts, playYawn). Somebody who goes on
+    // yawning rests for a while and yawns again
+    const [yawn, setYawn] = useState<{ a: number; b: number } | null>(null);
     useEffect(() => {
-        if (mood === "yawning") {
-            playAt("yawn", panOfPerson(id));
+        if (mood !== "yawning") {
+            return undefined;
         }
+        let timer = 0;
+        let stop = () => undefined as void;
+        let no = data.yawnNo;
+        const begin = () => {
+            const n = no === undefined ? pickYawn() : no;
+            no = undefined;
+            const parts = yawnParts(n);
+            setYawn(parts);
+            if (yawnHeard()) {
+                stop = playYawn(n, panOfPerson(id));
+            }
+            timer = window.setTimeout(rest, (parts.a + parts.b) * 1000);
+        };
+        const rest = () => {
+            stop = () => undefined;
+            setYawn(null);
+            timer = window.setTimeout(begin, 5000 + Math.random() * 4000);
+        };
+        begin();
+        return () => {
+            window.clearTimeout(timer);
+            stop();
+            setYawn(null);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [mood === "yawning"]);
+    useEffect(() => {
         // the cyclist's bell, the lost cat's meow (a click: engine poke)
         if (mood === "bell") {
             playAt("bell", panOfPerson(id));
@@ -752,7 +783,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                     }}
                 >
                     <StickManStyled color={color}>
-                        <StickManHead data-nod={data.look === "music" ? "1" : undefined} nod={data.look === "music"} laugh={mood === "laughing"} yawn={mood === "yawning"} sneeze={mood === "sneezing"} wind={!!data.sneezeWind && mood !== "sneezing"}>
+                        <StickManHead data-nod={data.look === "music" ? "1" : undefined} nod={data.look === "music"} laugh={mood === "laughing"} yawn={yawn || undefined} sneeze={mood === "sneezing"} wind={!!data.sneezeWind && mood !== "sneezing"}>
                             <Attrs k={attrKey({ kind: data.kind, vip: data.vip, look: data.look, late: data.late })} bow={bowStyle} />
                             {lifeState === "at-coffee" ? (
                                 <Cup>

@@ -934,7 +934,7 @@ export const WANTED: Wanted[] = [
     { id: "charge", name: "Charging", what: "A soft electric hum, the phone charging.", length: "2-3 s", loop: false, where: "While the guest charges the phone.", wired: true },
     { id: "bird", name: "Birds", what: "Birdsong and chirps (this one recording is used for a bird and for a flock).", length: "2-8 s", loop: false, where: "A bird or a flock crosses the sky.", wired: true },
     { id: "scream", name: "Scream", what: "A frightened scream of a person shut in an elevator: short, a few different voices if possible.", length: "1-2 s", loop: false, where: "Power cut: the riders stuck in the dead cars scream, one after another.", wired: true },
-    { id: "yawn", name: "Yawn", what: "A long sleepy yawn.", length: "1-2 s", loop: false, where: "The night shift yawns (rarely heard: at most every 3 s).", wired: true },
+    { id: "yawn", name: "Yawn", what: "A long sleepy yawn.", length: "1-2 s", loop: false, where: "Only here, in the catalog. The game plays the yawns in two parts (public/sounds/yawn1a.mp3 the breath in, yawn1b.mp3 the breath out, yawn2a, yawn2b...): see playYawn.", wired: true },
     // the new scenes (SCENES_PLAN.md): a recording replaces the stand-in of the same id
     { id: "drill", name: "Drill behind a wall", what: "A power drill heard through a brick wall: one burst that winds up and stops.", length: "1-2 s", loop: false, where: "The drilling neighbor: once a burst, cut at its end (public/sounds/drill.mp3).", wired: true },
     { id: "meow", name: "Meow", what: "One cat's meow, short and a little plaintive.", length: "0.5-1 s", loop: false, where: "The lost cat (stand-in synthesized).", wired: true },
@@ -965,6 +965,7 @@ const store = (): Storage | null => {
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
+let asleep = false; // the tower has gone to sleep (Bedtime): everything is silent until wakeSounds()
 let muted = (store() && store()!.getItem(MUTE_KEY) === "1") || false;
 let volume = (() => {
     const v = parseFloat((store() && store()!.getItem(VOL_KEY)) || "");
@@ -1015,7 +1016,7 @@ export const sampleCount = () => Object.keys(samples).length;
 
 const apply = () => {
     if (master && ctx) {
-        master.gain.setTargetAtTime(muted ? 0 : volume * MASTER_TRIM, ctx.currentTime, 0.03);
+        master.gain.setTargetAtTime(muted || asleep ? 0 : volume * MASTER_TRIM, ctx.currentTime, 0.03);
     }
 };
 export const setMuted = (m: boolean) => {
@@ -1045,7 +1046,7 @@ const ensure = (): AudioContext | null => {
         }
         ctx = new AC();
         master = ctx.createGain();
-        master.gain.value = muted ? 0 : volume * MASTER_TRIM;
+        master.gain.value = muted || asleep ? 0 : volume * MASTER_TRIM;
         // a safety at the very end: when many sounds meet at a peak, their sum would go over the top and crackle in the speaker. The
         // limiter only catches what comes near the top (above -3 dB), so one sound alone keeps all its loudness.
         if (typeof ctx.createDynamicsCompressor === "function") {
@@ -1172,6 +1173,13 @@ export const loadSamples = async (force = false) => {
     const ids = SOUNDS.map(s => s.id as string).concat(WANTED.map(w => w.id));
     if (process.env.NODE_ENV === "development") {
         await Promise.all(ids.map(id => loadOne(c, id)));
+        try {
+            // the yawns are as many as there are files: they are found by the list
+            const all: { files?: string[] } = await (await fetch(base() + "index.json")).json();
+            await Promise.all((all.files || []).filter(f => /^yawn\d/.test(f)).map(f => loadOne(c, f.replace(/\.[^.]+$/, ""), f)));
+        } catch (e) {
+            // no list
+        }
         return;
     }
     try {
@@ -1730,6 +1738,115 @@ export const play = (id: SoundId | string, force = false) => {
     }
 };
 
+// ---- the yawns: as many as there are recordings, each in two parts, the breath in (yawn1a) and the breath out (yawn1b). The two are played as one sound,
+// one right after the other and always of the same number; the head of the one who yawns grows for as long as the first lasts and shrinks for as long as the second
+const yawnNos = (): number[] =>
+    Object.keys(samples)
+        .map(id => /^yawn(\d+)a$/.exec(id))
+        .filter((m): m is RegExpExecArray => !!m && !!samples["yawn" + m[1] + "b"])
+        .map(m => Number(m[1]));
+let lastYawn = 0;
+/** which yawn comes now: any, but not the same one twice in a row (0: there are no recordings) */
+export const pickYawn = (): number => {
+    const all = yawnNos();
+    const list = all.length > 1 ? all.filter(n => n !== lastYawn) : all;
+    lastYawn = list.length ? list[Math.floor(Math.random() * list.length)] : 0;
+    return lastYawn;
+};
+// the silence before the breath in is skipped, so that the head starts to grow with the sound (a breath in is quiet: the silence is judged against its own peak)
+const yawnLeads = new Map<AudioBuffer, number>();
+const yawnLead = (buf: AudioBuffer): number => {
+    let v = yawnLeads.get(buf);
+    if (v === undefined) {
+        const d = buf.getChannelData(0);
+        let peak = 0;
+        for (let i = 0; i < d.length; i++) {
+            peak = Math.max(peak, Math.abs(d[i]));
+        }
+        let i = 0;
+        while (i < d.length - 1 && Math.abs(d[i]) < peak * 0.1) {
+            i++;
+        }
+        v = Math.max(0, i / buf.sampleRate - 0.05);
+        yawnLeads.set(buf, v);
+    }
+    return v;
+};
+/** how long the two parts of this yawn last (seconds) */
+export const yawnParts = (n: number): { a: number; b: number } => {
+    const a = samples["yawn" + n + "a"];
+    const b = samples["yawn" + n + "b"];
+    return a && b ? { a: a.duration - yawnLead(a), b: tailOf(b) } : { a: 1.5, b: 1.5 };
+};
+// THE LOUDNESS OF A YAWN: every one is heard as loud as the yawn of the catalog (yawn.mp3 at its level), measured on the breath out: the mean of what is not
+// silence (the loudest 0.3 s of levelOf would make a long, even yawn much louder than one with a single peak). Both parts get the SAME gain, so the breath in
+// stays as much quieter than the breath out as it was recorded
+const YAWN_LOUD = -45.5;
+const yawnGains = new Map<AudioBuffer, number>();
+const yawnGain = (out: AudioBuffer): number => {
+    let v = yawnGains.get(out);
+    if (v === undefined) {
+        const d = out.getChannelData(0);
+        const w = Math.round(out.sampleRate * 0.1);
+        const parts: number[] = [];
+        for (let i = 0; i + w <= d.length; i += w) {
+            let e = 0;
+            for (let k = i; k < i + w; k++) {
+                e += d[k] * d[k];
+            }
+            parts.push(e / w);
+        }
+        const top = Math.max(...parts, 1e-9);
+        const loud = parts.filter(e => e > top / 100); // within 20 dB of the loudest
+        const mean = loud.length ? loud.reduce((x, y) => x + y, 0) / loud.length : top;
+        v = Math.pow(10, YAWN_LOUD / 20) / Math.sqrt(mean);
+        yawnGains.set(out, v);
+    }
+    return v;
+};
+/** plays both parts of a yawn as one sound; returns what stops it (the one who yawns has gone, or has something else on his face) */
+export const playYawn = (n: number, pan?: number | null): (() => void) => {
+    const c = running();
+    const a = samples["yawn" + n + "a"];
+    const b = samples["yawn" + n + "b"];
+    if (!c || !master || !a || !b || soundFrozen || (lastAt.yawn !== undefined && c.currentTime - lastAt.yawn < SAMPLE_GAP.yawn)) {
+        return () => undefined;
+    }
+    const at = c.currentTime + 0.01;
+    lastAt.yawn = at;
+    markHeard("yawn");
+    curPan = pan || 0;
+    const to = sink(c);
+    curPan = 0;
+    const lead = yawnLead(a);
+    const vol = 0.8 * yawnGain(b);
+    const parts = [
+        { buf: a, from: lead, start: at },
+        { buf: b, from: 0, start: at + a.duration - lead }
+    ].map(x => {
+        const src = c.createBufferSource();
+        src.buffer = x.buf;
+        const g = c.createGain();
+        g.gain.setValueAtTime(0, x.start);
+        g.gain.linearRampToValueAtTime(vol, x.start + MIN_ATTACK);
+        src.connect(g);
+        g.connect(to);
+        src.start(x.start, x.from);
+        track(c, g, src, "yawn");
+        return { src, g };
+    });
+    return () =>
+        parts.forEach(x => {
+            holdAt(x.g.gain, c.currentTime);
+            x.g.gain.linearRampToValueAtTime(0, c.currentTime + 0.3);
+            try {
+                x.src.stop(c.currentTime + 0.35);
+            } catch (e) {
+                // over already
+            }
+        });
+};
+
 // ---- the beds: motor hum, the murmur of the lobby, elevator music (they run while the game plays) -----------------------------
 
 type Bed = { g: GainNode; stop: () => void };
@@ -1835,6 +1952,22 @@ const PHONE_WEATHER = { rain: 0.022, wind: 0.05, snow: 0.03, thunder: 0.05 };
 const weatherLevel = (bed: keyof typeof PHONE_WEATHER, intensity: number, desk: number): number =>
     isTouch() ? PHONE_WEATHER[bed] * (steady(intensity) / WEATHER_LEVEL) : desk;
 
+// the color of the weather: Bedtime plays the same beds a little lower and rounder (setWeatherTone), the loudness stays
+let weatherTone = 1;
+const toned: Array<{ f: AudioParam; base: number }> = [];
+const inTone = (f: AudioParam, base: number) => {
+    f.value = base * weatherTone;
+    toned.push({ f, base });
+};
+/** 1: as always; below 1: every filter of the rain, the wind and the snow sits that much lower. Call it as often as you like */
+export const setWeatherTone = (k: number) => {
+    if (k === weatherTone) {
+        return;
+    }
+    weatherTone = k;
+    toned.forEach(x => ctx && x.f.setTargetAtTime(x.base * k, ctx.currentTime, 0.5));
+};
+
 /** the rain on the roof and the street: a wide hiss, rounder in a light rain and sharper in a heavy one. 0..1 */
 export const setRain = (level: number) =>
     setBed(
@@ -1847,13 +1980,13 @@ export const setRain = (level: number) =>
             src.playbackRate.value = 0.9;
             const hp = c.createBiquadFilter();
             hp.type = "highpass";
-            hp.frequency.value = isTouch() ? 600 : 1100;
+            inTone(hp.frequency, isTouch() ? 600 : 1100);
             const lp = c.createBiquadFilter();
             lp.type = "lowpass";
-            lp.frequency.value = isTouch() ? 2600 : 7500;
+            inTone(lp.frequency, isTouch() ? 2600 : 7500);
             const body = c.createBiquadFilter(); // the drops on a hard surface: a band that gives the hiss its color
             body.type = "peaking";
-            body.frequency.value = isTouch() ? 1500 : 3800;
+            inTone(body.frequency, isTouch() ? 1500 : 3800);
             body.gain.value = isTouch() ? 3 : 5;
             body.Q.value = 0.7;
             const g = c.createGain();
@@ -1883,7 +2016,7 @@ export const setWind = (level: number, snow = 0) =>
             src.playbackRate.value = 0.7;
             const bp = c.createBiquadFilter();
             bp.type = "bandpass";
-            bp.frequency.value = isTouch() ? 850 : 420;
+            inTone(bp.frequency, isTouch() ? 850 : 420);
             bp.Q.value = 0.9;
             const gust = c.createGain(); // the gusts: the loudness swells and sinks, and the pitch of the roar goes up and down with it
             gust.gain.value = 0.94;
@@ -1935,7 +2068,7 @@ export const setSnowHush = (level: number) =>
             src.playbackRate.value = 0.5;
             const lp = c.createBiquadFilter();
             lp.type = "lowpass";
-            lp.frequency.value = isTouch() ? 1300 : 520;
+            inTone(lp.frequency, isTouch() ? 1300 : 520);
             const g = c.createGain();
             g.gain.value = 0.0001;
             src.connect(lp);
@@ -2020,6 +2153,7 @@ let piece: PieceId = isPieceId(savedPiece) ? savedPiece : "satie";
 export const getPiece = (): PieceId => piece;
 let muzakTimer = 0;
 let muzakLevel = 0;
+let muzakWant = 0; // a smooth change of the level waits for the end of the phrase (0: none)
 let muzakBar = 0;
 let muzakStep = 0;
 let muzakNext = 0;
@@ -2041,6 +2175,7 @@ const muzakStop = () => {
     muzakOut = null;
     muzakEcho = null;
     muzakLevel = 0;
+    muzakWant = 0;
 };
 
 /** a soft electric piano: the tone and a quiet octave above it; the bass a plain soft triangle */
@@ -2077,9 +2212,11 @@ const muzakVoice = (c: AudioContext, out: AudioNode, t0: number, n: NoteOut) => 
     tone(k, { f: f * 2, type: "sine", a: 0.012, d: n.d * 0.35, v: n.v * 0.3 });
 };
 
+/** the bars of a phrase: a smooth change of the level comes between two of them */
+const PHRASE_BARS = 4;
 const muzakPump = (c: AudioContext) => {
-    const steps = pieceSteps(piece, muzakLevel);
-    const stepLen = pieceStepSec(piece, muzakLevel);
+    let steps = pieceSteps(piece, muzakLevel);
+    let stepLen = pieceStepSec(piece, muzakLevel);
     // schedule everything that begins within the next second
     while (muzakNext < c.currentTime + 1 && muzakOut) {
         pieceNotes(piece, muzakLevel, muzakBar, muzakStep, 0).forEach(n => muzakNote(c, n.echo && muzakEcho ? muzakEcho : muzakOut!, muzakNext, n));
@@ -2088,15 +2225,24 @@ const muzakPump = (c: AudioContext) => {
         if (muzakStep >= steps) {
             muzakStep = 0;
             muzakBar = (muzakBar + 1) % pieceBars(piece);
+            if (muzakWant && muzakBar % PHRASE_BARS === 0) {
+                // the phrase is over: the next one is played the new way, while the last notes of the old one still ring out in their own room
+                [muzakOut, muzakEcho].forEach(b => b && b.gain.setTargetAtTime(0, muzakNext + 3, 1.2));
+                muzakLevel = muzakWant;
+                muzakWant = 0;
+                muzakRoom(c, muzakLevel);
+                steps = pieceSteps(piece, muzakLevel);
+                stepLen = pieceStepSec(piece, muzakLevel);
+            }
         }
     }
 };
 
 /**
  * Elevator music, by the level of the upgrade: 0 is off, 1 the first level, 2 a calmer one, 3 and more the calmest. Call it as
- * often as you like: it only does something when the level changes.
+ * often as you like: it only does something when the level changes. `smooth`: from one level to another it goes over at the end of a phrase, without a break.
  */
-export const setMusic = (level: number) => {
+export const setMusic = (level: number, smooth = false) => {
     if (samples.music) {
         setBed("music", level > 0 ? 0.4 / Math.min(3, level) : 0, loopOf("music", () => null));
         return;
@@ -2105,7 +2251,11 @@ export const setMusic = (level: number) => {
     if (!c || !master) {
         return;
     }
-    if (level === muzakLevel) {
+    if (level === muzakLevel || (level > 0 && level === muzakWant)) {
+        return;
+    }
+    if (smooth && level > 0 && muzakLevel > 0) {
+        muzakWant = level;
         return;
     }
     muzakStop();
@@ -2115,11 +2265,18 @@ export const setMusic = (level: number) => {
     muzakLevel = level;
     // a pause (or another level) does not send the piece back to its first bar: it goes on where it was, from the beginning of that bar
     muzakStep = 0;
+    muzakRoom(c, level);
+    muzakNext = c.currentTime + 0.1;
+    muzakPump(c);
+    muzakTimer = window.setInterval(() => muzakPump(c), 250);
+};
+/** the room the music plays in: the dry bus and the echo of this level */
+const muzakRoom = (c: AudioContext, level: number) => {
     // a little echo (a delay with a dull repeat), in time with the beat, makes it a room and not a beep; only the notes that ask for it go
     // through it (in the Satie piece the left hand, in the arpeggio everything)
     const out = c.createGain();
     out.gain.value = 0.56; // the whole music a little softer (0.7 less 20%)
-    out.connect(master);
+    out.connect(master!);
     const echo = c.createGain();
     echo.gain.value = 1;
     const delay = c.createDelay(2);
@@ -2138,12 +2295,9 @@ export const setMusic = (level: number) => {
     const wet = c.createGain();
     wet.gain.value = 0.56;
     dull.connect(wet);
-    wet.connect(master);
+    wet.connect(master!);
     muzakOut = out;
     muzakEcho = echo;
-    muzakNext = c.currentTime + 0.1;
-    muzakPump(c);
-    muzakTimer = window.setInterval(() => muzakPump(c), 250);
 };
 
 /** choose the piece of the elevator music (it begins again from its first bar) */
@@ -2160,6 +2314,22 @@ export const setPiece = (p: PieceId) => {
     notify();
     if (was > 0) {
         setMusic(was);
+    }
+};
+
+/** the tower goes to sleep (Bedtime): everything that sounds fades out together, over this many seconds, and stays silent */
+export const sleepSounds = (seconds: number) => {
+    asleep = true;
+    if (master && ctx) {
+        holdAt(master.gain, ctx.currentTime);
+        master.gain.setTargetAtTime(0, ctx.currentTime, seconds / 4);
+    }
+};
+/** and wakes up again (the menu, a new run) */
+export const wakeSounds = () => {
+    if (asleep) {
+        asleep = false;
+        apply();
     }
 };
 

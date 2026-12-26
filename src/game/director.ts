@@ -190,6 +190,7 @@ export interface DayState {
     floorWaiting?: number[]; // how many people wait on every floor now: no floor gets more than FLOOR_CAP of them
     mu?: number; // the throughput of the building now, people per minute (throughput.ts); without it nothing is thinned (the tests)
     broken: boolean; // a car is already out of service
+    gentle?: boolean; // Bedtime (bedtime.ts): no fire alarm
     alarmActive: boolean;
     lastAlarmAt: number; // seconds of the run, -9999 = never
     maintenance: number; // level of the maintenance contract
@@ -302,7 +303,7 @@ export const planTick = (s: DayState, rnd: () => number): DayPlan => {
             noted(pace, next.id, t);
         }
     }
-    plan.alarm = era.alarms && toHush > 45 && !nearGrowth(t) && !s.alarmActive && t > 60 && !s.plan.events.some(e => e.id === "power" && Math.abs(e.t - t) < APART_S) && toolReady("alarm", s.lastAlarmAt, t) && rnd() < (tickMs * bored) / 150000 && (!pace || paceLoad(pace, t) < HOLD_ABOVE);
+    plan.alarm = !s.gentle && era.alarms && toHush > 45 && !nearGrowth(t) && !s.alarmActive && t > 60 && !s.plan.events.some(e => e.id === "power" && Math.abs(e.t - t) < APART_S) && toolReady("alarm", s.lastAlarmAt, t) && rnd() < (tickMs * bored) / 150000 && (!pace || paceLoad(pace, t) < HOLD_ABOVE);
     if (pace && plan.alarm) {
         noted(pace, "alarm", t);
     }
