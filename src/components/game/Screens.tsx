@@ -145,25 +145,7 @@ export const MenuScreen: React.FC<{
             <Btn primary style={{ width: "100%", fontSize: FS.lg, padding: `${SP[3]}px ${SP[4]}px` }} onClick={() => onStart()}>
                 <PlayIcon size={15} /> Start
             </Btn>
-            {/* the mode to fall asleep to: not a difficulty, so it has a button of its own */}
-            <NightBtn style={{ marginTop: SP[2] }} onClick={() => onBedtime()}>
-                <SnoozeIcon size={46} />
-                <span>
-                    <b>{BEDTIME_NAME}</b>
-                    <small>Long nights, nothing to lose, and in half an hour the tower falls asleep.</small>
-                </span>
-            </NightBtn>
-            <Disclosure style={{ borderTop: 0 }} aria-expanded={night} aria-controls="bedtime-rules" onClick={() => setNight(n => !n)}>
-                How {BEDTIME_NAME} works <span aria-hidden>▾</span>
-            </Disclosure>
-            {night ? (
-                <HowTo id="bedtime-rules">
-                    {HOW_BEDTIME.map(line => (
-                        <li key={line}>{line}</li>
-                    ))}
-                </HowTo>
-            ) : null}
-            <Disclosure id="rules-toggle" aria-expanded={rules} aria-controls="rules" onClick={() => setRules(r => !r)}>
+            <Disclosure id="rules-toggle" style={{ borderTop: 0 }} aria-expanded={rules} aria-controls="rules" onClick={() => setRules(r => !r)}>
                 How to play <span aria-hidden>▾</span>
             </Disclosure>
             {rules ? (
@@ -179,6 +161,24 @@ export const MenuScreen: React.FC<{
                         strategy for the next stage. Get through the last stage and the tower is complete. If satisfaction hits zero, you play that stage again.
                     </Small>
                 </div>
+            ) : null}
+            {/* the mode to fall asleep to: not a difficulty, so it has a button of its own */}
+            <NightBtn style={{ marginTop: SP[3] }} onClick={() => onBedtime()}>
+                <SnoozeIcon size={46} />
+                <span>
+                    <b>{BEDTIME_NAME}</b>
+                    <small>Long nights, nothing to lose, and in half an hour the tower falls asleep.</small>
+                </span>
+            </NightBtn>
+            <Disclosure style={{ borderTop: 0 }} aria-expanded={night} aria-controls="bedtime-rules" onClick={() => setNight(n => !n)}>
+                How {BEDTIME_NAME} works <span aria-hidden>▾</span>
+            </Disclosure>
+            {night ? (
+                <HowTo id="bedtime-rules">
+                    {HOW_BEDTIME.map(line => (
+                        <li key={line}>{line}</li>
+                    ))}
+                </HowTo>
             ) : null}
             <div style={{ height: SP[3] }} />
             <Btn small style={{ width: "100%" }} onClick={() => onCatalog()}>
