@@ -6,6 +6,8 @@ import { Btn, SliderField, Tile } from "../ui";
 import { BoltIcon, BookIcon, CartIcon, CoinIcon, LockIcon, MoonIcon, PauseIcon, PlayIcon, SpeakerIcon, StarIcon, SunIcon } from "./icons";
 import { DoorIcon } from "./DoorIcon";
 import { HappeningArt } from "../floor/Happenings";
+import { Plant } from "../floor/scenes";
+import { floorColor } from "../../palette";
 import { Bike, CatPet, catImg } from "../stickman/NewLooks";
 import { SkyWindow } from "../floor/FloorStyled";
 import { Portrait, StillStyle } from "./CatalogPortrait";
@@ -89,10 +91,27 @@ const CatArt: React.FC<{ coat: number; run?: boolean }> = ({ coat, run }) => (
         </CatPet>
     </span>
 );
-// the bike as he walks it, its wheels turning (Bike data-roll)
+// the wall of the ground floor (the lobby the drill, the leak and the watering are shown in)
+const GROUND_WALL = floorColor({ numberOfFloors: 2, floorNumber: 0 });
+// the gardener's watering as the building shows it: a plant of the lobbies (Plant, model 0) with his green can tilted over it and the water
+// running from the spout onto the leaves, held still, twice the size of the building
+const WateringArt: React.FC = () => (
+    <span style={{ position: "relative", display: "inline-block", width: 44, height: 44, borderRadius: 4, background: GROUND_WALL, overflow: "hidden" }}>
+        <span style={{ position: "absolute", left: 0, top: 0, width: 29, height: 29, transform: "scale(1.5)", transformOrigin: "0 0" }}>
+            {/* (zIndex auto: the stream of water is drawn over the leaves) */}
+            <Plant model={0} watered={0} style={{ left: 20, zIndex: "auto" }} />
+            <span style={{ position: "absolute", left: 1, top: 3, width: 12, height: 8, transform: "rotate(28deg)", transformOrigin: "30% 80%" }}>
+                <i style={{ position: "absolute", left: 0, bottom: 0, width: 7, height: 6, background: "#3d8b6a", borderRadius: 1 }} />
+                <i style={{ position: "absolute", left: 6, bottom: 3, width: 6, height: 2, background: "#3d8b6a", transform: "rotate(-25deg)" }} />
+            </span>
+            <i style={{ position: "absolute", left: 13, top: 8, width: 2, height: 8, borderRadius: 1, background: "repeating-linear-gradient(#e6f7ff 0 2px, #3fa7e8 2px 3px)", boxShadow: "0 0 2px 0.5px rgba(111, 200, 255, 0.9)" }} />
+        </span>
+    </span>
+);
+// the cyclist's bike on its own, without him (the yellow frame, Bike data-v 3)
 const BikeArt: React.FC = () => (
     <span style={{ position: "relative", display: "inline-block", width: 44, height: 26 }}>
-        <Bike data-v={1} data-roll="" style={{ left: 0, top: 0 }}>
+        <Bike data-v={3} style={{ left: 0, top: 0 }}>
             <b />
             <s />
         </Bike>
@@ -148,7 +167,7 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
     // the world
     windowOpen: <BuildingWindow />,
     bulb: <span style={{ fontSize: 28 }}>💡</span>,
-    plant: <span style={{ fontSize: 28 }}>🌱</span>,
+    plant: <WateringArt />,
     balloon: <span style={{ fontSize: 28 }}>🎈</span>,
     ufo: <span style={{ fontSize: 28 }}>🛸</span>,
     bird: <span style={{ fontSize: 28 }}>🐦</span>,
@@ -159,25 +178,44 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
     meow: <CatArt coat={0} />,
     catangry: <CatArt coat={0} run />,
     purr: <Portrait id="catlady" known compact />,
-    bell: <Portrait id="cyclist" known compact />,
+    bell: <BikeArt />,
     freewheel: <BikeArt />,
     snore: <Portrait id="sleeper" known compact />
 };
 
 const GROUPS: Array<{ title: string; ids: string[] }> = [
-    { title: "The elevators", ids: ["ding", "doorOpen", "alarm", "powerCut", "powerOn", "repair"] },
+    // Three kinds, never by when a sound was added: what tells the player something from outside the building (the news, the coins, the
+    // shop), what answers the player's own moves in the game, and everything the world of the game makes. The world is one grid, in an order
+    // that keeps the neighbors together: the elevators, the building, the people, the things they carry, the animals, the sky.
+    { title: "Notifications", ids: ["surge", "good", "bad", "satLow", "satBack", "coin", "afford", "newItem", "grow"] },
     { title: "Your actions", ids: ["send", "deny", "cheer", "lift", "drop", "engineer", "toggle"] },
-    { title: "Shop and news", ids: ["surge", "good", "bad", "satLow", "satBack", "coin", "afford", "newItem", "grow"] },
-    // grouped by where the sound comes from, never by when it was added
-    { title: "The people", ids: ["sneeze", "scream", "gas", "laugh", "yawn", "whistle", "greet", "jump", "snore", "bell", "freewheel", "plug", "charge"] },
-    { title: "Animals", ids: ["bark", "meow", "catangry", "purr", "bird", "bat"] },
-    { title: "The building", ids: ["windowOpen", "bulb", "plant", "drill", "drip"] },
-    { title: "Outside", ids: ["balloon", "ufo"] }
+    {
+        title: "In the game world",
+        ids: [
+            "ding", "doorOpen", "repair",
+            "alarm", "powerCut", "powerOn", "windowOpen", "bulb", "plant", "drill", "drip",
+            "sneeze", "scream", "gas", "laugh", "yawn", "whistle", "greet", "jump", "snore",
+            "bell", "freewheel", "plug", "charge",
+            "bark", "meow", "catangry", "purr",
+            "bird", "bat", "balloon", "ufo"
+        ]
+    }
 ];
 
 /** Every sound that can be discovered (samples still missing are left out). */
 export const HEARABLE: string[] = GROUPS.flatMap(g => g.ids).filter(id => id !== "plug" && id !== "charge");
 
+// the name under the picture of a tile: always two lines tall (a longer name is cut after the second), so that a name on two lines does not move its picture
+const NAME_BOX: React.CSSProperties = {
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 2,
+    overflow: "hidden",
+    height: Math.ceil(FS.sm * 1.25 * 2),
+    fontSize: FS.sm,
+    color: T.muted,
+    lineHeight: 1.25
+};
 const heading: React.CSSProperties = { margin: `${SP[5]}px 0 ${SP[2]}px`, fontSize: FS.lg, fontWeight: 600, color: T.text };
 const grid = (min: number): React.CSSProperties => ({ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))`, gap: SP[2] });
 export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) => {
@@ -314,15 +352,18 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
                                 return (
                                     <Tile
                                         key={id}
+                                        style={{ justifyContent: "flex-start", gap: SP[2] }}
                                         title={known ? (synth(id) ? synth(id)!.use : nameOf(id)) : "You have not heard this one yet"}
                                         lit={lit === id}
                                         disabled={!known}
                                         onClick={() => press(id)}
                                     >
-                                        <span style={{ height: 58, display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1, filter: known ? "none" : "brightness(0) opacity(0.45)" }}>
+                                        {/* the picture stands still (pstill: every animation inside is held on one frame) in a box of its own height, and
+                                            the name has room for two lines, so that every tile of the grid has its picture at the same height */}
+                                        <span className="pstill" style={{ height: 58, flex: "none", display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1, filter: known ? "none" : "brightness(0) opacity(0.45)" }}>
                                             {SYMBOL[id] || <span style={{ fontSize: 28 }}>{ICON[id] || "🔊"}</span>}
                                         </span>
-                                        <span style={{ fontSize: FS.sm, color: T.muted, lineHeight: 1.25 }}>{known ? nameOf(id) : <Veil />}</span>
+                                        <span style={NAME_BOX}>{known ? nameOf(id) : <Veil />}</span>
                                     </Tile>
                                 );
                             })}

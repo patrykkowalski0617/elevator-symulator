@@ -10,13 +10,13 @@ import { FS, R, SP, T } from "./theme";
 
 // The babble of the people: every press plays another conversation (a joke or a chat from the line) between two voices, one on each side.
 // "Again" plays the same one, so that the two voices can be compared on the same words: "Pixienglish" (English said sound by sound, voice.ts)
-// and "Squeakish" (the first, all-cartoon babble, voiceOld.ts). The player sees only these names, never "old" or "new".
+// and "Squeakish" (all-cartoon squeaks, voiceOld.ts). The player sees only these names, never "old" or "new".
 const ALL = [...JOKES, ...CHATS];
 
 /** what the player is told about each voice */
 const ABOUT = {
     new: "The voice of the game: the words of the bubble said the way English sounds, by a little cartoon mouth.",
-    old: "The first voice: pure cartoon squeaks, no English in it at all."
+    old: "Pure cartoon squeaks: no English in it at all."
 };
 
 // the box of the demo: the choice and the buttons on one row, the conversation below, as speech bubbles from the left and the right

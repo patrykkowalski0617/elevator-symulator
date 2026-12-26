@@ -9,6 +9,7 @@ import { hasSample, playAt, stopSound } from "../../game/sound";
 import { catCoat } from "../../game/curiosities";
 import { CAT_COATS, catImg } from "../stickman/NewLooks";
 import { BUILDING } from "../../layers";
+import { floorColor } from "../../palette";
 
 // THE NEW SCENES OF A LOBBY (SCENES_PLAN.md): the neighbor who drills behind the wall, the leak from the flat above, the lost cat.
 // The simulation does what counts (the line that loses patience, the plumber who rides, the cat that comes home: engine.ts and curiosities.ts);
@@ -406,15 +407,18 @@ export const wallMid = (width: number, side: "left" | "right", windows: number[]
 };
 
 /** the picture of a sound of these scenes in the sounds tab of the catalog: the very pieces the lobby draws (SoundsPanel.tsx), on a patch of wall */
+// the tile of the sounds tab: a piece of the yellow wall of the ground floor, held still (the drops are drawn where they are in mid-fall)
+const ART_WALL = floorColor({ numberOfFloors: 2, floorNumber: 0 });
+const STILL_DROP = (y: number): React.CSSProperties => ({ animation: "none", opacity: 1, width: 3, height: 5, transform: `translateY(${y}px)` });
 export const HappeningArt: React.FC<{ kind: "drill" | "drip" }> = ({ kind }) => (
-    <span style={{ position: "relative", display: "inline-block", width: 44, height: 44, borderRadius: 4, background: "#8d8a62", overflow: "hidden" }}>
+    <span style={{ position: "relative", display: "inline-block", width: 44, height: 44, borderRadius: 4, background: ART_WALL, overflow: "hidden" }}>
         {kind === "drip" ? (
             <>
                 <Stain data-v={2} data-wet="" style={{ left: 22 }} />
-                <Drips style={{ left: 22, ["--drop" as any]: "30px" } as React.CSSProperties}>
-                    <i />
-                    <i />
-                    <i />
+                <Drips style={{ left: 22 }}>
+                    <i style={STILL_DROP(3)} />
+                    <i style={STILL_DROP(13)} />
+                    <i style={STILL_DROP(23)} />
                 </Drips>
                 <Bucket style={{ left: 22 }} />
             </>
