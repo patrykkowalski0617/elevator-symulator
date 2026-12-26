@@ -1,8 +1,10 @@
-import React from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { BUILDING } from "../../layers";
 import { floorColor, floorEdgeColor } from "../../style_mixin";
+import { SkyWindow } from "../floor/FloorStyled";
+import { windowOf, windowVars } from "../floor/WallWear";
 
 // THE NEW FLOOR COMES DOWN FROM THE SKY. When the tower grows, the new floor is not simply there: a whole slab of a floor (the walls of the
 // flats, the dark shafts between them) is lowered on two crane cables from high above, slows down, sets down on the top of the building with a
@@ -81,19 +83,6 @@ const Flat = styled.div`
     flex: 1;
     position: relative;
 `;
-/* the windows of the flats, as on the floors of the game: a light frame, the panes and the bars */
-const Win = styled.i`
-    position: absolute;
-    top: 26%;
-    width: 9%;
-    max-width: 26px;
-    height: 34%;
-    transform: translateX(-50%);
-    box-sizing: border-box;
-    border: 2px solid #d5dae0;
-    background: linear-gradient(90deg, transparent 46%, #d5dae0 46% 54%, transparent 54%), linear-gradient(0deg, transparent 46%, #d5dae0 46% 54%, transparent 54%), #6f8094;
-    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
-`;
 const Shafts = styled.div`
     background: #26282e;
     box-shadow: inset 2px 0 0 #1a1b1f, inset -2px 0 0 #1a1b1f;
@@ -115,6 +104,21 @@ const Puff = styled.i`
  */
 export const FloorDrop: React.FC<{ floors: number; shaftsW: string; onLanded: () => void }> = ({ floors, shaftsW, onLanded }) => {
     const top = floors - 1;
+    // the windows are the very windows this floor will have (Floor.tsx: the same places, the same size, the same look of the run)
+    const left = useRef<HTMLDivElement>(null);
+    const [dim, setDim] = useState({ w: 300, h: 60 });
+    useLayoutEffect(() => {
+        if (left.current) {
+            setDim({ w: left.current.offsetWidth, h: left.current.offsetHeight });
+        }
+    }, []);
+    const roomy = dim.w >= 200;
+    const winScale = Math.min(1, Math.max(0.45, (dim.h - 4) / 52), Math.max(0.45, (dim.w * 0.24) / 26));
+    const winBottom = Math.round(Math.min(24, Math.max(10, dim.h - 4 - 30 * winScale - 6)));
+    const wins = (side: "left" | "right") =>
+        (side === "left" ? (roomy ? [32, Math.min(72, ((dim.w - 4 - 6 - 13) / dim.w) * 100)] : []) : roomy ? [12, 54] : [38]).map((at, n) => (
+            <SkyWindow key={n} at={at} style={{ ...windowVars(windowOf(top, side, n)), transform: `scale(${winScale})`, transformOrigin: "50% 100%", bottom: winBottom }} />
+        ));
     const wall = floorColor({ numberOfFloors: floors, floorNumber: top });
     const edge = floorEdgeColor({ numberOfFloors: floors, floorNumber: top });
     const face = {
@@ -130,15 +134,11 @@ export const FloorDrop: React.FC<{ floors: number; shaftsW: string; onLanded: ()
                 }
             }}
         >
-            <Flat style={face}>
-                <Win style={{ left: "30%" }} />
-                <Win style={{ left: "72%" }} />
+            <Flat style={face} ref={left}>
+                {wins("left")}
             </Flat>
             <Shafts style={{ width: shaftsW }} />
-            <Flat style={face}>
-                <Win style={{ left: "28%" }} />
-                <Win style={{ left: "70%" }} />
-            </Flat>
+            <Flat style={face}>{wins("right")}</Flat>
             <Puff style={{ left: "8%" }} />
             <Puff style={{ left: "50%" }} />
             <Puff style={{ left: "92%" }} />

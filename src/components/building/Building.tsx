@@ -61,8 +61,9 @@ export const BuildingView: React.FC<{ demo?: number; bare?: boolean; wx?: Resolv
                     <Roof wx={wx} compact={!!bare} />
                 </RoofLift>
             )}
-            {dropping ? <FloorDrop key={real.numberOfFloors} floors={real.numberOfFloors} shaftsW={`calc(${carWidth} * ${numberOfCars})`} onLanded={() => setShown(real.numberOfFloors)} /> : null}
             <Sky>
+                {/* the new floor comes down inside the sky: its windows show the same sky as the windows of the floors */}
+                {dropping ? <FloorDrop key={real.numberOfFloors} floors={real.numberOfFloors} shaftsW={`calc(${carWidth} * ${numberOfCars})`} onLanded={() => setShown(real.numberOfFloors)} /> : null}
                 {xmas ? <XmasWalls numberOfFloors={numberOfFloors} /> : null}
                 {xmas && !demo ? (
                     // the lights of the roof go up with the roof (RoofLift above)
