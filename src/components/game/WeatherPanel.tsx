@@ -159,7 +159,7 @@ export const WeatherPanel: React.FC<{ stickTop: number; wide?: boolean }> = ({ s
             <div style={wide ? { flex: 1, minWidth: 0 } : undefined}>
             <Small style={{ marginTop: SP[2] }}>
                 The sky behind the tower has seasons and weather. It colors the hills, the light in the windows, the roof and the foot of the house, and it decides what
-                flies by. A weather lasts a few hours of the clock on the wall and then changes slowly into the next one. It never changes how the tower works.
+                flies by. A weather lasts a few hours of the clock on the wall and then changes slowly into the next one. The lamps of the tower go on when it gets dark outside. It never changes how the tower works.
             </Small>
 
             <div style={box}>

@@ -1,5 +1,6 @@
 import React, { useContext } from "react";
 import { ShaftSlowContext } from "../../context";
+import { lampsOn } from "../../game/weather";
 import { useWeather } from "../../game/weatherStore";
 
 /**
@@ -20,11 +21,11 @@ const grayed = (c: string, gloom: number): string => {
     return `rgb(${m(r, l * 0.96 + 26)}, ${m(g, l + 30)}, ${m(b, l * 1.1 + 40)})`;
 };
 
-export const skyVars = (hour: number, gloom = 0): React.CSSProperties => {
+export const skyVars = (hour: number, gloom = 0, dayH?: number): React.CSSProperties => {
     if (hour < 0) {
         return {};
     }
-    const dark = hour < 6.3 || hour >= 17.7; // the sun is down: lamps on, gray windows
+    const dark = lampsOn(hour, dayH); // the sun is down: lamps on, gray windows
     return {
         "--sky-on": "block",
         "--night": dark ? 1 : 0,
@@ -53,9 +54,11 @@ const BuildingSky: React.FC = ({ children }) => {
     const gloom = sim.timeS >= 0 ? Math.round(Math.min(1, wx.fx.gray * 1.1 + wx.fx.deck * 0.3 + wx.fx.dust * 0.3) * 4) / 4 : 0;
     const out = sim.powerMs > 0;
     // by day the windows (the sun) do not need power: only the lamps die, the daylight stays
-    const daylight = sim.clockH >= 6.3 && sim.clockH < 17.7;
+    // the lamps follow the sky outside (the length of the day of the season), not the clock; the buildings of the catalog have no weather
+    const dayH = sim.timeS >= 0 ? wx.dayH : undefined;
+    const daylight = sim.clockH >= 0 && !lampsOn(sim.clockH, dayH);
     return (
-        <div style={{ display: "contents", ...skyVars(sim.clockH, gloom), ...(out ? (daylight ? { ...deadVars, "--day": 1 } : deadVars) : null) }}>
+        <div style={{ display: "contents", ...skyVars(sim.clockH, gloom, dayH), ...(out ? (daylight ? { ...deadVars, "--day": 1 } : deadVars) : null) }}>
             {children}
         </div>
     );

@@ -1830,7 +1830,7 @@ const RAIN_TRIM = 0.12005;
  * filters elsewhere: the wind and the snow higher, the rain lower and rounder (a soft hush, not a sharp hiss). The levels are set so that the three are about
  * as loud as each other through such a speaker, and quieter than the elevator music. No nodes are added: only the numbers differ.
  */
-const PHONE_WEATHER = { rain: 0.022, wind: 0.05, snow: 0.03 };
+const PHONE_WEATHER = { rain: 0.022, wind: 0.05, snow: 0.03, thunder: 0.05 };
 /** the level of a weather bed on this device: `desk` is the one for a computer */
 const weatherLevel = (bed: keyof typeof PHONE_WEATHER, intensity: number, desk: number): number =>
     isTouch() ? PHONE_WEATHER[bed] * (steady(intensity) / WEATHER_LEVEL) : desk;
@@ -1959,7 +1959,8 @@ export const thunder = (km = 3) => {
     }
     const now = c.currentTime;
     const near = Math.max(0, 1 - km / 3.5);
-    const peak = WEATHER_LEVEL * 1.15 * (0.9 + 0.1 / (1 + km * 0.5)); // (a roll swells and dies away by its nature; its peak is about the level of the weather)
+    const phone = isTouch(); // (a roll below 600 Hz is silent on the speaker of a phone: there it rolls higher)
+    const peak = (phone ? PHONE_WEATHER.thunder : WEATHER_LEVEL * 1.15) * (0.9 + 0.1 / (1 + km * 0.5)); // (a roll swells and dies away by its nature; its peak is about the level of the weather)
     const len = Math.min(6.5, 2.8 + km * 0.55);
     const src = c.createBufferSource();
     src.buffer = noiseOf(c);
@@ -1967,8 +1968,8 @@ export const thunder = (km = 3) => {
     src.playbackRate.value = 0.6;
     const lp = c.createBiquadFilter();
     lp.type = "lowpass";
-    lp.frequency.setValueAtTime(620 / (1 + km * 0.28), now);
-    lp.frequency.exponentialRampToValueAtTime(60, now + len);
+    lp.frequency.setValueAtTime((phone ? 1700 : 620) / (1 + km * (phone ? 0.12 : 0.28)), now);
+    lp.frequency.exponentialRampToValueAtTime(phone ? 450 : 60, now + len);
     const g = c.createGain();
     g.gain.setValueAtTime(0.0001, now);
     g.gain.linearRampToValueAtTime(peak, now + 0.3 + km * 0.05);

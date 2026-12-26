@@ -8,6 +8,8 @@ import {
     skyHour,
     windDirection,
     isCold,
+    lampsOn,
+    sceneLit,
     weatherTempC,
     flies,
     resolveWeather,
@@ -188,4 +190,25 @@ test("the conditions agree with the sky: a storm is heavy rain with thunder and 
     expect(at("rain", "summer").wetGround).toBe(true);
     expect(at("sunny", "summer").precip).toBe("none");
     expect(at("blizzard", "winter").feelsC).toBeLessThan(resolveWeather({ ...DEFAULT_SETTINGS, source: "fixed", fixed: "winter" }, 75, 3, new Date(2026, 5, 1), { weather: "blizzard" }).tempC);
+});
+
+test("the lamps follow the sky of the season, and no lamp burns out by the daylight of the sky", () => {
+    // the catalog (12 hours of day) keeps the hours it always had
+    expect([6.2, 6.4, 12, 17.6, 17.8, 23].map(h => lampsOn(h))).toEqual([true, false, false, false, true, true]);
+    expect(lampsOn(17, dayLength("winter"))).toBe(true);
+    expect(lampsOn(18.5, dayLength("summer"))).toBe(false);
+    SEASONS.forEach(s =>
+        [false, true].forEach(cold => {
+            const dayH = dayLength(s.id, cold);
+            for (let h = 0; h < 24; h += 0.1) {
+                const sh = skyHour(h, dayH);
+                if (sh > 6.3 && sh < 17.7) {
+                    expect(sceneLit("bulb", h, dayH)).toBe(false);
+                    expect(sceneLit("window", h, dayH)).toBe(true);
+                }
+            }
+            // and it can still happen in every season, in its own hours (21-24)
+            expect(sceneLit("bulb", 23, dayH)).toBe(true);
+        })
+    );
 });

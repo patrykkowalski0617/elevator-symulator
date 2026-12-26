@@ -12,7 +12,6 @@ import { hourAt } from "../../game/clock";
 import { Fx, Resolved, SeasonId, skyHour, snowCover } from "../../game/weather";
 import { Strike, emitStrike, nextStrike, publishWeather, rollWeatherSeed, useWeather, useWeatherSettings } from "../../game/weatherStore";
 import { Deck, StrikeLayer, WeatherFront, heatTremble } from "./WeatherLayers";
-import { isTouch } from "../../screen";
 import { thunder } from "../../game/sound";
 import { PAGE, PREVIEW } from "../../layers";
 
@@ -347,7 +346,7 @@ const useStorm = (stormy: boolean, global: boolean, hears: boolean): Strike | nu
                 if (global) {
                     emitStrike(s);
                 }
-                if (hearsRef.current && !isTouch() && window.innerWidth > 820) {
+                if (hearsRef.current) {
                     timers.push(window.setTimeout(() => thunder(s.km), Math.min(14, s.km * 2.94) * 1000));
                 }
             }

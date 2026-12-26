@@ -28,7 +28,7 @@ import { launchSurprise } from "./surprises";
 import { SceneRoom, newSceneRoom, lobbyCrowd, windowCrowd, roomBlocks, SCENE_ROOM_S, SEEK_GIVE_UP_S, EXEMPT } from "../../game/sceneroom";
 import { AutoMemory, Story, newStory, callOldMan, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
 import { AMBIENT_EVENT, pickAmbient } from "./AmbientLife";
-import { flies } from "../../game/weather";
+import { flies, sceneLit } from "../../game/weather";
 import { currentWeather } from "../../game/weatherStore";
 import { rec, sample } from "../../game/telemetry";
 import { moodOf, powerReady, restorePower, spawn } from "../../simulation/engine";
@@ -301,7 +301,10 @@ const beat = (d: HeartbeatDeps) => {
             markSeen("cur:cat");
         }
     };
-    const drawn = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isDark(hourAt(t)), Math.random, paceLoad(pace, t), id => canApplyCuriosity(sim, id) && workerFree(id, workerBusy) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), seenBefore, g.satisfaction, hourAt(t));
+    // a lamp burns out only while the lamps are on, and they follow the sky (lampsOn)
+    const skyNow = currentWeather();
+    const lit = (id: string) => sceneLit(id, hourAt(t), skyNow ? skyNow.dayH : undefined);
+    const drawn = t < (run.current.quietUntil || 0) ? null : planCuriosity(cur, t, isDark(hourAt(t)), Math.random, paceLoad(pace, t), id => lit(id) && canApplyCuriosity(sim, id) && workerFree(id, workerBusy) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), seenBefore, g.satisfaction, hourAt(t));
     // the scheduler draws "the lost cat": what plays is its next episode
     const curId = drawn === "cat" ? CAT_EPISODES[catEpisode()] : drawn;
     if (oldManDue(t, run.current.liftAt === undefined ? -9999 : run.current.liftAt, TICK_MS, Math.random)) {
@@ -377,7 +380,7 @@ const beat = (d: HeartbeatDeps) => {
         if (!sk.spot || crowd(best.floor, best.side) < crowd(sk.spot.floor, sk.spot.side)) {
             sk.spot = best;
         }
-        if (t - sk.since > SEEK_GIVE_UP_S || offHours(sk.id, hourAt(t))) {
+        if (t - sk.since > SEEK_GIVE_UP_S || offHours(sk.id, hourAt(t)) || !lit(sk.id)) {
             // no fitting place for a minute: this scene does not happen now (the building is never emptied for it); and a scene that waited past its
             // hours (hours.ts) is dropped too: the lamp breaks only while the lamps are on, the painter does not start at midnight
             room.seeking = undefined;

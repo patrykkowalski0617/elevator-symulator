@@ -7,7 +7,7 @@
 //  - what falls from the sky depends on the season: snow only in winter, thunderstorms mostly in the warm half of the year, fog in spring and autumn.
 //  - the weather is not drawn anew every minute: a front stays for hours and then goes over into the next one. Here: a weather lasts a few hours of
 //    the clock on the wall (one slot is 6 hours; it stays for the next slot with a 45% chance) and the sky changes slowly from one to the next.
-import { DAY_START_H, ENDLESS_S_PER_H } from "./clock";
+import { DAY_START_H, ENDLESS_S_PER_H, isDark } from "./clock";
 import { Country, findCountry } from "./countries";
 
 export type SeasonId = "spring" | "summer" | "autumn" | "winter" | "wet" | "dry";
@@ -358,7 +358,7 @@ export const mixFx = (a: Fx, b: Fx, t: number): Fx => {
     return out;
 };
 
-// ---- the length of the day (only of the sky: the clock, the rush hours and the lamps of the game keep their own hours) ----------------------------
+// ---- the length of the day (only of the sky and the lamps: the clock and the rush hours of the game keep their own hours) ----------------------------
 
 /** the hours of daylight of a season: long in the summer, short in the winter, even near the equator. Far in the north (the "cold" countries) it is more extreme */
 export const dayLength = (season: SeasonId, cold = false): number => {
@@ -389,6 +389,15 @@ export const skyHour = (hour: number, dayH: number): number => {
     const n = h >= set ? h - set : h + 24 - set;
     return (18 + (n / (24 - dayH)) * 12) % 24;
 };
+
+/**
+ * THE LAMPS ARE ON: when it is dark outside, in the sky the player sees, not at an hour of the clock (in the winter from about 16:00, in the summer from
+ * about 19:30). The one rule for the lamps of the tower, its windows, the moon next to the clock and the lamp that burns out. Without a day length (the
+ * little buildings of the catalog, which have no weather) the day is 12 hours.
+ */
+export const lampsOn = (hour: number, dayH = 12): boolean => isDark(skyHour(hour, dayH));
+/** may this scene play under this sky? A lamp burns out only while the lamps are on */
+export const sceneLit = (id: string, hour: number, dayH?: number): boolean => id !== "bulb" || lampsOn(hour, dayH);
 
 // ---- the temperature (for whatever has to dress for the weather: hats, scarves) ---------------------------------------------------------------
 

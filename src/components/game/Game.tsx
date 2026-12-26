@@ -58,6 +58,7 @@ import { isMuted, onSoundChange, play, setMuted, setSoundFrozen } from "../../ga
 import { LAB_TOAST_EVENT } from "../../game/uievents";
 import { loadProgress, saveProgress, Progress } from "../../game/storage";
 import { usePhone, forTouch, isTouch } from "../../screen";
+import { useScreenAwake } from "../../screenAwake";
 import { coachText, newLearned } from "../../game/coach";
 import {
     CoachStrip,
@@ -217,6 +218,7 @@ const Game: React.FC = () => {
     });
     const chosenDifficulty = difficulty;
     const phone = usePhone();
+    useScreenAwake();
     const [toasts, setToasts] = useState<ToastItem[]>([]);
     const [, redraw] = useReducer((n: number) => n + 1, 0);
 
