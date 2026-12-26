@@ -184,13 +184,25 @@ const CloudBody = styled.div`
         animation: none;
     }
 `;
-const Hills = styled.svg<{ trembling: boolean }>`
+const Hills = styled.div<{ trembling: boolean }>`
     position: absolute;
     left: -3%;
     width: 106%;
     bottom: -2%;
-    overflow: visible;
     ${p => (p.trembling ? heatTremble : "")}
+`;
+/* one hill: a plain colour seen through its blurred shape. The blur is in the mask picture, which never changes, so the browser draws it once and keeps it;
+   only the colour changes with the hour (a blurred SVG path was blurred again at every repaint of the sky: on an old phone that was most of the cost of
+   the whole sky). A colour through a blurred shape is the same picture as a blurred shape of that colour. */
+const Hill = styled.i<{ $mask: string }>`
+    position: absolute;
+    inset: 0;
+    -webkit-mask-image: ${p => p.$mask};
+    mask-image: ${p => p.$mask};
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
 `;
 
 // ---- clouds: each one a few overlapping soft blobs, blurred. Far ones are small, high, slow and faint; near ones big and quicker.
@@ -226,6 +238,12 @@ const STARS = Array.from({ length: 110 }, (_, i) => {
 const HILL_FAR = "M0,150 C120,96 250,128 380,104 S620,70 760,112 S940,96 1000,84 L1000,300 L0,300 Z";
 const HILL_MID = "M0,196 C140,150 260,206 420,168 S690,138 820,176 S960,168 1000,160 L1000,300 L0,300 Z";
 const HILL_NEAR = "M0,240 C160,214 300,258 470,232 S760,206 880,236 S970,238 1000,232 L1000,300 L0,300 Z";
+/** the blurred shape of a hill as a mask picture (the farther the blurrier) */
+const hillMask = (d: string, blur: number): string =>
+    `url("data:image/svg+xml,${encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" preserveAspectRatio="none"><filter id="b" x="-5%" y="-30%" width="110%" height="160%"><feGaussianBlur stdDeviation="${blur}"/></filter><path d="${d}" filter="url(#b)"/></svg>`
+    )}")`;
+const HILL_MASKS = [hillMask(HILL_FAR, 9), hillMask(HILL_MID, 5), hillMask(HILL_NEAR, 2.5)];
 
 // ---- the weather and the season on the colors -----------------------------------------------------------------------------
 
@@ -545,21 +563,10 @@ export const LandscapeView: React.FC<ViewProps> = React.memo(({ hour, wx, box, f
                 ))}
             </div>
             {/* the hills: blurred, the farther the blurrier and the hazier (in a heat wave they tremble a little) */}
-            <Hills viewBox="0 0 1000 300" preserveAspectRatio="none" trembling={f.haze > 0.5} style={{ height: "calc(46 * var(--vh))" }}>
-                <defs>
-                    <filter id="ls-b1" x="-5%" y="-30%" width="110%" height="160%">
-                        <feGaussianBlur stdDeviation="9" />
-                    </filter>
-                    <filter id="ls-b2" x="-5%" y="-30%" width="110%" height="160%">
-                        <feGaussianBlur stdDeviation="5" />
-                    </filter>
-                    <filter id="ls-b3" x="-5%" y="-30%" width="110%" height="160%">
-                        <feGaussianBlur stdDeviation="2.5" />
-                    </filter>
-                </defs>
-                <path d={HILL_FAR} fill={css(far)} filter="url(#ls-b1)" />
-                <path d={HILL_MID} fill={css(mid2)} filter="url(#ls-b2)" />
-                <path d={HILL_NEAR} fill={css(near)} filter="url(#ls-b3)" />
+            <Hills data-probe="hills" trembling={f.haze > 0.5} style={{ height: "calc(46 * var(--vh))" }}>
+                <Hill $mask={HILL_MASKS[0]} style={{ background: css(far) }} />
+                <Hill $mask={HILL_MASKS[1]} style={{ background: css(mid2) }} />
+                <Hill $mask={HILL_MASKS[2]} style={{ background: css(near) }} />
             </Hills>
             {/* the weather is only in the sky: it ends where the ground begins */}
             <div data-probe="weather" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: gh, overflow: "hidden" }}>
