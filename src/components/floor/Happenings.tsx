@@ -9,6 +9,7 @@ import { hasSample, playAt, stopSound } from "../../game/sound";
 import { catCoat } from "../../game/curiosities";
 import { CAT_COATS, catImg } from "../stickman/NewLooks";
 import { BUILDING } from "../../layers";
+import { bucketArt, svgBox } from "../../style_mixin/art";
 import { floorColor } from "../../palette";
 
 // THE NEW SCENES OF A LOBBY (SCENES_PLAN.md): the neighbor who drills behind the wall, the leak from the flat above, the lost cat.
@@ -274,11 +275,8 @@ const Pool = styled.div`
 export const Bucket = styled.div`
     position: absolute;
     bottom: 0;
-    width: 9px;
-    height: 8px;
+    ${svgBox(-0.5, -0.4, 9, 8.8, bucketArt(0, 0, "#6fb6e8", false))}
     margin-left: -4.5px;
-    background: linear-gradient(#c7ccd3, #8d949d);
-    clip-path: polygon(0 0, 100% 0, 85% 100%, 15% 100%);
     pointer-events: none;
     z-index: ${BUILDING.staff};
 `;

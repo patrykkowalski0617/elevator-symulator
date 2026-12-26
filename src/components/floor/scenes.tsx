@@ -10,6 +10,7 @@ import { isSoundFrozen, isWhistlerSounding, keepWhistler, panOf, playAt, setWhis
 import { StickManStyled, StickManHead, Hat, PaintKit, FlatCap, HeadGear, Gear, STAIR_X, stairW } from "../stickman/StickManStyled";
 import { lookFor } from "../../game/variety";
 import { BUILDING, PERSON } from "../../layers";
+import { ART, bucketArt, mopArt, svgBox } from "../../style_mixin/art";
 
 // SMALL SCENES IN THE BUILDING. A few of the little surprises (game/curiosities.ts) happen in the building itself: a lamp burns out
 // and somebody changes it, somebody opens a window (and somebody else closes it a minute later), somebody paints the stair railing
@@ -657,48 +658,27 @@ export const Climber = styled.div<{ s: number; up: boolean; d?: number }>`
 // what the cleaner, the gardener hold: a mop (it sweeps), a pot, a watering can
 export const MopKit = styled.i`
     position: absolute;
-    left: 11px;
+    left: 5px;
     /* the pole is held at the hand, below the chin: it must not cover the face (the head ends at 12 px) */
     top: 15px;
-    width: 2px;
-    height: 21px;
-    background: #b08a4a;
+    ${svgBox(-7, 0, 14, 22, mopArt(0, 0, 21.5))}
     transform-origin: 50% 0;
     animation: ${sweep} 0.7s ease-in-out infinite alternate;
     pointer-events: none;
-    &::after {
-        content: "";
-        position: absolute;
-        left: -3px;
-        bottom: -2px;
-        width: 8px;
-        height: 5px;
-        border-radius: 0 0 3px 3px;
-        background: #cfd6dc;
-    }
 `;
 // the cleaner's bucket: in his hand while he walks (s = 0: always), on the floor next to him while he mops
-const bucketCss = `
-    width: 8px;
-    height: 8px;
-    background: linear-gradient(#6fb6e8 0 2px, #8c939c 2px);
-    clip-path: polygon(0 0, 100% 0, 85% 100%, 15% 100%);
-    border-radius: 0 0 2px 2px;
-`;
 export const BucketHand = styled.i<{ s: number }>`
     position: absolute;
-    left: -5px;
-    top: 25px;
-    ${bucketCss}
+    left: -5.4px;
+    top: 21.5px;
+    ${svgBox(-0.4, -3.5, 8.8, 11.9, bucketArt(0, 0, "#6fb6e8"))}
     pointer-events: none;
     ${props => (props.s ? css`animation: ${bucketHand} ${props.s}s linear both;` : "")}
 `;
 export const FloorBucket = styled.div<{ s: number }>`
     position: absolute;
     bottom: 0;
-    ${bucketCss}
-    width: 9px;
-    height: 9px;
+    ${svgBox(-0.5, -0.4, 9, 8.8, bucketArt(0, 0, "#6fb6e8", false))}
     opacity: 0;
     animation: ${bucketFloor} ${props => props.s}s linear both;
     pointer-events: none;
@@ -739,38 +719,21 @@ export const PotKit = styled(Kit)`
     }
 `;
 export const CanKit = styled(Kit)`
-    left: 7px;
+    /* tilted by 40 degrees, the spout ends where the water (WaterBox) starts */
+    left: 2px;
+    top: 19px;
+    ${svgBox(-3, -3, 16, 10, ART.can)}
     opacity: 0;
-    transform-origin: 30% 80%;
+    transform-origin: 6.6px 7px;
     animation: ${canHold} ${props => props.s}s ease-in-out both;
-    &::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        bottom: 0;
-        width: 7px;
-        height: 6px;
-        background: #3d8b6a;
-        border-radius: 1px;
-    }
-    &::after {
-        content: "";
-        position: absolute;
-        left: 6px;
-        bottom: 3px;
-        width: 6px;
-        height: 2px;
-        background: #3d8b6a;
-        transform: rotate(-25deg);
-    }
 `;
 /** the water from the spout of the can onto the plant: a bright stream that runs down (stripes that move), with a splash at its foot; it runs only while the can is tilted */
 const WaterBox = styled.i`
     position: absolute;
     left: 15px;
-    top: 24px;
+    top: 28px;
     width: 3px;
-    height: 12px;
+    height: 8px;
     opacity: 0;
     pointer-events: none;
     z-index: ${PERSON.effect};
@@ -829,11 +792,8 @@ export const Puddle = styled.div`
 export const WetSign = styled.div<{ s: number }>`
     position: absolute;
     bottom: 0;
-    width: 9px;
-    height: 13px;
-    margin-left: -4px;
-    background: #ffd21f;
-    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    ${svgBox(0, 0, 12, 15, ART.wetFloor)}
+    margin-left: -6px;
     pointer-events: none;
     z-index: ${BUILDING.inFront};
     ${props => (props.s ? css`opacity: 0; animation: ${signShow} ${props.s}s linear both;` : "")}

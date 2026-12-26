@@ -4,6 +4,7 @@ import { MAX_FLOOR_PX } from "../building/BuildingStyled";
 import { stairW } from "../stickman/StickManStyled";
 import { WALL_NUMBER_EDGE } from "../../palette";
 import { BUILDING, SASH } from "../../layers";
+import { ART, svgUrl } from "../../style_mixin/art";
 
 export const FloorStyled = styled.div<{
     numberOfFloors: number;
@@ -343,7 +344,7 @@ export const Speaker = styled.div`
     width: 12px;
     height: 6px;
     border-radius: 0 0 4px 4px;
-    background: #3b3f46;
+    background: radial-gradient(circle, #9aa1ab 0 0.45px, transparent 0.6px) 0 0 / 2px 2px, #3b3f46; /* with the holes of the grille */
     border: 1px solid rgba(0, 0, 0, 0.6);
     z-index: ${BUILDING.wall};
     pointer-events: none;
@@ -587,6 +588,16 @@ export const Utility = styled.div`
             background: #f2efe4;
             border-radius: 50% 50% 1px 1px;
         }
+        /* the door handle and the vent at the bottom */
+        &::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(#e3e6ea, #e3e6ea) 10px 12px / 1.4px 3.5px no-repeat, repeating-linear-gradient(#3f4147 0 0.6px, transparent 0.6px 1.6px) 3px 18px / 6px 4px no-repeat;
+        }
         &.gold {
             border-color: #ffd27a;
         }
@@ -597,29 +608,9 @@ export const Utility = styled.div`
         display: block;
         width: 11px;
         height: 14px;
-        background: #35363c;
+        background: ${svgUrl(0, 0, 11, 14, ART.vipKey)} 0 0 / 100% 100% no-repeat, #35363c;
         border: 1px solid #1c1d20;
         border-radius: 2px;
-        &::before {
-            content: "";
-            position: absolute;
-            left: 2px;
-            top: 2px;
-            width: 4px;
-            height: 4px;
-            border: 1px solid #ffd27a;
-            border-radius: 50%;
-        }
-        &::after {
-            content: "";
-            position: absolute;
-            left: 4px;
-            top: 7px;
-            width: 1px;
-            height: 5px;
-            background: #ffd27a;
-            box-shadow: 1px 3px 0 0 #ffd27a;
-        }
     }
     /* group control: one lamp per car */
     s {

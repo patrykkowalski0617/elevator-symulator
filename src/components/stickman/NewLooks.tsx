@@ -2,6 +2,7 @@ import styled from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { emojiSrc } from "../../emoji";
 import { PERSON } from "../../layers";
+import { ART, svgBox } from "../../style_mixin/art";
 
 // THE LOOKS OF THE NEW CHARACTERS (SCENES_PLAN.md): the pizza man, the cyclist, the sleepwalker, the plumber, the lost cat, the two who hold hands.
 // Every variant is a data attribute (data-v), never a prop of the style: a prop that changes would write a new class into the page each time.
@@ -393,42 +394,14 @@ export const NightCap = styled.i`
     }
 `;
 
-/** the plumber: a red wrench in one hand, a toolbox in the other */
+/** the plumber: a steel wrench in one hand, a red toolbox in the other */
 export const PlumberKit = styled.i`
     position: absolute;
-    left: -6px;
-    top: 19px;
-    width: 22px;
-    height: 12px;
+    left: -8px;
+    top: 13px;
+    ${svgBox(-8, 13, 29, 19, ART.plumber)}
     pointer-events: none;
     z-index: ${PERSON.worn};
-    /* the toolbox */
-    &::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        top: 4px;
-        width: 7px;
-        height: 6px;
-        box-sizing: border-box;
-        background: #c62828;
-        border-top: 2px solid #8e1b1b;
-        border-radius: 1px;
-    }
-    /* the wrench */
-    &::after {
-        content: "";
-        position: absolute;
-        right: 1px;
-        top: -1px;
-        width: 2px;
-        height: 11px;
-        background: #b0b7bf;
-        border-top: 3px solid #b0b7bf;
-        border-radius: 1px 1px 0 0;
-        box-shadow: inset 0 0 0 0.5px #5d6670;
-        transform: rotate(-20deg);
-    }
 `;
 /** the plumber's blue bib overalls over his red shirt: the trousers all blue, the bib on the chest, two straps over the shoulders,
  *  two brass buttons and a seam between the legs. The box is the body (in the coordinates of the head: 2..12 across, 14..37 down) */

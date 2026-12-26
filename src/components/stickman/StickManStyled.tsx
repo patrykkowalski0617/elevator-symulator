@@ -4,6 +4,7 @@ import styled, { css } from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { carW, slot, CAR_PAD, INK, socketSide, SOCKET_LEFT, fleet } from "../../layout";
 import { BUILDING, CABIN, PERSON } from "../../layers";
+import { ART, bucketArt, mopArt, svgBox } from "../../style_mixin/art";
 
 // How far from the doors the person number `index` of a crowd stands: `step`
 // pixels apart, but never further than half the lobby, so a big crowd packs
@@ -262,7 +263,8 @@ const moodCss = ({ mood, seed }: { mood?: string; seed: number }) => {
         case "happy":
             return css`
                 animation: ${hop} 0.5s ease-out 2;
-                ${delay}
+                /* it is played once, so it starts a little later for some, never earlier: an earlier start would be over before it is seen */
+                animation-delay: calc(var(--delay) * -0.1);
             `;
         default:
             return "";
@@ -720,66 +722,23 @@ export const PhoneHeld = styled.i<{ left: boolean }>`
     }
 `;
 
-// the shopping: two bags held in front of the body, one on each side, inside the outline of the body (10 px)
+// the shopping: two bags held in front of the body, one on each side
 export const ShoppingBags = styled.i`
     position: absolute;
     left: 0;
-    top: 19px;
-    width: 10px;
-    height: 9px;
+    top: 15px;
+    ${svgBox(0, 15, 14, 14, ART.shopping)}
     z-index: ${PERSON.worn};
     pointer-events: none;
-    &::before,
-    &::after {
-        content: "";
-        position: absolute;
-        top: 0;
-        width: 4px;
-        height: 8px;
-        box-sizing: border-box;
-        background: #c28a54;
-        border-top: 2px solid #8d5f33;
-    }
-    &::before {
-        left: 0;
-    }
-    &::after {
-        right: 0;
-        background: #d7b35a;
-        border-top-color: #9a7a22;
-    }
 `;
 
 // the painter: a bucket in one hand, a brush in the other
 export const PaintKit = styled.i`
     position: absolute;
-    left: -6px;
-    top: 20px;
-    width: 18px;
-    height: 12px;
+    left: -8px;
+    top: 14px;
+    ${svgBox(-8, 14, 29, 20, ART.paint)}
     pointer-events: none;
-    &::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        top: 3px;
-        width: 7px;
-        height: 7px;
-        box-sizing: border-box;
-        background: #8c939c;
-        border-top: 2px solid #d32f2f;
-        border-radius: 0 0 2px 2px;
-    }
-    &::after {
-        content: "";
-        position: absolute;
-        right: 1px;
-        top: 0;
-        width: 3px;
-        height: 11px;
-        background: linear-gradient(#d32f2f 0 4px, #b08a4a 4px);
-        transform: rotate(18deg);
-    }
 `;
 
 export const StickManStyled = styled.div<{ color: string }>`
@@ -1144,6 +1103,16 @@ export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
                       border: 1px solid #333;
                       border-bottom: 0;
                   }
+                  /* the lid and the clasp */
+                  &::after {
+                      content: "";
+                      position: absolute;
+                      left: 0;
+                      top: 0;
+                      width: 100%;
+                      height: 100%;
+                      background: linear-gradient(#f2c14e, #f2c14e) 50% 1.5px / 1.6px 2px no-repeat, linear-gradient(#6e1f17, #6e1f17) 0 2px / 100% 0.6px no-repeat;
+                  }
               `
             : props.kind === "santa"
             ? css`
@@ -1217,50 +1186,21 @@ export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
             ? css`
                   left: 11px;
                   animation: ${pramRock} 1.3s ease-in-out infinite;
-                  bottom: 4px;
+                  bottom: 2px;
                   width: 12px;
                   height: 8px;
-                  background: #e8a0b8;
-                  border-radius: 0 0 6px 6px;
-                  /* two wheels with light hubs, under the basket */
-                  &::after {
-                      content: "";
-                      position: absolute;
-                      left: 0;
-                      bottom: -4px;
-                      width: 12px;
-                      height: 5px;
-                      background: radial-gradient(circle, #e8eaee 0 0.8px, #26262c 1.1px 2.3px, transparent 2.6px) 0 0 / 5px 5px no-repeat,
-                          radial-gradient(circle, #e8eaee 0 0.8px, #26262c 1.1px 2.3px, transparent 2.6px) 100% 0 / 5px 5px no-repeat;
-                  }
                   &::before {
                       content: "";
                       position: absolute;
-                      left: -1px;
-                      top: -5px;
-                      width: 7px;
-                      height: 7px;
-                      border-radius: 7px 7px 0 0;
-                      background: #c97b97;
+                      left: -4px;
+                      top: -7px;
+                      ${svgBox(-4, -7, 17, 19, ART.stroller)}
                   }
               `
             : css`
-                  left: 11px;
-                  bottom: 0;
-                  width: 14px;
-                  height: 13px;
-                  background: #a8794a;
-                  border: 1px solid #5c3d1f;
-                  box-shadow: 0 3px 0 -1px #333;
-                  &::before {
-                      content: "";
-                      position: absolute;
-                      left: 2px;
-                      top: 3px;
-                      width: 8px;
-                      height: 3px;
-                      background: #f2efe4;
-                  }
+                  left: 9.5px;
+                  bottom: -2px;
+                  ${svgBox(-0.8, 0, 18, 20, ART.cart)}
               `}
 `;
 
@@ -1291,22 +1231,9 @@ export const ParcelBox = styled.i`
     position: absolute;
     left: 0;
     top: 17px;
-    width: 14px;
-    height: 10px;
-    box-sizing: border-box;
-    background: #c9975a;
-    border: 1px solid #8d6a38;
+    ${svgBox(0, 17, 14, 11, ART.parcel)}
     pointer-events: none;
     z-index: ${PERSON.worn};
-    &::after {
-        content: "";
-        position: absolute;
-        left: 5px;
-        top: 0;
-        width: 2px;
-        height: 100%;
-        background: #f0e2c4;
-    }
 `;
 // the guests of the office party: a striped cone with a pompom on the head, and a colorful bow tie
 export const PartyHat = styled.i`
@@ -1341,32 +1268,11 @@ export const PartyHat = styled.i`
 // the cleaner in the elevator: a mop in one hand, the bucket in the other
 export const CleanerKit = styled.i`
     position: absolute;
-    left: -5px;
-    top: 8px;
-    width: 18px;
-    height: 26px;
+    left: -6px;
+    /* the pole starts below the chin (the head ends at 12 px): it must not cover the face; nothing hangs below the floor (37 px) */
+    top: 14px;
+    ${svgBox(-6, 14, 26, 23, bucketArt(-5, 25, "#6fb6e8") + mopArt(12.5, 15, 36.5))}
     pointer-events: none;
-    &::before {
-        content: "";
-        position: absolute;
-        left: 12px;
-        /* the pole starts below the chin (the head ends at 12 px of the figure = 4 px of this box): it must not cover the face */
-        top: 7px;
-        width: 8px;
-        height: 17px;
-        /* the pole, and the mop head at its foot (kept inside the box: nothing hangs below the floor) */
-        background: linear-gradient(#b08a4a, #b08a4a) 50% 0 / 2px 14px no-repeat, linear-gradient(#cfd6dc, #cfd6dc) 0 100% / 8px 3px no-repeat;
-    }
-    &::after {
-        content: "";
-        position: absolute;
-        left: 0;
-        top: 17px;
-        width: 8px;
-        height: 8px;
-        background: linear-gradient(#6fb6e8 0 2px, #8c939c 2px);
-        clip-path: polygon(0 0, 100% 0, 85% 100%, 15% 100%);
-    }
 `;
 
 // the engineer's hard hat
@@ -1711,8 +1617,10 @@ export const Thermos = styled.i`
     width: 4px;
     height: 9px;
     border-radius: 2px;
-    background: linear-gradient(90deg, #b9c2cc, #e9eef2 45%, #8e98a3);
-    border-top: 2px solid #d9534f;
+    /* a red cup for a lid, a dark band, the steel shines */
+    background: linear-gradient(#59636e, #59636e) 0 1px / 100% 0.8px no-repeat, linear-gradient(#59636e, #59636e) 0 7px / 100% 0.6px no-repeat, linear-gradient(90deg, #b9c2cc, #e9eef2 45%, #8e98a3);
+    border-top: 2.5px solid #d9534f;
+    box-shadow: 0 0 0 0.5px #3f464f;
     pointer-events: none;
     z-index: ${PERSON.worn};
 `;

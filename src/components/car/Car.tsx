@@ -7,8 +7,9 @@ import { rowOf, depthOf } from "./cabinRows";
 import { CarSlot, CarStyled, CabLight, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express, ExpressTag, SpeedMarks } from "./CarStyled";
 import { Above, MoodBubble, Say } from "../stickman/StickManStyled";
 import { EXTRAS, useHeldSay } from "../stickman/StickMan";
+import { heldMood, mimicKey } from "../../game/mimics";
 import { CAR_PAD, slot } from "../../layout";
-import { ShaftContext } from "../../context";
+import { BuildingContext, ShaftContext } from "../../context";
 import { isDown, expressLineOf, serviceCarId, moodOf, cabinButtons, kidButtons, repairMs, REPAIR_WALK_MS } from "../../simulation/engine";
 import StickManSet from "../stickman_set/StickManSet";
 import { Burst, useRise } from "../floor/Burst";
@@ -87,7 +88,7 @@ const RiderSpeech = ({
     id,
     carId,
     kind,
-    mood,
+    mood: feels,
     place
 }: {
     id: number;
@@ -96,6 +97,9 @@ const RiderSpeech = ({
     mood: string;
     place: number;
 }) => {
+    // (the words go with the face, and the face may still be finishing a yawn)
+    const { isDemo } = useContext(BuildingContext);
+    const mood = heldMood(mimicKey(id, !!isDemo), feels, performance.now());
     const talk = stampSay(id, useHeldSay(mood, id, kind), false, { mood, kind }, `car${carId}`);
     if (!talk && !EXTRAS[mood]) {
         return null;

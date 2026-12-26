@@ -4,6 +4,7 @@ import { useWear } from "../../game/winterwear";
 import { lookFor } from "../../game/variety";
 import { HeadWear } from "./Attrs";
 import { PERSON } from "../../layers";
+import { LINES, svgUrl } from "../../style_mixin/art";
 
 // What an ordinary guest wears and carries, apart from the winter clothes: a backpack, a shoulder bag, glasses, a rolling suitcase, a badge on a lanyard
 // (always the same for the same person: they are his things, picked by his number), and what the weather asks for: an umbrella in the rain, sunglasses in the
@@ -34,20 +35,27 @@ export const Backpack = styled(Thing)`
     width: 5px;
     height: 9px;
     border-radius: 2px;
-    background: var(--c);
-    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.22);
-    &::after {
+    background: ${svgUrl(0, 0, 5, 9, LINES.backpack)} 0 0 / 100% 100% no-repeat, var(--c);
+    /* the strap over the shoulder and under the arm */
+    &::before {
         content: "";
         position: absolute;
-        left: 1px;
-        top: 4px;
+        left: 4.5px;
+        top: 0.5px;
         width: 3px;
-        height: 3px;
-        border-radius: 1px;
-        background: rgba(255, 255, 255, 0.28);
+        height: 6.5px;
+        box-sizing: border-box;
+        border: 1px solid var(--c);
+        border-left: none;
+        border-radius: 0 3px 3px 0;
+        filter: brightness(0.7);
     }
     &[data-d="-1"] {
         left: 9.5px;
+    }
+    &[data-d="-1"]::before {
+        left: -2.5px;
+        transform: scaleX(-1);
     }
 `;
 // worn across the body: the bag on the hip and the strap over the opposite shoulder, all of it on the torso (a thin dark edge: it may have the color of the clothes)
@@ -72,6 +80,17 @@ export const ShoulderBag = styled(Thing)`
         transform-origin: 50% 100%;
         transform: rotate(-29deg);
     }
+    /* the clasp of the flap */
+    &::after {
+        content: "";
+        position: absolute;
+        left: 2.4px;
+        top: 1.8px;
+        width: 1.2px;
+        height: 1.2px;
+        border-radius: 0.3px;
+        background: #f2d58a;
+    }
     &[data-d="-1"] {
         left: 3px;
     }
@@ -85,8 +104,7 @@ export const Satchel = styled(Thing)`
     width: 7px;
     height: 5px;
     border-radius: 1px;
-    background: var(--c);
-    box-shadow: inset 0 -1.5px 0 rgba(0, 0, 0, 0.2);
+    background: ${svgUrl(0, 0, 7, 5, LINES.satchel)} 0 0 / 100% 100% no-repeat, var(--c);
     &::before {
         content: "";
         position: absolute;
@@ -109,17 +127,16 @@ export const Suitcase = styled(Thing)`
     width: 7px;
     height: 8px;
     border-radius: 1px;
-    background: var(--c);
-    box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.22);
+    background: ${svgUrl(0, 0, 7, 8, LINES.suitcase)} 0 0 / 100% 100% no-repeat, var(--c);
     &::before {
         /* the pulled handle up to the hand */
         content: "";
         position: absolute;
         left: 0px;
         top: -9px;
-        width: 1px;
+        width: 1.4px;
         height: 9px;
-        background: #55555c;
+        background: linear-gradient(#1d1d24 0 2px, #c3c8cf 2px); /* the grip and the light metal tube */
     }
     &::after {
         content: "";
@@ -179,7 +196,10 @@ const Lanyard = styled.svg`
 export const Badge: React.FC<{ c: string }> = ({ c }) => (
     <Lanyard width="8" height="9" viewBox="0 0 8 9">
         <path d="M1.5 0 L4 6 L6.5 0" fill="none" stroke={c} strokeWidth="1" />
-        <rect x="2.6" y="5.6" width="2.8" height="3.2" rx="0.4" fill="#f4f4f0" stroke="#55555c" strokeWidth="0.5" />
+        <rect x="2.2" y="5.5" width="3.6" height="3.3" rx="0.4" fill="#f4f4f0" stroke="#55555c" strokeWidth="0.4" />
+        {/* the photo and the name */}
+        <rect x="2.7" y="6.1" width="1.2" height="1.4" fill="#e0a552" />
+        <path d="M4.4 6.5 H5.3 M4.4 7.2 H5.3 M2.7 8.2 H5.3" stroke="#55555c" strokeWidth="0.35" />
     </Lanyard>
 );
 

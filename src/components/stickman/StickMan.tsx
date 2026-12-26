@@ -50,9 +50,8 @@ import {
 } from "./StickManStyled";
 import { BUILDING } from "../../layers";
 import { yawnLoud } from "../../game/bedtime";
-
-// the yawns of Bedtime that are going on, by person: one who steps into a car in the middle of a yawn is drawn anew there, and goes on with the same yawn
-const yawnsNow = new Map<number, { no: number; at: number }>();
+import { Mimic, holdFor } from "../../game/mimics";
+import { useMimic } from "./useMimic";
 
 // people wear the exact hue of the wall of their floor, saturated (the wall is the pale one)
 const vivid = lively;
@@ -397,8 +396,20 @@ const stairsPlace = (frac: number, flip: boolean): React.CSSProperties => {
     };
 };
 
+/** what the person feels: the mood of the simulation, with the ways of a few characters. (Kept out of the component: the lint of the hooks gives up on a
+ *  component with too many branches, and calls every hook in it conditional) */
+const feelingOf = (data: StickManProps["data"], index: number): string | undefined => {
+    const { mood, id } = data;
+    const n = id !== undefined ? id : index;
+    // the night shift is always tired (a yawn, and only now and then a real sleep)
+    if (data.look === "night" && (mood === "calm" || mood === "bored" || !mood)) {
+        return n % 4 === 0 ? "sleepy" : n % 4 === 1 ? "yawning" : "tired";
+    }
+    return data.kind === "santa" && (mood === "quitting" || mood === "stormoff") ? "santastairs" : mood;
+};
+
 const StickMan = ({ data, index }: StickManProps) => {
-    const { numberOfFloors, carWidth } = useContext(BuildingContext);
+    const { numberOfFloors, carWidth, paused, isDemo } = useContext(BuildingContext);
     const { pokePassenger } = useContext(ShaftActionsContext);
     const numberOfCars = useContext(CarCountContext);
     // press = poke, press and drag / hold = pick up a little
@@ -415,7 +426,6 @@ const StickMan = ({ data, index }: StickManProps) => {
         placeInCar,
         row = 0,
         depth = 0,
-        mood: simMood,
         id,
         side,
         frac,
@@ -424,18 +434,8 @@ const StickMan = ({ data, index }: StickManProps) => {
         cheers,
         cheerReady
     } = data;
-    // the night shift is always tired
-    // (a yawn, and only now and then a real sleep)
-    const mood =
-        data.look === "night" && (simMood === "calm" || simMood === "bored" || !simMood)
-            ? (id !== undefined ? id : index) % 4 === 0
-                ? "sleepy"
-                : (id !== undefined ? id : index) % 4 === 1
-                ? "yawning"
-                : "tired"
-            : data.kind === "santa" && (simMood === "quitting" || simMood === "stormoff")
-            ? "santastairs"
-            : simMood;
+    // what the face shows: a yawn or a sneeze that has begun is finished first (game/mimics.ts)
+    const { mood, mimic, carriedStyle } = useMimic(id, feelingOf(data, index), paused, isDemo);
     // the way the person faces: the front of a chair, a stroller or a bike points the way he goes
     const facesLeft = (() => {
         if (lifeState === "stairs") {
@@ -475,47 +475,55 @@ const StickMan = ({ data, index }: StickManProps) => {
     }, [whistler]);
     // A YAWN: the head grows for as long as the recorded breath in lasts and shrinks for as long as the breath out does (sound.ts, playYawn). Somebody who goes on
     // yawning rests for a while and yawns again
+    // (whether a yawn may be cut, and by what, is decided in game/mimics.ts; it also remembers the yawn of one who is drawn anew in a car in the middle of it)
     const [yawn, setYawn] = useState<{ a: number; b: number; skip?: number } | null>(null);
+    const drawnYawn = useRef<Mimic["yawn"]>(undefined);
     useEffect(() => {
-        if (mood !== "yawning") {
-            return undefined;
+        if (mood !== "yawning" || paused) {
+            return undefined; // (in a pause the picture stands still, and goes on from there)
         }
         let timer = 0;
-        let stop = () => undefined as void;
-        let no = data.yawnNo;
+        let no = mimic.restUntil ? undefined : data.yawnNo;
         const begin = () => {
-            const given = no !== undefined;
-            const n = no === undefined ? pickYawn() : no;
-            no = undefined;
-            const parts = yawnParts(n);
             const now = performance.now();
-            const going = given && id !== undefined ? yawnsNow.get(id) : undefined;
-            const since = going && going.no === n ? (now - going.at) / 1000 : Infinity;
-            const skip = since < parts.a + parts.b ? since : 0;
-            setYawn({ ...parts, skip });
-            if (!skip) {
-                const end = playYawn(n, panOfPerson(id), yawnLoud());
-                if (given && id !== undefined) {
-                    yawnsNow.set(id, { no: n, at: now }); // (its sound is never cut: it is as long as the yawn)
-                } else {
-                    stop = end;
-                }
+            if (!mimic.yawn) {
+                const n = no === undefined ? pickYawn() : no;
+                const { a, b } = yawnParts(n);
+                mimic.yawn = { no: n, at: now, s: a + b, stop: playYawn(n, panOfPerson(id), yawnLoud()) };
+                holdFor(mimic, (a + b) * 1000, now);
             }
-            timer = window.setTimeout(rest, (parts.a + parts.b - skip) * 1000);
+            no = undefined;
+            const going = mimic.yawn;
+            const skip = (now - going.at) / 1000;
+            if (drawnYawn.current !== going) {
+                drawnYawn.current = going;
+                setYawn({ ...yawnParts(going.no), skip });
+            }
+            timer = window.setTimeout(rest, Math.max(0, going.s - skip) * 1000);
         };
         const rest = () => {
-            stop = () => undefined;
+            mimic.yawn = undefined;
+            drawnYawn.current = undefined;
             setYawn(null);
-            timer = window.setTimeout(begin, 5000 + Math.random() * 4000);
+            const gap = 5000 + Math.random() * 4000;
+            mimic.restUntil = performance.now() + gap;
+            timer = window.setTimeout(begin, gap);
         };
-        begin();
+        const wait = mimic.yawn ? 0 : mimic.restUntil - performance.now();
+        if (wait > 0) {
+            timer = window.setTimeout(begin, wait);
+        } else {
+            begin();
+        }
         return () => {
             window.clearTimeout(timer);
-            stop();
-            setYawn(null);
+            if (mimic.shown !== "yawning") {
+                drawnYawn.current = undefined;
+                setYawn(null);
+            }
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [mood === "yawning"]);
+    }, [mood === "yawning", paused]);
     useEffect(() => {
         // the cyclist's bell, the lost cat's meow (a click: engine poke)
         if (mood === "bell") {
@@ -753,6 +761,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             <MoodBody
                 mood={["wait-for-car", "get-into-car", "kill", "in-car"].includes(lifeState) ? mood : undefined}
                 seed={(id !== undefined ? id : index) % 9}
+                style={carriedStyle}
             >
             {lifeState === "at-charge" ? (
                 <ChargePhone>
@@ -796,7 +805,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                     }}
                 >
                     <StickManStyled color={color}>
-                        <StickManHead data-nod={data.look === "music" ? "1" : undefined} nod={data.look === "music"} laugh={mood === "laughing"} yawn={yawn || undefined} sneeze={mood === "sneezing"} wind={!!data.sneezeWind && mood !== "sneezing"}>
+                        <StickManHead style={mood === "sneezing" ? carriedStyle : undefined} data-nod={data.look === "music" ? "1" : undefined} nod={data.look === "music"} laugh={mood === "laughing"} yawn={yawn || undefined} sneeze={mood === "sneezing"} wind={!!data.sneezeWind && mood !== "sneezing"}>
                             <Attrs k={attrKey({ kind: data.kind, vip: data.vip, look: data.look, late: data.late })} bow={bowStyle} />
                             {lifeState === "at-coffee" ? (
                                 <Cup>
@@ -824,7 +833,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                                 <WinterWear id={data.id} kind={data.kind} look={data.look} bags={data.bags} bow={bowStyle} color={color} />
                             <Carry id={data.id} plain={!data.look && !data.vip && !data.late && !data.bags && !data.parcel && !data.paint && (!data.kind || data.kind === "person")} side={side} bow={bowStyle} />
                             </HeadWear>
-                            {data.look === "dog" ? <DogPet barking={data.barking}><b /><s />{data.barking ? <Woof>Woof!</Woof> : null}</DogPet> : null}
+                            {data.look === "dog" ? <DogPet barking={data.barking}><s />{data.barking ? <Woof>Woof!</Woof> : null}</DogPet> : null}
                             {/* looking at the phone, the head is bowed: the headphones and notes turn with it, the same angle as the face below */}
                             {data.look === "music" ? <Headphones style={phoneNow ? ({ transform: `rotate(${side === "right" ? -24 : 24}deg)`, transformOrigin: "6px 13px" } as React.CSSProperties) : undefined} /> : null}
                             {data.look === "music" ? (

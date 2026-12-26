@@ -166,7 +166,6 @@ const FIGURES: { [id: string]: Figure[] } = {
                 <>
                     <HeadGear gear="bucket" />
                     <DogPet>
-                        <b />
                         <s />
                     </DogPet>
                 </>
@@ -342,7 +341,7 @@ export const Portrait: React.FC<{ id: string; known: boolean; compact?: boolean 
     // a tile of the sounds tab does not move: every animation is held on one frame (STILL_AT: the moment of the loop that says most), and the
     // dog is caught in mid-bark
     const still = !!compact;
-    const people = still && id === "dogwalker" ? [{ ...FIGURES[id][0], head: (<><HeadGear gear="bucket" /><DogPet barking><b /><s /><Woof>Woof!</Woof></DogPet></>) }] : FIGURES[id];
+    const people = still && id === "dogwalker" ? [{ ...FIGURES[id][0], head: (<><HeadGear gear="bucket" /><DogPet barking><s /><Woof>Woof!</Woof></DogPet></>) }] : FIGURES[id];
     if (!people) {
         return null;
     }

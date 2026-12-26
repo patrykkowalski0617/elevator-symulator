@@ -1,6 +1,6 @@
 {
     "name": "elevator-symulator",
-    "version": "1.22.12",
+    "version": "1.23.0",
     "homepage": ".",
     "private": true,
     "dependencies": {
