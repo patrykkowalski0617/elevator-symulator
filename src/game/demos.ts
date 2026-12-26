@@ -682,7 +682,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 1,
         bought: { concierge: 1 },
         lengthS: 40,
-        look: "The concierge sees the guest waiting on the third floor, walks the stairs up to there and waves at them: the patience bar grows. Then the fire alarm goes off and he walks down the stairs with everybody else (afterwards only sometimes does he go back to what he was doing).",
+        look: "The concierge sees the guest waiting on the third floor, walks the stairs up to there and waves at them: the patience bar grows. Then a guest runs short of patience on the first floor, and he walks down to them.",
         setup: (sim, st) => {
             st.mem = newAutoMemory();
             sim.cars[0].pos = 0;
@@ -691,7 +691,10 @@ export const DEMOS: { [id: string]: Demo } = {
             hurry(sim, 10000);
         },
         tick: (sim, ms, st) => {
-            once(st, "alarm", ms, 9500, () => startAlarm(sim, 9000));
+            once(st, "second", ms, 12000, () => {
+                guest(sim, 1, 0);
+                hurry(sim, 10000);
+            });
             return runAutomatics(sim, { concierge: 1 }, 264, st.mem);
         }
     },
