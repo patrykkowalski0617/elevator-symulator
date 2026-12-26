@@ -91,7 +91,8 @@ const OWNER_LINES = [
 ];
 
 // Every run has its own elderly regular, with a name and a home floor (from the seed), so the tower is not full of strangers.
-const REGULARS = ["Mrs Rose", "Mr Bloom", "Mrs Wren", "Mr Hale", "Mrs Finch", "Mr Ash"];
+// always a lady: she is the one who owns the lost cat and is drawn with it in her arms
+const REGULARS = ["Mrs Rose", "Mrs Bloom", "Mrs Wren", "Mrs Hale", "Mrs Finch", "Mrs Ash"];
 /** the man in the bowler hat was seen once more: his catalog card tells a little more each time (three sightings in all) */
 const sighting = (markSeen: (id: string) => void, seen: { [id: string]: boolean } | undefined) => {
     let n = 1;
