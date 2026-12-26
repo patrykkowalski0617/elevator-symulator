@@ -276,7 +276,8 @@ export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id
             <h2>Top floor: {floors - 1}</h2>
             <Small style={{ marginBottom: SP[3] }}>The building grew. Choose one perk for the rest of the run.</Small>
             {offer.map(id => {
-                const p = PICKS.find(x => x.id === id)!;
+                const p = PICKS.find(x => x.id === id);
+                if (!p) return null; // a pick taken out of the game (a saved offer may still name it)
                 return (
                     <LevelCard key={id} locked={false} onClick={() => armed && onPick(id)} style={{ margin: `${SP[2]}px 0`, width: "100%", display: "flex", gap: SP[3], alignItems: "center" }}>
                         <span style={{ fontSize: FS.h2, width: 34, textAlign: "center" }}>{p.id === "doors" ? <DoorIcon size={30} trim={1} /> : p.icon}</span>
@@ -327,7 +328,8 @@ export const NightScreen: React.FC<{ report: DayReport; week: number[]; offer: s
                         <h3 style={{ margin: `${SP[2]}px 0 0` }}>{report.newFloor ? `A new floor was built tonight: floor ${report.floors - 1}` : "A strategy for the next stage"}</h3>
                         <Small style={{ marginBottom: SP[2] }}>Choose one, for the rest of the game.</Small>
                         {offer.map(id => {
-                            const p = PICKS.find(x => x.id === id)!;
+                            const p = PICKS.find(x => x.id === id);
+                            if (!p) return null;
                             return (
                                 <LevelCard
                                     key={id}

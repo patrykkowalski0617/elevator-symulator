@@ -49,8 +49,7 @@ export const PICKS: Pick[] = [
     { id: "kind", icon: "🕊", name: "Forgiving building", desc: "A lost guest hurts the satisfaction 15% less." },
     { id: "doors", icon: "🚪", name: "Greased doors", desc: "Hop in, hop out: people get in and out 10% faster." },
     { id: "dispatch", icon: "📟", name: "Direct line", desc: "Send a car twice as often." },
-    { id: "calm", icon: "🎶", name: "Soundproofing", desc: "Missed cars and teasing bother people 20% less." },
-    { id: "hold", icon: "✋", name: "Gentle door sensor", desc: "A held door stays open 50% longer." }
+    { id: "calm", icon: "🎶", name: "Soundproofing", desc: "Missed cars and teasing bother people 20% less." }
 ];
 
 export interface Mods {
@@ -60,10 +59,9 @@ export interface Mods {
     boardScale: number;
     prioCd: number;
     calm: number;
-    hold: number;
 }
 
-export const NO_MODS: Mods = { patience: 1, pay: 1, loss: 1, boardScale: 1, prioCd: 1, calm: 1, hold: 1 };
+export const NO_MODS: Mods = { patience: 1, pay: 1, loss: 1, boardScale: 1, prioCd: 1, calm: 1 };
 
 /** what the picks of a run add up to */
 export const modsOf = (picks: string[]): Mods => {
@@ -75,7 +73,6 @@ export const modsOf = (picks: string[]): Mods => {
         if (id === "doors") m.boardScale *= 0.9;
         if (id === "dispatch") m.prioCd *= 0.5;
         if (id === "calm") m.calm *= 0.8;
-        if (id === "hold") m.hold *= 1.5;
     });
     return m;
 };

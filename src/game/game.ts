@@ -238,7 +238,7 @@ export const perksFor = (bought: GameState["bought"], picks: string[] = []): Per
         boardScale: Math.pow(0.8, n("doors")) * m.boardScale,
         patience: Math.pow(1.15, n("coffee")) * m.patience,
         calm: Math.pow(0.75, n("music")) * m.calm,
-        holdMs: HOLD_MS * m.hold,
+        holdMs: HOLD_MS,
         holdCooldownMs: HOLD_COOLDOWN_MS,
         prioCdMs: PRIORITY_CD_MS * m.prioCd,
         sensor: n("sensor") > 0,

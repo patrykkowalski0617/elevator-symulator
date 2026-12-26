@@ -64,7 +64,12 @@ export const BuildingView: React.FC<{ demo?: number; bare?: boolean; wx?: Resolv
             {dropping ? <FloorDrop key={real.numberOfFloors} floors={real.numberOfFloors} shaftsW={`calc(${carWidth} * ${numberOfCars})`} onLanded={() => setShown(real.numberOfFloors)} /> : null}
             <Sky>
                 {xmas ? <XmasWalls numberOfFloors={numberOfFloors} /> : null}
-                {xmas && !demo ? <XmasRoof /> : null}
+                {xmas && !demo ? (
+                    // the lights of the roof go up with the roof (RoofLift above)
+                    <RoofLift $lifting={dropping} style={{ ["--drop-h" as string]: `calc(100% / ${numberOfFloors} + 6px)` }}>
+                        <XmasRoof />
+                    </RoofLift>
+                ) : null}
                 <FloorBackdrop>
                     {Array.from({ length: numberOfFloors }, (_, i) => {
                         const floorNumber = numberOfFloors - i - 1;
