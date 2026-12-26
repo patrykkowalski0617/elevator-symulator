@@ -49,7 +49,10 @@ import {
     spotVars
 } from "./StickManStyled";
 import { BUILDING } from "../../layers";
-import { yawnHeard } from "../../game/bedtime";
+import { yawnLoud } from "../../game/bedtime";
+
+// the yawns of Bedtime that are going on, by person: one who steps into a car in the middle of a yawn is drawn anew there, and goes on with the same yawn
+const yawnsNow = new Map<number, { no: number; at: number }>();
 
 // people wear the exact hue of the wall of their floor, saturated (the wall is the pale one)
 const vivid = lively;
@@ -472,7 +475,7 @@ const StickMan = ({ data, index }: StickManProps) => {
     }, [whistler]);
     // A YAWN: the head grows for as long as the recorded breath in lasts and shrinks for as long as the breath out does (sound.ts, playYawn). Somebody who goes on
     // yawning rests for a while and yawns again
-    const [yawn, setYawn] = useState<{ a: number; b: number } | null>(null);
+    const [yawn, setYawn] = useState<{ a: number; b: number; skip?: number } | null>(null);
     useEffect(() => {
         if (mood !== "yawning") {
             return undefined;
@@ -481,14 +484,24 @@ const StickMan = ({ data, index }: StickManProps) => {
         let stop = () => undefined as void;
         let no = data.yawnNo;
         const begin = () => {
+            const given = no !== undefined;
             const n = no === undefined ? pickYawn() : no;
             no = undefined;
             const parts = yawnParts(n);
-            setYawn(parts);
-            if (yawnHeard()) {
-                stop = playYawn(n, panOfPerson(id));
+            const now = performance.now();
+            const going = given && id !== undefined ? yawnsNow.get(id) : undefined;
+            const since = going && going.no === n ? (now - going.at) / 1000 : Infinity;
+            const skip = since < parts.a + parts.b ? since : 0;
+            setYawn({ ...parts, skip });
+            if (!skip) {
+                const end = playYawn(n, panOfPerson(id), yawnLoud());
+                if (given && id !== undefined) {
+                    yawnsNow.set(id, { no: n, at: now }); // (its sound is never cut: it is as long as the yawn)
+                } else {
+                    stop = end;
+                }
             }
-            timer = window.setTimeout(rest, (parts.a + parts.b) * 1000);
+            timer = window.setTimeout(rest, (parts.a + parts.b - skip) * 1000);
         };
         const rest = () => {
             stop = () => undefined;

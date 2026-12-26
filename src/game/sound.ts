@@ -1544,7 +1544,7 @@ export const isWhistlerOn = () => whistlerOn;
 /** his tune is heard right now (the lips are pursed only then) */
 export const isWhistlerSounding = () => !!whistlerVoice && !!ctx && ctx.currentTime < whistlerEnd;
 
-const SAMPLE_GAP: { [id: string]: number } = { greet: 1.6, yawn: 3, laugh: 1.4, bird: 4, flock: 8, bat: 4, dawn: 20, dusk: 20, bulb: 2, plug: 2, charge: 4, plant: 4 };
+const SAMPLE_GAP: { [id: string]: number } = { greet: 1.6, yawn: 1, laugh: 1.4, bird: 4, flock: 8, bat: 4, dawn: 20, dusk: 20, bulb: 2, plug: 2, charge: 4, plant: 4 };
 // ---- what the player has heard (the sounds tab of the catalog hides the rest) ----
 const HEARD_KEY = "lift-heard-sounds";
 let heard: { [id: string]: boolean } = {};
@@ -1804,8 +1804,9 @@ const yawnGain = (out: AudioBuffer): number => {
     }
     return v;
 };
-/** plays both parts of a yawn as one sound; returns what stops it (the one who yawns has gone, or has something else on his face) */
-export const playYawn = (n: number, pan?: number | null): (() => void) => {
+/** plays both parts of a yawn as one sound (`loud`: times its usual loudness); returns what stops it (the one who yawns has gone, or has something else on his face).
+ *  Only the quiet breath in is stopped: a breath out that has begun is let out to the end */
+export const playYawn = (n: number, pan?: number | null, loud = 1): (() => void) => {
     const c = running();
     const a = samples["yawn" + n + "a"];
     const b = samples["yawn" + n + "b"];
@@ -1819,14 +1820,16 @@ export const playYawn = (n: number, pan?: number | null): (() => void) => {
     const to = sink(c);
     curPan = 0;
     const lead = yawnLead(a);
-    const vol = 0.8 * yawnGain(b);
+    const vol = 0.8 * yawnGain(b) * loud;
+    const outAt = at + a.duration - lead;
     const parts = [
         { buf: a, from: lead, start: at },
-        { buf: b, from: 0, start: at + a.duration - lead }
+        { buf: b, from: 0, start: outAt }
     ].map(x => {
         const src = c.createBufferSource();
         src.buffer = x.buf;
         const g = c.createGain();
+        g.gain.value = 0; // (a gain is 1 until its first event: without this a sample at full loudness may slip through and click)
         g.gain.setValueAtTime(0, x.start);
         g.gain.linearRampToValueAtTime(vol, x.start + MIN_ATTACK);
         src.connect(g);
@@ -1835,7 +1838,10 @@ export const playYawn = (n: number, pan?: number | null): (() => void) => {
         track(c, g, src, "yawn");
         return { src, g };
     });
-    return () =>
+    return () => {
+        if (c.currentTime >= outAt) {
+            return;
+        }
         parts.forEach(x => {
             holdAt(x.g.gain, c.currentTime);
             x.g.gain.linearRampToValueAtTime(0, c.currentTime + 0.3);
@@ -1845,6 +1851,7 @@ export const playYawn = (n: number, pan?: number | null): (() => void) => {
                 // over already
             }
         });
+    };
 };
 
 // ---- the beds: motor hum, the murmur of the lobby, elevator music (they run while the game plays) -----------------------------

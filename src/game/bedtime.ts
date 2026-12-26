@@ -37,9 +37,6 @@ export const giftMusic = (timeS: number): number => (timeS >= MUSIC_2_S ? 2 : 1)
 /** this item of the shop is a present in this mode: it cannot be bought, it comes by itself */
 export const isGift = (upgradeId: string): boolean => on && upgradeId === "music";
 
-/** the hum of the rain, the wind and the snow is a little lower in this mode (sound.ts, setWeatherTone); still above what a phone speaker cannot play */
-export const BED_WEATHER_TONE = 0.85;
-
 // ---- what does not happen -----------------------------------------------------------------------------------------------------------
 
 /** no power cut (and no fire alarm: `gentle` in director.ts); the cars do break down, as always. These events are taken out of the plan of the run */
@@ -78,9 +75,8 @@ const nextTo = (a: Passenger, b: Passenger): boolean =>
 
 const between = ([from, to]: [number, number], rnd: () => number): number => from + (to - from) * rnd();
 
-let heard = 0;
-/** is this yawn heard? In this mode people yawn all the time, and only about every third yawn has a sound (in the other modes every one, as always) */
-export const yawnHeard = (): boolean => !on || heard++ % 3 === 0;
+/** the yawns are this much louder in this mode (about 7 dB): it rains nearly all the time, and at their usual loudness they drown in the rain (measured) */
+export const yawnLoud = (): number => (on ? 2.2 : 1);
 
 // ---- the timetable of the sleepy ones ------------------------------------------------------------------------------------------------
 

@@ -1,9 +1,9 @@
 import { MutableRefObject, useContext, useEffect, useRef } from "react";
 import { GameApiContext } from "../../context";
 import { GameState } from "../../game/game";
-import { doorsFor, headBeat, isWhistlerOn, keepWhistler, panOfPerson, hush, play, playAt, sampleLead, setCrowd, setMotion, setMusic, setRain, setSnowHush, setWeatherTone, setWhistlerPan, setWind, soundLength, stopSound, stopWhistler } from "../../game/sound";
+import { doorsFor, headBeat, isWhistlerOn, keepWhistler, panOfPerson, hush, play, playAt, sampleLead, setCrowd, setMotion, setMusic, setRain, setSnowHush, setWhistlerPan, setWind, soundLength, stopSound, stopWhistler } from "../../game/sound";
 import { currentWeather } from "../../game/weatherStore";
-import { BED_WEATHER_TONE, isBedtime } from "../../game/bedtime";
+import { isBedtime } from "../../game/bedtime";
 
 import { sayZ } from "../stickman/sayOrder";
 import { fuseSounded } from "../floor/FuseBox";
@@ -100,7 +100,6 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
             // the sky is heard: rain, snow, wind and now and then thunder (twice a second is plenty; the thunder comes with the lightning, see Landscape). Not in the little scenes of the catalog
             if (!scene && ++wxTick % 5 === 0) {
                 const sky = currentWeather();
-                setWeatherTone(isBedtime() ? BED_WEATHER_TONE : 1);
                 setRain(sky ? sky.fx.rain : 0);
                 setSnowHush(sky ? sky.fx.snow : 0);
                 setWind(sky ? sky.fx.wind : 0, sky ? sky.fx.snow : 0);

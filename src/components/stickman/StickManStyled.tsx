@@ -654,13 +654,13 @@ const headSneeze = keyframes`
     38% { transform: scale(1.15); }
     62%, 100% { transform: scale(1); }
 `;
-export const StickManHead = styled.div<{ nod?: boolean; laugh?: boolean; yawn?: boolean | { a: number; b: number }; sneeze?: boolean; wind?: boolean }>`
+export const StickManHead = styled.div<{ nod?: boolean; laugh?: boolean; yawn?: boolean | { a: number; b: number; skip?: number }; sneeze?: boolean; wind?: boolean }>`
     ${props => (props.laugh ? css`animation: ${headLaugh} 0.28s ease-in-out infinite;` : "")}
     ${props =>
         props.yawn === true
             ? css`animation: ${headYawn} 2.6s ease-in-out infinite; transform-origin: 50% 100%;` /* the pictures of the catalog, which are silent */
             : props.yawn
-            ? css`animation: ${yawnIn} ${props.yawn.a}s ease-in-out, ${yawnOut} ${props.yawn.b}s ease-in-out ${props.yawn.a}s forwards; transform-origin: 50% 100%;`
+            ? css`animation: ${yawnIn} ${props.yawn.a}s ease-in-out ${-(props.yawn.skip || 0)}s, ${yawnOut} ${props.yawn.b}s ease-in-out ${props.yawn.a - (props.yawn.skip || 0)}s forwards; transform-origin: 50% 100%;`
             : ""}
     ${props => (props.wind ? css`animation: ${headWind} 0.6s ease-in both; transform-origin: 50% 100%;` : "")}
     ${props => (props.sneeze ? css`animation: ${headSneeze} 1s ease-out both; transform-origin: 50% 100%;` : "")}

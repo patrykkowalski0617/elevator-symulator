@@ -1,5 +1,5 @@
 import { createSim, moodOf, spawn, step } from "../simulation/engine";
-import { BED_END_S, bedtimeDraws, fallsAsleep, giftMusic, isGift, newBedtime, nightsOf, setBedtime, stepBedtime, yawnHeard } from "./bedtime";
+import { BED_END_S, bedtimeDraws, fallsAsleep, giftMusic, isGift, newBedtime, nightsOf, setBedtime, stepBedtime, yawnLoud } from "./bedtime";
 import { BED_CHANGE_H, bedDayH, bedWeather, resolveBedtime } from "./bedtimeSky";
 import { TWILIGHT_BELOW, dayLength, lampsOn, skyHour } from "./weather";
 import { hourAt } from "./clock";
@@ -24,10 +24,10 @@ const crowdSim = (n: number) => {
     return sim;
 };
 
-test("outside Bedtime nothing changes: every surprise may be drawn, nothing is a present, every yawn is heard", () => {
+test("outside Bedtime nothing changes: every surprise may be drawn, nothing is a present, a yawn is as loud as always", () => {
     CURIOSITIES.forEach(c => expect(bedtimeDraws(c.id)).toBe(true));
     expect(isGift("music")).toBe(false);
-    expect([yawnHeard(), yawnHeard(), yawnHeard(), yawnHeard()]).toEqual([true, true, true, true]);
+    expect(yawnLoud()).toBe(1);
     // no season of the game has a day short enough for the northern twilight
     (["spring", "summer", "autumn", "winter", "wet", "dry"] as any[]).forEach(s => [true, false].forEach(c => expect(dayLength(s, c)).toBeGreaterThanOrEqual(TWILIGHT_BELOW)));
 });
@@ -56,7 +56,7 @@ test("somebody yawns about every 8-12 s, the yawn is caught, about every third i
     expect(yawnParts(0).a + yawnParts(0).b).toBeGreaterThan(2);
     expect(yawns).toBeLessThanOrEqual((S / 8) * 3 + 3);
     expect(sim.passengers.map(p => [p.waitedMs, p.soothedMs, p.patienceMs])).toEqual(waited);
-    expect(Array.from({ length: 30 }, () => yawnHeard()).filter(Boolean).length).toBe(10);
+    expect(yawnLoud()).toBeGreaterThan(1); // (over the rain)
 });
 
 test("a cross face is never covered by a yawn, and nobody jumps over the railing", () => {
