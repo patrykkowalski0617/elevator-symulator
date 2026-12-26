@@ -138,6 +138,17 @@ const noiseOf = (c: AudioContext): AudioBuffer => {
 // The sounds of the game keep low and quiet: the higher, the quieter.
 const ear = (f: number) => (f <= 250 ? 1 : Math.pow(250 / f, 0.9));
 
+/**
+ * A gain for an envelope, silent from the start. A new GainNode is at 1 until its first scheduled value, and a source started on the same
+ * instant as that first value sometimes lets a sample or two through at full loudness: a click (measured: one "buy" in seven clicked at
+ * -6 dBFS, one babbled line in ten). Every gain that an envelope opens is made with this one.
+ */
+const silentGain = (c: BaseAudioContext): GainNode => {
+    const g = c.createGain();
+    g.gain.value = 0;
+    return g;
+};
+
 type ToneOpt = { f: number; to?: number; type?: OscillatorType; at?: number; a?: number; d: number; v: number };
 /** the shortest attack of any sound (s): a sharper edge is heard as a click, like a speaker that crackles */
 const MIN_ATTACK = 0.004;
@@ -145,7 +156,7 @@ const toneOne = (k: Kit, o: ToneOpt) => {
     const t0 = k.t + (o.at || 0);
     const a = Math.max(MIN_ATTACK, o.a || 0.008);
     const osc = k.c.createOscillator();
-    const g = k.c.createGain();
+    const g = silentGain(k.c);
     osc.type = o.type || "sine";
     osc.frequency.setValueAtTime(o.f, t0);
     if (o.to) {
@@ -166,7 +177,7 @@ const hold = (k: Kit, o: { f: number; at?: number; a?: number; d: number; v: num
     const a = Math.max(0.02, o.a || 0);
     const v = o.v * ear(o.f);
     const osc = k.c.createOscillator();
-    const g = k.c.createGain();
+    const g = silentGain(k.c);
     osc.type = "sine";
     osc.frequency.setValueAtTime(o.f, t0);
     g.gain.setValueAtTime(0, t0);
@@ -232,7 +243,7 @@ export const noise = (k: Kit, o: NoiseOpt) => {
     if (o.to) {
         filt.frequency.exponentialRampToValueAtTime(o.to, t0 + a + o.d);
     }
-    const g = k.c.createGain();
+    const g = silentGain(k.c);
     g.gain.setValueAtTime(0.0001, t0);
     // a low-pass band is all low sound, whatever its corner; a band or a high-pass is as high as its center
     g.gain.exponentialRampToValueAtTime(o.v * (o.type === "lowpass" ? 1 : ear(Math.max(o.f, o.to || 0))), t0 + a);
@@ -748,7 +759,7 @@ export const SOUNDS: Def[] = [
             depth.gain.value = f0 * 0.05;
             lfo.connect(depth);
             depth.connect(osc.frequency);
-            const env = c.createGain();
+            const env = silentGain(c);
             env.gain.setValueAtTime(0.0001, k.t);
             env.gain.exponentialRampToValueAtTime(0.5, k.t + 0.05);
             env.gain.setValueAtTime(0.5, k.t + len * 0.65);
@@ -951,9 +962,56 @@ export const WANTED: Wanted[] = [
 const MUTE_KEY = "lift-sound-muted";
 const VOL_KEY = "lift-sound-volume";
 const EXTS = ["mp3", "ogg", "wav"];
-/** the one knob for the loudness of the whole game: everything goes through the master gain, which is the player's volume times this
- *  (1.5: every sound is half as loud again as it was; the volume slider still goes from silence to full, relative to it) */
-const MASTER_TRIM = 1.5;
+/** the one knob for the loudness of the whole game: everything goes into the master bus, which is this loud
+ *  (1.5: every sound is half as loud again as it was; and +1.2 dB, which the old limiter added to everything by itself, kept so that the
+ *  game is as loud as it was). The volume slider goes from silence to full after the bus (see MASTER). */
+const MASTER_TRIM = 1.5 * Math.pow(10, 1.2 / 20);
+
+/**
+ * The master section, between the master bus (where every sound goes in) and the speakers:
+ *   bus -> compressor -> its makeup taken back -> limiter -> its makeup taken back -> the player's volume -> speakers.
+ * It works before the volume, so it does the same at any volume. Measured on the master bus of the real game (desktop 4 min, phone 3.5 min):
+ * 99.9% of the time the loudest sample is under -16 dBFS, and the voices peak at -12..-16. So:
+ * - the compressor starts at -12 dBFS, softly (a knee of 6 dB) and 4:1: the game as it is goes through untouched, what stands out above
+ *   it (a heavy slam, many sounds at once) is brought down. It lets the attack of a sound through for 4 ms, and lets go over 250 ms, so it
+ *   does not pump the weather or the music.
+ * - the limiter at -2 dBFS, 20:1 and quick (1 ms), is the last safety: nothing reaches the top of the speaker and crackles.
+ * A DynamicsCompressorNode raises everything by a makeup gain of its own (makeupDb), which would make the whole game louder: it is taken
+ * back after each of them, so that a sound under the threshold leaves exactly as loud as it came in.
+ */
+export const MASTER = {
+    comp: { threshold: -12, knee: 6, ratio: 4, attack: 0.004, release: 0.25 },
+    limit: { threshold: -2, knee: 0, ratio: 20, attack: 0.001, release: 0.06 }
+};
+
+/**
+ * The makeup gain (dB) that a DynamicsCompressorNode adds to everything, as the Web Audio spec computes it ("computing the makeup
+ * gain": the gain of its curve at full scale, inverted, to the power 0.6). Chrome measured: -3/3/20 +1.2 dB, -12/6/4 +4.25 dB,
+ * -2/0/20 +1.14 dB, the defaults -24/30/12 +3.66 dB; this function gives the same to 0.01 dB (sound.test.ts).
+ */
+export const makeupDb = (threshold: number, knee: number, ratio: number): number => {
+    const db = (x: number) => 20 * Math.log10(x);
+    const lin = (d: number) => Math.pow(10, d / 20);
+    const lt = lin(threshold);
+    const kneeCurve = (x: number, k: number) => (x < lt ? x : lt + (1 - Math.exp(-k * (x - lt))) / k);
+    const slopeAt = (x: number, k: number) => (x < lt ? 1 : (db(kneeCurve(x * 1.001, k)) - db(kneeCurve(x, k))) / (db(x * 1.001) - db(x)));
+    // the knee is the curve whose slope at its end is 1 / ratio (the same search as the browsers)
+    const kneeEnd = lin(threshold + knee);
+    let minK = 0.1;
+    let maxK = 10000;
+    let k = 5;
+    for (let i = 0; i < 15; i++) {
+        if (slopeAt(kneeEnd, k) < 1 / ratio) {
+            maxK = k;
+        } else {
+            minK = k;
+        }
+        k = Math.sqrt(minK * maxK);
+    }
+    const kneeEndOut = db(kneeCurve(kneeEnd, k));
+    const full = 1 < kneeEnd ? db(kneeCurve(1, k)) : kneeEndOut + (0 - db(kneeEnd)) / ratio;
+    return 0.6 * -full;
+};
 
 const store = (): Storage | null => {
     try {
@@ -964,7 +1022,10 @@ const store = (): Storage | null => {
 };
 
 let ctx: AudioContext | null = null;
+/** the master bus: every sound goes in here (see MASTER) */
 let master: GainNode | null = null;
+/** the player's volume and the mute, after the master section */
+let fader: GainNode | null = null;
 let asleep = false; // the tower has gone to sleep (Bedtime): everything is silent until wakeSounds()
 let muted = (store() && store()!.getItem(MUTE_KEY) === "1") || false;
 let volume = (() => {
@@ -1015,8 +1076,8 @@ export const hasSample = (id: string) => (CHAINS[id] ? CHAINS[id].every(p => !!s
 export const sampleCount = () => Object.keys(samples).length;
 
 const apply = () => {
-    if (master && ctx) {
-        master.gain.setTargetAtTime(muted || asleep ? 0 : volume * MASTER_TRIM, ctx.currentTime, 0.03);
+    if (fader && ctx) {
+        fader.gain.setTargetAtTime(muted || asleep ? 0 : volume, ctx.currentTime, 0.03);
     }
 };
 export const setMuted = (m: boolean) => {
@@ -1046,21 +1107,28 @@ const ensure = (): AudioContext | null => {
         }
         ctx = new AC();
         master = ctx.createGain();
-        master.gain.value = muted || asleep ? 0 : volume * MASTER_TRIM;
-        // a safety at the very end: when many sounds meet at a peak, their sum would go over the top and crackle in the speaker. The
-        // limiter only catches what comes near the top (above -3 dB), so one sound alone keeps all its loudness.
+        master.gain.value = MASTER_TRIM;
+        fader = ctx.createGain();
+        fader.gain.value = muted || asleep ? 0 : volume;
+        // the master section (see MASTER); a browser without a compressor plays the bus as it is
+        let last: AudioNode = master;
         if (typeof ctx.createDynamicsCompressor === "function") {
-            const lim = ctx.createDynamicsCompressor();
-            lim.threshold.value = -3;
-            lim.knee.value = 3;
-            lim.ratio.value = 20;
-            lim.attack.value = 0.002;
-            lim.release.value = 0.1;
-            master.connect(lim);
-            lim.connect(ctx.destination);
-        } else {
-            master.connect(ctx.destination);
+            [MASTER.comp, MASTER.limit].forEach(o => {
+                const dc = ctx!.createDynamicsCompressor();
+                dc.threshold.value = o.threshold;
+                dc.knee.value = o.knee;
+                dc.ratio.value = o.ratio;
+                dc.attack.value = o.attack;
+                dc.release.value = o.release;
+                const back = ctx!.createGain();
+                back.gain.value = Math.pow(10, -makeupDb(o.threshold, o.knee, o.ratio) / 20);
+                last.connect(dc);
+                dc.connect(back);
+                last = back;
+            });
         }
+        last.connect(fader);
+        fader.connect(ctx.destination);
     }
     return ctx;
 };
@@ -1085,9 +1153,11 @@ const decode = (c: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> =>
 // and bigger the event, the louder; the frequent, repeating and long ones are the quietest. The higher the sound, the quieter too (3 dB per
 // octave of its spectral center above 500 Hz, down to -9 dB). Samples are levelled to the same targets when they load (levelOf); the
 // synthesized sounds carry a fixed correction in dB (SYNTH_FIX, from the same measurement). Unknown ids get LEVEL_DEFAULT.
+// Measured again on the master bus (Chrome, loudness as the ear weighs it, 2026-12-26): powerCut, powerOn, deny and toggle had drifted far
+// above their targets (by 8, 5, 7 and 7 dB: the breaker slam peaked over the top of the speaker), and were brought back to them.
 const LEVEL_DEFAULT = -38;
 const LEVEL_TARGET: { [id: string]: number } = {repair: -30, windowOpen: -38, windowClose: -38, powerCut: -26, powerOn: -27, scream: -30, alarm: -36.2, grow: -32, newItem: -33, ufo: -34, balloon: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -37.2, plant: -36, dizzy: -33, face: -34, engineer: -34, surge: -36, sneeze: -35, gas: -35, bark: -36, jump: -36, pickOk: -38, start: -36, pause: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, tap: -46, toggle: -44, greet: -40, laugh: -38.3, yawn: -40, whistle: -43, bird: -44};
-const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: 6, doorClose: 6, coin: -3, buy: -3, deny: -2, cheer: 1, lift: 0, drop: 0, toggle: 6, engineer: -6, grow: 4, newItem: 4, afford: -2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, alarm: 4.8, powerCut: 2.6, powerOn: 2.6, scream: -1.4, sneeze: 8};
+const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: 6, doorClose: 6, coin: -3, buy: -3, deny: -9.3, cheer: 1, lift: 0, drop: 0, toggle: -0.9, engineer: -6, grow: 4, newItem: 4, afford: -2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, alarm: 4.8, powerCut: -5.3, powerOn: -2.3, scream: -1.4, sneeze: 8};
 
 const levels: { [id: string]: number } = {};
 const levelOf = (b: AudioBuffer, id: string): number => {
@@ -1299,7 +1369,7 @@ const playBuffer = (c: AudioContext, buf: AudioBuffer, vol: number, loop = false
     const src = c.createBufferSource();
     src.buffer = buf;
     src.loop = loop;
-    const g = c.createGain();
+    const g = silentGain(c);
     // a recording is started a little in (after its silence), mid-wave: it comes in over a few ms, not with a click
     const t = after ? c.currentTime + after : c.currentTime;
     g.gain.setValueAtTime(0, t);
@@ -1378,7 +1448,7 @@ export const flyBy = (id: string, seconds: number, panNow?: () => number): boole
     src.loop = true;
     src.loopStart = lead;
     src.loopEnd = buf.duration;
-    const g = c.createGain();
+    const g = silentGain(c);
     const v = 0.8 * (levels[id] || 1) * (SAMPLE_TRIM[id] || 1);
     const t = c.currentTime;
     // a bell over the whole flight (silent at both ends, loudest over the middle). The ear hears loudness on a curve, so the swell is
@@ -1461,7 +1531,7 @@ const nextTune = (delayS: number) => {
         const len = buf.duration - from;
         const src = c.createBufferSource();
         src.buffer = buf;
-        const g = c.createGain();
+        const g = silentGain(c);
         const vol = 0.8 * (levels.whistle || 1) * (SAMPLE_TRIM.whistle || 1);
         const t = c.currentTime;
         g.gain.setValueAtTime(0.0001, t);
@@ -2110,7 +2180,7 @@ export const thunder = (km = 3) => {
     lp.type = "lowpass";
     lp.frequency.setValueAtTime((phone ? 1700 : 620) / (1 + km * (phone ? 0.12 : 0.28)), now);
     lp.frequency.exponentialRampToValueAtTime(phone ? 450 : 60, now + len);
-    const g = c.createGain();
+    const g = silentGain(c);
     g.gain.setValueAtTime(0.0001, now);
     g.gain.linearRampToValueAtTime(peak, now + 0.3 + km * 0.05);
     g.gain.linearRampToValueAtTime(peak * 0.5, now + len * 0.3);
@@ -2129,7 +2199,7 @@ export const thunder = (km = 3) => {
         const hp = c.createBiquadFilter();
         hp.type = "highpass";
         hp.frequency.value = 1400;
-        const cg = c.createGain();
+        const cg = silentGain(c);
         cg.gain.setValueAtTime(peak * 1.4 * near, now);
         cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
         cr.connect(hp);
@@ -2327,9 +2397,9 @@ export const setPiece = (p: PieceId) => {
 /** the tower goes to sleep (Bedtime): everything that sounds fades out together, over this many seconds, and stays silent */
 export const sleepSounds = (seconds: number) => {
     asleep = true;
-    if (master && ctx) {
-        holdAt(master.gain, ctx.currentTime);
-        master.gain.setTargetAtTime(0, ctx.currentTime, seconds / 4);
+    if (fader && ctx) {
+        holdAt(fader.gain, ctx.currentTime);
+        fader.gain.setTargetAtTime(0, ctx.currentTime, seconds / 4);
     }
 };
 /** and wakes up again (the menu, a new run) */

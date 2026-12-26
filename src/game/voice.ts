@@ -1298,6 +1298,9 @@ const hiss = (c: AudioContext, out: AudioNode, buf: AudioBuffer, at: number, d: 
     bq.frequency.value = h.f;
     bq.Q.value = h.q;
     const g = c.createGain();
+    // silent from the start: a gain is 1 until its first event, and a source that starts on the same instant sometimes lets a sample or
+    // two through at full loudness (measured: a click in one line of ten)
+    g.gain.value = 0;
     // never cut like a knife: at least 4 ms in and out (a sharper edge is heard as a click)
     const atk = Math.min(Math.max(0.004, a), d * 0.4);
     const rel = Math.min(0.02, Math.max(0.006, d * 0.3), d * 0.5);
@@ -1389,6 +1392,7 @@ export const speak = (text: string, voice: Voice) => {
 
         // the voice: a tone through three resonances that move from sound to sound, and a loudness that follows the sounds
         const g = c.createGain();
+        g.gain.value = 0; // silent until the syllable begins (see hiss)
         const soft = c.createBiquadFilter();
         // every node of the syllable, let go of when it is done (old phones)
         const made: AudioNode[] = [g, soft];
