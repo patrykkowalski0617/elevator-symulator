@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- the elevator doors of the game (DoorIcon.tsx) on the wall of the ground floor (palette.ts, floor 0) -->
+  <defs>
+    <linearGradient id="l" x1="0" x2="1">
+      <stop offset="0" stop-color="#6e767e"/>
+      <stop offset="0.55" stop-color="#c4cad0"/>
+      <stop offset="1" stop-color="#a0a8b0"/>
+    </linearGradient>
+    <linearGradient id="r" x1="1" x2="0">
+      <stop offset="0" stop-color="#6e767e"/>
+      <stop offset="0.55" stop-color="#c4cad0"/>
+      <stop offset="1" stop-color="#a0a8b0"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="12" fill="#6b6030"/>
+  <rect x="14" y="7" width="36" height="57" fill="#aab1b8"/>
+  <rect x="18" y="11" width="28" height="53" fill="#1d2026"/>
+  <rect x="18" y="11" width="14" height="53" fill="url(#l)"/>
+  <rect x="32" y="11" width="14" height="53" fill="url(#r)"/>
+  <rect x="18" y="11" width="28" height="3" fill="#dde3e8"/>
+  <rect x="31" y="11" width="2" height="53" fill="#14181e"/>
+</svg>
