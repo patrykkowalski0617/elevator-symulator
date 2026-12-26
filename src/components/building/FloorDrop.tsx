@@ -6,15 +6,18 @@ import { floorColor, floorEdgeColor } from "../../style_mixin";
 import { SkyWindow } from "../floor/FloorStyled";
 import { windowOf, windowVars } from "../floor/WallWear";
 
-// THE NEW FLOOR COMES DOWN FROM THE SKY. When the tower grows, the new floor is not simply there: a whole slab of a floor (the walls of the
-// flats, the dark shafts between them) is lowered on two crane cables from high above, slows down, sets down on the top of the building with a
-// little bump and a puff of dust, and the cables are pulled back up. Meanwhile the roof is lifted out of its way. Only when the slab has landed
-// does the building really have one floor more (Building.tsx). No flash: one clear movement.
+// THE NEW FLOOR COMES DOWN FROM THE SKY. When the tower grows, the new floor is not simply there. First the building takes its new size, with
+// the place of the new floor empty under the roof (the sky is seen through it: BuildingStyled, data-room). Then a whole slab of a floor (the
+// walls of the flats with their windows, the dark shafts between them) is lowered into that place on two crane cables from high above, slows
+// down, sets down with a little bump and a puff of dust, and the cables are pulled back up. Only when the slab has landed is the floor really
+// there (Building.tsx). No flash: one clear movement.
 // It is a CSS animation inside the building, so it waits while the game is frozen (the night screen) and plays when the play goes on.
 
 /** how long the slab takes from the sky to the roof, and the whole show with the cables going back up (ms) */
 export const DROP_MS = 1900;
 export const DROP_ALL_MS = 2600;
+/** the empty place is seen for a moment before the slab comes (ms) */
+const ROOM_MS = 600;
 const landsAt = DROP_MS / DROP_ALL_MS;
 
 const lower = keyframes`
@@ -35,24 +38,18 @@ const dust = keyframes`
     ${Math.round(landsAt * 100 + 3)}% { transform: translate(-50%, -4px) scale(0.8); opacity: 0.75; }
     100% { transform: translate(-50%, -14px) scale(1.6); opacity: 0; }
 `;
-/** the roof is lifted by one floor while the slab comes down, so that the slab sets down where the roof was */
-export const liftRoof = keyframes`
-    0% { transform: translateY(0); }
-    ${Math.round(landsAt * 100 * 0.7)}% { transform: translateY(calc(-1 * var(--drop-h))); }
-    100% { transform: translateY(calc(-1 * var(--drop-h))); }
-`;
 
 const Slab = styled.div`
     position: absolute;
     left: -4px;
     right: -4px;
-    bottom: 100%;
+    top: 0;
     box-sizing: border-box;
     border: solid #222;
-    border-width: 6px 4px 0;
+    border-width: 0 4px;
     z-index: ${BUILDING.newFloor};
     pointer-events: none;
-    animation: ${lower} ${DROP_ALL_MS}ms cubic-bezier(0.25, 0.7, 0.35, 1) forwards;
+    animation: ${lower} ${DROP_ALL_MS}ms cubic-bezier(0.25, 0.7, 0.35, 1) ${ROOM_MS}ms both;
     transform-origin: 50% 100%;
     display: flex;
     /* the two cables of the crane, from the top corners up out of the sky */
@@ -65,7 +62,7 @@ const Slab = styled.div`
         height: 110vh;
         background: linear-gradient(#3a3d44, #6b6f78);
         transform-origin: 50% 0;
-        animation: ${reel} ${DROP_ALL_MS}ms ease-in forwards;
+        animation: ${reel} ${DROP_ALL_MS}ms ease-in ${ROOM_MS}ms both;
     }
     &::before {
         left: 18%;
@@ -94,12 +91,12 @@ const Puff = styled.i`
     height: 18px;
     border-radius: 50%;
     background: radial-gradient(ellipse, rgba(210, 205, 195, 0.9), rgba(210, 205, 195, 0) 70%);
-    animation: ${dust} ${DROP_ALL_MS}ms ease-out forwards;
+    animation: ${dust} ${DROP_ALL_MS}ms ease-out ${ROOM_MS}ms both;
     pointer-events: none;
 `;
 
 /**
- * The slab of floor `floors - 1` coming down onto a building of `floors - 1` floors (it sits right on top of it, as tall as one of them).
+ * The slab of floor `floors - 1` coming down into its empty place at the top of a building that has already the size of `floors` floors.
  * `shaftsW`: the width of the shafts in the middle (CSS). `onLanded` is called when the whole show is over.
  */
 export const FloorDrop: React.FC<{ floors: number; shaftsW: string; onLanded: () => void }> = ({ floors, shaftsW, onLanded }) => {
@@ -127,7 +124,7 @@ export const FloorDrop: React.FC<{ floors: number; shaftsW: string; onLanded: ()
     return (
         <Slab
             aria-hidden
-            style={{ height: `calc((100% - 0px) / ${floors - 1} + 6px)` }}
+            style={{ height: `calc(100% / ${floors})` }}
             onAnimationEnd={e => {
                 if (e.target === e.currentTarget) {
                     onLanded();

@@ -43,6 +43,28 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number
         will-change: transform;
         pointer-events: none;
     }`}
+    /* A new floor is on its way (FloorDrop): the building already has its new size, but the place of the top floor is empty, the sky is seen
+       through it, until the slab comes down into it. --slot is the height of one floor (the height of the building less its borders, by the floors);
+       everything of the building (inside the sky of BuildingSky, a box of display: contents) is cut away there, except what is marked data-keep (the roof, the lights of the roof, the slab, the snowdrift). */
+    &[data-room] {
+        background: transparent;
+        border-color: transparent;
+        --slot: calc((var(--building-h) - 12px) / ${props => props.numberOfFloors});
+        @media (max-width: 820px) {
+            --slot: calc((var(--phone-h) - 12px) / ${props => props.numberOfFloors});
+        }
+    }
+    /* the dark wall behind it all: its top edge (under the roof) stays, the place of the floor goes */
+    &[data-room]::before {
+        clip-path: polygon(0 0, 100% 0, 100% 6px, 0 6px, 0 calc(6px + var(--slot)), 100% calc(6px + var(--slot)), 100% 100%, 0 100%);
+    }
+    &[data-room] > :not([data-keep]) > :not([data-keep]) {
+        clip-path: polygon(-100vw var(--slot), calc(100% + 100vw) var(--slot), calc(100% + 100vw) calc(100% + 100vh), -100vw calc(100% + 100vh));
+    }
+    /* the lights down the walls start 6 px higher (Xmas.tsx: WallLayer) */
+    &[data-room] > :not([data-keep]) > [data-probe="xmas"] {
+        clip-path: polygon(-100vw calc(6px + var(--slot)), calc(100% + 100vw) calc(6px + var(--slot)), calc(100% + 100vw) calc(100% + 100vh), -100vw calc(100% + 100vh));
+    }
     display: flex;
     flex-flow: row wrap;
     border-style: solid;
