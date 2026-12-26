@@ -61,9 +61,7 @@ export const BUILDING = {
     dogWalker: 13,
     star: 13, // "a car is on its way"
     snowdrift: 38,
-    veil: 39, // fog, rain, dust over the house
-    repairing: 40, // the engineer in front of the broken car
-    lightning: 41
+    repairing: 40 // the engineer in front of the broken car
 };
 export const SPEECH_SPAN = 16;
 export const SPEECH_PRIORITY_SPAN = 6;
