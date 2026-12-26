@@ -609,30 +609,31 @@ export const DEMOS: { [id: string]: Demo } = {
     ),
     maintenance: breakdownScene({ maintenance: 2 }),
     parking: {
-        floors: 5,
+        // every upgrade is shown on four levels, floors 0 to 3 (the user)
+        floors: 4,
         cars: 3,
         lengthS: 20,
         bought: { parking: 1 },
         look: "A lamp per car in the lobby panel (amber moving, green parked). Idle cars wait spread over the building.",
         setup: sim => {
-            guest(sim, 0, 4);
+            guest(sim, 0, 3);
         }
     },
     express: {
-        // five floors are enough to see it: the express takes the upper half (3 and 4), the other car the floors in between
-        floors: 5,
+        // every upgrade is shown on four levels (the user): the express takes the upper half (floors 2 and 3), the other car floor 1
+        floors: 4,
         cars: 2,
         bought: { express: 2 },
         lengthS: 26,
         look: "The red car (EXPRESS) flies from the lobby to the upper floors and skips the hatched ones; the other car takes the floors in between.",
         setup: sim => {
-            guest(sim, 0, 4, 2);
+            guest(sim, 0, 3, 2);
             guest(sim, 0, 1, 1);
         },
         tick: (sim, ms, st) => {
-            once(st, "a", ms, 1500, () => guest(sim, 0, 3, 2));
-            once(st, "b", ms, 2500, () => guest(sim, 0, 2, 1));
-            once(st, "c", ms, 4000, () => guest(sim, 4, 0, 1));
+            once(st, "a", ms, 1500, () => guest(sim, 0, 2, 2));
+            once(st, "b", ms, 2500, () => guest(sim, 0, 1, 1));
+            once(st, "c", ms, 4000, () => guest(sim, 3, 0, 1));
         }
     },
     vipkey: {
@@ -663,7 +664,7 @@ export const DEMOS: { [id: string]: Demo } = {
         }
     },
     dispatcher: {
-        floors: 6,
+        floors: 4,
         cars: 2,
         bought: { dispatcher: 1 },
         lengthS: 24,
@@ -672,7 +673,7 @@ export const DEMOS: { [id: string]: Demo } = {
             st.mem = newAutoMemory();
             sim.cars.forEach(c => (c.pos = 0));
             guest(sim, 0, 1, 3);
-            guest(sim, 5, 0);
+            guest(sim, 3, 0);
             hurry(sim, 14000);
         },
         tick: (sim, ms, st) => runAutomatics(sim, { dispatcher: 1 }, 264, st.mem)
@@ -700,22 +701,22 @@ export const DEMOS: { [id: string]: Demo } = {
     },
 
     service: {
-        floors: 5,
+        floors: 4,
         cars: 3,
         bought: { service: 1 },
         lengthS: 45,
         look: "The yellow car is the service elevator: the wheelchair and the cart ride only in it; ordinary guests ride in any car.",
         setup: sim => {
-            spawn(sim, 0, 4, 1, false, "wheelchair");
-            spawn(sim, 0, 3, 3, false, "cart");
+            spawn(sim, 0, 3, 1, false, "wheelchair");
+            spawn(sim, 0, 2, 3, false, "cart");
             guest(sim, 0, 2);
-            guest(sim, 0, 4);
+            guest(sim, 0, 3);
             guest(sim, 3, 0);
         },
         tick: (sim, ms, st) => {
             if (Math.floor(ms / 9000) !== st.round) {
                 st.round = Math.floor(ms / 9000);
-                guest(sim, 0, st.round % 2 ? 4 : 2);
+                guest(sim, 0, st.round % 2 ? 3 : 2);
                 if (st.round % 2) {
                     spawn(sim, 0, 3, 1, false, "stroller");
                 }

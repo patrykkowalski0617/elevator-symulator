@@ -186,7 +186,7 @@ const beat = (d: HeartbeatDeps) => {
     }
 
     // the first things a player meets: the guests, the day, and everything the shop shows
-    ["guest", "flow", bed ? "bedtime" : "week"].forEach(markSeen);
+    (bed ? ["guest", "flow"] : ["guest", "flow", "week"]).forEach(markSeen); // (Bedtime is a mode, not an entry of the catalog)
     if (bed && (g.bought.music || 0) < giftMusic(t)) {
         g.bought.music = giftMusic(t);
         onGift();
