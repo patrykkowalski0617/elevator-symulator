@@ -218,7 +218,7 @@ const Game: React.FC = () => {
     });
     const chosenDifficulty = difficulty;
     const phone = usePhone();
-    useScreenAwake();
+    useScreenAwake(screen === "playing"); // the shop drawer is a part of the play; the menu, the pause, the night, a choice and the result are not
     const [toasts, setToasts] = useState<ToastItem[]>([]);
     const [, redraw] = useReducer((n: number) => n + 1, 0);
 

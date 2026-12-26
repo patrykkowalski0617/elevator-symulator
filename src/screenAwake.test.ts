@@ -1,4 +1,4 @@
-import { AWAKE_MS, keepScreenAwake } from "./screenAwake";
+import { keepScreenAwake } from "./screenAwake";
 
 const flush = async () => {
     for (let i = 0; i < 5; i++) {
@@ -9,14 +9,10 @@ const flush = async () => {
 describe("the screen stays on", () => {
     let locks: any[];
     let visible: string;
-    let now: number;
     let stop: () => void;
     beforeEach(() => {
-        jest.useFakeTimers();
         locks = [];
         visible = "visible";
-        now = 1000;
-        jest.spyOn(Date, "now").mockImplementation(() => now);
         Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visible });
         (navigator as any).wakeLock = {
             request: () => {
@@ -35,8 +31,6 @@ describe("the screen stays on", () => {
         stop();
         delete (navigator as any).wakeLock;
         delete (document as any).visibilityState;
-        jest.restoreAllMocks();
-        jest.useRealTimers();
     });
     const held = () => locks.filter(l => l.on).length;
 
@@ -55,21 +49,22 @@ describe("the screen stays on", () => {
         expect(held()).toBe(1);
     });
 
-    it("lets the screen go off after the limit, counted from the last touch, and a touch brings it back", async () => {
+    it("lets the screen go off when the play stops, and a touch does not bring it back", async () => {
         stop = keepScreenAwake();
         await flush();
-        now += AWAKE_MS - 1000;
-        jest.advanceTimersByTime(AWAKE_MS - 1000);
-        window.dispatchEvent(new Event("pointerdown"));
-        now += AWAKE_MS - 1000;
-        jest.advanceTimersByTime(AWAKE_MS - 1000);
         expect(held()).toBe(1);
-        now += 1000;
-        jest.advanceTimersByTime(1000);
-        expect(held()).toBe(0);
+        stop();
         window.dispatchEvent(new Event("pointerdown"));
         await flush();
-        expect(held()).toBe(1);
+        expect(held()).toBe(0);
+    });
+
+    it("lets go of a lock that came after the play had stopped", async () => {
+        stop = keepScreenAwake();
+        stop();
+        await flush();
+        expect(locks.length).toBe(1);
+        expect(held()).toBe(0);
     });
 
     it("does nothing in a browser without it", () => {
