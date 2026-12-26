@@ -12,6 +12,7 @@ import { BookIcon, PlayIcon } from "./icons";
 import { fmt, starText } from "./shared";
 import { DayReport, STAR_BAR, WEEK_DAYS, stageName, stageTower, starLine, topFloorOf } from "../../game/week";
 import { T, SP, FS, R } from "./theme";
+import { GAME_NAME, VERSION } from "../../version";
 
 
 const levelKeys = Object.keys(DIFFICULTIES) as Difficulty[];
@@ -106,9 +107,12 @@ export const MenuScreen: React.FC<{
     // the rules are open for a player who has never played, and one tap away for everybody else
     const [rules, setRules] = React.useState(!progress.coached);
     return (
-    <Overlay>
+    <Overlay bare>
         <Card>
-            <h1>Elevator Manager</h1>
+            <h1>{GAME_NAME}</h1>
+            <Small title="The version of the game" style={{ marginBottom: SP[3], color: T.dim }}>
+                v{VERSION}
+            </Small>
             <Small style={{ marginBottom: SP[4], fontSize: FS.md }}>
                 You run the elevators of a residential tower that keeps growing. Get the residents where they are going before their patience runs out, and watch their behaviours: there is a lot to discover.
             </Small>

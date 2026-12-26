@@ -554,7 +554,8 @@ export const SendStatus = styled.div<{ fill: number; state: "ready" | "busy" | "
 
 // full-screen dim with a card in the middle
 // `full`: on a phone it covers the whole screen, bars included (the catalog needs all the room it can get)
-export const Overlay = styled.div<{ full?: boolean }>`
+// `bare`: a screen with no bar on top (the start screen): on a phone too the card is centered in the whole screen, with no room kept for the bars
+export const Overlay = styled.div<{ full?: boolean; bare?: boolean }>`
     ${uiFont}
     position: fixed;
     inset: 0;
@@ -578,6 +579,10 @@ export const Overlay = styled.div<{ full?: boolean }>`
                           max-width: none !important;
                           border-radius: 0 !important;
                       }
+                  `
+                : props.bare
+                ? css`
+                      padding: calc(${SP[3]}px + env(safe-area-inset-top, 0px)) ${SP[3]}px calc(${SP[3]}px + env(safe-area-inset-bottom, 0px));
                   `
                 : css`
                       padding: ${BAR.top + SP[2]}px ${SP[3]}px calc(${BAR.bottom + SP[2]}px + env(safe-area-inset-bottom, 0px));
