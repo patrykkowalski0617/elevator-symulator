@@ -2122,16 +2122,16 @@ export const setMotion = (n: number) =>
 // not sounds to look at one by one). A phone plays them too, with a color and a loudness of their own (WEATHER_GAIN).
 
 /**
- * How loud the weather is. The rain, the wind and the snow are heard at ONE level (measured, K-weighted, as the browser renders them: about -57 dB on a computer; on a
- * phone, after a speaker that plays next to nothing below 700 Hz, about -43 dB), 35% under what the rain and the wind were before (the player asked). The numbers below
+ * How loud the weather is: 20% quieter than the hum of ONE moving car (the player asked), the rain, the wind and the snow alike. Measured A-weighted, on a computer
+ * and through a phone speaker (little below 800 Hz), each device against the hum as it is heard there. Whoever changes the hum (setMotion) measures these again. The numbers
  * are the gains that give this level: they differ because the filters of the three let a different part of the noise through. When two of them sound together (a
  * blizzard, a monsoon) each gives way, so that the sum stays at the same level. And it hardly changes: a heavier rain or a stronger wind is only a little louder,
  * the gusts only breathe a little, so that the weather is a quiet background and never an event.
  * On a phone the beds have their filters elsewhere: the wind and the snow higher, the rain lower and rounder (a soft hush, not a sharp hiss).
  */
 const WEATHER_GAIN = {
-    desk: { rain: 0.00163, wind: 0.0123, snow: 0.0093 },
-    phone: { rain: 0.0134, wind: 0.0311, snow: 0.0219 }
+    desk: { rain: 0.00198, wind: 0.0142, snow: 0.0139 },
+    phone: { rain: 0.0032, wind: 0.0075, snow: 0.0051 }
 };
 /** the peak of a roll of thunder (it is no bed: it swells and dies away) */
 const THUNDER_PEAK = { desk: 0.023, phone: 0.05 };
