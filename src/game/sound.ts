@@ -2119,36 +2119,31 @@ export const setMotion = (n: number) =>
 
 // ---- the weather: the sound of rain, of the wind and of snow, and the thunder -------------------------------------------------------
 // Beds like the hum of the motors (they follow the sky: see useSoundDirector), made of noise. They are not in the Sounds tab of the catalog (they are
-// not sounds to look at one by one). A phone plays them too, with a color and a loudness of their own (PHONE_WEATHER).
+// not sounds to look at one by one). A phone plays them too, with a color and a loudness of their own (WEATHER_GAIN).
 
 /**
- * How loud the weather is: a quarter of the average sound of the app (it was half; the player asked for another half down). The tones of the game peak at about 0.04 to 0.2 (most near 0.08) and the hum of the motors
- * sits at 0.05 to 0.12, so the average is taken as 0.08 and the weather is 0.02. And it hardly changes: a heavier rain or a stronger wind is only a little louder,
+ * How loud the weather is. The rain, the wind and the snow are heard at ONE level (measured, K-weighted, as the browser renders them: about -57 dB on a computer; on a
+ * phone, after a speaker that plays next to nothing below 700 Hz, about -43 dB), 35% under what the rain and the wind were before (the player asked). The numbers below
+ * are the gains that give this level: they differ because the filters of the three let a different part of the noise through. When two of them sound together (a
+ * blizzard, a monsoon) each gives way, so that the sum stays at the same level. And it hardly changes: a heavier rain or a stronger wind is only a little louder,
  * the gusts only breathe a little, so that the weather is a quiet background and never an event.
+ * On a phone the beds have their filters elsewhere: the wind and the snow higher, the rain lower and rounder (a soft hush, not a sharp hiss).
  */
-const APP_SOUND_LEVEL = 0.08;
-const WEATHER_LEVEL = APP_SOUND_LEVEL * 0.25;
-/** the level of a weather bed for an intensity 0..1: nearly the same all the time (the amplitude of it is minimal) */
-const steady = (intensity: number): number => WEATHER_LEVEL * (0.88 + 0.12 * Math.min(1, intensity));
-
-/** the rain alone is quieter than the other weather beds (the player asked: 65% down, then 30% down three times more: 0.35 * 0.7^3) */
-const RAIN_TRIM = 0.12005;
-
-/**
- * The weather on a phone. Its speaker plays next to nothing below about 700 Hz, where most of the wind and of the snow is, so there the same beds have their
- * filters elsewhere: the wind and the snow higher, the rain lower and rounder (a soft hush, not a sharp hiss). The levels are set so that the three are about
- * as loud as each other through such a speaker, and quieter than the elevator music. No nodes are added: only the numbers differ.
- */
-const PHONE_WEATHER = { rain: 0.022, wind: 0.05, snow: 0.03, thunder: 0.05 };
-/** the level of a weather bed on this device: `desk` is the one for a computer */
-const weatherLevel = (bed: keyof typeof PHONE_WEATHER, intensity: number, desk: number): number =>
-    isTouch() ? PHONE_WEATHER[bed] * (steady(intensity) / WEATHER_LEVEL) : desk;
+const WEATHER_GAIN = {
+    desk: { rain: 0.00163, wind: 0.0123, snow: 0.0093 },
+    phone: { rain: 0.0134, wind: 0.0311, snow: 0.0219 }
+};
+/** the peak of a roll of thunder (it is no bed: it swells and dies away) */
+const THUNDER_PEAK = { desk: 0.023, phone: 0.05 };
+/** the level of a weather bed for an intensity 0..1 (nearly the same all the time); `share`: how much of the one level it gets (see setWeather) */
+const weatherLevel = (bed: "rain" | "wind" | "snow", intensity: number, share: number): number =>
+    WEATHER_GAIN[isTouch() ? "phone" : "desk"][bed] * (0.88 + 0.12 * Math.min(1, intensity)) * share;
 
 /** the rain on the roof and the street: a wide hiss, rounder in a light rain and sharper in a heavy one. 0..1 */
-export const setRain = (level: number) =>
+const setRain = (level: number, share: number) =>
     setBed(
         "rain",
-        level <= 0.02 ? 0 : weatherLevel("rain", level, steady(level) * RAIN_TRIM),
+        level <= 0.02 ? 0 : weatherLevel("rain", level, share),
         loopOf("rain", c => {
             const src = c.createBufferSource();
             src.buffer = noiseOf(c);
@@ -2180,11 +2175,10 @@ export const setRain = (level: number) =>
     );
 
 /** the wind: a low, breathing roar that rises and falls in gusts. 0..1 */
-/** the wind 0..1; `snow` 0..1: in falling snow (the blizzard) the wind is a quarter as loud (the user: the snow and the blizzard 75% quieter) */
-export const setWind = (level: number, snow = 0) =>
+const setWind = (level: number, share: number) =>
     setBed(
         "wind",
-        level <= 0.05 ? 0 : weatherLevel("wind", level, steady(level)) * (snow > 0.05 ? SNOW_QUIET : 1),
+        level <= 0.05 ? 0 : weatherLevel("wind", level, share),
         loopOf("wind", c => {
             const src = c.createBufferSource();
             src.buffer = noiseOf(c);
@@ -2230,13 +2224,11 @@ export const setWind = (level: number, snow = 0) =>
         1.5
     );
 
-/** how loud the snow and the wind of a blizzard are, against what they were (the user: 75% quieter) */
-const SNOW_QUIET = 0.25;
 /** snow: hardly a sound, a soft hush that muffles everything. 0..1 */
-export const setSnowHush = (level: number) =>
+const setSnowHush = (level: number, share: number) =>
     setBed(
         "snowhush",
-        level <= 0.05 ? 0 : weatherLevel("snow", level, WEATHER_LEVEL * 0.5 * SNOW_QUIET),
+        level <= 0.05 ? 0 : weatherLevel("snow", level, share),
         loopOf("snowhush", c => {
             const src = c.createBufferSource();
             src.buffer = noiseOf(c);
@@ -2257,6 +2249,15 @@ export const setSnowHush = (level: number) =>
         2
     );
 
+/** the sound of the sky: how hard it rains, snows and blows (0..1 each). Two at once share the one level (1/sqrt(2) each: noises add up by their power) */
+export const setWeather = (rain: number, snow: number, wind: number) => {
+    const n = (rain > 0.02 ? 1 : 0) + (snow > 0.05 ? 1 : 0) + (wind > 0.05 ? 1 : 0);
+    const share = 1 / Math.sqrt(Math.max(1, n));
+    setRain(rain, share);
+    setSnowHush(snow, share);
+    setWind(wind, share);
+};
+
 /**
  * A roll of thunder, `km` kilometers from the flash it belongs to (the caller waits the time the sound needs: about 3 seconds a kilometer, see Landscape).
  * Near: a sharp crack and a loud, deep roll. Far: only a low, long grumble, quieter.
@@ -2269,7 +2270,7 @@ export const thunder = (km = 3) => {
     const now = c.currentTime;
     const near = Math.max(0, 1 - km / 3.5);
     const phone = isTouch(); // (a roll below 600 Hz is silent on the speaker of a phone: there it rolls higher)
-    const peak = (phone ? PHONE_WEATHER.thunder : WEATHER_LEVEL * 1.15) * (0.9 + 0.1 / (1 + km * 0.5)); // (a roll swells and dies away by its nature; its peak is about the level of the weather)
+    const peak = THUNDER_PEAK[phone ? "phone" : "desk"] * (0.9 + 0.1 / (1 + km * 0.5)); // (a roll swells and dies away by its nature)
     const len = Math.min(6.5, 2.8 + km * 0.55);
     const src = c.createBufferSource();
     src.buffer = noiseOf(c);

@@ -1,7 +1,7 @@
 import { MutableRefObject, useContext, useEffect, useRef } from "react";
 import { GameApiContext } from "../../context";
 import { GameState } from "../../game/game";
-import { doorsFor, headBeat, isWhistlerOn, keepWhistler, panOfPerson, hush, play, playAt, sampleLead, setCrowd, setMotion, setMusic, setRain, setSnowHush, setWhistlerPan, setWind, soundLength, stopSound, stopWhistler } from "../../game/sound";
+import { doorsFor, headBeat, isWhistlerOn, keepWhistler, panOfPerson, hush, play, playAt, sampleLead, setCrowd, setMotion, setMusic, setWhistlerPan, setWeather, soundLength, stopSound, stopWhistler } from "../../game/sound";
 import { currentWeather } from "../../game/weatherStore";
 import { isBedtime } from "../../game/bedtime";
 
@@ -100,9 +100,7 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
             // the sky is heard: rain, snow, wind and now and then thunder (twice a second is plenty; the thunder comes with the lightning, see Landscape). Not in the little scenes of the catalog
             if (!scene && ++wxTick % 5 === 0) {
                 const sky = currentWeather();
-                setRain(sky ? sky.fx.rain : 0);
-                setSnowHush(sky ? sky.fx.snow : 0);
-                setWind(sky ? sky.fx.wind : 0, sky ? sky.fx.snow : 0);
+                setWeather(sky ? sky.fx.rain : 0, sky ? sky.fx.snow : 0, sky ? sky.fx.wind : 0);
             }
             // the alarm bell rings again every few seconds while it lasts
             const alarm = sim.alarmMs > 0;
