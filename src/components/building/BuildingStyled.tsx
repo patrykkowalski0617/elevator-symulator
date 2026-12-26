@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import { DESK_BW, DESK_TOP, DESK_X, INK } from "../../layout";
+import { BUILDING } from "../../layers";
 
 // a floor is never taller than this (in a small building the floors would be stretched over the whole screen)
 export const MAX_FLOOR_PX = 93;
@@ -26,6 +27,22 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number
     color: ${INK};
     position: relative;
     isolation: isolate;
+    /* The same dark wall once more, on a layer of its own that is wholly opaque: the browser then knows that nothing behind the building can be seen and
+       does not draw the sky there (the clouds, the stars, the weather, the blurred hills). On a phone a tall building covers almost the whole screen, and
+       the sky behind it was drawn on every frame for nothing: it was what cost the old phones most (the probe of ?perf&fps=auto: 8 fps, 28 without the
+       sky). Not in the small buildings of the catalog. */
+    ${props =>
+        props.demo
+            ? ""
+            : `&::before {
+        content: "";
+        position: absolute;
+        inset: -6px -4px;
+        background: #222;
+        z-index: ${BUILDING.backdrop};
+        will-change: transform;
+        pointer-events: none;
+    }`}
     display: flex;
     flex-flow: row wrap;
     border-style: solid;

@@ -7,6 +7,8 @@ const [throttle, warm, secs, query, label] = [Number(process.argv[2] || 1), Numb
     await b.send("Page.enable"); await b.send("Runtime.enable");
     if (process.env.XMASOFF) await b.send("Page.addScriptToEvaluateOnNewDocument", { source: `localStorage.setItem("lift-xmas-off","1")` });
     if (throttle > 1) await b.send("Emulation.setCPUThrottlingRate", { rate: throttle });
+    // MOBILE=1: the screen of the Redmi Note 9 (393 x 851 CSS px, 2.75 device pixels per CSS px)
+    if (process.env.MOBILE) await b.send("Emulation.setDeviceMetricsOverride", { width: 393, height: 851, deviceScaleFactor: 2.75, mobile: true });
     await b.send("Page.navigate", { url: "http://127.0.0.1:5055/" + query }); await sleep(3000);
     const click = txt => b.evalJs(`(()=>{const x=[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(${JSON.stringify(txt)}));if(x){x.click();return true}return false})()`);
     await click("Normal"); await sleep(500); await click("Start"); await sleep(1500);

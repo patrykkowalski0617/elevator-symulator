@@ -11,7 +11,7 @@ exports.serve = (port = 5055, root = ROOT) => new Promise(res => {
     }).listen(port, () => res(s));
 });
 exports.launch = async (opts = {}) => {
-    const port = opts.port || 9333;
+    const port = opts.port || Number(process.env.CDP_PORT) || 9333; // CDP_PORT: another session may hold 9333
     const args = ["--headless=new", "--remote-debugging-port=" + port, "--user-data-dir=" + (opts.dir || "C:/Users/patry/elevator-symulator/tools/perf/out/prof"), "--no-first-run", "--mute-audio", "--disable-gpu-vsync", "--autoplay-policy=no-user-gesture-required", "--window-size=" + (opts.size || "1280,800"), ...(process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split(" ") : []), "about:blank"];
     const proc = cp.spawn("C:/Program Files/Google/Chrome/Application/chrome.exe", args, { stdio: "ignore" });
     let list;

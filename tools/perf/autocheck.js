@@ -2,6 +2,7 @@
 const { serve, launch, sleep } = require("./cdp");
 (async () => { const s = await serve(); const b = await launch({ dir: "C:/Users/patry/elevator-symulator/tools/perf/out/prof_auto" });
  await b.send("Page.enable"); if (process.env.T) await b.send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.T) });
+ if (process.env.MOBILE) await b.send("Emulation.setDeviceMetricsOverride", { width: 393, height: 851, deviceScaleFactor: 2.75, mobile: true });
  await b.send("Page.navigate", { url: "http://127.0.0.1:5055/?perf&fps=auto" }); await sleep(3000);
  const click = t => b.evalJs(`(()=>{const x=[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(${JSON.stringify(t)}));if(x)x.click()})()`);
  await click("Normal"); await sleep(500); await click("Start");
