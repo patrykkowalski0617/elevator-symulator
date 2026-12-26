@@ -153,7 +153,11 @@ export const MenuScreen: React.FC<{
                     <small>Long nights, nothing to lose, and in half an hour the tower falls asleep.</small>
                 </span>
             </NightBtn>
-            <Disclosure style={{ borderTop: 0 }} aria-expanded={night} aria-controls="bedtime-rules" onClick={() => setNight(n => !n)}>
+            {/* the best of the player, right under the two ways to play (above the rules) */}
+            <Small style={{ textAlign: "center", margin: `${SP[2]}px 0 ${SP[2]}px` }}>
+                Best tower ★ {progress.stars.long || 0} of {WEEK_DAYS * 3} · best score {progress.best.long || 0}
+            </Small>
+            <Disclosure aria-expanded={night} aria-controls="bedtime-rules" onClick={() => setNight(n => !n)}>
                 How {BEDTIME_NAME} works <span aria-hidden>▾</span>
             </Disclosure>
             {night ? (
@@ -163,10 +167,7 @@ export const MenuScreen: React.FC<{
                     ))}
                 </HowTo>
             ) : null}
-            <Small style={{ textAlign: "center", margin: `${SP[2]}px 0 ${SP[4]}px` }}>
-                Best tower ★ {progress.stars.long || 0} of {WEEK_DAYS * 3} · best score {progress.best.long || 0}
-            </Small>
-            <Disclosure id="rules-toggle" aria-expanded={rules} aria-controls="rules" onClick={() => setRules(r => !r)}>
+            <Disclosure id="rules-toggle" style={{ borderTop: 0 }} aria-expanded={rules} aria-controls="rules" onClick={() => setRules(r => !r)}>
                 How to play <span aria-hidden>▾</span>
             </Disclosure>
             {rules ? (
