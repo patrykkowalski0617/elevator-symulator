@@ -271,7 +271,7 @@ const Pool = styled.div`
     }
 `;
 /** the plumber's bucket under the drops */
-const Bucket = styled.div`
+export const Bucket = styled.div`
     position: absolute;
     bottom: 0;
     width: 9px;
@@ -316,7 +316,7 @@ const Lady = styled.div`
     }
 `;
 /** "LOST CAT": a sheet with a cat on it, pinned to the wall */
-const Note = styled.div`
+export const Note = styled.div`
     position: absolute;
     bottom: 30px;
     width: 12px;

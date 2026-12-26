@@ -434,6 +434,13 @@ const Thing = ({
     );
 };
 
+/** one thing of the wall alone, on a patch of wall 100 px wide (the numbered list of things of the test lab, ItemsOverlay.tsx) */
+export const WallThing: React.FC<{ kind: WallKind }> = ({ kind }) => (
+    <Layer>
+        <Thing p={{ kind, n: 0, side: "right", u: 0, v: 0.5 }} side="right" w={100} s={1} windows={[]} alarm={false} />
+    </Layer>
+);
+
 export const WallWear = ({
     floor,
     side,

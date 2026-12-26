@@ -19,7 +19,7 @@ const hash = (n: number, salt: number): number => {
 };
 
 // the colour of a thing is a variable set on it (a colour or a side written into the styles would be a new rule for every guest: see Container)
-const tint = (c: string) => ({ "--c": c } as React.CSSProperties);
+export const tint = (c: string) => ({ "--c": c } as React.CSSProperties);
 
 // x, y are from the top left of the head box; the body is 10 px wide from x=2 to x=12, the torso goes from y=12 down. `d` is 1 when the guest faces right
 // (so his back is on the left), -1 when he faces left.
@@ -28,7 +28,7 @@ const Thing = styled.i`
     pointer-events: none;
     z-index: ${PERSON.held};
 `;
-const Backpack = styled(Thing)`
+export const Backpack = styled(Thing)`
     left: -0.5px;
     top: 14px;
     width: 5px;
@@ -50,35 +50,36 @@ const Backpack = styled(Thing)`
         left: 9.5px;
     }
 `;
-const ShoulderBag = styled(Thing)`
-    left: 10px;
-    top: 23.5px;
+// worn across the body: the bag on the hip and the strap over the opposite shoulder, all of it on the torso (a thin dark edge: it may have the color of the clothes)
+export const ShoulderBag = styled(Thing)`
+    left: 5px;
+    top: 24px;
     width: 6px;
-    height: 5px;
+    height: 5.5px;
     border-radius: 1px 1px 2px 2px;
     background: var(--c);
-    box-shadow: inset 0 1.5px 0 rgba(0, 0, 0, 0.22);
+    box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.25), 0 0 0 0.5px rgba(0, 0, 0, 0.6);
     &::before {
-        /* the strap, from the far shoulder across the chest to the bag */
+        /* the strap, from the bag across the chest up to the far shoulder */
         content: "";
         position: absolute;
-        left: -1px;
-        top: -11px;
-        width: 1px;
-        height: 14px;
+        left: 2.4px;
+        top: -9.6px;
+        width: 1.2px;
+        height: 9.9px;
         background: var(--c);
+        box-shadow: 0 0 0 0.4px rgba(0, 0, 0, 0.6);
         transform-origin: 50% 100%;
-        transform: rotate(38deg);
+        transform: rotate(-29deg);
     }
     &[data-d="-1"] {
-        left: -4px;
+        left: 3px;
     }
     &[data-d="-1"]::before {
-        left: 6px;
-        transform: rotate(-38deg);
+        transform: rotate(29deg);
     }
 `;
-const Satchel = styled(Thing)`
+export const Satchel = styled(Thing)`
     left: 11px;
     top: 24px;
     width: 7px;
@@ -102,7 +103,7 @@ const Satchel = styled(Thing)`
         left: -5px;
     }
 `;
-const Suitcase = styled(Thing)`
+export const Suitcase = styled(Thing)`
     left: 13px;
     top: 27px;
     width: 7px;
@@ -136,7 +137,7 @@ const Suitcase = styled(Thing)`
         left: 6px;
     }
 `;
-const Umbrella = styled(Thing)`
+export const Umbrella = styled(Thing)`
     left: 12.5px;
     top: 16px;
     width: 3px;
@@ -173,6 +174,14 @@ const Lanyard = styled.svg`
     z-index: ${PERSON.held};
     pointer-events: none;
 `;
+
+/** a badge on a lanyard (`c`: the color of the ribbon) */
+export const Badge: React.FC<{ c: string }> = ({ c }) => (
+    <Lanyard width="8" height="9" viewBox="0 0 8 9">
+        <path d="M1.5 0 L4 6 L6.5 0" fill="none" stroke={c} strokeWidth="1" />
+        <rect x="2.6" y="5.6" width="2.8" height="3.2" rx="0.4" fill="#f4f4f0" stroke="#55555c" strokeWidth="0.5" />
+    </Lanyard>
+);
 
 const Glasses: React.FC<{ look: number; sun: boolean }> = ({ look, sun }) => {
     const stroke = sun ? "#101014" : "#1b1b1b";
@@ -220,12 +229,7 @@ export const Carry: React.FC<{ id?: number; plain: boolean; side?: string; bow?:
             {kind === 1 ? <ShoulderBag data-d={d} style={tint(c)} /> : null}
             {kind === 4 ? <Suitcase data-d={d} style={tint(c)} /> : null}
             {kind === 6 ? <Satchel data-d={d} style={tint(c)} /> : null}
-            {kind === 5 ? (
-                <Lanyard width="8" height="9" viewBox="0 0 8 9">
-                    <path d="M1.5 0 L4 6 L6.5 0" fill="none" stroke={c} strokeWidth="1" />
-                    <rect x="2.6" y="5.6" width="2.8" height="3.2" rx="0.4" fill="#f4f4f0" stroke="#55555c" strokeWidth="0.5" />
-                </Lanyard>
-            ) : null}
+            {kind === 5 ? <Badge c={c} /> : null}
             {umbrella ? <Umbrella data-d={d} style={tint(ACCESSORY_COLORS[lookFor("umbrella", hash(id, 10)) % ACCESSORY_COLORS.length])} /> : null}
             {specs ? (
                 <HeadWear bow={bow}>

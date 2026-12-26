@@ -16,6 +16,7 @@ import {
 import { CatalogOverlay, catalogLabel } from "./CatalogOverlay";
 import { AsleepScreen, Dusk, MenuScreen, NightScreen, PausedScreen, PickScreen, ResultScreen, WeekScreen } from "./Screens";
 import { Chips, ShopPanel, TestLab } from "./Panels";
+import { ItemsOverlay } from "./ItemsOverlay";
 import { IS_DEV, carLimit, fmt } from "./shared";
 import { RunRef, useHeartbeat } from "./useHeartbeat";
 import { GAME_NAME, VERSION } from "../../version";
@@ -202,6 +203,23 @@ const Game: React.FC = () => {
         setShowFaces(false);
         if (resumeAfterCatalog.current) {
             resumeAfterCatalog.current = false;
+            quietScreen.current = true;
+            setScreen("playing");
+        }
+    };
+    // the list of all items (development, opened from the test lab) stops the game in the same way
+    const [items, setItems] = useState(false);
+    const resumeAfterItems = useRef(false);
+    const showItems = (on: boolean) => {
+        setItems(on);
+        if (on) {
+            resumeAfterItems.current = screen === "playing";
+            quietScreen.current = screen === "playing";
+            if (screen === "playing") {
+                setScreen("paused");
+            }
+        } else if (resumeAfterItems.current) {
+            resumeAfterItems.current = false;
             quietScreen.current = true;
             setScreen("playing");
         }
@@ -970,7 +988,7 @@ const Game: React.FC = () => {
                         </>
                     }
                 >
-                    {labUnlocked && showLab ? <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} floors={sim.floors} onFloors={labSetFloors} onSurprise={labSurprise} /> : null}
+                    {labUnlocked && showLab ? <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} floors={sim.floors} onFloors={labSetFloors} onSurprise={labSurprise} onItems={() => showItems(true)} /> : null}
                     {shopList}
                 </SwipeSheet>
             ) : null}
@@ -1026,7 +1044,7 @@ const Game: React.FC = () => {
             {/* development: the test lab is always open, to the left of the building (on a computer; on a phone it is in the shop) */}
             {labUnlocked && !phone && (screen === "playing" || screen === "paused") ? (
                 <LabDock>
-                    <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} floors={sim.floors} onFloors={labSetFloors} onSurprise={labSurprise} />
+                    <TestLab api={api} toast={toast} bought={g.bought} onLevel={labLevel} floors={sim.floors} onFloors={labSetFloors} onSurprise={labSurprise} onItems={() => showItems(true)} />
                 </LabDock>
             ) : null}
             {screen === "playing" && api.getSim().powerMs > 0 ? (
@@ -1122,6 +1140,7 @@ const Game: React.FC = () => {
                 />
             ) : null}
 
+            {labUnlocked && items ? <ItemsOverlay onClose={() => showItems(false)} /> : null}
             {showFaces ? <CatalogOverlay progress={progress.current} onClose={closeCatalog} /> : null}
         </>
     );

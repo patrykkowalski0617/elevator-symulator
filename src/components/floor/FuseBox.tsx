@@ -75,6 +75,19 @@ const Ask = styled.b`
     }
 `;
 
+/** the picture of the box */
+export const FuseBoxArt: React.FC = () => (
+    <svg viewBox="0 0 12 15" aria-hidden>
+        {/* the gray metal box with its door and a little lock */}
+        <rect x="0.5" y="0.5" width="11" height="14" rx="1" fill="#9aa1ab" stroke="#4b5059" />
+        <rect x="1.8" y="1.8" width="8.4" height="11.4" rx="0.6" fill="#b4bac3" stroke="#6b717b" strokeWidth="0.5" />
+        <rect x="9" y="7" width="0.9" height="1.8" fill="#4b5059" />
+        {/* the sign of high voltage: a yellow triangle with a black edge and a black bolt */}
+        <path d="M6 3 L9.4 9 L2.6 9 Z" fill="#ffd21f" stroke="#1d1d1d" strokeWidth="0.6" strokeLinejoin="round" />
+        <path d="M6.4 4.6 L5.2 6.6 L6.2 6.6 L5.6 8.3 L7 6 L6 6 Z" fill="#1d1d1d" />
+    </svg>
+);
+
 /** the fuse box itself (drawn in the left lobby of the ground floor) */
 export const FuseBox: React.FC<{ demo: boolean }> = ({ demo }) => {
     const sim = useContext(ShaftSlowContext);
@@ -138,15 +151,7 @@ export const FuseBox: React.FC<{ demo: boolean }> = ({ demo }) => {
             }}
         >
             {out ? <Ring /> : null}
-            <svg viewBox="0 0 12 15" aria-hidden>
-                {/* the gray metal box with its door and a little lock */}
-                <rect x="0.5" y="0.5" width="11" height="14" rx="1" fill="#9aa1ab" stroke="#4b5059" />
-                <rect x="1.8" y="1.8" width="8.4" height="11.4" rx="0.6" fill="#b4bac3" stroke="#6b717b" strokeWidth="0.5" />
-                <rect x="9" y="7" width="0.9" height="1.8" fill="#4b5059" />
-                {/* the sign of high voltage: a yellow triangle with a black edge and a black bolt */}
-                <path d="M6 3 L9.4 9 L2.6 9 Z" fill="#ffd21f" stroke="#1d1d1d" strokeWidth="0.6" strokeLinejoin="round" />
-                <path d="M6.4 4.6 L5.2 6.6 L6.2 6.6 L5.6 8.3 L7 6 L6 6 Z" fill="#1d1d1d" />
-            </svg>
+            <FuseBoxArt />
             {out ? <Ask>Click to restore power</Ask> : null}
         </Box>
     );

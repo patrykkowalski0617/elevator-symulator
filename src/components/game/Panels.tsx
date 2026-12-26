@@ -191,7 +191,8 @@ export const TestLab: React.FC<{
     floors: number;
     onFloors: (n: number) => void;
     onSurprise: (id: string) => void;
-}> = ({ api, toast, bought, onLevel, floors, onFloors, onSurprise }) => {
+    onItems: () => void; // opens the list of all items (ItemsOverlay.tsx)
+}> = ({ api, toast, bought, onLevel, floors, onFloors, onSurprise, onItems }) => {
     // what has been looked at in the lab: ticked by hand, kept in the browser
     const [done, setDone] = useState<{ [id: string]: boolean }>(() => {
         try {
@@ -228,6 +229,9 @@ export const TestLab: React.FC<{
     };
     return (
         <LabBox>
+            <Btn small primary style={{ width: "100%", marginBottom: SP[3] }} onClick={onItems}>
+                All items, numbered
+            </Btn>
             <h3>Test lab</h3>
             <Small style={{ marginBottom: SP[2] }}>Everything appears at once, in the lobby. Lab guests count in the score.</Small>
             <LabChips>

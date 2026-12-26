@@ -1217,12 +1217,22 @@ export const Gear = styled.div<{ kind: string; faceLeft?: boolean }>`
             ? css`
                   left: 11px;
                   animation: ${pramRock} 1.3s ease-in-out infinite;
-                  bottom: 0;
+                  bottom: 4px;
                   width: 12px;
                   height: 8px;
                   background: #e8a0b8;
                   border-radius: 0 0 6px 6px;
-                  box-shadow: 0 3px 0 -1px #333;
+                  /* two wheels with light hubs, under the basket */
+                  &::after {
+                      content: "";
+                      position: absolute;
+                      left: 0;
+                      bottom: -4px;
+                      width: 12px;
+                      height: 5px;
+                      background: radial-gradient(circle, #e8eaee 0 0.8px, #26262c 1.1px 2.3px, transparent 2.6px) 0 0 / 5px 5px no-repeat,
+                          radial-gradient(circle, #e8eaee 0 0.8px, #26262c 1.1px 2.3px, transparent 2.6px) 100% 0 / 5px 5px no-repeat;
+                  }
                   &::before {
                       content: "";
                       position: absolute;
@@ -1526,10 +1536,6 @@ export const HeadGear = styled.i<{ gear: Gear }>`
     }}
 `;
 
-const wag = keyframes`
-    from { transform: rotate(-18deg); }
-    to { transform: rotate(26deg); }
-`;
 const trot = keyframes`
     from { transform: translateY(0); }
     to { transform: translateY(-1px); }
@@ -1546,8 +1552,8 @@ const woof = keyframes`
 export const Woof = styled.span`
     position: absolute;
     /* high above the heads (over the patience bars): the guests standing next to the owner must not cover it */
-    left: -4px;
-    top: -56px;
+    left: 1px;
+    top: -40px;
     z-index: ${PERSON.bark};
     padding: 0 2px;
     border-radius: 3px;
@@ -1557,59 +1563,33 @@ export const Woof = styled.span`
     white-space: nowrap;
     animation: ${woof} 0.9s ease-in-out infinite;
 `;
-// the dog of the dog walker: a small brown dog on a leash at his feet, the tail wagging
+// the dog of the dog walker: the OpenMoji dog on a red leash, at the feet of its owner, who stands to the left of it. The OpenMoji dog looks to the left:
+// it is turned round, so the head is on the right (the way it walks) and the tail by its owner
 export const DogPet = styled.i<{ barking?: boolean }>`
     position: absolute;
-    left: 15px;
-    top: 30px;
-    width: 14px;
-    height: 8px;
+    left: 10px;
+    top: 14.5px;
+    width: 26px;
+    height: 26px;
     pointer-events: none;
     animation: ${props => (props.barking ? yap : trot)} ${props => (props.barking ? "0.28s" : "0.35s")} ease-in-out infinite alternate;
-    /* the body, the head and the ear */
     &::before {
         content: "";
         position: absolute;
-        left: 0;
-        top: 1px;
-        width: 9px;
-        height: 5px;
-        border-radius: 3px;
-        background: #b5763a;
-        box-shadow: 8px -2px 0 -0.5px #b5763a, 10px -3px 0 -1.5px #6e4219;
+        inset: 0;
+        background: url("${emojiSrc("1f415")}") center / contain no-repeat;
+        filter: hue-rotate(-24deg) sepia(0.2) saturate(1.6) brightness(0.98); /* as every emoji (index.css) */
+        transform: scaleX(-1);
     }
-    /* the legs */
-    &::after {
-        content: "";
-        position: absolute;
-        left: 1px;
-        top: 5px;
-        width: 2px;
-        height: 3px;
-        background: #8a5628;
-        box-shadow: 5px 0 0 #8a5628;
-    }
-    /* the leash up to the hand, and the tail */
-    b {
-        position: absolute;
-        left: -3px;
-        top: 0;
-        width: 2px;
-        height: 3px;
-        border-radius: 2px;
-        background: #b5763a;
-        transform-origin: 50% 100%;
-        animation: ${wag} 0.22s ease-in-out infinite alternate;
-    }
-    /* the leash: from the dog's neck up and to the left, to the hand of its owner (who stands to the left of the dog) */
+    /* the leash: from the neck of the dog up and to the left, to the hand of its owner */
     s {
         position: absolute;
-        left: 8px;
-        top: -16px;
+        left: 18px;
+        top: -9px;
         width: 1px;
-        height: 16px;
+        height: 17.7px;
         background: #c0392b;
-        transform: rotate(-57deg);
+        transform: rotate(-73deg);
         transform-origin: 50% 100%;
     }
 `;
