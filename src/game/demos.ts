@@ -107,7 +107,7 @@ const breakdownScene = (bought?: { [k: string]: number }): Demo => ({
     cars: 2,
     bought,
     lengthS: 40,
-    look: "The sign and the bar over the broken car show where the repair is. When it runs again the engineer rides it down, non-stop.",
+    look: "The sign and the bar over the broken car show how the repair is going. All better? Then the engineer rides it down, non-stop.",
     task: "Your turn: click the broken car (the striped one) to call the engineer.",
     done: sim => sim.cars.some(c => c.oos && c.called),
     ready: (sim, st, ms) => ms >= 2500,
@@ -352,7 +352,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 2,
         lengthS: 34,
         clock: true,
-        look: "In the morning everybody leaves for work and the crowd heads for the lobby; in the evening they come back.",
+        look: "Morning: everybody down, off to work! Evening: everybody up, home again!",
         setup: sim => {
             sim.clockH = 7;
             guest(sim, 1, 0, 2);
@@ -373,7 +373,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 1,
         grow: { to: 5, atS: 1.5 },
         lengthS: 24,
-        look: "Two more floors appear on top, and people live in them: the first resident of the new floor is already waiting.",
+        look: "Up it goes! Two floors at once here, one a night in the game. And somebody up there is already waiting.",
         setup: sim => {
             guest(sim, 0, 2);
         },
@@ -472,7 +472,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 5,
         cars: 1,
         lengthS: 23,
-        look: "An real estate agent and three buyers arrive together and all go to the same floor: a full car.",
+        look: "A real estate agent and three buyers arrive together and all go to the same floor: a full car.",
         setup: sim => {
             spawnTourGroup(sim, () => 0.5);
         }
@@ -483,7 +483,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 4,
         cars: 1,
         lengthS: 40,
-        look: "A gold star over the floor, and the car that can be there first runs there without stopping. Only when it arrives does the skill recharge. The group that arrives later finds it waiting.",
+        look: "A gold star lights up, and the quickest car rushes there. The skill recharges once the car arrives.",
         task:
             "Your turn: a group is about to arrive on the top floor. Right-click that floor now, so that a car is already waiting there.",
         done: sim => !!sim.priority || sim.priorityCd > 0,
@@ -498,7 +498,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 4,
         cars: 1,
         lengthS: 120,
-        look: "The patience bar fills up, and the number next to it counts the kind words that are left.",
+        look: "The patience bar grows, and the pink number tells how many kind words are left.",
         task: "Your turn: the elevator is busy, so the guest on floor 1 is running out of patience. Click them to cheer them up.",
         done: sim => sim.passengers.some(p => p.cheers > 0),
         ready: sim => sim.passengers.some(p => p.state === "waiting" && p.from === 1 && patienceLeft(p, sim) < 0.7),
@@ -519,7 +519,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 4,
         cars: 1,
         lengthS: 120,
-        look: "The guest dangles in the air and the elevator cannot take them. Put them down and they are dizzy.",
+        look: "Wheee! No elevator can take somebody who dangles in the air. Put them down and they are dizzy.",
         task: "Your turn: press a guest, drag them and let go.",
         done: (sim, st) => {
             if (sim.passengers.some(p => p.held)) {
@@ -545,7 +545,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 1,
         addCarAtS: 1,
         lengthS: 26,
-        look: "One car, one crowd. Then a second shaft with its own car appears, and the two take turns.",
+        look: "One car, one crowd. Then car number two moves in, and they share the work.",
         setup: sim => {
             guest(sim, 0, 3, 2);
             guest(sim, 3, 0);
@@ -563,19 +563,19 @@ export const DEMOS: { [id: string]: Demo } = {
     },
     doors: upgradeScene(
         { doors: 3 },
-        "The doors have a metal trim, slide faster and people board faster.",
+        "Look at that golden trim! And look how quickly people hop in and out.",
         { cars: 1 }
     ),
     speed: upgradeScene(
         { speed: 4 },
-        "The car races between the floors and brakes late: with four levels it is twice as fast.",
+        "Zoom! With all four levels the car is twice as fast.",
         { cars: 1 }
     ),
     coffee: {
         floors: 4,
         cars: 1,
         bought: { coffee: 3 },
-        look: "Whoever is nearly out of patience walks to the coffee machine, drinks one (the cup is there only while drinking) and comes back calm.",
+        look: "Somebody is about to lose their temper, has a coffee and comes back calm. Magic!",
         setup: sim => {
             sim.patienceScale = 0.3;
             guest(sim, 0, 3, 3);
@@ -588,10 +588,10 @@ export const DEMOS: { [id: string]: Demo } = {
             }
         }
     },
-    music: upgradeScene({ music: 2 }, "A speaker on the ceiling of every lobby with notes floating out."),
+    music: upgradeScene({ music: 2 }, "La la laaa: a speaker on the ceiling, and little notes floating out."),
     sensor: upgradeScene(
         { sensor: 1 },
-        "The plaque on the wall. A latecomer runs up and the riders hold the doors for them.",
+        "Somebody comes running, and the riders hold the doors. The little sign on the wall asked them to.",
         {
             tick: (sim, ms, st) => {
                 if (sim.cars[0].phase === "open" && (st.at === undefined ? ms > 1000 : ms - st.at > 8000)) {
@@ -604,7 +604,7 @@ export const DEMOS: { [id: string]: Demo } = {
     ),
     indicator: upgradeScene(
         { indicator: 3 },
-        "Over the doors: arrows, then the floor of the nearest car, then the time until it comes.",
+        "Look over the doors: the way the car goes, the floor it is on and the seconds until it comes.",
         { cars: 2 }
     ),
     maintenance: breakdownScene({ maintenance: 2 }),
@@ -614,7 +614,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 3,
         lengthS: 20,
         bought: { parking: 1 },
-        look: "A lamp per car in the lobby panel (amber moving, green parked). Idle cars wait spread over the building.",
+        look: "One little lamp per car: amber is moving, green is parked. Cars with nothing to do spread out over the building.",
         setup: sim => {
             guest(sim, 0, 3);
         }
@@ -625,7 +625,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 2,
         bought: { express: 2 },
         lengthS: 26,
-        look: "The red car (EXPRESS) flies from the lobby to the upper floors and skips the hatched ones; the other car takes the floors in between.",
+        look: "The red EXPRESS whooshes from the lobby to the upper floors and skips the striped doors. The other car does the rest.",
         setup: sim => {
             guest(sim, 0, 3, 2);
             guest(sim, 0, 1, 1);
@@ -641,7 +641,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 1,
         lengthS: 19,
         bought: { vipkey: 1 },
-        look: "A car carrying only a VIP wears a gold VIP EXPRESS strip and runs non-stop.",
+        look: "A VIP alone in the car: gold strip on, no stops, very important.",
         setup: sim => {
             spawn(sim, 0, 3, 1, true);
         }
@@ -652,7 +652,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 2,
         bought: { engineer: 1 },
         lengthS: 27,
-        look: "A car breaks down: nobody clicks it, and the engineer comes at once by himself.",
+        look: "Hands off! The car breaks down and calls the engineer all by itself.",
         setup: (sim, st) => {
             sim.cars.forEach(c => (c.pos = 1));
             breakDown(sim);
@@ -668,7 +668,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 2,
         bought: { dispatcher: 1 },
         lengthS: 24,
-        look: "Somebody on the top floor is about to give up: the gold star shows the car that the dispatcher has sent.",
+        look: "Somebody on the top floor is about to give up. The gold star is the dispatcher to the rescue!",
         setup: (sim, st) => {
             st.mem = newAutoMemory();
             sim.cars.forEach(c => (c.pos = 0));
@@ -683,7 +683,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 1,
         bought: { concierge: 1 },
         lengthS: 40,
-        look: "The concierge sees the guest waiting on the third floor, walks the stairs up to there and waves at them: the patience bar grows. Then a guest runs short of patience on the first floor, and he walks down to them.",
+        look: "The concierge climbs to the third floor and waves at somebody: their patience bar grows. Then somebody on the first floor gets grumpy, and off he goes again.",
         setup: (sim, st) => {
             st.mem = newAutoMemory();
             sim.cars[0].pos = 0;
@@ -705,7 +705,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 3,
         bought: { service: 1 },
         lengthS: 45,
-        look: "The yellow car is the service elevator: the wheelchair and the cart ride only in it; ordinary guests ride in any car.",
+        look: "The yellow car is for wheels: the wheelchair and the cart ride only in it. Everybody else rides in any car.",
         setup: sim => {
             spawn(sim, 0, 3, 1, false, "wheelchair");
             spawn(sim, 0, 2, 3, false, "cart");
@@ -729,7 +729,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 4,
         cars: 1,
         lengthS: 24,
-        look: "Four are inside. A fifth squeezes in: the red lamp flashes in the cabin and the doors wait.",
+        look: "Four people inside, and number five wants in too. The red lamp says no, and the doors wait.",
         setup: sim => {
             guest(sim, 0, 2, 5);
         }
@@ -739,7 +739,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 4,
         cars: 1,
         lengthS: 34,
-        look: "The hall lamps flash red on every floor. The car goes down, everybody leaves by the stairs, and afterwards goes on to where they were heading.",
+        look: "Red lamps everywhere! The car goes down, everybody takes the stairs, and then they all carry on as if nothing had happened.",
         setup: sim => {
             guest(sim, 3, 0);
             guest(sim, 2, 0);
@@ -751,7 +751,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 5,
         cars: 2,
         lengthS: 36,
-        look: "Three carts with furniture, all from the same floor: a car for each.",
+        look: "Three carts of furniture on one floor, and each needs a car to itself.",
         setup: sim => {
             runEvent(sim, "moving", () => 0.5);
         }
@@ -760,7 +760,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 5,
         cars: 2,
         lengthS: 30,
-        look: "Two carts of furniture in the lobby, both going up to the same apartment: a car for each.",
+        look: "Two carts of furniture on the way to a new home, and each needs a car to itself.",
         setup: sim => {
             runEvent(sim, "tenants", () => 0.5);
         }
@@ -778,7 +778,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 5,
         cars: 2,
         lengthS: 22,
-        look: "The owner's investors: three suits in the lobby at once, each going to a different floor.",
+        look: "The owner's investors: three suits in the lobby at once, all going to the same floor.",
         setup: sim => {
             runEvent(sim, "delegation", () => 0.5);
         }
@@ -787,7 +787,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 4,
         cars: 1,
         lengthS: 30,
-        look: "The guest who arrived before the heat has a long patience bar; the ones who arrive during it have shorter bars.",
+        look: "Look at the bars: whoever came before the heat has a long one, and the hot newcomers have shorter ones.",
         setup: sim => {
             still(sim);
             guest(sim, 1, 3);
@@ -801,7 +801,7 @@ export const DEMOS: { [id: string]: Demo } = {
         cars: 2,
         lengthS: 40,
         sky: true,
-        look: "Late in the evening, with the lamps on: a group gets into a car and the car starts. Then the breaker slams and every lamp goes out. The car freezes between the floors, the riders shut inside scream and cry, and the guests in the lobbies keep waiting in the dark. The fuse box on the ground floor, by the stairs, pulses: the power stays off until somebody clicks it (here it is clicked for you after a while). Then the tubes flicker, the breaker slams back in, a bell rings and the lamps are lit again.",
+        look: "The car is on its way, and click, everything goes dark! The riders are stuck and everybody waits. Only the fuse box by the stairs can help. Here somebody clicks it for you after a while. In the game that is your job.",
         setup: sim => {
             sim.clockH = 22; // the lamps are on, so that it is seen when they go out
             guest(sim, 0, 3, 2); // the only trip before the cut: they get in, the car starts, and that is all
@@ -898,7 +898,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 4,
         cars: 1,
         lengthS: 25,
-        look: "No elevator comes. The patience bar runs out, and they take the stairs.",
+        look: "No car, no car, still no car... The bar runs out, and off they stomp to the stairs.",
         setup: sim => {
             still(sim); // no car comes: the whole point is the wait
             guest(sim, 3, 0);
@@ -909,7 +909,7 @@ export const DEMOS: { [id: string]: Demo } = {
         floors: 4,
         cars: 1,
         lengthS: 22,
-        look: "No elevator comes. Somebody on wheels cannot take the stairs: the patience runs out, and they stay where they are and complain.",
+        look: "No car comes, and wheels do not climb stairs. So they stay, and complain. Loudly.",
         setup: sim => {
             still(sim); // no car comes: they wait, run out of patience and complain
             spawn(sim, 3, 0, 1, false, "wheelchair" as Kind);
@@ -1056,12 +1056,12 @@ const drillDemo = (look: string): Demo => ({
             happening("drill", 1, "right");
         })
 });
-DEMOS.drill = drillDemo("The wall at the far end of the lobby shakes, dust falls, the tip of the drill pokes through once and a hole is left. The line of this lobby covers its ears and loses patience; the other lobbies hear nothing.");
+DEMOS.drill = drillDemo("The wall shakes, dust falls, and out comes the tip of the drill. Whoops! The line covers its ears. The other lobbies hear nothing.");
 DEMOS.cat = {
     floors: 4,
     cars: 1,
     lengthS: 60,
-    look: "The lost cat in three episodes: it runs past a line and up the stairs; the lady calls \"Kitty, kitty...\" and pins a LOST CAT note; a neighbor brings it home in the elevator, the note comes down and a heart goes up.",
+    look: "The whole story: the cat runs off, its owner calls \"Kitty, kitty...\" and pins up a note, and a neighbor brings it home in the elevator.",
     setup: sim => {
         still(sim);
         const p = waiting(sim, 0, 3);
@@ -1092,7 +1092,7 @@ DEMOS.cat = {
 // the action card of the fuse box is played by the player: the power goes, the scene stops, and it goes on when the fuse box has been clicked
 DEMOS.fusebox = {
     ...DEMOS.power,
-    look: "A power cut does not end by itself: the cars stand still and the building stays dark until you click the fuse box, the gray box with the yellow high-voltage sign high on the wall by the stairs of the ground floor. While the power is off it pulses and says so. The click plays the sound of the power coming back, and when it ends the lamps go on and the cars move.",
+    look: "The building stays dark until you click the fuse box: the pulsing gray box with the yellow lightning sign, on the wall by the stairs. When the bell has rung, the lamps are on and the cars move again.",
     setup: (sim, st) => {
         st.manual = true; // nobody clicks it for the player here
         DEMOS.power.setup(sim, st);
@@ -1107,7 +1107,7 @@ DEMOS.expressstop = DEMOS.express;
 // the action card is played as the game plays it: the dog barks, the scene stops, and it goes on when the player has hushed the dog
 DEMOS.calmdog = {
     ...DEMOS.dogwalker,
-    look: "The dog barks and annoys whoever stands next to its owner. A click on the dog walker hushes the dog (🤫, no barking for half a minute); the owner's patience does not change.",
+    look: "Woof woof woof! Click the dog walker and the dog is quiet for half a minute 🤫.",
     task: "Your turn: click the dog walker to hush the dog.",
     hint: { floor: 0, text: "Click the dog walker" },
     done: sim => sim.passengers.some(p => p.role === "dog" && p.calmMs > 0),

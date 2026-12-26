@@ -1,67 +1,68 @@
 import React from "react";
 import { FaceCard, Faces, Small } from "./GameStyled";
 import { SP } from "./theme";
+import { forTouch } from "../../screen";
 
 // the words on the screen, explained: what each number means and where it comes from
 const TERMS: { name: string; text: string }[] = [
     {
         name: "Coins and “+20/day”",
-        text: "Your money. The small number next to it is how fast it changes right now, per day of the clock on the wall: the rent from happy tenants, minus the electricity of the cars (17 coins a day per car) and the salaries and subscriptions you pay. Deliveries come on top. Red and negative: you are losing money."
+        text: "Your piggy bank, and how fast it fills up each day: rent minus electricity, salaries and subscriptions. Rides pay extra. Red: you are losing money."
     },
     {
         name: "Day",
-        text: "One round of the clock on the wall: 24 game hours. Every price and every fee in the game is told per day, never per minute."
+        text: "One trip of the clock around 24 hours: about four minutes."
     },
     {
         name: "Satisfaction",
-        text: "How happy the tenants are, 0 to 100%. A quick ride warms them up, a long wait or somebody giving up and taking the stairs cools them down. It sets the rent: the happier they are, the more coins a day."
+        text: "How happy the tenants are. Quick rides raise it, long waits and the stairs lower it. At zero they all move out!"
     },
     {
         name: "Rent",
-        text: "What the tenants pay you, all the time, in proportion to their satisfaction. At 100% it is the most it can be, at 0% nothing."
+        text: "What the tenants pay you all the time. The happier, the more."
     },
     {
         name: "Electricity",
-        text: "What every car costs a day. It never takes more than most of the rent, so the balance cannot sink for good."
+        text: "Each car eats 17 coins a day, more in a taller tower. Never more than 70% of the rent."
     },
     {
         name: "Salary and subscription",
-        text: "What a hired helper or a service costs every day, for as long as you keep it (the engineer, the concierge, the dispatcher, the maintenance contract). The price in the shop is paid once, this is paid every day."
+        text: "Helpers and services are paid every day, on top of the price in the shop."
     },
     {
         name: "Delivered",
-        text: "How many people you have taken to their floor. Each one pays a few coins; the faster, the more."
+        text: "People you have taken where they wanted to go. Each one pays, and a short wait pays more."
     },
     {
         name: "Score",
-        text: "Points for every delivery: more for a short wait. A VIP taken quickly is worth a lot."
+        text: "Points for every ride. A short wait or a quick VIP brings more, the stairs take some away."
     },
     {
         name: "Stairs taken",
-        text: "How many people lost patience and walked. Each one is a failure for you, and the tenants remember."
+        text: "People who got tired of waiting and walked. Good for their legs, bad for you."
     },
     {
         name: "Average wait",
-        text: "How many seconds a delivered person stood waiting for a car before getting in. The lower, the better."
+        text: "Seconds spent waiting for a car. Small is beautiful."
     },
     {
         name: "Send a car",
-        text: "Right-click (on a phone: press and hold) a floor and a car goes there as soon as possible. Then it needs a moment to charge before you can do it again."
+        text: "Your superpower! Right-click a floor and the quickest car rushes there. Then it needs 12 seconds of rest."
     },
     {
         name: "Difficulty",
-        text: "The thin strip on top (on a computer: the tag next to the level name) tells how hard this run is. Easy is for discovering, Hard is for surviving."
+        text: "Easy is for explorers, Normal is the real thing, Hard is for heroes. It is shown at the very top."
     }
 ];
 
 export const GlossaryPanel: React.FC = () => (
     <>
-        <Small style={{ marginTop: SP[2] }}>What the words and numbers on the screen mean.</Small>
+        <Small style={{ marginTop: SP[2] }}>The words on the screen, explained.</Small>
         <Faces style={{ gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}>
             {TERMS.map(t => (
                 <FaceCard key={t.name} seen style={{ textAlign: "left" }}>
                     <b>{t.name}</b>
-                    <div style={{ margin: `${SP[1]}px 0` }}>{t.text}</div>
+                    <div style={{ margin: `${SP[1]}px 0` }}>{forTouch(t.text)}</div>
                 </FaceCard>
             ))}
         </Faces>

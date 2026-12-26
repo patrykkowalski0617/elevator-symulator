@@ -275,6 +275,10 @@ export const TestLab: React.FC<{
                         {n}
                     </Btn>
                 ))}
+                {/* one floor more, the way the game adds it: it comes down from the sky (FloorDrop) */}
+                <Btn small onClick={() => onFloors(floors + 1)}>
+                    +1 from the sky
+                </Btn>
             </LabChips>
             <h3>Surprises</h3>
             <Small style={{ marginBottom: SP[2] }}>

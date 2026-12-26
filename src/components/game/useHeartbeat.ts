@@ -538,7 +538,7 @@ const beat = (d: HeartbeatDeps) => {
     } else if (plan.guest === "tour" && spawnTourGroup(sim, Math.random)) {
         rec("sp", "tour");
         markSeen("tour");
-        toast("A apartment showing: an real estate agent and three buyers, all going the same way.", "surge");
+        toast("An apartment showing: a real estate agent and three buyers, all going the same way.", "surge");
     }
     // Santa Claus: December only (and only while the decorations are on), once in every era at a random moment: never in the opening, never in the middle of an
     // alarm or a power cut. He is a guest with his own body and his own words (see SANTA_FORBIDDEN in tools.ts).

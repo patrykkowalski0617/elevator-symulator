@@ -103,7 +103,7 @@ type FloorProps = {
     side?: "left" | "right";
     view: FloorView;
     // the building has just grown and this floor is new: it lights up once
-    fresh?: boolean;
+    fresh?: boolean; // a floor just built (it no longer flashes: the new floor comes down from the sky, FloorDrop)
 };
 
 const Floor = ({
@@ -111,7 +111,6 @@ const Floor = ({
     numberOfFloors,
     floorColor,
     side = "left",
-    fresh = false,
     view
 }: FloorProps) => {
     const { bought, isDemo } = useContext(BuildingContext);
@@ -141,7 +140,6 @@ const Floor = ({
     };
     const xmas = useXmas();
     const { onFloor, exiting, onStairs, display, alarm, leds, prio, lamp, concierge } = view;
-    const [flare] = useState(fresh);
     // the height of one floor in pixels, for the people who fall from the floor above (see the jump in StickManStyled)
     const floorRef = useRef<HTMLDivElement | null>(null);
     // the size of this lobby: what is drawn on its wall follows it (the more cars and floors, the less room each lobby has)
@@ -279,7 +277,6 @@ const Floor = ({
             <NightShade side={side} data-alarm={alarm ? "" : undefined} data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? "n" + scene.active.key : "night"} />
             <DayLight windows={winAt} side={side} />
             {scene.active && scene.active.id === "bulb" ? <DayLight windows={winAt} side={side} dead key={"m" + scene.active.key} /> : null}
-            {flare ? <Burst glow={false} /> : null}
             <HallLamp at={lampAt} data-alarm={alarm ? "" : undefined} data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? scene.active.key : "lamp"} />
             {/* a phone has narrow lobbies: one window each */}
             {winAt.map((at, n) => (

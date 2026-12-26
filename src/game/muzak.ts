@@ -158,16 +158,16 @@ interface ScoreInfo {
     beat: number;
 }
 const SCORES: ScoreInfo[] = [
-    { id: "satie", name: "Satie: Gymnopedie No. 1", about: "The whole piece (47 bars, 3/4) from the public domain score, moved from D to C major. Slow, with the famous swaying bass and chords.", beatsPerBar: SATIE_BEATS_PER_BAR, bars: SATIE_BARS, notes: SATIE, beat: 0.95 },
-    { id: "satie2", name: "Satie: Gymnopedie No. 2", about: "The second Gymnopedie (" + SATIE2_BARS + " bars, 3/4, A minor): a little more wistful, with a wandering tune.", beatsPerBar: 3, bars: SATIE2_BARS, notes: SATIE2, beat: 0.95 },
-    { id: "satie3", name: "Satie: Gymnopedie No. 3", about: "The third Gymnopedie (" + SATIE3_BARS + " bars, 3/4, A minor): the slowest and the darkest of the three.", beatsPerBar: 3, bars: SATIE3_BARS, notes: SATIE3, beat: 1.0 },
-    { id: "waltz", name: "Music box waltz (generated)", about: "16 bars in 3/4, C major: a tiny waltz with a bright tune over broken chords.", beatsPerBar: WALTZ.beatsPerBar, bars: WALTZ.bars, notes: WALTZ.notes, beat: 0.8 },
-    { id: "hymn", name: "Evening hymn (generated)", about: "16 bars in 4/4, C major: long soft chords under a slow tune.", beatsPerBar: HYMN.beatsPerBar, bars: HYMN.bars, notes: HYMN.notes, beat: 0.95 },
-    { id: "rain", name: "Rain (generated)", about: "16 bars in 4/4, A minor: a slow falling arpeggio with a few drops of tune.", beatsPerBar: RAIN.beatsPerBar, bars: RAIN.bars, notes: RAIN.notes, beat: 0.9 }
+    { id: "satie", name: "Satie: Gymnopedie No. 1", about: "Slow and dreamy, swaying like a hammock.", beatsPerBar: SATIE_BEATS_PER_BAR, bars: SATIE_BARS, notes: SATIE, beat: 0.95 },
+    { id: "satie2", name: "Satie: Gymnopedie No. 2", about: "A tune that goes for a walk and forgets the way.", beatsPerBar: 3, bars: SATIE2_BARS, notes: SATIE2, beat: 0.95 },
+    { id: "satie3", name: "Satie: Gymnopedie No. 3", about: "The slowest of the three. For rainy days.", beatsPerBar: 3, bars: SATIE3_BARS, notes: SATIE3, beat: 1.0 },
+    { id: "waltz", name: "Music box waltz", about: "One-two-three! For a tiny dancer in a music box.", beatsPerBar: WALTZ.beatsPerBar, bars: WALTZ.bars, notes: WALTZ.notes, beat: 0.8 },
+    { id: "hymn", name: "Evening hymn", about: "A blanket for your ears.", beatsPerBar: HYMN.beatsPerBar, bars: HYMN.bars, notes: HYMN.notes, beat: 0.95 },
+    { id: "rain", name: "Rain", about: "Slow notes falling like raindrops.", beatsPerBar: RAIN.beatsPerBar, bars: RAIN.bars, notes: RAIN.notes, beat: 0.9 }
 ];
 export const PIECES: Array<{ id: PieceId; name: string; about: string }> = [
     ...SCORES.map(({ id, name, about }) => ({ id, name, about })),
-    { id: "arpeggio", name: "Arpeggio (generated)", about: "16 bars in C major written for the game: 8 that end open and 8 with another ending, a rolling arpeggio with a little tune." }
+    { id: "arpeggio", name: "Arpeggio", about: "Notes going up and down, just like your cars." }
 ];
 export const isPieceId = (v: any): v is PieceId => PIECES.some(p => p.id === v);
 

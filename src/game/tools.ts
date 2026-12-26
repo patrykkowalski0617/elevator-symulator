@@ -19,41 +19,41 @@ export interface ToolSpec {
 
 export const TOOLS: { [id: string]: ToolSpec } = {
     // dents
-    dogwalker: { group: "dent", gap: 360, jitter: 0.6, effect: "The dog barks and the nearest guests go to the stairs: each counts as a give-up." },
-    latecomer: { group: "dent", gap: 40, jitter: 1.5, effect: "Comes in a hurry: about 40% of the usual patience. More of them while the bar sits high." },
-    gas: { group: "dent", gap: 260, jitter: 0.8, effect: "Neighbors in line lose a quarter of their patience." },
-    quarrel: { group: "dent", gap: 110, jitter: 1.0, effect: "The line around the quarrel loses a fifth of its patience." },
-    sniffle: { group: "dent", gap: 300, jitter: 0.8, effect: "Neighbors lose 15% of their patience." },
-    railing: { group: "story", gap: 420, jitter: 0.8, effect: "None, it is only for the eyes." },
-    inspector: { group: "dent", gap: 600, jitter: 0.6, effect: "For 40 s every complaint weighs 1.5 times as much." },
-    vip: { group: "dent", gap: 40, jitter: 1.0, effect: "Slow and demanding: a VIP kept waiting hurts a lot." },
+    dogwalker: { group: "dent", gap: 360, jitter: 0.6, effect: "The dog's neighbors lose patience 40% faster. In a long line the nearest ones give up." },
+    latecomer: { group: "dent", gap: 40, jitter: 1.5, effect: "Only 40% of the usual patience." },
+    gas: { group: "dent", gap: 260, jitter: 0.8, effect: "The neighbors in line lose 25% of their patience." },
+    quarrel: { group: "dent", gap: 110, jitter: 1.0, effect: "The neighbors in line lose 20% of their patience." },
+    sniffle: { group: "dent", gap: 300, jitter: 0.8, effect: "The neighbors in line lose 15% of their patience." },
+    railing: { group: "story", gap: 420, jitter: 0.8, effect: "A jump for fun costs nothing, a fed-up one counts as giving up." },
+    inspector: { group: "dent", gap: 600, jitter: 0.6, effect: "For 40 seconds unhappy guests cost half as much again." },
+    vip: { group: "dent", gap: 40, jitter: 1.0, effect: "A VIP lost to the stairs costs a lot of satisfaction." },
     // lifts
-    oldman: { group: "lift", gap: 150, jitter: 1.2, effect: "Says 'no rush': the neighbors get 45% of their patience back." },
-    joke: { group: "lift", gap: 120, jitter: 1.0, effect: "Two guests laugh and the neighbors calm down by 30%." },
-    chat: { group: "lift", gap: 140, jitter: 1.0, effect: "A small talk calms the neighbors by 20%." },
-    headphones: { group: "lift", gap: 200, jitter: 1.0, effect: "A guest puts on headphones and listens until he leaves: 50% more patience." },
-    phone: { group: "story", gap: 70, jitter: 1.5, effect: "Common and harmless: only for the eyes." },
+    oldman: { group: "lift", gap: 150, jitter: 1.2, effect: "Says \"no rush\", and the neighbors get 45% of their patience back." },
+    joke: { group: "lift", gap: 120, jitter: 1.0, effect: "They and their neighbors get 30% of their patience back." },
+    chat: { group: "lift", gap: 140, jitter: 1.0, effect: "They and their neighbors get 20% of their patience back." },
+    headphones: { group: "lift", gap: 200, jitter: 1.0, effect: "50% more patience." },
+    phone: { group: "story", gap: 70, jitter: 1.5, effect: "For 14 seconds patience runs out less than half as fast." },
     // relief
-    alarm: { group: "relief", gap: 480, jitter: 0.8, effect: "Everybody leaves the building by the stairs, without a penalty: the corridors are free again. Rare." },
+    alarm: { group: "relief", gap: 480, jitter: 0.8, effect: "The lobbies are empty again, without a penalty." },
     // story
-    power: { group: "story", gap: 400, jitter: 0.5, effect: "Cars stop for a while: a survival moment." },
-    shopper: { group: "story", gap: 110, jitter: 1.0, effect: "None." },
-    courier: { group: "story", gap: 130, jitter: 1.0, effect: "None." },
-    charger: { group: "story", gap: 240, jitter: 1.0, effect: "None." },
-    nightshift: { group: "story", gap: 240, jitter: 1.0, effect: "None." },
-    window: { group: "story", gap: 120, jitter: 1.0, effect: "None." },
-    bulb: { group: "story", gap: 200, jitter: 1.0, effect: "None." },
-    mop: { group: "story", gap: 480, jitter: 0.6, effect: "None." },
-    plant: { group: "story", gap: 480, jitter: 0.6, effect: "None." },
-    painter: { group: "story", gap: 1200, jitter: 0.5, effect: "None." },
+    power: { group: "story", gap: 400, jitter: 0.5, effect: "Nothing moves until you click the fuse box." },
+    shopper: { group: "story", gap: 110, jitter: 1.0, effect: "Nothing. Enjoy the show!" },
+    courier: { group: "story", gap: 130, jitter: 1.0, effect: "Nothing. Enjoy the show!" },
+    charger: { group: "story", gap: 240, jitter: 1.0, effect: "Patience stands still while charging." },
+    nightshift: { group: "story", gap: 240, jitter: 1.0, effect: "Nothing. Enjoy the show!" },
+    window: { group: "story", gap: 120, jitter: 1.0, effect: "Nothing. Enjoy the show!" },
+    bulb: { group: "story", gap: 200, jitter: 1.0, effect: "Nothing. Enjoy the show!" },
+    mop: { group: "story", gap: 480, jitter: 0.6, effect: "Nothing. Enjoy the show!" },
+    plant: { group: "story", gap: 480, jitter: 0.6, effect: "Nothing. Enjoy the show!" },
+    painter: { group: "story", gap: 1200, jitter: 0.5, effect: "Nothing. Enjoy the show!" },
     // the new ones (SCENES_PLAN.md; the numbers are the lead's)
-    drill: { group: "dent", gap: 400, jitter: 0.8, effect: "The line of that one lobby loses 15% of its patience over 15 seconds. It cannot be stopped: the neighbor drills until the job is done." },
-    cat: { group: "lift", gap: 600, jitter: 0.8, effect: "Only in its third episode: when the cat is home, up to three people waiting on the lady's floor get 30% of their patience back." },
-    pizza: { group: "story", gap: 140, jitter: 1.0, effect: "None." },
-    hands: { group: "story", gap: 120, jitter: 1.0, effect: "They board and get out together: they wait for a car with two free places." },
-    sleeper: { group: "story", gap: 600, jitter: 0.8, effect: "None: he never runs out of patience and is not counted." },
-    cyclist: { group: "story", gap: 150, jitter: 1.0, effect: "None, but the bike takes a second place in the car." },
-    leak: { group: "story", gap: 900, jitter: 0.6, effect: "None: the plumber is at work and is not counted." }
+    drill: { group: "dent", gap: 400, jitter: 0.8, effect: "That one line loses 15% of its patience in 15 seconds." },
+    cat: { group: "lift", gap: 600, jitter: 0.8, effect: "When it is home, up to three people there get 30% of their patience back." },
+    pizza: { group: "story", gap: 140, jitter: 1.0, effect: "Nothing. Enjoy the show!" },
+    hands: { group: "story", gap: 120, jitter: 1.0, effect: "They need two free places." },
+    sleeper: { group: "story", gap: 600, jitter: 0.8, effect: "Nothing: he does not count for the score." },
+    cyclist: { group: "story", gap: 150, jitter: 1.0, effect: "The bike takes a second place." },
+    leak: { group: "story", gap: 900, jitter: 0.6, effect: "Nothing: he does not count for the score." }
 };
 
 /** a repeatable pseudo-random number in [0,1) from a seed (no state to carry around) */
@@ -71,12 +71,12 @@ export const gapOf = (id: string, lastAt: number): number => {
 export const toolReady = (id: string, lastAt: number, t: number): boolean => t - lastAt >= gapOf(id, lastAt);
 
 const CATALOG_TOOL: { [catalogId: string]: string } = { late: "latecomer", bowler: "inspector", elder: "oldman", plumber: "leak" };
-const GROUP_TEXT: { [g: string]: string } = { dent: "shortens the bar", lift: "lengthens the bar", relief: "clears the lobbies", story: "only for the story" };
+const GROUP_TEXT: { [g: string]: string } = { dent: "Watch out", lift: "Good news", relief: "A little break", story: "What it changes" };
 
 /** the last paragraph of a catalog card: what this character or event does to the result of the game (undefined = not a tool) */
 export const effectText = (catalogId: string): string | undefined => {
     const s = TOOLS[CATALOG_TOOL[catalogId] || catalogId];
-    return s ? `Effect on the result (${GROUP_TEXT[s.group]}): ${s.effect}` : undefined;
+    return s ? `${GROUP_TEXT[s.group]}: ${s.effect}` : undefined;
 };
 
 // CHARACTERS AND BEHAVIOURS. A character is somebody with a body of his own (a kid, a dog walker, the caretaker, the inspector, the cleaner,

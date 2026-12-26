@@ -1,4 +1,4 @@
-import React, { useContext } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import { BuildingContext, CarCountContext } from "../../context";
 import FloorsStack from "../floors_stack/FloorsStack";
 import { BuildingStyled } from "./BuildingStyled";
@@ -13,6 +13,16 @@ import { Cleaner } from "../floor/Cleaner";
 import { useXmas, XmasRoof, XmasWalls } from "../xmas/Xmas";
 import { FloorStyled, FloorBackdrop, FlatTint, EdgeShade } from "../floor/FloorStyled";
 import { floorColor, floorEdgeColor } from "../../style_mixin";
+import { FloorDrop, liftRoof } from "./FloorDrop";
+import styled from "styled-components";
+
+// the roof is lifted out of the way of a new floor that comes down (FloorDrop): a box of the size of the building that only moves it up
+const RoofLift = styled.div<{ $lifting: boolean }>`
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    animation: ${p => (p.$lifting ? liftRoof : "none")} 1900ms ease-in-out forwards;
+`;
 
 /**
  * TO DO
@@ -20,7 +30,17 @@ import { floorColor, floorEdgeColor } from "../../style_mixin";
  */
 /** the building itself; the catalog shows small copies of it (demo = pixel height) */
 export const BuildingView: React.FC<{ demo?: number; bare?: boolean; wx?: Resolved }> = ({ demo, bare, wx }) => {
-    const { numberOfFloors } = useContext(BuildingContext);
+    const real = useContext(BuildingContext);
+    // a new floor of the game comes down from the sky first (FloorDrop): until it has landed, the building is drawn with the floors it had
+    const [shown, setShown] = useState(real.numberOfFloors);
+    const dropping = !demo && real.numberOfFloors === shown + 1 && shown > 0;
+    useEffect(() => {
+        if (demo || (real.numberOfFloors !== shown && real.numberOfFloors !== shown + 1)) {
+            setShown(real.numberOfFloors); // the catalog, a restart, a stage played again: at once
+        }
+    }, [demo, real.numberOfFloors, shown]);
+    const numberOfFloors = demo ? real.numberOfFloors : shown;
+    const ctx = useMemo(() => ({ ...real, numberOfFloors }), [real, numberOfFloors]);
     const xmas = useXmas();
     // cars that are being taken out of service still stand in their shaft
     // bare (the weather preview): a plain facade, no cars and no shaft
@@ -34,8 +54,14 @@ export const BuildingView: React.FC<{ demo?: number; bare?: boolean; wx?: Resolv
     // the catalog's small buildings get the light of their own hour too (windows and hall lamps need it)
     const Sky = BuildingSky;
     return (
+        <BuildingContext.Provider value={ctx}>
         <BuildingStyled data-building="1" data-demo={demo ? "1" : undefined} numberOfFloors={numberOfFloors} demo={demo}>
-            {demo && !bare ? null : <Roof wx={wx} compact={!!bare} />}
+            {demo && !bare ? null : (
+                <RoofLift $lifting={dropping} style={{ ["--drop-h" as string]: `calc(100% / ${numberOfFloors} + 6px)` }}>
+                    <Roof wx={wx} compact={!!bare} />
+                </RoofLift>
+            )}
+            {dropping ? <FloorDrop key={real.numberOfFloors} floors={real.numberOfFloors} shaftsW={`calc(${carWidth} * ${numberOfCars})`} onLanded={() => setShown(real.numberOfFloors)} /> : null}
             <Sky>
                 {xmas ? <XmasWalls numberOfFloors={numberOfFloors} /> : null}
                 {xmas && !demo ? <XmasRoof /> : null}
@@ -76,6 +102,7 @@ export const BuildingView: React.FC<{ demo?: number; bare?: boolean; wx?: Resolv
             </Sky>
             {demo ? null : <BuildingWeather />}
         </BuildingStyled>
+        </BuildingContext.Provider>
     );
 };
 

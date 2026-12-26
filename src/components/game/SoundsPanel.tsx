@@ -302,14 +302,11 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
 
             <h3 style={heading}>Elevator music</h3>
             <Small>
-                Pick the piece the elevators play (it plays once the Elevator music upgrade is bought). The upgrade has two levels, and the higher the level, the
-                calmer: slower, softer, fewer voices. In stereo: the bass line is in the centre, doubled an octave higher to the left, and the tune of the
-                right hand sits to the right (a gentle lean: the louder channel is about 2.8 times the quieter).
+                You are the DJ! Pick the tune your elevators play. It plays once you buy
+                Elevator music. Level 2 is slower and softer.
             </Small>
             <Small>
-                Where things are heard: whoever makes a sound (a sneeze, a bark, a laugh, a talk) is heard where they stand, from far left at the left wall of the
-                building through the centre at the shafts to far right at the right wall (strongly: the louder channel is several times the quieter), and the pan follows them as they walk; people in a cabin, the cars, the doors, the
-                bell and the alarm are in the centre; the birds, the saucer, the bat and the balloon cross the stereo picture as they cross the sky.
+                Put on headphones: a sneeze on the left comes from the left, and birds fly from ear to ear.
             </Small>
             <div style={{ display: "flex", gap: SP[1], margin: `${SP[2]}px 0`, flexWrap: "wrap" }}>
                 <Btn small primary={level === 1} onClick={() => listen(1)}>
@@ -368,7 +365,7 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
                                     <Tile
                                         key={parts[0]}
                                         style={{ position: "relative", justifyContent: "flex-start", gap: SP[2] }}
-                                        title={known ? (synth(id) ? synth(id)!.use : nameOf(id)) : "You have not heard this one yet"}
+                                        title={known ? nameOf(id) : "You have not heard this one yet. Listen carefully!"}
                                         lit={sounding}
                                         disabled={!known}
                                         onClick={() => pressThing(parts, heard)}
@@ -391,8 +388,7 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
 
             <h3 style={heading}>Voices</h3>
             <Small style={{ maxWidth: 560 }}>
-                The people never say real words: their speech bubbles are babbled. Play a conversation from the game: the first speaker is heard on the left,
-                the second on the right (in the game the voice comes from where the speaker stands).
+                Blah blah blah! The people here speak their very own language. Have a listen.
             </Small>
             <VoiceDemo />
         </div>

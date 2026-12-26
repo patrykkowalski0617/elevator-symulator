@@ -44,11 +44,11 @@ export interface Pick {
 }
 
 export const PICKS: Pick[] = [
-    { id: "patient", icon: "⏳", name: "Patient tenants", desc: "Everybody waits 12% longer." },
-    { id: "rent", icon: "💵", name: "Higher rent", desc: "Every delivery pays 15% more." },
-    { id: "kind", icon: "🕊", name: "Forgiving building", desc: "Losing a guest hurts the satisfaction 15% less." },
-    { id: "doors", icon: "🚪", name: "Greased doors", desc: "Doors and boarding are 10% faster." },
-    { id: "dispatch", icon: "📟", name: "Direct line", desc: "You may send a car twice as often." },
+    { id: "patient", icon: "⏳", name: "Patient tenants", desc: "Everybody waits 12% longer before getting grumpy." },
+    { id: "rent", icon: "💵", name: "Higher rent", desc: "Ka-ching! Every ride pays 15% more." },
+    { id: "kind", icon: "🕊", name: "Forgiving building", desc: "A lost guest hurts the satisfaction 15% less." },
+    { id: "doors", icon: "🚪", name: "Greased doors", desc: "Hop in, hop out: people get in and out 10% faster." },
+    { id: "dispatch", icon: "📟", name: "Direct line", desc: "Send a car twice as often." },
     { id: "calm", icon: "🎶", name: "Soundproofing", desc: "Missed cars and teasing bother people 20% less." },
     { id: "hold", icon: "✋", name: "Gentle door sensor", desc: "A held door stays open 50% longer." }
 ];

@@ -61,7 +61,7 @@ export const WEATHERS: WeatherDef[] = [
         icon: "☀️",
         family: "clear",
         fx: fx({}),
-        text: "A blue sky, a bright sun by day, a few white clouds drifting by. The look the game has always had."
+        text: "A blue sky, a bright sun by day, a few white clouds drifting by. Perfect weather for riding elevators."
     },
     {
         id: "heat",

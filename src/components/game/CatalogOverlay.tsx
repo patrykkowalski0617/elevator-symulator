@@ -164,7 +164,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                     <>
                         <Small style={{ marginTop: SP[2] }}>
                             Faces you have seen: {seen.length}/{allFaces.length}. Every new
-                            face is written down here. Gray ones show how to find them.
+                            face lands here by itself. The gray ones are still hiding.
                         </Small>
                         <Faces>
                             {allFaces.map(m => {
@@ -226,7 +226,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                 const word = ({ people: "People", behaviours: "Behaviours", events: "Events", upgrades: "Upgrades", actions: "Actions" } as { [cat: string]: string })[catTab] || "Entries";
                                 return `${word} you have seen: ${inTab.filter(knownEntry).length}/${inTab.length}. `;
                             })()}
-                            What you have met in a run is written down here the moment you meet it. The faded cards are things you have not seen yet: they stay empty until you do.
+                            Whatever you meet lands here by itself. The faded cards are still a secret!
                         </Small>
                         <Faces style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))" }}>
                             {/* what the player has seen first; the rest are faded cards, nothing is told about them */}

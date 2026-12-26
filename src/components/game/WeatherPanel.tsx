@@ -71,10 +71,10 @@ const moveShare = (season: SeasonId, mix: Settings["mix"], family: FamilyId, p: 
 const box: React.CSSProperties = { border: `1px solid ${T.line}`, borderRadius: 10, padding: SP[3], marginTop: SP[3] };
 
 const SOURCES: Array<[Source, string, string]> = [
-    ["real", "The date", "The seasons of the northern hemisphere by the date of your device: the classic spring, summer, autumn and winter. The default."],
-    ["country", "A country", "The seasons the country really has: the south has winter in July, and near the equator there are no four seasons, only a wet and a dry one."],
-    ["game", "The game's seasons", `The four seasons follow each other during a run, one every ${GAME_SEASON_S / 60} minutes of play, starting with the season of today.`],
-    ["fixed", "Always one", "The same season all the time."]
+    ["real", "The date", "Today's season, as in the northern half of the world."],
+    ["country", "A country", "Travel without packing! The seasons of the country you pick."],
+    ["game", "The game's seasons", `A new season every ${GAME_SEASON_S / 60} minutes of play.`],
+    ["fixed", "Always one", "Endless summer? Go on, then!"]
 ];
 
 export const WeatherPanel: React.FC<{ stickTop: number; wide?: boolean }> = ({ stickTop, wide }) => {
@@ -158,8 +158,7 @@ export const WeatherPanel: React.FC<{ stickTop: number; wide?: boolean }> = ({ s
 
             <div style={wide ? { flex: 1, minWidth: 0 } : undefined}>
             <Small style={{ marginTop: SP[2] }}>
-                The sky behind the tower has seasons and weather. It colors the hills, the light in the windows, the roof and the foot of the house, and it decides what
-                flies by. A weather lasts a few hours of the clock on the wall and then changes slowly into the next one. The lamps of the tower go on when it gets dark outside. It never changes how the tower works.
+                You are the boss of the sky, too! The weather changes every few hours of the clock. The elevators do not mind: they work the same in any weather.
             </Small>
 
             <div style={box}>
@@ -225,7 +224,7 @@ export const WeatherPanel: React.FC<{ stickTop: number; wide?: boolean }> = ({ s
                     </Btn>
                 </div>
                 <Small style={{ marginTop: SP[1] }}>
-                    The sliders show the odds of each kind of weather in the {SEASON_BY_ID[todaySeason].name.toLowerCase()}; together they always make 100%. Move one and the others give way, keeping their proportions. They sit where nature puts them until you touch them, and they go back there whenever you pick a season. A season can only give what it has: no snow in the summer.
+                    The sliders show the odds of each kind of weather in the {SEASON_BY_ID[todaySeason].name.toLowerCase()}. Pull one up and the others move over. No snow in the summer, sorry.
                 </Small>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: `${SP[2]}px ${SP[4]}px`, marginTop: SP[2] }}>
                     {FAMILIES.map(f => {
@@ -263,7 +262,7 @@ export const WeatherPanel: React.FC<{ stickTop: number; wide?: boolean }> = ({ s
                         </Btn>
                     ))}
                 </div>
-                <Small>Light draws fewer layers of rain, snow and wind (it is what a phone or a weak computer gets by itself). Everything moves only on the GPU and only while there is weather to show.</Small>
+                <Small>Does the game stutter? Pick Light.</Small>
             </div>
 
             {SEASONS.map(s => (

@@ -82,19 +82,21 @@ const DescPanel = styled.div<{ pos: number; count: number }>`
 
 // how to play, one action per line, said once (the catalog has the details)
 const HOW_TO = [
-    "The cars run by themselves: residents call one and ride where they want.",
-    "Right-click a floor to send the nearest free car straight there. It recharges for 12 s.",
-    "The bar over a head is patience. Click a waiting person for a kind word: twice per person at most.",
-    "Every ride brings coins: spend them in the shop on more cars and upgrades.",
-    "A car with a yellow sign is broken: click it to call the engineer."
+    "The cars drive themselves. You help the people who wait too long.",
+    "Right-click a floor: the quickest car rushes there. Then it needs 12 seconds of rest.",
+    "The bar over a head is patience. Click a waiting person to cheer them up. It works twice!",
+    "Rides bring coins. Spend them in the shop.",
+    "A yellow sign? The car is broken: click it to call the engineer.",
+    "Lights out? Click the fuse box on the ground floor, by the stairs.",
+    "Do not leave a lobby packed for too long, or the day is lost."
 ];
 const HOW_BEDTIME = [
-    "You play as always: send the cars, spend your coins, call the engineer when a car breaks down. Or just watch.",
-    "You cannot lose. The satisfaction bar may drop to zero, and it climbs back by itself as people get home.",
-    "No fire alarm, no power cut, no drilling and no quarrels. No screen stops the play at night: the new floor is built by itself.",
-    "The nights are long, every day is a little darker, and the residents yawn. The weather is the one you chose in the catalog, only calmer, with a little more rain, wind and snow.",
+    "Play as always, or just lie back and watch.",
+    "You cannot lose, even with the satisfaction at zero.",
+    "Shhh: no fire alarm, no power cut, no drill, no quarrels. New floors build themselves.",
+    "The nights are long, the weather is gentle, and everybody yawns.",
     "The elevator music is free, and it slows down after 14 minutes.",
-    "After about half an hour the last resident goes home, the sound and the light fade, and the tower falls asleep. Then your screen can switch off too."
+    "After about half an hour the tower falls asleep. Sweet dreams!"
 ];
 const HowTo = styled.ul`
     margin: 0 0 ${SP[3]}px;
@@ -126,7 +128,7 @@ export const MenuScreen: React.FC<{
                 v{VERSION}
             </Small>
             <Small style={{ marginBottom: SP[4], fontSize: FS.md }}>
-                You run the elevators of a residential tower that keeps growing. Get the residents where they are going before their patience runs out, and watch their behaviours: there is a lot to discover.
+                You are the boss of the elevators in a tower that keeps growing! Take everybody where they are going before their patience runs out.
             </Small>
             <SlidingSegmented role="radiogroup" aria-label="Difficulty" pos={levelKeys.indexOf(difficulty)} count={levelKeys.length}>
                 {(Object.keys(DIFFICULTIES) as Difficulty[]).map(d => (
@@ -156,9 +158,8 @@ export const MenuScreen: React.FC<{
                         ))}
                     </HowTo>
                     <Small>
-                        A game has seven stages, one for every height of the tower: up to floor {topFloorOf(0)}, then up to floor {topFloorOf(1)}, and on to floor {topFloorOf(WEEK_DAYS - 1)}. A stage is one day of the clock, about four minutes. Get through the day to the night: one star, two with
-                        the satisfaction at {STAR_BAR[0]}% or more at the end of the day, three at {STAR_BAR[1]}%. Every night the building empties, a new floor is built and you choose a
-                        strategy for the next stage. Get through the last stage and the tower is complete. If satisfaction hits zero, you play that stage again.
+                        A game has seven stages: the tower goes from floor {topFloorOf(0)} up to floor {topFloorOf(WEEK_DAYS - 1)}. A stage is one day, about four minutes. Make it to the night: ★. With {STAR_BAR[0]}% satisfaction: ★★. With {STAR_BAR[1]}%: ★★★.
+                        Then the tower grows and you choose a strategy. Satisfaction at zero? You play that day again.
                     </Small>
                 </div>
             ) : null}
@@ -167,7 +168,7 @@ export const MenuScreen: React.FC<{
                 <SnoozeIcon size={46} />
                 <span>
                     <b>{BEDTIME_NAME}</b>
-                    <small>Long nights, nothing to lose, and in half an hour the tower falls asleep.</small>
+                    <small>Long nights, lots of yawns, nothing to lose. In half an hour the tower falls asleep.</small>
                 </span>
             </NightBtn>
             <Disclosure style={{ borderTop: 0 }} aria-expanded={night} aria-controls="bedtime-rules" onClick={() => setNight(n => !n)}>
@@ -348,7 +349,7 @@ export const NightScreen: React.FC<{ report: DayReport; week: number[]; offer: s
                 <Btn primary disabled={!!offer && !pick} style={{ width: "100%", marginTop: SP[3] }} onClick={() => onNext(pick)}>
                     <PlayIcon size={14} /> {offer && !pick ? "Choose a strategy first" : `On to ${stageName(next).toLowerCase()}: up to floor ${topFloorOf(next)}`}
                 </Btn>
-                <Small style={{ marginTop: SP[2], opacity: 0.8 }}>The building stays quiet until the morning: a good time for the shop.</Small>
+                <Small style={{ marginTop: SP[2], opacity: 0.8 }}>Everybody is asleep until the morning: a good time for the shop.</Small>
             </Card>
         </Overlay>
     );

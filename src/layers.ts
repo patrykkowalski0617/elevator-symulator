@@ -61,6 +61,7 @@ export const BUILDING = {
     dogWalker: 13,
     star: 13, // "a car is on its way"
     snowdrift: 38,
+    newFloor: 39, // a new floor coming down from the sky onto the roof (FloorDrop), in front of the roof
     repairing: 40 // the engineer in front of the broken car
 };
 export const SPEECH_SPAN = 16;
