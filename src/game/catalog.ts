@@ -104,7 +104,7 @@ export const CATALOG: Entry[] = [
         id: "kid",
         cat: "people",
         name: "Naughty kid",
-        text: "Gets in and presses four buttons at random. The dots in the corner of the cabin are the floors the car must now visit (one per floor, the top floors on top). A balloon high over his head and no remorse. Getting out, the kid sometimes lets go of the balloon: look up. A tap on a balloon in the sky pops it (a tap on a plane sends it into a dive).",
+        text: "Gets in and presses four buttons at random. The dots in the corner of the cabin are the floors the car must now visit (one per floor, the top floors on top). A balloon high over his head and no remorse. Getting out, the kid sometimes lets go of the balloon: look up. A tap on a balloon in the sky pops it. The other things of the sky answer a tap too: a plane climbs away, a bird is startled, a flock scatters and gathers again, a bat turns back, and the flying saucer shoots off (sometimes with a balloon).",
         where: "From stage 3 (up to floor 6), 7:00-21:00 (in bed by nine)",
         chance: "About one every 70 seconds.",
         hint: "Small, quick, and fond of buttons."
@@ -350,7 +350,7 @@ export const CATALOG: Entry[] = [
         id: "bedtime",
         cat: "events",
         name: "Bedtime mode",
-        text: "A tower to fall asleep to, with a button of its own under Start. It is Easy with some things switched off: the satisfaction may fall to zero and climb back, and nothing is lost; no fire alarm, no power cut, no drill, no quarrels, nobody jumps over the railing, and no screen stops the play at night: the building empties, the floor is built by itself, the morning comes. The rush hours, the breakdowns, the shop and the tempers of the guests stay as they are. What there is more of: yawns (they are catching), a sleepwalker every night, the gardener every day. The sky is a northern one late in the year: a long night, a long dusk and a short day, a little darker every day, with rain for half of the time, which turns into snow. The elevator music plays for free from the start and slows down by itself after 14 minutes. The tower grows for about half an hour, stands still for one more day, and when the last guest is home it goes to sleep.",
+        text: "A tower to fall asleep to, with a button of its own under Start. It is Easy with some things switched off: the satisfaction may fall to zero and climb back, and nothing is lost; no fire alarm, no power cut, no drill, no quarrels, nobody jumps over the railing, and no screen stops the play at night: the building empties, the floor is built by itself, the morning comes. The rush hours, the breakdowns, the shop and the tempers of the guests stay as they are. What there is more of: yawns (they are catching), a sleepwalker every night, the gardener every day. The nights are as long as in the far north: a long dusk and a short day, a little darker every day. The season and the weather are the ones you chose in the weather tab, only calmer (no lightning, no blizzard), and what hums, the rain, the wind and the snow, comes a little more often. The elevator music plays for free from the start and slows down by itself after 14 minutes. The tower grows for about half an hour, stands still for one more day, and when the last guest is home it goes to sleep.",
         where: "The menu, under Start",
         chance: "Whenever you want it; about 32 minutes.",
         hint: "Yaaawn."

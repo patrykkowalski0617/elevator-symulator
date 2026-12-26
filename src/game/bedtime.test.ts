@@ -1,7 +1,7 @@
 import { createSim, moodOf, spawn, step } from "../simulation/engine";
 import { BED_END_S, bedtimeDraws, fallsAsleep, giftMusic, isGift, newBedtime, nightsOf, setBedtime, stepBedtime, yawnLoud } from "./bedtime";
-import { BED_CHANGE_H, bedDayH, bedWeather, resolveBedtime } from "./bedtimeSky";
-import { TWILIGHT_BELOW, dayLength, lampsOn, skyHour } from "./weather";
+import { BED_CHANGE_H, bedChances, bedDayH, bedWeather, resolveBedtime } from "./bedtimeSky";
+import { TWILIGHT_BELOW, dayLength, lampsOn, skyHour, DEFAULT_SETTINGS, SEASONS, Settings, chances } from "./weather";
 import { hourAt } from "./clock";
 import { pickYawn, yawnParts } from "./sound";
 import { planTick } from "./director";
@@ -124,6 +124,9 @@ test("no fire alarm in the gentle game, but cars break down as always; the noisy
     }
 });
 
+const DEC = new Date(2026, 11, 26);
+const set = (p: Partial<Settings>): Settings => ({ ...DEFAULT_SETTINGS, ...p });
+
 test("the sky: night most of the time, a day a little darker than the one before, no storm, no blizzard, and nothing jumps", () => {
     for (let h = 0; h < 24; h += 0.05) {
         [4.5, 3.4, 2.5].forEach(d => {
@@ -139,33 +142,48 @@ test("the sky: night most of the time, a day a little darker than the one before
     expect(light / n).toBeGreaterThan(0.08);
     expect(light / n).toBeLessThan(0.22);
     expect(bedDayH(0)).toBeGreaterThan(bedDayH(900));
-    [1, 22, 333, 4444].forEach(seed => {
-        expect(bedWeather(seed, 0)).toBe("rain");
-        let prev = resolveBedtime(0, seed);
-        for (let t = 0.5; t < BED_END_S + 60; t += 0.5) {
-            const r = resolveBedtime(t, seed);
-            expect(r.fx.bolt).toBe(0);
-            expect(["storm", "blizzard"]).not.toContain(r.weather);
-            expect(r.fx.wind).toBeLessThanOrEqual(0.41);
-            (Object.keys(r.fx) as Array<keyof typeof r.fx>).forEach(k => expect(Math.abs(r.fx[k] - prev.fx[k])).toBeLessThan(0.05));
-            prev = r;
-        }
-        expect(resolveBedtime(1500, seed).season).toBe("winter");
-        expect(resolveBedtime(300, seed).season).toBe("autumn");
-    });
-    // something falls for half of the time, in every run
-    for (let seed = 1; seed <= 40; seed++) {
-        let wet = 0;
-        let all = 0;
-        for (let t = 0; t < BED_END_S; t += 2) {
-            const f = resolveBedtime(t, seed).fx;
-            wet += f.rain > 0.02 || f.snow > 0.02 ? 1 : 0;
-            all++;
-        }
-        expect(wet / all).toBeGreaterThan(0.42);
-        expect(wet / all).toBeLessThan(0.58);
-    }
+    const all = SEASONS.map(x => set({ source: "fixed", fixed: x.id })).concat([set({ source: "real" }), set({ source: "game" }), set({ source: "country", country: "Finland" })]);
+    all.forEach(st =>
+        [1, 333].forEach(seed => {
+            let prev = resolveBedtime(st, 0, seed, DEC);
+            const worst = { bolt: 0, wind: 0, jump: 0, wild: 0 };
+            for (let t = 0.5; t < BED_END_S + 60; t += 0.5) {
+                const r = resolveBedtime(st, t, seed, DEC);
+                worst.bolt = Math.max(worst.bolt, r.fx.bolt);
+                worst.wind = Math.max(worst.wind, r.fx.wind);
+                worst.wild += r.weather === "storm" || r.weather === "blizzard" ? 1 : 0;
+                worst.jump = Math.max(worst.jump, ...(Object.keys(r.fx) as Array<keyof typeof r.fx>).map(k => Math.abs(r.fx[k] - prev.fx[k])));
+                prev = r;
+            }
+            expect([worst.bolt, worst.wild]).toEqual([0, 0]);
+            expect(worst.wind).toBeLessThanOrEqual(0.41);
+            expect(worst.jump).toBeLessThan(0.05);
+        })
+    );
     expect(BED_CHANGE_H).toBeGreaterThan(1.5);
+});
+
+test("the weather is the one the player chose: his season and his blend, with a little more of what hums", () => {
+    SEASONS.forEach(s => expect(resolveBedtime(set({ source: "fixed", fixed: s.id }), 700, 5, DEC).season).toBe(s.id));
+    expect(resolveBedtime(set({ source: "real" }), 700, 5, DEC).season).toBe("winter");
+    const hums = ["showers", "rain", "monsoon", "storm", "wind", "snow", "blizzard"];
+    SEASONS.forEach(s => {
+        const share = (l: Array<[string, number]>) => l.filter(([id]) => hums.includes(id)).reduce((a, [, p]) => a + p, 0);
+        const mine = share(chances(s.id));
+        const bed = share(bedChances(s.id, {}));
+        expect(bed).toBeGreaterThan(mine + 0.05); // more,
+        expect(bed).toBeLessThan(mine + 0.15); // but only a little
+        expect(bedChances(s.id, {}).reduce((a, [, p]) => a + p, 0)).toBeCloseTo(1, 6);
+    });
+    // what he set to never never comes, and what the season does not have is not added
+    const noRain = set({ source: "fixed", fixed: "autumn", mix: { rainy: 0 } });
+    const dry = set({ source: "fixed", fixed: "dry" });
+    for (let seed = 1; seed <= 60; seed++) {
+        for (let slot = 0; slot < 16; slot++) {
+            expect(["rain", "showers", "monsoon"]).not.toContain(bedWeather(noRain, seed, slot, DEC));
+            expect(["sunny", "heat", "dust", "wind"]).toContain(bedWeather(dry, seed, slot, DEC));
+        }
+    }
 });
 
 test("the presents and the end: calmer music after 14 minutes, eight nights, and the tower sleeps only when it is empty", () => {

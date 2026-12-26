@@ -37,7 +37,8 @@ export type SoundId =
     | "dizzy"
     | "balloon"
     | "balloonPop"
-    | "planeFall"
+    | "planeAway"
+    | "ufoAway"
     | "windowOpen"
     | "ufo"
     | "tap"
@@ -266,8 +267,8 @@ const [C4, D4, E4, G4, A4] = [60, 62, 64, 67, 69];
 const [C5, D5, E5, G5, A5] = [72, 74, 76, 79, 81];
 
 // ---- the synthesized sounds --------------------------------------------------------------------------------------------------
-/** how long the dive of a tapped plane lasts (s): the whistle and the picture (AmbientLife) are as long */
-export const PLANE_FALL_S = 2.4;
+/** how long the climb of a tapped plane lasts (s): the sound and the picture (AmbientLife) are as long */
+export const PLANE_AWAY_S = 1.8;
 
 // a room for a sound: the tail of a big space (a decaying noise, made once for every length), mixed under the dry sound
 const irs: { [key: string]: AudioBuffer } = {};
@@ -578,40 +579,52 @@ export const SOUNDS: Def[] = [
         }
     },
     {
-        id: "planeFall",
-        name: "Plane dives",
-        use: "A tap on a plane in the sky: its nose drops and it dives out of sight with the long falling whistle of the cartoons.",
+        id: "planeAway",
+        name: "Plane climbs away",
+        use: "A tap on a plane in the sky: it lifts its nose and climbs away, the engines opening up and fading into the distance.",
         gap: 1,
         play: k => {
-            const r = withReverb(k, 1.8, 0.45);
+            const r = withReverb(k, 1.6, 0.4);
+            const D = PLANE_AWAY_S;
+            // the engines: a low buzz that swells and rises a little in pitch, then fades as the plane goes; the air rushing past on top of it
+            tone(r, { f: hz(G4 - 24), to: hz(C4 - 12), type: "sawtooth", a: 0.35, d: D - 0.35, v: 0.05 });
+            tone(r, { f: hz(G4 - 12), to: hz(C4), type: "triangle", a: 0.35, d: D - 0.35, v: 0.05 });
+            noise(r, { f: 500, to: 1400, q: 0.9, a: 0.4, d: D - 0.4, v: 0.06 });
+        }
+    },
+    {
+        id: "ufoAway",
+        name: "Saucer shoots off",
+        use: "A tap on the flying saucer: it flashes every color, hangs still a moment and shoots up out of sight with a rising whoop.",
+        gap: 1,
+        play: k => {
+            const r = withReverb(k, 1.4, 0.5);
+            // a shimmer while it hangs (quick notes of its pentatonic scale), then one sine that sweeps up two octaves, wavering
+            [C5, E5, G5, A5, G5, E5].forEach((n, i) => tone(r, { f: hz(n), type: "triangle", at: i * 0.1, a: 0.005, d: 0.08, v: 0.06 }));
             const c = k.c;
-            const t0 = k.t;
-            const D = PLANE_FALL_S;
-            // one whistle that falls from C6 to about A4, wavering a little, and growing louder as it comes down; it stops before the end of the dive
+            const t0 = k.t + 0.7;
             const osc = c.createOscillator();
             osc.type = "sine";
-            osc.frequency.setValueAtTime(hz(C5 + 12), t0);
-            osc.frequency.exponentialRampToValueAtTime(hz(A4), t0 + D);
+            osc.frequency.setValueAtTime(hz(C4), t0);
+            osc.frequency.exponentialRampToValueAtTime(hz(C4 + 24), t0 + 0.7);
             const lfo = c.createOscillator();
-            lfo.frequency.value = 5.5;
+            lfo.frequency.value = 9;
             const depth = c.createGain();
-            depth.gain.value = 14;
+            depth.gain.value = 18;
             lfo.connect(depth);
             depth.connect(osc.frequency);
             const g = silentGain(c);
-            const v = 0.09 * ear(hz(C5 + 12));
+            const v = 0.09 * ear(hz(C4 + 24));
             g.gain.setValueAtTime(0, t0);
-            g.gain.linearRampToValueAtTime(v, t0 + 0.25);
-            g.gain.linearRampToValueAtTime(v * 1.6, t0 + D - 0.3);
-            g.gain.linearRampToValueAtTime(0, t0 + D);
+            g.gain.linearRampToValueAtTime(v, t0 + 0.08);
+            g.gain.linearRampToValueAtTime(v, t0 + 0.5);
+            g.gain.linearRampToValueAtTime(0, t0 + 0.75);
             osc.connect(g);
             g.connect(r.out);
             osc.start(t0);
             lfo.start(t0);
-            osc.stop(t0 + D + 0.05);
-            lfo.stop(t0 + D + 0.05);
-            // the air rushing past, rising with the speed
-            noise(r, { f: 700, to: 1500, q: 1.2, a: 0.8, d: D - 0.8, v: 0.05 });
+            osc.stop(t0 + 0.8);
+            lfo.stop(t0 + 0.8);
         }
     },
     {
@@ -1253,9 +1266,11 @@ const decode = (c: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> =>
 // synthesized sounds carry a fixed correction in dB (SYNTH_FIX, from the same measurement). Unknown ids get LEVEL_DEFAULT.
 // Measured again on the master bus (Chrome, loudness as the ear weighs it, 2026-12-26): powerCut, powerOn, deny and toggle had drifted far
 // above their targets (by 8, 5, 7 and 7 dB: the breaker slam peaked over the top of the speaker), and were brought back to them.
+// balloonPop (new in 1.21.0) measured the same way: -7.2 dB to its target (the pop as loud as the scream).
+// The window (opening and closing, the recordings and the synthesis alike) half as loud again (+3.5 dB), as the player asked.
 const LEVEL_DEFAULT = -38;
-const LEVEL_TARGET: { [id: string]: number } = {repair: -30, windowOpen: -38, windowClose: -38, powerCut: -26, powerOn: -27, scream: -30, alarm: -36.2, grow: -32, newItem: -33, ufo: -34, balloon: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -37.2, plant: -36, dizzy: -33, face: -34, engineer: -34, surge: -36, sneeze: -35, gas: -35, bark: -36, jump: -36, pickOk: -38, start: -36, pause: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, tap: -46, toggle: -44, greet: -40, laugh: -38.3, yawn: -40, whistle: -43, bird: -44};
-const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: 6, doorClose: 6, coin: -3, buy: -3, deny: -9.3, cheer: 1, lift: 0, drop: 0, toggle: -0.9, engineer: -6, grow: 4, newItem: 4, afford: -2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 15, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, alarm: 4.8, powerCut: -5.3, powerOn: -2.3, scream: -1.4, sneeze: 8};
+const LEVEL_TARGET: { [id: string]: number } = {repair: -30, windowOpen: -34.5, windowClose: -34.5, powerCut: -26, powerOn: -27, scream: -30, alarm: -36.2, grow: -32, newItem: -33, ufo: -34, balloon: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -37.2, plant: -36, dizzy: -33, face: -34, engineer: -34, surge: -36, sneeze: -35, gas: -35, bark: -36, jump: -36, pickOk: -38, start: -36, pause: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, tap: -46, toggle: -44, greet: -40, laugh: -38.3, yawn: -40, whistle: -43, bird: -44, balloonPop: -30};
+const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: 6, doorClose: 6, coin: -3, buy: -3, deny: -9.3, cheer: 1, lift: 0, drop: 0, toggle: -0.9, engineer: -6, grow: 4, newItem: 4, afford: -2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 18.5, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, alarm: 4.8, powerCut: -5.3, powerOn: -2.3, scream: -1.4, sneeze: 8, balloonPop: -7.2};
 
 const levels: { [id: string]: number } = {};
 const levelOf = (b: AudioBuffer, id: string): number => {

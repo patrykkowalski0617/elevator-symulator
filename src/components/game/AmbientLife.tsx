@@ -3,7 +3,7 @@ import { emojiSrc } from "../../emoji";
 import styled, { css } from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { maxFloorPx } from "../building/BuildingStyled";
-import { flyBy, panOfFlyer, play, playAt, PLANE_FALL_S, setUfoTune, UFO_NOTES, UFO_PAUSE_S, UFO_STEP, UFO_TUNE_SIZE } from "../../game/sound";
+import { flyBy, panOfFlyer, play, playAt, PLANE_AWAY_S, setUfoTune, UFO_NOTES, UFO_PAUSE_S, UFO_STEP, UFO_TUNE_SIZE } from "../../game/sound";
 import { DESK_TOP } from "../../layout";
 import { currentWeather } from "../../game/weatherStore";
 import { BAR, SP } from "./theme";
@@ -86,12 +86,20 @@ export const AMBIENT_KINDS: Array<[string, string]> = [
 ];
 
 type Thing = { id: number; kind: "bird" | "flock" | "plane" | "balloon" | "bat" | "ufo"; y: number; x: number; s: number; left?: boolean };
-/** a tapped thing, stopped where it was hit (px from the top left of its sky): the balloon bursts there, the plane dives from there */
-type Hit = { id: number; kind: "pop" | "fall"; x: number; y: number; left: boolean; box: boolean; drop: number };
+/** a tapped thing, stopped where it was hit (px from the top left of its sky): the balloon bursts there, the plane dives from there, the living fly off from there.
+ *  `w`: the width of the sky, `back`: how far it is to the edge it came from, `s`: its crossing time (its speed) */
+type Hit = { id: number; kind: "pop" | "fall" | "startle" | "scatter" | "turn" | "beam" | "lift"; x: number; y: number; left: boolean; box: boolean; drop: number; w: number; back: number; s: number; thing: Thing };
 
 // THE TAPS. A balloon that is tapped bursts: a flash, a ring of air and the shreds of its skin flying out and falling, and it is gone.
-// A plane that is tapped drops its nose and dives out of sight (it fades before it reaches the roof: nothing falls in front of the building).
-const TAPPABLE: { [k: string]: boolean } = { balloon: true, plane: true };
+// A plane that is tapped lifts its nose and climbs away steeply, out of sight above the top bar (nothing in the game is hurt: whatever is tapped flies off).
+// A bird is startled: it flaps faster and shoots up and away with a chirp. A flock scatters three ways and gathers again further on.
+// A bat turns round in a little loop and flies back where it came from, squeaking. The saucer flashes every color at once, hangs still
+// for a moment and shoots up out of sight with a rising whoop; now and then it takes a balloon that is in the sky with it.
+const TAPPABLE: { [k: string]: boolean } = { balloon: true, plane: true, bird: true, flock: true, bat: true, ufo: true };
+const TAP_NAME: { [k: string]: string } = { balloon: "Pop the balloon", plane: "Tap the plane", bird: "Startle the bird", flock: "Startle the birds", bat: "Tap the bat", ufo: "Tap the saucer" };
+/** how long each tapped flight lasts (ms) */
+const ESCAPE_MS: { [k: string]: number } = { startle: 1600, scatter: 2600, beam: 1500, lift: 1700 };
+const ABDUCT_CHANCE = 0.3;
 const POP_MS = 700;
 const Grab = styled(Hotspot)`
     position: relative;
@@ -119,6 +127,17 @@ const Burst = styled.div<{ box: boolean }>`
         border: 3px solid rgba(255, 255, 255, 0.9);
         background: radial-gradient(circle, rgba(255, 250, 220, 0.95) 0%, rgba(255, 220, 160, 0.5) 40%, rgba(255, 255, 255, 0) 70%);
         animation: ${flash} 0.32s ease-out forwards;
+    }
+    b {
+        display: inline-block;
+        font-weight: normal;
+    }
+    u {
+        display: inline-block;
+        text-decoration: none;
+    }
+    u.flap {
+        animation: ${flap} 0.09s ease-in-out infinite alternate; /* startled: twice as fast as on a calm flight */
     }
     em {
         position: absolute;
@@ -165,7 +184,7 @@ const Pop: React.FC<{ hit: Hit }> = ({ hit }) => {
         </Burst>
     );
 };
-const Dive: React.FC<{ hit: Hit }> = ({ hit }) => {
+const Climb: React.FC<{ hit: Hit }> = ({ hit }) => {
     const ref = useRef<HTMLElement>(null);
     useEffect(() => {
         const el = ref.current;
@@ -174,15 +193,16 @@ const Dive: React.FC<{ hit: Hit }> = ({ hit }) => {
         }
         const m = hit.left ? -1 : 1;
         const flip = hit.left ? "scaleX(-1) " : "";
-        // it goes on forward a little, the nose drops past straight down, and it falls faster and faster (gravity), fading out at the end
+        const up = hit.y + 60;
+        // the nose comes up, and it climbs steeper and faster, up and away over the top of the sky
         const a = el.animate(
             [
                 { transform: `translate(-50%, -50%) translate(0px, 0px) ${flip}rotate(41deg)`, opacity: 1 },
-                { transform: `translate(-50%, -50%) translate(${m * 40}px, ${hit.drop * 0.15}px) ${flip}rotate(95deg)`, opacity: 1, offset: 0.3 },
-                { transform: `translate(-50%, -50%) translate(${m * 70}px, ${hit.drop * 0.6}px) ${flip}rotate(126deg)`, opacity: 1, offset: 0.75 },
-                { transform: `translate(-50%, -50%) translate(${m * 80}px, ${hit.drop}px) ${flip}rotate(134deg)`, opacity: 0 }
+                { transform: `translate(-50%, -50%) translate(${m * 40}px, -6px) ${flip}rotate(10deg)`, opacity: 1, offset: 0.25 },
+                { transform: `translate(-50%, -50%) translate(${m * 0.18 * hit.w}px, ${-up * 0.6}px) ${flip}rotate(-10deg)`, opacity: 1, offset: 0.75 },
+                { transform: `translate(-50%, -50%) translate(${m * 0.26 * hit.w}px, ${-up}px) ${flip}rotate(-14deg) scale(0.8)`, opacity: 0.4 }
             ],
-            { duration: PLANE_FALL_S * 1000, easing: "cubic-bezier(0.45, 0, 0.9, 0.6)", fill: "forwards" }
+            { duration: PLANE_AWAY_S * 1000, easing: "cubic-bezier(0.4, 0, 0.8, 0.6)", fill: "forwards" }
         );
         return () => a.cancel();
     }, [hit]);
@@ -194,7 +214,6 @@ const Dive: React.FC<{ hit: Hit }> = ({ hit }) => {
         </Burst>
     );
 };
-
 export const pickAmbient = (night: boolean, r: number): Thing["kind"] => {
     // everything flies by day and by night except the birds (day only) and the bat (night only)
     if (night) {
@@ -232,6 +251,102 @@ const look = (t: Thing, left: boolean) => {
         default:
             return <b>🛸</b>;
     }
+};
+
+/** the living and the saucer, tapped: each part (one bird, or the three of a flock) flies its own path from the place it was hit */
+const Escape: React.FC<{ hit: Hit; children: (part: number) => React.ReactNode }> = ({ hit, children }) => {
+    const ref = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const el = ref.current;
+        if (!el || !el.animate) {
+            return;
+        }
+        const m = hit.left ? -1 : 1;
+        const up = hit.y + 60; // off the top of the sky
+        const T = (dx: number, dy: number, more = "") => `translate(-50%, -50%) translate(${dx}px, ${dy}px)${more}`;
+        const parts = Array.from(el.children) as HTMLElement[];
+        const all = parts.map((p, i) => {
+            if (hit.kind === "startle") {
+                return p.animate(
+                    [
+                        { transform: T(0, 0), opacity: 1 },
+                        { transform: T(m * 30, -24), opacity: 1, offset: 0.18 },
+                        { transform: T(m * 0.3 * hit.w, -up * 0.85), opacity: 1, offset: 0.85 },
+                        { transform: T(m * 0.36 * hit.w, -up), opacity: 0 }
+                    ],
+                    { duration: ESCAPE_MS.startle, easing: "ease-in", fill: "forwards" }
+                );
+            }
+            if (hit.kind === "scatter") {
+                const ox = (i - 1) * 26;
+                const [dx, dy] = [[-70, -45], [10, -80], [75, -35]][i] || [0, -60];
+                return p.animate(
+                    [
+                        { transform: T(ox, 0), opacity: 1 },
+                        { transform: T(ox + dx, dy), opacity: 1, offset: 0.3 },
+                        { transform: T(m * 90 + ox * 0.6, -55), opacity: 1, offset: 0.65 },
+                        { transform: T(m * 0.4 * hit.w + ox * 0.6, -70), opacity: 1, offset: 0.92 },
+                        { transform: T(m * 0.44 * hit.w + ox * 0.6, -74), opacity: 0 }
+                    ],
+                    { duration: ESCAPE_MS.scatter, easing: "ease-in-out", fill: "forwards" }
+                );
+            }
+            if (hit.kind === "turn") {
+                // a little loop up and round, then back the way it came, a little quicker than it came
+                const loop = 900;
+                const back = hit.back + 40;
+                const speed = (1.24 * hit.w) / (hit.s * 1000) * 1.3; // px per ms
+                const dur = loop + back / speed;
+                const k = loop / dur;
+                return p.animate(
+                    [
+                        { transform: T(0, 0), opacity: 1 },
+                        { transform: T(m * 18, -20), opacity: 1, offset: k * 0.4 },
+                        { transform: T(0, -32), opacity: 1, offset: k * 0.7 },
+                        { transform: T(-m * 14, -14), opacity: 1, offset: k },
+                        { transform: T(-m * back, -8), opacity: 1 }
+                    ],
+                    { duration: dur, easing: "linear", fill: "forwards" }
+                );
+            }
+            if (hit.kind === "beam") {
+                // every color at once, a wobble on the spot, then straight up, smaller and smaller
+                const hues = [0, 60, 120, 180, 240, 300, 360];
+                return p.animate(
+                    [
+                        ...hues.map((h, n) => ({
+                            transform: T(n % 2 ? 2 : -2, n % 2 ? -1 : 1),
+                            filter: `hue-rotate(${h}deg) saturate(2.6) brightness(2) drop-shadow(0 0 8px hsl(${(h + 150) % 360}, 100%, 65%))`,
+                            offset: (n / (hues.length - 1)) * 0.45
+                        })),
+                        { transform: T(0, 0, " scale(1)"), filter: "brightness(1.6) drop-shadow(0 0 6px #fff)", offset: 0.5 },
+                        { transform: T(0, -up, " scale(0.4)"), filter: "brightness(1.6) drop-shadow(0 0 6px #fff)", opacity: 0.2 }
+                    ],
+                    { duration: ESCAPE_MS.beam, easing: "cubic-bezier(0.6, 0, 0.9, 0.4)", fill: "forwards" }
+                );
+            }
+            // "lift": a balloon taken by the saucer: it waits for the saucer to go, then shoots straight up after it
+            return p.animate(
+                [
+                    { transform: T(0, 0), opacity: 1 },
+                    { transform: T(0, -6), opacity: 1, offset: 0.4 },
+                    { transform: T(0, -up), opacity: 0.3 }
+                ],
+                { duration: ESCAPE_MS.lift, easing: "ease-in", fill: "forwards" }
+            );
+        });
+        return () => all.forEach(a => a.cancel());
+    }, [hit]);
+    const n = hit.kind === "scatter" ? 3 : 1;
+    return (
+        <Burst ref={ref} box={hit.box} style={{ left: hit.x, top: hit.y, fontSize: hit.box ? 16 : 22 }}>
+            {Array.from({ length: n }, (_, i) => (
+                <span key={i} style={{ position: "absolute", left: 0, top: 0, display: "inline-block", whiteSpace: "nowrap", transform: "translate(-50%, -50%)" }}>
+                    {children(i)}
+                </span>
+            ))}
+        </Burst>
+    );
 };
 
 // the sky above the roof of the building as it is now (see BuildingStyled: it stands on the ground, 95% of the window high at most).
@@ -359,9 +474,12 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
                     setBeeps(b => ({ ...b, [t.id]: tune }));
                 };
                 const period = UFO_NOTES * UFO_STEP + UFO_PAUSE_S;
+                const mine: number[] = [];
                 for (let at = 0; at + UFO_NOTES * UFO_STEP <= t.s; at += period) {
-                    timers.push(window.setTimeout(beep, at * 1000));
+                    mine.push(window.setTimeout(beep, at * 1000));
                 }
+                sounds.current[t.id] = mine;
+                timers.push(...mine);
             } else if (kind !== "plane") {
                 // a single sound (the balloon, the bat) is heard three times while it crosses the sky: at the start, a third and two thirds of the way
                 // (the plane is silent) each time at the place where the thing is just then (the first a moment later: it has to be on the screen)
@@ -383,49 +501,104 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
     if (!active) {
         return null;
     }
-    /** a balloon or a plane is tapped: it is taken out of its flight and stops where it is, then bursts or dives */
+    /** where a flying thing is now, and how far the sky reaches from there (null: it is not on the screen) */
+    const placeOf = (t: Thing) => {
+        const el = document.querySelector(`[data-fly="${t.id}"]`) as HTMLElement | null;
+        if (!el) {
+            return null;
+        }
+        const r = el.getBoundingClientRect();
+        let x = r.left + r.width / 2;
+        let y = r.top + r.height / 2;
+        let w = window.innerWidth;
+        const parent = el.offsetParent as HTMLElement | null;
+        if (box && parent) {
+            const p = parent.getBoundingClientRect();
+            x -= p.left;
+            y -= p.top;
+            w = p.width;
+        }
+        return { x, y, w };
+    };
+    const end = (hit: Hit, ms: number) => {
+        setThings(a => a.filter(o => o.id !== hit.id));
+        setHits(h => [...h.slice(-3), hit]);
+        window.setTimeout(() => setHits(h => h.filter(o => o !== hit)), ms + 100);
+    };
+    /** a thing in the sky is tapped: it is taken out of its flight and stops where it is, then bursts, dives or flies off (see TAPPABLE) */
     const tap = (t: Thing, e: React.PointerEvent) => {
         e.stopPropagation();
         const el = document.querySelector(`[data-fly="${t.id}"]`) as HTMLElement | null;
         if (!el) {
             return;
         }
-        const r = el.getBoundingClientRect();
-        let x = r.left + r.width / 2;
-        let y = r.top + r.height / 2;
-        let drop = 0.5 * window.innerHeight;
-        const parent = el.offsetParent as HTMLElement | null;
-        if (box && parent) {
-            const p = parent.getBoundingClientRect();
-            x -= p.left;
-            y -= p.top;
-            drop = Math.max(30, p.height - y + 20);
-        } else {
-            const roof = document.querySelector("[data-building]") as HTMLElement | null;
-            const top = roof ? roof.getBoundingClientRect().top : window.innerHeight;
-            drop = Math.max(60, top - y - 24);
+        if (t.kind !== "balloon" && t.kind !== "plane") {
+            const at = placeOf(t);
+            if (!at) {
+                return;
+            }
+            (sounds.current[t.id] || []).forEach(window.clearTimeout);
+            delete sounds.current[t.id];
+            const pan = panOfFlyer(t.id);
+            const left = t.left === undefined ? t.id % 2 === 0 : t.left;
+            const kind: Hit["kind"] = t.kind === "bird" ? "startle" : t.kind === "flock" ? "scatter" : t.kind === "bat" ? "turn" : "beam";
+            const back = left ? at.w - at.x : at.x;
+            const hit: Hit = { id: t.id, kind, x: at.x, y: at.y, left, box: !!box, drop: 0, w: at.w, back, s: t.s, thing: t };
+            if (kind === "startle" || kind === "scatter") {
+                playAt("bird", pan, true);
+            } else if (kind === "turn") {
+                playAt("bat", pan, true);
+            } else {
+                playAt("ufoAway", pan);
+                // now and then the saucer takes a balloon that is in the sky along with it
+                const balloon = things.find(o => o.kind === "balloon");
+                const bat = balloon && Math.random() < ABDUCT_CHANCE ? placeOf(balloon) : null;
+                if (balloon && bat) {
+                    (sounds.current[balloon.id] || []).forEach(window.clearTimeout);
+                    delete sounds.current[balloon.id];
+                    end({ id: balloon.id, kind: "lift", x: bat.x, y: bat.y, left: false, box: !!box, drop: 0, w: bat.w, back: 0, s: balloon.s, thing: balloon }, ESCAPE_MS.lift);
+                }
+            }
+            const turnMs = kind === "turn" ? 900 + (back + 40) / (((1.24 * at.w) / (t.s * 1000)) * 1.3) : 0;
+            end(hit, kind === "turn" ? turnMs : ESCAPE_MS[kind]);
+            return;
         }
+        const at = placeOf(t);
+        if (!at) {
+            return;
+        }
+        const { x, y } = at;
         (sounds.current[t.id] || []).forEach(window.clearTimeout);
         delete sounds.current[t.id];
         const pan = panOfFlyer(t.id);
         const left = t.left === undefined ? t.id % 2 === 0 : t.left;
         const kind = t.kind === "balloon" ? "pop" : "fall";
-        playAt(kind === "pop" ? "balloonPop" : "planeFall", pan);
-        const hit: Hit = { id: t.id, kind, x, y, left, box: !!box, drop };
+        playAt(kind === "pop" ? "balloonPop" : "planeAway", pan);
+        const hit: Hit = { id: t.id, kind, x, y, left, box: !!box, drop: 0, w: at.w, back: 0, s: t.s, thing: t };
         setThings(a => a.filter(o => o.id !== t.id));
         setHits(h => [...h.slice(-3), hit]);
-        window.setTimeout(() => setHits(h => h.filter(o => o !== hit)), (kind === "pop" ? POP_MS : PLANE_FALL_S * 1000) + 100);
+        window.setTimeout(() => setHits(h => h.filter(o => o !== hit)), (kind === "pop" ? POP_MS : PLANE_AWAY_S * 1000) + 100);
     };
     const shown = (t: Thing) => (t.kind === "ufo" ? <Beeper tune={beeps[t.id] || NO_TUNE}>{look(t, t.id % 2 === 0)}</Beeper> : look(t, t.left === undefined ? t.id % 2 === 0 : t.left));
     return (
         <>
-            {hits.map(h => (h.kind === "pop" ? <Pop key={"h" + h.id} hit={h} /> : <Dive key={"h" + h.id} hit={h} />))}
+            {hits.map(h =>
+                h.kind === "pop" ? (
+                    <Pop key={"h" + h.id} hit={h} />
+                ) : h.kind === "fall" ? (
+                    <Climb key={"h" + h.id} hit={h} />
+                ) : (
+                    <Escape key={"h" + h.id} hit={h}>
+                        {i => (h.kind === "scatter" ? look({ ...h.thing, kind: "bird" }, h.left) : look(h.thing, h.left))}
+                    </Escape>
+                )
+            )}
             {things.map(t =>
                 (
                     <Mover key={t.id} data-fly={t.id} s={t.s} y={t.y} box={box} reverse={t.left === undefined ? t.id % 2 === 0 : t.left} plane={t.kind === "plane"} machine={t.kind === "plane" || t.kind === "ufo" || t.kind === "balloon"}>
                         <span>
                             {TAPPABLE[t.kind] ? (
-                                <Grab type="button" aria-label={t.kind === "balloon" ? "Pop the balloon" : "Tap the plane"} onPointerDown={e => tap(t, e)}>
+                                <Grab type="button" aria-label={TAP_NAME[t.kind]} onPointerDown={e => tap(t, e)}>
                                     {shown(t)}
                                 </Grab>
                             ) : (

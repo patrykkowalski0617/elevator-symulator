@@ -92,7 +92,7 @@ const HOW_BEDTIME = [
     "You play as always: send the cars, spend your coins, call the engineer when a car breaks down. Or just watch.",
     "You cannot lose. The satisfaction bar may drop to zero, and it climbs back by itself as people get home.",
     "No fire alarm, no power cut, no drilling and no quarrels. No screen stops the play at night: the new floor is built by itself.",
-    "The nights are long, and every day is a little darker. Slow rain turns into snow, and the residents yawn.",
+    "The nights are long, every day is a little darker, and the residents yawn. The weather is the one you chose in the catalog, only calmer, with a little more rain, wind and snow.",
     "The elevator music is free, and it slows down after 14 minutes.",
     "After about half an hour the last resident goes home, the sound and the light fade, and the tower falls asleep. Then your screen can switch off too."
 ];
@@ -150,7 +150,7 @@ export const MenuScreen: React.FC<{
                 <SnoozeIcon size={46} />
                 <span>
                     <b>{BEDTIME_NAME}</b>
-                    <small>Soft rain, nothing to lose, and in half an hour the tower falls asleep.</small>
+                    <small>Long nights, nothing to lose, and in half an hour the tower falls asleep.</small>
                 </span>
             </NightBtn>
             <Disclosure style={{ borderTop: 0 }} aria-expanded={night} aria-controls="bedtime-rules" onClick={() => setNight(n => !n)}>

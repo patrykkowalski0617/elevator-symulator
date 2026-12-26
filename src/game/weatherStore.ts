@@ -118,7 +118,7 @@ export const useWeather = (timeS: number): Resolved => {
     const t = Math.max(0, Math.round(timeS * 2) / 2);
     const bed = isBedtime();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    const r = useMemo(() => (bed ? resolveBedtime(t, seed, lab) : resolveWeather(settings, t, seed, new Date(), lab)), [t, settings, lab, seed, bed]);
+    const r = useMemo(() => (bed ? resolveBedtime(settings, t, seed, new Date(), lab) : resolveWeather(settings, t, seed, new Date(), lab)), [t, settings, lab, seed, bed]);
     return r;
 };
 
