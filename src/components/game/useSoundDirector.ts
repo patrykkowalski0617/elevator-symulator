@@ -3,7 +3,6 @@ import { GameApiContext } from "../../context";
 import { GameState } from "../../game/game";
 import { doorsFor, headBeat, isWhistlerOn, keepWhistler, panOfPerson, hush, play, playAt, sampleLead, setCrowd, setMotion, setMusic, setRain, setSnowHush, setWhistlerPan, setWind, soundLength, stopSound, stopWhistler } from "../../game/sound";
 import { currentWeather } from "../../game/weatherStore";
-import { isTouch } from "../../screen";
 
 import { sayZ } from "../stickman/sayOrder";
 import { fuseSounded } from "../floor/FuseBox";
@@ -97,9 +96,9 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
                 }
             });
             setMotion(sim.powerMs > 0 ? 0 : moving);
-            // the sky is heard: rain, snow, wind and now and then thunder (twice a second is plenty; the thunder comes with the lightning, see Landscape). Not in the little scenes of the catalog, and not on a phone
+            // the sky is heard: rain, snow, wind and now and then thunder (twice a second is plenty; the thunder comes with the lightning, see Landscape). Not in the little scenes of the catalog
             if (!scene && ++wxTick % 5 === 0) {
-                const sky = !isTouch() && window.innerWidth > 820 ? currentWeather() : null;
+                const sky = currentWeather();
                 setRain(sky ? sky.fx.rain : 0);
                 setSnowHush(sky ? sky.fx.snow : 0);
                 setWind(sky ? sky.fx.wind : 0, sky ? sky.fx.snow : 0);

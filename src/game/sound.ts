@@ -4,6 +4,7 @@
 // The game never imports a component: it only calls play(), setMotion(), setCrowd(), setMusic().
 
 import { NoteOut, PieceId, isPieceId, pieceBars, pieceBeatSec, pieceNotes, pieceStepSec, pieceSteps } from "./muzak";
+import { isTouch } from "../screen";
 
 export type SoundId =
     | "ding"
@@ -1809,7 +1810,7 @@ export const setMotion = (n: number) =>
 
 // ---- the weather: the sound of rain, of the wind and of snow, and the thunder -------------------------------------------------------
 // Beds like the hum of the motors (they follow the sky: see useSoundDirector), made of noise. They are not in the Sounds tab of the catalog (they are
-// not sounds to look at one by one), and they are not played on a phone (the director does not call them there).
+// not sounds to look at one by one). A phone plays them too, with a color and a loudness of their own (PHONE_WEATHER).
 
 /**
  * How loud the weather is: a quarter of the average sound of the app (it was half; the player asked for another half down). The tones of the game peak at about 0.04 to 0.2 (most near 0.08) and the hum of the motors
@@ -1824,11 +1825,21 @@ const steady = (intensity: number): number => WEATHER_LEVEL * (0.88 + 0.12 * Mat
 /** the rain alone is quieter than the other weather beds (the player asked: 65% down, then 30% down three times more: 0.35 * 0.7^3) */
 const RAIN_TRIM = 0.12005;
 
+/**
+ * The weather on a phone. Its speaker plays next to nothing below about 700 Hz, where most of the wind and of the snow is, so there the same beds have their
+ * filters elsewhere: the wind and the snow higher, the rain lower and rounder (a soft hush, not a sharp hiss). The levels are set so that the three are about
+ * as loud as each other through such a speaker, and quieter than the elevator music. No nodes are added: only the numbers differ.
+ */
+const PHONE_WEATHER = { rain: 0.022, wind: 0.05, snow: 0.03 };
+/** the level of a weather bed on this device: `desk` is the one for a computer */
+const weatherLevel = (bed: keyof typeof PHONE_WEATHER, intensity: number, desk: number): number =>
+    isTouch() ? PHONE_WEATHER[bed] * (steady(intensity) / WEATHER_LEVEL) : desk;
+
 /** the rain on the roof and the street: a wide hiss, rounder in a light rain and sharper in a heavy one. 0..1 */
 export const setRain = (level: number) =>
     setBed(
         "rain",
-        level <= 0.02 ? 0 : steady(level) * RAIN_TRIM,
+        level <= 0.02 ? 0 : weatherLevel("rain", level, steady(level) * RAIN_TRIM),
         loopOf("rain", c => {
             const src = c.createBufferSource();
             src.buffer = noiseOf(c);
@@ -1836,14 +1847,14 @@ export const setRain = (level: number) =>
             src.playbackRate.value = 0.9;
             const hp = c.createBiquadFilter();
             hp.type = "highpass";
-            hp.frequency.value = 1100;
+            hp.frequency.value = isTouch() ? 600 : 1100;
             const lp = c.createBiquadFilter();
             lp.type = "lowpass";
-            lp.frequency.value = 7500;
+            lp.frequency.value = isTouch() ? 2600 : 7500;
             const body = c.createBiquadFilter(); // the drops on a hard surface: a band that gives the hiss its color
             body.type = "peaking";
-            body.frequency.value = 3800;
-            body.gain.value = 5;
+            body.frequency.value = isTouch() ? 1500 : 3800;
+            body.gain.value = isTouch() ? 3 : 5;
             body.Q.value = 0.7;
             const g = c.createGain();
             g.gain.value = 0.0001;
@@ -1864,7 +1875,7 @@ export const setRain = (level: number) =>
 export const setWind = (level: number, snow = 0) =>
     setBed(
         "wind",
-        level <= 0.05 ? 0 : steady(level) * (snow > 0.05 ? SNOW_QUIET : 1),
+        level <= 0.05 ? 0 : weatherLevel("wind", level, steady(level)) * (snow > 0.05 ? SNOW_QUIET : 1),
         loopOf("wind", c => {
             const src = c.createBufferSource();
             src.buffer = noiseOf(c);
@@ -1872,7 +1883,7 @@ export const setWind = (level: number, snow = 0) =>
             src.playbackRate.value = 0.7;
             const bp = c.createBiquadFilter();
             bp.type = "bandpass";
-            bp.frequency.value = 420;
+            bp.frequency.value = isTouch() ? 850 : 420;
             bp.Q.value = 0.9;
             const gust = c.createGain(); // the gusts: the loudness swells and sinks, and the pitch of the roar goes up and down with it
             gust.gain.value = 0.94;
@@ -1916,7 +1927,7 @@ const SNOW_QUIET = 0.25;
 export const setSnowHush = (level: number) =>
     setBed(
         "snowhush",
-        level <= 0.05 ? 0 : WEATHER_LEVEL * 0.5 * SNOW_QUIET,
+        level <= 0.05 ? 0 : weatherLevel("snow", level, WEATHER_LEVEL * 0.5 * SNOW_QUIET),
         loopOf("snowhush", c => {
             const src = c.createBufferSource();
             src.buffer = noiseOf(c);
@@ -1924,7 +1935,7 @@ export const setSnowHush = (level: number) =>
             src.playbackRate.value = 0.5;
             const lp = c.createBiquadFilter();
             lp.type = "lowpass";
-            lp.frequency.value = 520;
+            lp.frequency.value = isTouch() ? 1300 : 520;
             const g = c.createGain();
             g.gain.value = 0.0001;
             src.connect(lp);
