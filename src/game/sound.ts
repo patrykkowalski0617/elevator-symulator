@@ -36,6 +36,8 @@ export type SoundId =
     | "jump"
     | "dizzy"
     | "balloon"
+    | "balloonPop"
+    | "planeFall"
     | "windowOpen"
     | "ufo"
     | "tap"
@@ -264,6 +266,52 @@ const [C4, D4, E4, G4, A4] = [60, 62, 64, 67, 69];
 const [C5, D5, E5, G5, A5] = [72, 74, 76, 79, 81];
 
 // ---- the synthesized sounds --------------------------------------------------------------------------------------------------
+/** how long the dive of a tapped plane lasts (s): the whistle and the picture (AmbientLife) are as long */
+export const PLANE_FALL_S = 2.4;
+
+// a room for a sound: the tail of a big space (a decaying noise, made once for every length), mixed under the dry sound
+const irs: { [key: string]: AudioBuffer } = {};
+const impulse = (c: BaseAudioContext, seconds: number): AudioBuffer | null => {
+    const key = c.sampleRate + ":" + seconds;
+    if (!irs[key]) {
+        const len = Math.floor(c.sampleRate * seconds);
+        if (!(len > 0)) {
+            return null;
+        }
+        const b = c.createBuffer(2, len, c.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+            const d = b.getChannelData(ch);
+            for (let i = 0; i < len; i++) {
+                d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+            }
+        }
+        irs[key] = b;
+    }
+    return irs[key];
+};
+/** a kit whose sound also rings on in a large space for `seconds` (`wet`: how loud the tail is against the dry sound) */
+const withReverb = (k: Kit, seconds: number, wet: number): Kit => {
+    const ir = impulse(k.c, seconds);
+    if (!ir || !(k.c as any).createConvolver) {
+        return k;
+    }
+    const input = k.c.createGain();
+    const conv = k.c.createConvolver();
+    conv.buffer = ir;
+    const tail = k.c.createGain();
+    tail.gain.value = wet;
+    input.connect(k.out);
+    input.connect(conv);
+    conv.connect(tail);
+    tail.connect(k.out);
+    window.setTimeout(() => {
+        input.disconnect();
+        conv.disconnect();
+        tail.disconnect();
+    }, (seconds + 4) * 1000);
+    return { c: k.c, out: input, t: k.t };
+};
+
 
 // The doors, opening and closing: a hiss for as long as the leaves move, ending in the crack as they stop. How long they move is told
 // by the director (doorsFor: the faster door operators open and close them quicker).
@@ -514,6 +562,56 @@ export const SOUNDS: Def[] = [
         play: k => {
             tone(k, { f: hz(E4 - 12), to: hz(A4 - 12), d: 0.5, v: 0.05 });
             noise(k, { f: 2000, type: "highpass", at: 0.5, d: 0.03, v: 0.06 });
+        }
+    },
+    {
+        id: "balloonPop",
+        name: "Balloon pops",
+        use: "A tap on a balloon in the sky: it bursts. A sharp bang that rings on over the town (a long reverb).",
+        gap: 0.15,
+        play: k => {
+            const r = withReverb(k, 2.6, 0.85);
+            // the skin tears: a short bright crack, the air of it a little lower, and a soft thump under it
+            noise(r, { f: 2600, type: "highpass", a: 0.002, d: 0.05, v: 0.55 });
+            noise(r, { f: 1000, q: 0.7, a: 0.002, d: 0.11, v: 0.4 });
+            tone(r, { f: 170, to: 60, a: 0.002, d: 0.1, v: 0.35 });
+        }
+    },
+    {
+        id: "planeFall",
+        name: "Plane dives",
+        use: "A tap on a plane in the sky: its nose drops and it dives out of sight with the long falling whistle of the cartoons.",
+        gap: 1,
+        play: k => {
+            const r = withReverb(k, 1.8, 0.45);
+            const c = k.c;
+            const t0 = k.t;
+            const D = PLANE_FALL_S;
+            // one whistle that falls from C6 to about A4, wavering a little, and growing louder as it comes down; it stops before the end of the dive
+            const osc = c.createOscillator();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(hz(C5 + 12), t0);
+            osc.frequency.exponentialRampToValueAtTime(hz(A4), t0 + D);
+            const lfo = c.createOscillator();
+            lfo.frequency.value = 5.5;
+            const depth = c.createGain();
+            depth.gain.value = 14;
+            lfo.connect(depth);
+            depth.connect(osc.frequency);
+            const g = silentGain(c);
+            const v = 0.09 * ear(hz(C5 + 12));
+            g.gain.setValueAtTime(0, t0);
+            g.gain.linearRampToValueAtTime(v, t0 + 0.25);
+            g.gain.linearRampToValueAtTime(v * 1.6, t0 + D - 0.3);
+            g.gain.linearRampToValueAtTime(0, t0 + D);
+            osc.connect(g);
+            g.connect(r.out);
+            osc.start(t0);
+            lfo.start(t0);
+            osc.stop(t0 + D + 0.05);
+            lfo.stop(t0 + D + 0.05);
+            // the air rushing past, rising with the speed
+            noise(r, { f: 700, to: 1500, q: 1.2, a: 0.8, d: D - 0.8, v: 0.05 });
         }
     },
     {
@@ -2029,22 +2127,6 @@ const PHONE_WEATHER = { rain: 0.022, wind: 0.05, snow: 0.03, thunder: 0.05 };
 const weatherLevel = (bed: keyof typeof PHONE_WEATHER, intensity: number, desk: number): number =>
     isTouch() ? PHONE_WEATHER[bed] * (steady(intensity) / WEATHER_LEVEL) : desk;
 
-// the color of the weather: Bedtime plays the same beds a little lower and rounder (setWeatherTone), the loudness stays
-let weatherTone = 1;
-const toned: Array<{ f: AudioParam; base: number }> = [];
-const inTone = (f: AudioParam, base: number) => {
-    f.value = base * weatherTone;
-    toned.push({ f, base });
-};
-/** 1: as always; below 1: every filter of the rain, the wind and the snow sits that much lower. Call it as often as you like */
-export const setWeatherTone = (k: number) => {
-    if (k === weatherTone) {
-        return;
-    }
-    weatherTone = k;
-    toned.forEach(x => ctx && x.f.setTargetAtTime(x.base * k, ctx.currentTime, 0.5));
-};
-
 /** the rain on the roof and the street: a wide hiss, rounder in a light rain and sharper in a heavy one. 0..1 */
 export const setRain = (level: number) =>
     setBed(
@@ -2057,13 +2139,13 @@ export const setRain = (level: number) =>
             src.playbackRate.value = 0.9;
             const hp = c.createBiquadFilter();
             hp.type = "highpass";
-            inTone(hp.frequency, isTouch() ? 600 : 1100);
+            hp.frequency.value = isTouch() ? 600 : 1100;
             const lp = c.createBiquadFilter();
             lp.type = "lowpass";
-            inTone(lp.frequency, isTouch() ? 2600 : 7500);
+            lp.frequency.value = isTouch() ? 2600 : 7500;
             const body = c.createBiquadFilter(); // the drops on a hard surface: a band that gives the hiss its color
             body.type = "peaking";
-            inTone(body.frequency, isTouch() ? 1500 : 3800);
+            body.frequency.value = isTouch() ? 1500 : 3800;
             body.gain.value = isTouch() ? 3 : 5;
             body.Q.value = 0.7;
             const g = c.createGain();
@@ -2093,7 +2175,7 @@ export const setWind = (level: number, snow = 0) =>
             src.playbackRate.value = 0.7;
             const bp = c.createBiquadFilter();
             bp.type = "bandpass";
-            inTone(bp.frequency, isTouch() ? 850 : 420);
+            bp.frequency.value = isTouch() ? 850 : 420;
             bp.Q.value = 0.9;
             const gust = c.createGain(); // the gusts: the loudness swells and sinks, and the pitch of the roar goes up and down with it
             gust.gain.value = 0.94;
@@ -2145,7 +2227,7 @@ export const setSnowHush = (level: number) =>
             src.playbackRate.value = 0.5;
             const lp = c.createBiquadFilter();
             lp.type = "lowpass";
-            inTone(lp.frequency, isTouch() ? 1300 : 520);
+            lp.frequency.value = isTouch() ? 1300 : 520;
             const g = c.createGain();
             g.gain.value = 0.0001;
             src.connect(lp);

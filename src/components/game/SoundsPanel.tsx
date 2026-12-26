@@ -54,7 +54,7 @@ const ICON: { [id: string]: string } = {
     sneeze: "🤧", scream: "😱", gas: "💨", laugh: "😄", bark: "🐕", yawn: "🥱", whistle: "😗", greet: "👋",
     repair: "🔨", newItem: "🆕", afford: "💵", grow: "🏗️", start: "▶️", pause: "⏸️", shopOpen: "🏪", shopClose: "🏪", pickOk: "👍", tap: "👆",
     jump: "🤸", dizzy: "😵", plug: "🔌", charge: "🔋",
-    windowOpen: "🪟", bulb: "💡", plant: "🪴", balloon: "🎈", ufo: "🛸", bird: "🐦", flock: "🕊️", bat: "🦇", dawn: "🌅", dusk: "🌇"
+    windowOpen: "🪟", bulb: "💡", plant: "🪴", balloon: "🎈", balloonPop: "💢", planeFall: "✈️", ufo: "🛸", bird: "🐦", flock: "🕊️", bat: "🦇", dawn: "🌅", dusk: "🌇"
 };
 // The picture of each sound: the figure that makes it in the building (the same drawings as the People tab of the catalog), the doors, the coin,
 // the star of the "send" button, the faces of the game, or a plain emoji where nothing in the game is more telling. All emoji are old ones
@@ -169,6 +169,8 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
     bulb: <span style={{ fontSize: 28 }}>💡</span>,
     plant: <WateringArt />,
     balloon: <span style={{ fontSize: 28 }}>🎈</span>,
+    balloonPop: <span style={{ fontSize: 28 }}>💢</span>,
+    planeFall: <span style={{ fontSize: 28, display: "inline-block", transform: "rotate(126deg)" }}>✈️</span>,
     ufo: <span style={{ fontSize: 28 }}>🛸</span>,
     bird: <span style={{ fontSize: 28 }}>🐦</span>,
     bat: <span style={{ fontSize: 28 }}>🦇</span>,
@@ -197,7 +199,8 @@ const GROUPS: Array<{ title: string; ids: string[] }> = [
             "sneeze", "scream", "gas", "laugh", "yawn", "whistle", "greet", "jump", "snore",
             "bell", "freewheel", "plug", "charge",
             "bark", "meow", "catangry", "purr",
-            "bird", "bat", "balloon", "ufo"
+            "bird", "bat", "balloon", "ufo",
+            "balloonPop", "planeFall"
         ]
     }
 ];

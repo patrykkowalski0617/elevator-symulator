@@ -45,7 +45,7 @@ const RAIN = [
     { w: 150, h: 240, n: 12, len: 54, width: 1.6, secs: 0.36, a: 0.62, blur: 0.6 },
     // the sheets of a storm: long, dense, quick
     { w: 120, h: 300, n: 16, len: 96, width: 1.2, secs: 0.3, a: 0.5, blur: 0.5 }
-].map((l, i) => ({ ...l, bg: svgUrl(rainTile(l.w, l.h, l.n, l.len, l.width, "rgb(212,226,244)", 31 + i, l.blur)) }));
+].map((l, i) => ({ ...l, bg: svgUrl(rainTile(l.w, l.h, l.n, l.len, l.width, "rgb(232,230,238)", 31 + i, l.blur)) }));
 const SNOW = [
     { size: 220, n: 16, rMin: 1.1, rMax: 1.8, secs: 15, a: 0.8, blur: 0.4, sway: 5 },
     { size: 320, n: 12, rMin: 1.8, rMax: 2.8, secs: 10, a: 0.9, blur: 0.6, sway: 7 },
@@ -459,13 +459,13 @@ export const WeatherFront: React.FC<Props> = React.memo(({ fx, season, lum, fogC
     );
 }, (a, b) => a.season === b.season && a.lum === b.lum && a.lite === b.lite && a.dir === b.dir && a.fogCol.join() === b.fogCol.join() && FX_KEYS.every(k => a.fx[k] === b.fx[k]));
 
-/** an overcast lid over the sky (above the sun, under the clouds): a gradient from a gray ceiling down to nothing at the horizon */
-export const Deck: React.FC<{ deck: number; col: number[] }> = ({ deck, col }) => {
+/** an overcast lid over the sky (above the sun, under the clouds): a gradient from a ceiling of cloud (`col`) down to nothing at the horizon (`low`: its color there) */
+export const Deck: React.FC<{ deck: number; col: number[]; low: number[] }> = ({ deck, col, low }) => {
     const a = Math.min(0.97, deck);
     const bg = useMemo(
-        () => `linear-gradient(180deg, ${css(col, a)} 0%, ${css(col, a * 0.88)} 52%, ${css(col, a * 0.4)} 82%, ${css(col, a * 0.12)} 100%)`,
+        () => `linear-gradient(180deg, ${css(col, a)} 0%, ${css(col, a * 0.88)} 45%, ${css(low, a * 0.5)} 78%, ${css(low, a * 0.12)} 100%)`,
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [a, Math.round(col[0] / 3), Math.round(col[1] / 3), Math.round(col[2] / 3)]
+        [a, Math.round(col[0] / 3), Math.round(col[1] / 3), Math.round(col[2] / 3), Math.round(low[0] / 3), Math.round(low[1] / 3), Math.round(low[2] / 3)]
     );
     return <Layer style={{ background: bg }} />;
 };

@@ -153,6 +153,18 @@ test("the sky: night most of the time, a day a little darker than the one before
         expect(resolveBedtime(1500, seed).season).toBe("winter");
         expect(resolveBedtime(300, seed).season).toBe("autumn");
     });
+    // something falls for half of the time, in every run
+    for (let seed = 1; seed <= 40; seed++) {
+        let wet = 0;
+        let all = 0;
+        for (let t = 0; t < BED_END_S; t += 2) {
+            const f = resolveBedtime(t, seed).fx;
+            wet += f.rain > 0.02 || f.snow > 0.02 ? 1 : 0;
+            all++;
+        }
+        expect(wet / all).toBeGreaterThan(0.42);
+        expect(wet / all).toBeLessThan(0.58);
+    }
     expect(BED_CHANGE_H).toBeGreaterThan(1.5);
 });
 

@@ -117,7 +117,7 @@ export const WEATHERS: WeatherDef[] = [
         icon: "🌧",
         family: "rainy",
         fx: fx({ deck: 0.8, dark: 0.22, gray: 0.45, rain: 0.75 }),
-        text: "A steady, fresh rain from a soft blue-violet sky: bright streaks slanting across the whole view."
+        text: "A steady, fresh rain from a warm blue sky, with a glow of honey low over the hills: bright streaks slanting across the whole view."
     },
     {
         id: "monsoon",

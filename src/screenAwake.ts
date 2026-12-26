@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 // THE SCREEN STAYS ON WHILE THE GAME IS PLAYED. A phone dims and locks after half a minute without a touch, and this game is mostly watched. The run itself
 // decides how long: while the building lives the browser is asked to keep the screen on (Screen Wake Lock; a browser without it simply does what it always
-// did). There is no timer. In the menu, the pause, the night screen, a choice and the result the phone goes dark as usual.
+// did). There is no timer. In the menu, the pause, the shop of a phone, the night screen, a choice and the result the phone goes dark as usual.
 
 /** starts keeping the screen on; returns the function that stops it */
 export const keepScreenAwake = (): (() => void) => {

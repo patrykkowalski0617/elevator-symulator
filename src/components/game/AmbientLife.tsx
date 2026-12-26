@@ -3,11 +3,12 @@ import { emojiSrc } from "../../emoji";
 import styled, { css } from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { maxFloorPx } from "../building/BuildingStyled";
-import { flyBy, panOfFlyer, play, playAt, setUfoTune, UFO_NOTES, UFO_PAUSE_S, UFO_STEP, UFO_TUNE_SIZE } from "../../game/sound";
+import { flyBy, panOfFlyer, play, playAt, PLANE_FALL_S, setUfoTune, UFO_NOTES, UFO_PAUSE_S, UFO_STEP, UFO_TUNE_SIZE } from "../../game/sound";
 import { DESK_TOP } from "../../layout";
 import { currentWeather } from "../../game/weatherStore";
 import { BAR, SP } from "./theme";
 import { PAGE, PREVIEW } from "../../layers";
+import { Hotspot } from "../ui";
 
 // Fillers of the sky: the empty space above a low building. They are no surprises (the surprise scheduler never draws them): the game
 // launches one on its own timer while the building is low (see fillerPlan in useHeartbeat), and every one of them flies above the roof,
@@ -85,6 +86,114 @@ export const AMBIENT_KINDS: Array<[string, string]> = [
 ];
 
 type Thing = { id: number; kind: "bird" | "flock" | "plane" | "balloon" | "bat" | "ufo"; y: number; x: number; s: number; left?: boolean };
+/** a tapped thing, stopped where it was hit (px from the top left of its sky): the balloon bursts there, the plane dives from there */
+type Hit = { id: number; kind: "pop" | "fall"; x: number; y: number; left: boolean; box: boolean; drop: number };
+
+// THE TAPS. A balloon that is tapped bursts: a flash, a ring of air and the shreds of its skin flying out and falling, and it is gone.
+// A plane that is tapped drops its nose and dives out of sight (it fades before it reaches the roof: nothing falls in front of the building).
+const TAPPABLE: { [k: string]: boolean } = { balloon: true, plane: true };
+const POP_MS = 700;
+const Grab = styled(Hotspot)`
+    position: relative;
+    pointer-events: auto;
+    display: inline-block;
+    touch-action: manipulation;
+`;
+const flash = keyframes`
+    from { transform: translate(-50%, -50%) scale(0.2); opacity: 1; }
+    to { transform: translate(-50%, -50%) scale(1.7); opacity: 0; }
+`;
+const Burst = styled.div<{ box: boolean }>`
+    position: ${props => (props.box ? "absolute" : "fixed")};
+    width: 0;
+    height: 0;
+    z-index: ${props => (props.box ? PREVIEW.flyers : PAGE.flyers)};
+    pointer-events: none;
+    i {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 3px solid rgba(255, 255, 255, 0.9);
+        background: radial-gradient(circle, rgba(255, 250, 220, 0.95) 0%, rgba(255, 220, 160, 0.5) 40%, rgba(255, 255, 255, 0) 70%);
+        animation: ${flash} 0.32s ease-out forwards;
+    }
+    em {
+        position: absolute;
+        left: -3px;
+        top: -3px;
+        width: 7px;
+        height: 5px;
+        border-radius: 2px;
+        background: #e8333a;
+    }
+`;
+// eight shreds of the red skin: they fly out from the middle, turn, slow down and fall a little
+const SHREDS = [0, 1, 2, 3, 4, 5, 6, 7].map(n => {
+    const a = (n / 8) * Math.PI * 2 + 0.3;
+    const r = 26 + (n % 3) * 9;
+    return { dx: Math.cos(a) * r, dy: Math.sin(a) * r, spin: (n % 2 ? 1 : -1) * (200 + n * 40) };
+});
+const Pop: React.FC<{ hit: Hit }> = ({ hit }) => {
+    const ref = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const el = ref.current;
+        if (!el || !el.animate) {
+            return;
+        }
+        const all = Array.from(el.querySelectorAll("em")).map((s, n) => {
+            const f = SHREDS[n];
+            return (s as HTMLElement).animate(
+                [
+                    { transform: "translate(0, 0) rotate(0deg) scale(1.2)", opacity: 1 },
+                    { transform: `translate(${f.dx}px, ${f.dy}px) rotate(${f.spin * 0.6}deg) scale(1)`, opacity: 1, offset: 0.45 },
+                    { transform: `translate(${f.dx * 1.15}px, ${f.dy + 30}px) rotate(${f.spin}deg) scale(0.8)`, opacity: 0 }
+                ],
+                { duration: POP_MS, easing: "cubic-bezier(0.2, 0.7, 0.4, 1)", fill: "forwards" }
+            );
+        });
+        return () => all.forEach(a => a.cancel());
+    }, []);
+    return (
+        <Burst ref={ref} box={hit.box} style={{ left: hit.x, top: hit.y }}>
+            <i />
+            {SHREDS.map((_, n) => (
+                <em key={n} />
+            ))}
+        </Burst>
+    );
+};
+const Dive: React.FC<{ hit: Hit }> = ({ hit }) => {
+    const ref = useRef<HTMLElement>(null);
+    useEffect(() => {
+        const el = ref.current;
+        if (!el || !el.animate) {
+            return;
+        }
+        const m = hit.left ? -1 : 1;
+        const flip = hit.left ? "scaleX(-1) " : "";
+        // it goes on forward a little, the nose drops past straight down, and it falls faster and faster (gravity), fading out at the end
+        const a = el.animate(
+            [
+                { transform: `translate(-50%, -50%) translate(0px, 0px) ${flip}rotate(41deg)`, opacity: 1 },
+                { transform: `translate(-50%, -50%) translate(${m * 40}px, ${hit.drop * 0.15}px) ${flip}rotate(95deg)`, opacity: 1, offset: 0.3 },
+                { transform: `translate(-50%, -50%) translate(${m * 70}px, ${hit.drop * 0.6}px) ${flip}rotate(126deg)`, opacity: 1, offset: 0.75 },
+                { transform: `translate(-50%, -50%) translate(${m * 80}px, ${hit.drop}px) ${flip}rotate(134deg)`, opacity: 0 }
+            ],
+            { duration: PLANE_FALL_S * 1000, easing: "cubic-bezier(0.45, 0, 0.9, 0.6)", fill: "forwards" }
+        );
+        return () => a.cancel();
+    }, [hit]);
+    return (
+        <Burst box={hit.box} style={{ left: hit.x, top: hit.y, fontSize: hit.box ? 16 : 22 }}>
+            <b ref={ref} style={{ display: "inline-block", position: "absolute", left: 0, top: 0, fontWeight: "normal", transform: `translate(-50%, -50%) ${hit.left ? "scaleX(-1) " : ""}rotate(41deg)` }}>
+                ✈️
+            </b>
+        </Burst>
+    );
+};
 
 export const pickAmbient = (night: boolean, r: number): Thing["kind"] => {
     // everything flies by day and by night except the birds (day only) and the bat (night only)
@@ -187,6 +296,8 @@ const NO_TUNE: number[] = [];
 const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boolean; floors?: number }> = ({ active, isNight, box, floors = 5 }) => {
     const [things, setThings] = useState<Thing[]>([]);
     const [beeps, setBeeps] = useState<{ [id: number]: number[] }>({});
+    const [hits, setHits] = useState<Hit[]>([]);
+    const sounds = useRef<{ [id: number]: number[] }>({}); // the timers of the sounds still to come of every thing (a tapped one falls silent)
     const floorsNow = useRef(floors);
     floorsNow.current = floors;
     const flying = useRef<number[]>([]); // crossing times of the things now in the sky
@@ -254,7 +365,9 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
             } else if (kind !== "plane") {
                 // a single sound (the balloon, the bat) is heard three times while it crosses the sky: at the start, a third and two thirds of the way
                 // (the plane is silent) each time at the place where the thing is just then (the first a moment later: it has to be on the screen)
-                [0.05, t.s / 3, (t.s * 2) / 3].forEach(sec => timers.push(window.setTimeout(() => playAt(kind, panOfFlyer(t.id)), sec * 1000)));
+                const mine = [0.05, t.s / 3, (t.s * 2) / 3].map(sec => window.setTimeout(() => playAt(kind, panOfFlyer(t.id)), sec * 1000));
+                sounds.current[t.id] = mine;
+                timers.push(...mine);
             }
             setThings(a => [...a.slice(-3), t]);
             window.setTimeout(() => setThings(a => a.filter(x => x.id !== t.id)), t.s * 1000 + 500);
@@ -270,12 +383,55 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
     if (!active) {
         return null;
     }
+    /** a balloon or a plane is tapped: it is taken out of its flight and stops where it is, then bursts or dives */
+    const tap = (t: Thing, e: React.PointerEvent) => {
+        e.stopPropagation();
+        const el = document.querySelector(`[data-fly="${t.id}"]`) as HTMLElement | null;
+        if (!el) {
+            return;
+        }
+        const r = el.getBoundingClientRect();
+        let x = r.left + r.width / 2;
+        let y = r.top + r.height / 2;
+        let drop = 0.5 * window.innerHeight;
+        const parent = el.offsetParent as HTMLElement | null;
+        if (box && parent) {
+            const p = parent.getBoundingClientRect();
+            x -= p.left;
+            y -= p.top;
+            drop = Math.max(30, p.height - y + 20);
+        } else {
+            const roof = document.querySelector("[data-building]") as HTMLElement | null;
+            const top = roof ? roof.getBoundingClientRect().top : window.innerHeight;
+            drop = Math.max(60, top - y - 24);
+        }
+        (sounds.current[t.id] || []).forEach(window.clearTimeout);
+        delete sounds.current[t.id];
+        const pan = panOfFlyer(t.id);
+        const left = t.left === undefined ? t.id % 2 === 0 : t.left;
+        const kind = t.kind === "balloon" ? "pop" : "fall";
+        playAt(kind === "pop" ? "balloonPop" : "planeFall", pan);
+        const hit: Hit = { id: t.id, kind, x, y, left, box: !!box, drop };
+        setThings(a => a.filter(o => o.id !== t.id));
+        setHits(h => [...h.slice(-3), hit]);
+        window.setTimeout(() => setHits(h => h.filter(o => o !== hit)), (kind === "pop" ? POP_MS : PLANE_FALL_S * 1000) + 100);
+    };
+    const shown = (t: Thing) => (t.kind === "ufo" ? <Beeper tune={beeps[t.id] || NO_TUNE}>{look(t, t.id % 2 === 0)}</Beeper> : look(t, t.left === undefined ? t.id % 2 === 0 : t.left));
     return (
         <>
+            {hits.map(h => (h.kind === "pop" ? <Pop key={"h" + h.id} hit={h} /> : <Dive key={"h" + h.id} hit={h} />))}
             {things.map(t =>
                 (
                     <Mover key={t.id} data-fly={t.id} s={t.s} y={t.y} box={box} reverse={t.left === undefined ? t.id % 2 === 0 : t.left} plane={t.kind === "plane"} machine={t.kind === "plane" || t.kind === "ufo" || t.kind === "balloon"}>
-                        <span>{t.kind === "ufo" ? <Beeper tune={beeps[t.id] || NO_TUNE}>{look(t, t.id % 2 === 0)}</Beeper> : look(t, t.left === undefined ? t.id % 2 === 0 : t.left)}</span>
+                        <span>
+                            {TAPPABLE[t.kind] ? (
+                                <Grab type="button" aria-label={t.kind === "balloon" ? "Pop the balloon" : "Tap the plane"} onPointerDown={e => tap(t, e)}>
+                                    {shown(t)}
+                                </Grab>
+                            ) : (
+                                shown(t)
+                            )}
+                        </span>
                     </Mover>
                 )
             )}

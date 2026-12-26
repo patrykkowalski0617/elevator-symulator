@@ -244,9 +244,15 @@ const toward = (c: RGB, tint: RGB, k: number): RGB => {
     const f = Math.min(1.5, luma(c) / Math.max(1, luma(tint)));
     return mix(c, clamp([tint[0] * f, tint[1] * f, tint[2] * f]), k);
 };
-/** the colors of the sky under this weather */
-const skyUnder = (c: RGB, f: Fx): RGB => {
-    let o = grayOf(c, f.gray);
+/** the rain is not gray: a warm blue sky overhead that turns to honey at the horizon, as if the sun were just behind the clouds (a thunderstorm keeps more of its indigo) */
+const RAIN_TOP: RGB = [104, 132, 216];
+const RAIN_MID: RGB = [158, 158, 214];
+const RAIN_LOW: RGB = [255, 208, 140];
+const warmth = (f: Fx): number => Math.min(1, f.rain * 1.4) * (1 - 0.5 * Math.min(1, f.bolt));
+/** the colors of the sky under this weather; `rainTint`: what this part of the picture is tinted with in the rain, and how much */
+const skyUnder = (c: RGB, f: Fx, rainTint: RGB = RAIN_MID, k = 0.3): RGB => {
+    let o = grayOf(c, f.gray * (1 - 0.6 * warmth(f)));
+    o = toward(o, rainTint, warmth(f) * k);
     // the dark of a storm is indigo, not black
     o = mix(o, [o[0] * 0.66, o[1] * 0.68, o[2] * 0.86], f.dark);
     o = toward(o, [200, 222, 255], f.cold * 0.4);
@@ -410,19 +416,20 @@ export const LandscapeView: React.FC<ViewProps> = React.memo(({ hour, wx, box, f
     // the clouds are tinted in coarser steps than the sky (they are blurred layers: repainting them is the dearest thing here)
     const cp = useMemo(() => paletteAt(Math.round(sh * 4) / 4), [Math.round(sh * 4)]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const top = skyUnder(p.top, f);
-    const mid = skyUnder(p.mid, f);
-    const bot = skyUnder(p.bot, f);
+    const top = skyUnder(p.top, f, RAIN_TOP, 0.75);
+    const mid = skyUnder(p.mid, f, RAIN_MID, 0.5);
+    const bot = skyUnder(p.bot, f, RAIN_LOW, 0.9);
     // the fog takes the far hills first
     const fogCol = toward(p.bot, [255, 244, 228], 0.55); // a milky, warm white (a golden mist by day, a deep blue one at night)
     const hz = (c: RGB, depth: number): RGB => (f.fog > 0.01 ? mix(c, fogCol, f.fog * depth) : c);
     // in the game's seasons the hills melt from one season into the next
     const hills = (c: RGB, near: number): RGB => (wx.sblend > 0.01 ? mix(hillsIn(c, wx.season, near), hillsIn(c, wx.next, near), wx.sblend) : hillsIn(c, wx.season, near));
-    const far = hz(skyUnder(hills(p.far, 0), f), 0.85);
-    const mid2 = hz(skyUnder(hills(p.hill, 0.5), f), 0.6);
-    const near = hz(skyUnder(hills(p.near, 1), f), 0.35);
-    const cloudCol = skyUnder(cp.cloud, { ...f, gray: f.gray * 0.8, cold: 0, haze: 0, dust: 0 });
-    const deckCol = mix(grayOf(mid, 1), [luma(mid) * 0.7, luma(mid) * 0.72, luma(mid) * 0.9], f.dark * 0.7);
+    const far = hz(skyUnder(hills(p.far, 0), f, RAIN_LOW, 0.15), 0.85);
+    const mid2 = hz(skyUnder(hills(p.hill, 0.5), f, RAIN_LOW, 0.15), 0.6);
+    const near = hz(skyUnder(hills(p.near, 1), f, RAIN_LOW, 0.15), 0.35);
+    const cloudCol = skyUnder(cp.cloud, { ...f, gray: f.gray * 0.8, cold: 0, haze: 0, dust: 0 }, RAIN_LOW, 0.3);
+    const deckCol = mix(toward(grayOf(mid, 1), RAIN_TOP, warmth(f) * 0.8), [luma(mid) * 0.7, luma(mid) * 0.72, luma(mid) * 0.9], f.dark * 0.7);
+    const deckLow = mix(deckCol, toward(deckCol, RAIN_LOW, 0.9), warmth(f)); // the lid of the rain is honey at its lower edge
     const lum = Math.min(1, luma(p.mid) / 190);
 
     // what is in the sky is hidden by the overcast, the fog and the dust
@@ -510,7 +517,7 @@ export const LandscapeView: React.FC<ViewProps> = React.memo(({ hour, wx, box, f
             <Orb style={{ transform: `translate(calc(${o.x.toFixed(2)} * var(--vw)), calc(${o.y.toFixed(2)} * var(--vh)))`, opacity: o.fade * (1 - hidden) }}>
                 <OrbDisc style={{ filter: o.sun ? undefined : "blur(calc(0.6px * var(--bz)))", background: orbBg }} />
             </Orb>
-            {f.deck > 0.02 ? <Deck deck={f.deck} col={deckCol} /> : null}
+            {f.deck > 0.02 ? <Deck deck={f.deck} col={deckCol} low={deckLow} /> : null}
             <div style={{ position: "absolute", inset: 0, transform: wx.windDir < 0 ? "scaleX(-1)" : undefined }}>
                 {CLOUDS.map((c, i) => (
                     <Cloud

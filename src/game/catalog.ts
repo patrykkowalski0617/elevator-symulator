@@ -104,7 +104,7 @@ export const CATALOG: Entry[] = [
         id: "kid",
         cat: "people",
         name: "Naughty kid",
-        text: "Gets in and presses four buttons at random. The dots in the corner of the cabin are the floors the car must now visit (one per floor, the top floors on top). A balloon high over his head and no remorse. Getting out, the kid sometimes lets go of the balloon: look up.",
+        text: "Gets in and presses four buttons at random. The dots in the corner of the cabin are the floors the car must now visit (one per floor, the top floors on top). A balloon high over his head and no remorse. Getting out, the kid sometimes lets go of the balloon: look up. A tap on a balloon in the sky pops it (a tap on a plane sends it into a dive).",
         where: "From stage 3 (up to floor 6), 7:00-21:00 (in bed by nine)",
         chance: "About one every 70 seconds.",
         hint: "Small, quick, and fond of buttons."
@@ -124,7 +124,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "Elderly guest",
         text: "Every run has its own regular, with a name and a home floor: off to the shops, back home again. Walks with a stick and takes almost twice as long on the doorstep, but waits half as long again before giving up. Can manage the stairs.",
-        where: "From stage 1 or 2 (the seed decides), 7:00-19:00 (home before dark)",
+        where: "From stage 1 or 2 (up to floor 4 or 5; the seed decides), 7:00-19:00 (home before dark)",
         chance: "A new visitor (the elderly regular or a apartment showing) about every 55 seconds after the opening; with both around, half and half.",
         hint: "Lives on the same floor every day. Never in a hurry."
     },
@@ -133,7 +133,7 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The real estate agent",
         text: "An real estate agent with a clipboard and three buyers with cameras, all to the same floor: up from the lobby to see an apartment, or back down after it. They fill a car exactly; split them and the sale is in danger. The agent keeps them chatting, so they wait a little longer than most.",
-        where: "From stage 2, 3 or 4 (the seed decides), 9:00-19:00",
+        where: "From stage 2, 3 or 4 (up to floor 5, 6 or 7; the seed decides), 9:00-19:00",
         chance: "Shares the 55-second draw with the elderly regular.",
         hint: "Four people, one set of keys."
     },
@@ -322,8 +322,8 @@ export const CATALOG: Entry[] = [
         id: "picks",
         cat: "upgrades",
         name: "A strategy for every new floor",
-        text: "Every night of the first six stages a new floor is built, and the night screen offers three of seven strategies; you keep one for the rest of the game: patient tenants (+12% patience), higher rent (+15% pay), a forgiving building (15% less satisfaction lost), greased doors (10% faster boarding), a direct line (send a car twice as often), soundproofing (20% less bother), a gentle door sensor (held doors stay open 50% longer). Six a game; the seed decides which ones you are offered.",
-        where: "The night screen, stages 1 to 6",
+        text: "Every night of the first six stages (up to floor 4 ... up to floor 9) a new floor is built, and the night screen offers three of seven strategies; you keep one for the rest of the game: patient tenants (+12% patience), higher rent (+15% pay), a forgiving building (15% less satisfaction lost), greased doors (10% faster boarding), a direct line (send a car twice as often), soundproofing (20% less bother), a gentle door sensor (held doors stay open 50% longer). Six a game; the seed decides which ones you are offered.",
+        where: "The night screen, stages 1 to 6 (up to floor 4 ... up to floor 9)",
         hint: "A gift with every new floor."
     },
 
@@ -332,7 +332,7 @@ export const CATALOG: Entry[] = [
         id: "flow",
         cat: "events",
         name: "Rush hours",
-        text: "A day passes every four minutes; the clock in the top bar keeps the time. 6-9: everybody leaves for work and the crowd heads down to the lobby. 15-18: everybody comes home and heads up. In a rush hour the clock turns red. The last two stages have a quiet morning; the evening of stage 5 is the busiest of the game. A city house never quite sleeps: in the late evening and after midnight fewer people come, mostly home from a party or a late shift. From 2:00 nobody new comes in, the building empties, and at half past two the night closes the day. After dark the hall lamps come on.",
+        text: "A day passes every four minutes; the clock in the top bar keeps the time. 6-9: everybody leaves for work and the crowd heads down to the lobby. 15-18: everybody comes home and heads up. In a rush hour the clock turns red. The last two stages (up to floor 9 and up to floor 10) have a quiet morning; the evening of stage 5 (up to floor 8) is the busiest of the game. A city house never quite sleeps: in the late evening and after midnight fewer people come, mostly home from a party or a late shift. From 2:00 nobody new comes in, the building empties, and at half past two the night closes the day. After dark the hall lamps come on.",
         where: "Always: watch the clock",
         chance: "Every day, again and again.",
         hint: "Tick, tock."
@@ -350,7 +350,7 @@ export const CATALOG: Entry[] = [
         id: "bedtime",
         cat: "events",
         name: "Bedtime mode",
-        text: "A tower to fall asleep to, with a button of its own under Start. It is Easy with some things switched off: the satisfaction may fall to zero and climb back, and nothing is lost; no fire alarm, no power cut, no drill, no quarrels, nobody jumps over the railing, and no screen stops the play at night: the building empties, the floor is built by itself, the morning comes. The rush hours, the breakdowns, the shop and the tempers of the guests stay as they are. What there is more of: yawns (they are catching), a sleepwalker every night, the gardener every day. The sky is a northern one late in the year: a long night, a long dusk and a short day, a little darker every day, with rain that turns into snow. The elevator music plays for free from the start and slows down by itself after 14 minutes. The tower grows for about half an hour, stands still for one more day, and when the last guest is home it goes to sleep.",
+        text: "A tower to fall asleep to, with a button of its own under Start. It is Easy with some things switched off: the satisfaction may fall to zero and climb back, and nothing is lost; no fire alarm, no power cut, no drill, no quarrels, nobody jumps over the railing, and no screen stops the play at night: the building empties, the floor is built by itself, the morning comes. The rush hours, the breakdowns, the shop and the tempers of the guests stay as they are. What there is more of: yawns (they are catching), a sleepwalker every night, the gardener every day. The sky is a northern one late in the year: a long night, a long dusk and a short day, a little darker every day, with rain for half of the time, which turns into snow. The elevator music plays for free from the start and slows down by itself after 14 minutes. The tower grows for about half an hour, stands still for one more day, and when the last guest is home it goes to sleep.",
         where: "The menu, under Start",
         chance: "Whenever you want it; about 32 minutes.",
         hint: "Yaaawn."
@@ -360,7 +360,7 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "The tower grows",
         text: "The builders come at night, when the building is empty: in the night of every stage but the last the owner adds one floor, from floor 4 up to floor 10 at the top, and you choose one of three strategies for it. New tenants move in, and new trouble moves in with them, one thing a stage: VIPs and breakdowns with floor 5, kids and furniture carts with floor 6, fire alarms with floor 7. Salaries, subscriptions and the electricity of the cars rise 18% with every floor above floor 4, and everything in the shop costs 8% of its first price more with every such floor (a taller tower is dearer to fit out, and it pays more rent too). A new shelf opens in the shop with every new floor, and the next level of an upgrade a minute after the one before. The first minute and a half of the game is always calm.",
-        where: "The night of stages 1 to 6",
+        where: "The night of stages 1 to 6 (up to floor 4 ... up to floor 9)",
         chance: "Six times a game; then the tower is complete.",
         hint: "Up, and up."
     },
@@ -396,8 +396,8 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Moving day",
         text: "Somebody is moving out: three carts of furniture on one upper floor, all bound for the lobby. Each takes three of the four places, so each needs a car to itself. The apartment will not stay empty for long.",
-        where: "By day, from stage 2",
-        chance: "A planned event: one every 2-3 minutes from stage 2, each at its own time of day. Every kind comes once before any comes again.",
+        where: "By day, from stage 2 (up to floor 5)",
+        chance: "A planned event: one every 2-3 minutes from stage 2 (up to floor 5), each at its own time of day. Every kind comes once before any comes again.",
         hint: "Everything must go."
     },
     {
@@ -405,8 +405,8 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "New tenants",
         text: "New tenants move in: two carts of furniture wait in the lobby, bound for the apartment that was left empty on moving day (or for one of the newest floors). Each takes three of the four places. Their house-warming is next.",
-        where: "By day, from stage 2",
-        chance: "A planned event: one every 2-3 minutes from stage 2, each at its own time of day. Every kind comes once before any comes again.",
+        where: "By day, from stage 2 (up to floor 5)",
+        chance: "A planned event: one every 2-3 minutes from stage 2 (up to floor 5), each at its own time of day. Every kind comes once before any comes again.",
         hint: "Everything must come in."
     },
     {
@@ -414,8 +414,8 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The party guests",
         text: "New tenants celebrate: six people in party hats and bow ties, all going to the same floor. They arrive as one crowd and, later, leave as one. Send a car. Or two. And keep an eye on the snacks. After midnight some of the people coming home from the street still wear a party hat: they are back from a party somewhere in town.",
-        where: "In the evening, from stage 2",
-        chance: "A planned event: one every 2-3 minutes from stage 2, each at its own time of day. Every kind comes once before any comes again.",
+        where: "In the evening, from stage 2 (up to floor 5)",
+        chance: "A planned event: one every 2-3 minutes from stage 2 (up to floor 5), each at its own time of day. Every kind comes once before any comes again.",
         hint: "Bring a bottle."
     },
     {
@@ -423,8 +423,8 @@ export const CATALOG: Entry[] = [
         cat: "people",
         name: "The investors",
         text: "The owner shows the tower to investors: three VIPs in the lobby at once, three suits that arrive together, ride to one floor together and leave together, three short tempers.",
-        where: "Late in the morning, from stage 2",
-        chance: "A planned event: one every 2-3 minutes from stage 2, each at its own time of day. Every kind comes once before any comes again.",
+        where: "Late in the morning, from stage 2 (up to floor 5)",
+        chance: "A planned event: one every 2-3 minutes from stage 2 (up to floor 5), each at its own time of day. Every kind comes once before any comes again.",
         hint: "The owner has guests."
     },
     {
@@ -432,8 +432,8 @@ export const CATALOG: Entry[] = [
         cat: "events",
         name: "Heat wave",
         text: "For 90 seconds everybody who arrives has only 80% of their usual patience. Those already waiting keep theirs.",
-        where: "Around midday, from stage 2",
-        chance: "A planned event: one every 2-3 minutes from stage 2, each at its own time of day. Every kind comes once before any comes again.",
+        where: "Around midday, from stage 2 (up to floor 5)",
+        chance: "A planned event: one every 2-3 minutes from stage 2 (up to floor 5), each at its own time of day. Every kind comes once before any comes again.",
         hint: "Somebody open a window."
     },
     {

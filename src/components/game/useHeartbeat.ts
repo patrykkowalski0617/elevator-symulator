@@ -15,7 +15,7 @@ import {
     rushAt,
     UPGRADES
 } from "../../game/game";
-import { DayReport, DayStart, NIGHT_WAIT_S, WEEK_DAYS, dayIndexAt, dayStartOf, nightAt, reportOf } from "../../game/week";
+import { DayReport, DayStart, WEEK_DAYS, dayIndexAt, dayStartOf, nightAt, reportOf } from "../../game/week";
 import { buildingThroughput } from "../../game/throughput";
 import { ERA_S, OPENING_S, growthAt, latecomerChance, senseAt, SCRUTINY_S, oldManDue, levelAt, planTick, deferGrowth, nearGrowth, resetGrowth } from "../../game/director";
 import { Progress, saveProgress } from "../../game/storage";
@@ -651,10 +651,13 @@ const beat = (d: HeartbeatDeps) => {
     if (!run.current.dayStart) {
         run.current.dayStart = dayStartOf(g);
     }
+    // The night comes the moment its hour strikes, in the same beat as the new floor: the game freezes and the night screen is up before
+    // anything of the new day can be seen or touched (the new shelf of the shop opens a few seconds of play later, SHELF_AFTER_S). It no
+    // longer waits for the last people to leave: on a slow phone those seconds were play with the new floor and the new shop items before the
+    // choice (whoever is still in the building finishes the ride in the morning). A floor that waits for a broken car comes after the night on its own.
     const at = nightAt(day);
-    const late = t > at + NIGHT_WAIT_S;
     const built = day >= WEEK_DAYS - 1 || eraRef.current >= day + 1;
-    if (g.status === "playing" && run.current.nightShown !== day && t >= at && (built || late) && (sim.passengers.length === 0 || late)) {
+    if (g.status === "playing" && run.current.nightShown !== day && t >= at) {
         run.current.nightShown = day;
         // a cut nobody has reset: the night closing resets the breaker, a new day never starts in the dark (runevents.ts: it does not end by itself)
         restorePower(sim);
