@@ -68,7 +68,7 @@ const PEOPLE_ITEMS: PersonItem[] = [
     { n: 3, name: "Satchel, held in the hand", who: "Ordinary guest (7 colors)", crop: [6, 19, 14, 13], head: <Satchel data-d={1} style={tint(c[2])} /> },
     { n: 4, name: "Rolling suitcase", who: "Ordinary guest (7 colors)", crop: [7, 15, 15, 24], head: <Suitcase data-d={1} style={tint(c[3])} /> },
     { n: 5, name: "Badge on a lanyard", who: "Ordinary guest (7 colors)", crop: [-1, 9, 12, 14], head: <Badge c={c[4]} /> },
-    { n: 6, name: "Closed umbrella", who: "Ordinary guest in the rain (7 colors)", crop: [4, 11, 16, 25], head: <Umbrella data-d={1} style={tint(c[0])} /> },
+    { n: 6, name: "Closed umbrella", who: "Ordinary guest in the rain (7 colors)", crop: [5, 12, 22, 27], head: <Umbrella data-d={1} style={tint(c[0])} /> },
     { n: 7, name: "Briefcase", who: "VIP, delegation, latecomer", crop: [1, 15, 18, 18], color: "#3d4352", head: prop("vip") },
     { n: 8, name: "Phone in the hand", who: "Guest looking at the phone", crop: [3, 10, 15, 17], head: <PhoneHeld left={false} /> },
     {

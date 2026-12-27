@@ -154,36 +154,36 @@ export const Suitcase = styled(Thing)`
         left: 6px;
     }
 `;
-export const Umbrella = styled(Thing)`
-    left: 12.5px;
-    top: 16px;
-    width: 3px;
-    height: 17px;
+const UmbrellaBox = styled.svg`
+    position: absolute;
+    left: 11.5px;
+    top: 14.5px;
+    z-index: ${PERSON.held};
+    pointer-events: none;
+    overflow: visible;
     transform-origin: 50% 20%;
-    transform: rotate(9deg);
-    /* a closed umbrella: the furled cloth in its color, a thin dark shaft below and the hook above */
-    background: linear-gradient(var(--c) 0 55%, #3a3a42 55%) 50% 0 / 2px 100% no-repeat;
-    border-radius: 1px;
-    &::before {
-        content: "";
-        position: absolute;
-        left: -1px;
-        top: -2px;
-        width: 4px;
-        height: 3px;
-        border: 1px solid #3a3a42;
-        border-bottom: none;
-        border-radius: 3px 3px 0 0;
-        box-sizing: border-box;
-    }
+    transform: rotate(7deg);
     &[data-d="-1"] {
-        left: -4.5px;
-        transform: rotate(-9deg);
-    }
-    &[data-d="-1"]::before {
-        left: 0px;
+        left: -6.5px;
+        transform: scaleX(-1) rotate(7deg);
     }
 `;
+/** a closed umbrella, held by the handle: the wooden crook, the folded cloth in its color (wide and scalloped at the top, narrow at the bottom), its strap and the metal tip */
+export const Umbrella: React.FC<{ "data-d": number; style?: React.CSSProperties }> = props => (
+    <UmbrellaBox width="9" height="22" viewBox="0 0 9 22" fill="none" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <path d="M4.5 18 V21.2" stroke="#2b2b31" strokeWidth="1.3" />
+        <path d="M4.5 18.6 V21" stroke="#cfd5db" strokeWidth="0.6" />
+        <path d="M4.5 7 V2.5 C4.5 0.2 7.9 0.2 7.9 2.5 V3.1" stroke="#4a2c10" strokeWidth="2" />
+        <path d="M4.5 7 V2.5 C4.5 0.2 7.9 0.2 7.9 2.5 V3.1" stroke="#c98b45" strokeWidth="1.1" />
+        <path d="M0.8 7.6 L2.6 6.1 L4.5 7.2 L6.4 6.1 L8.2 7.6 L5.3 18.6 H3.7 Z" stroke="#1d1d22" strokeWidth="0.7" style={{ fill: "var(--c)" }} />
+        {/* the folds: one in the light, one in the shade */}
+        <path d="M2.6 6.6 L4 18.2 L1.2 7.7 Z" fill="#fff" fillOpacity="0.35" />
+        <path d="M6.4 6.6 L5 18.2 L7.8 7.7 Z" fill="#000" fillOpacity="0.28" />
+        <path d="M4.5 7.4 V18" stroke="#000" strokeOpacity="0.45" strokeWidth="0.45" />
+        <path d="M2.2 12.2 Q4.5 13.3 6.8 12.2" stroke="#1d1d22" strokeWidth="0.9" />
+        <circle cx="4.5" cy="12.8" r="0.65" fill="#f2d58a" />
+    </UmbrellaBox>
+);
 const Lanyard = styled.svg`
     position: absolute;
     left: 3px;
