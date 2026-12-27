@@ -218,3 +218,20 @@ test("the cyclist is cheered like anybody, twice at most, and thanks with his be
     expect(poke(sim, p.id, "click")).not.toBe("bell"); // used up: he scolds like anybody
     expect(p.cheers).toBe(2);
 });
+
+test("the plumber comes back even when his work ends in the hush of the night, and is called again if he is lost", () => {
+    const sim = createSim(5, 1);
+    sim.clockH = 12;
+    leakAt(sim, 2);
+    const is = (role: string) => () => sim.passengers.some(q => q.role === role);
+    run(sim, 30000, is("plumber"));
+    run(sim, 240000, () => !is("plumber")()); // he is upstairs, at work
+    sim.clockH = 3; // the night has come
+    expect(run(sim, 60000, is("plumberback"))).toBeGreaterThan(-1);
+    expect(sim.leak).toBeUndefined();
+
+    const lost = createSim(5, 1);
+    leakAt(lost, 2);
+    lost.later = [];
+    expect(run(lost, 20000, () => lost.passengers.some(q => q.role === "plumber"))).toBeGreaterThan(-1);
+});

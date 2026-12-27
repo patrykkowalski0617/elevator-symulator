@@ -1,16 +1,14 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useRef } from "react";
 import styled from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { BUILDING } from "../../layers";
-import { floorColor, floorEdgeColor } from "../../style_mixin";
-import { SkyWindow } from "../floor/FloorStyled";
-import { windowOf, windowVars } from "../floor/WallWear";
 
 // THE NEW FLOOR COMES DOWN FROM THE SKY. When the tower grows, the new floor is not simply there. First the building takes its new size, with
-// the place of the new floor empty under the roof (the sky is seen through it: BuildingStyled, data-room). Then a whole slab of a floor (the
-// walls of the flats with their windows, the dark shafts between them) is lowered into that place on two crane cables from high above, slows
-// down, sets down with a little bump and a puff of dust, and the cables are pulled back up. Only when the slab has landed is the floor really
-// there (Building.tsx). No flash: one clear movement.
+// the place of the new floor empty under the roof (the sky is seen through it: BuildingStyled, data-room). Then the floor, complete as it will
+// be, is lowered into that place on two crane cables from high above, slows down, sets down with a little bump and a puff of dust, and the
+// cables are pulled back up. No flash: one clear movement.
+// The slab is not a drawing of a floor: it is a still copy of the building itself (already in its new size, under the empty place), cut down to
+// its top floor. So it has everything the floor will have (the number, the lamp, the windows, the stairs, the shafts with their doors).
 // It is a CSS animation inside the building, so it waits while the game is frozen (the night screen) and plays when the play goes on.
 
 /** how long the slab takes from the sky to the roof, and the whole show with the cables going back up (ms) */
@@ -44,14 +42,10 @@ const Slab = styled.div`
     left: -4px;
     right: -4px;
     top: 0;
-    box-sizing: border-box;
-    border: solid #222;
-    border-width: 0 4px;
     z-index: ${BUILDING.newFloor};
     pointer-events: none;
     animation: ${lower} ${DROP_ALL_MS}ms cubic-bezier(0.25, 0.7, 0.35, 1) ${ROOM_MS}ms both;
     transform-origin: 50% 100%;
-    display: flex;
     /* the two cables of the crane, from the top corners up out of the sky */
     &::before,
     &::after {
@@ -76,14 +70,35 @@ const Slab = styled.div`
         animation-play-state: paused;
     }
 `;
-const Flat = styled.div`
-    flex: 1;
-    position: relative;
+// the window onto the copy of the building: only its top floor is seen
+const Cut = styled.div`
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
 `;
-const Shafts = styled.div`
-    background: #26282e;
-    box-shadow: inset 2px 0 0 #1a1b1f, inset -2px 0 0 #1a1b1f;
-`;
+
+/** a still, silent copy of the building for the slab: no roof, no weather, no slab of its own, nobody in it */
+const copyOf = (building: HTMLElement): HTMLElement => {
+    const copy = building.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll("[data-keep], [data-person]").forEach(n => n.remove());
+    ["data-building", "data-room"].forEach(a => copy.removeAttribute(a));
+    copy.querySelectorAll("[data-pid], [data-say], [data-nod], [id]").forEach(n => ["data-pid", "data-say", "data-nod", "id"].forEach(a => n.removeAttribute(a)));
+    const fixed: [string, string][] = [
+        ["position", "absolute"],
+        ["left", "0"],
+        ["top", "-6px"], // the top border of the building stays above the cut
+        ["width", building.offsetWidth + "px"],
+        ["height", building.offsetHeight + "px"],
+        ["min-width", "0"],
+        ["max-width", "none"],
+        ["min-height", "0"],
+        ["margin", "0"],
+        ["isolation", "isolate"]
+    ];
+    fixed.forEach(([k, v]) => copy.style.setProperty(k, v, "important"));
+    return copy;
+};
+
 const Puff = styled.i`
     position: absolute;
     bottom: -6px;
@@ -96,46 +111,31 @@ const Puff = styled.i`
 `;
 
 /**
- * The slab of floor `floors - 1` coming down into its empty place at the top of a building that has already the size of `floors` floors.
- * `shaftsW`: the width of the shafts in the middle (CSS). `onLanded` is called when the whole show is over.
+ * The slab of the top floor coming down into its empty place at the top of a building that has already the size of `floors` floors.
+ * `onLanded` is called when the whole show is over.
  */
-export const FloorDrop: React.FC<{ floors: number; shaftsW: string; onLanded: () => void }> = ({ floors, shaftsW, onLanded }) => {
-    const top = floors - 1;
-    // the windows are the very windows this floor will have (Floor.tsx: the same places, the same size, the same look of the run)
-    const left = useRef<HTMLDivElement>(null);
-    const [dim, setDim] = useState({ w: 300, h: 60 });
-    useLayoutEffect(() => {
-        if (left.current) {
-            setDim({ w: left.current.offsetWidth, h: left.current.offsetHeight });
+export const FloorDrop: React.FC<{ floors: number; onLanded: () => void }> = ({ floors, onLanded }) => {
+    const cut = useRef<HTMLDivElement>(null);
+    // the copy is taken the moment the slab sets off (not earlier: the new floor has been measured and drawn by then)
+    const fill = () => {
+        const box = cut.current;
+        const building = box && (box.closest("[data-building]") as HTMLElement | null);
+        if (box && building && !box.firstChild) {
+            box.appendChild(copyOf(building));
         }
-    }, []);
-    const roomy = dim.w >= 200;
-    const winScale = Math.min(1, Math.max(0.45, (dim.h - 4) / 52), Math.max(0.45, (dim.w * 0.24) / 26));
-    const winBottom = Math.round(Math.min(24, Math.max(10, dim.h - 4 - 30 * winScale - 6)));
-    const wins = (side: "left" | "right") =>
-        (side === "left" ? (roomy ? [32, Math.min(72, ((dim.w - 4 - 6 - 13) / dim.w) * 100)] : []) : roomy ? [12, 54] : [38]).map((at, n) => (
-            <SkyWindow key={n} at={at} style={{ ...windowVars(windowOf(top, side, n)), transform: `scale(${winScale})`, transformOrigin: "50% 100%", bottom: winBottom }} />
-        ));
-    const wall = floorColor({ numberOfFloors: floors, floorNumber: top });
-    const edge = floorEdgeColor({ numberOfFloors: floors, floorNumber: top });
-    const face = {
-        background: `linear-gradient(0deg, rgba(0, 0, 0, 0.16), transparent min(14%, 9px)), radial-gradient(ellipse 75% 120% at 50% 50%, transparent 45%, ${edge} 100%), ${wall}`
     };
     return (
         <Slab
             aria-hidden
             style={{ height: `calc(100% / ${floors})` }}
+            onAnimationStart={fill}
             onAnimationEnd={e => {
                 if (e.target === e.currentTarget) {
                     onLanded();
                 }
             }}
         >
-            <Flat style={face} ref={left}>
-                {wins("left")}
-            </Flat>
-            <Shafts style={{ width: shaftsW }} />
-            <Flat style={face}>{wins("right")}</Flat>
+            <Cut ref={cut} />
             <Puff style={{ left: "8%" }} />
             <Puff style={{ left: "50%" }} />
             <Puff style={{ left: "92%" }} />

@@ -68,6 +68,7 @@ export const PROSODY: { [mood: string]: Prosody } = {
     rushing: P(74, 2, 3, "rise", "sawtooth", 0, 1, 0.65),
     naughty: P(92, 3, 3, "bounce", "triangle", 0, 1, 0.55, 1.1),
     balloon: P(135, 3, 3, "fall", "triangle", 30, 0.9, 0.9, 1.1),
+    sleepwalk: P(112, 0, 3, "bounce", "triangle", 0, 1.35, 0.8), // his mumbling: the everyday voice, 35% louder (the user)
     shush: P(105, -2, 1, "flat", "sawtooth", 0, 1.1, 0.9, 1, true),
     complaining: P(95, 1, 3, "stair", "sawtooth", 0, 1.2, 0.65, 0.95),
     cutting: P(100, 1, 2, "fall", "triangle", 0, 1, 0.85),

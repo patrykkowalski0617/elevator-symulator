@@ -973,7 +973,7 @@ export const SOUNDS: Def[] = [
         name: "Snore (stand-in)",
         use: "The sleepwalker snores softly now and then while he is asleep (public/sounds/snore.mp3 replaces this; it is cut after a few seconds).",
         gap: 3,
-        gain: 0.42, // 20% louder than at first (the user)
+        gain: 0.57, // 20% louder than at first, then 35% more (the user)
         play: k => {
             noise(k, { f: 380, q: 2, a: 0.4, d: 0.9, v: 0.03, type: "bandpass" });
             noise(k, { f: 900, q: 1, at: 1.4, a: 0.3, d: 0.6, v: 0.015 });
@@ -1510,11 +1510,11 @@ export const powerOnMs = (): number => Math.round(soundLength("powerOn") * 1000)
 /** play a sound (a recorded sample if there is one, else the synthesis); it does nothing until the player has touched the page */
 // a sample that is still too loud after levelling gets its own trim
 const SAMPLE_TRIM: { [id: string]: number } = {
-    // the sleepwalker's snore in four parts (in, out, in, out), as quiet as the whole snore ("snore", gain 0.42)
-    snore1a: 0.42,
-    snore1b: 0.42,
-    snore2a: 0.42,
-    snore2b: 0.42
+    // the sleepwalker's snore in four parts (in, out, in, out), as loud as the whole snore ("snore", gain 0.57)
+    snore1a: 0.57,
+    snore1b: 0.57,
+    snore2a: 0.57,
+    snore2b: 0.57
 };
 /** the music that leaks from the headphones of the music lover: a kick and a hat, muffled by a filter (that is how music sounds out of somebody
  * else's headphones), `delay` seconds from now so that they fall on the nods of the head */

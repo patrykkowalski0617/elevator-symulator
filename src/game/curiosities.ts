@@ -547,6 +547,7 @@ export const leakAt = (sim: Sim, floor: number): boolean => {
         return false;
     }
     const f = Math.max(1, Math.min(floor, sim.floors - 2));
+    sim.leak = { floor: f, workMs: PLUMBER_WORK_MS };
     (sim.later = sim.later || []).push({ at: sim.time + PLUMBER_COMES_MS, from: 0, to: f, role: "plumber", side: "left", upTo: f + 1, workMs: PLUMBER_WORK_MS });
     return true;
 };

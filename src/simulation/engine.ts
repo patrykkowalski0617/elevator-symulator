@@ -367,6 +367,7 @@ export interface Sim {
     timeS: number; // seconds of play since the start of the run (-1: no clock): the weather of the sky is a plan over this time
     expressSet: number[] | null; // the floors (above the lobby) where the express car stops; null: the default, the upper half
     later?: LaterGuest[]; // the people who are out on an errand and will come back (the pizza man after the delivery, the sleepwalker, the plumber)
+    leak?: { floor: number; workMs: number }; // a pipe still drips: the plumber is owed until he has fixed it (plumberback)
     drill?: { floor: number; side: Side; ms: number; share: number; total: number }; // the neighbor drilling behind the wall of one lobby: its line loses `share` of the patience over `total` ms
 }
 
@@ -1170,6 +1171,12 @@ const arrivedAt = (sim: Sim, p: Passenger, floor: number, onFoot = false) => {
 
 /** the people who come back from an errand walk in now (see Sim.later) */
 const comeBack = (sim: Sim) => {
+    const isPlumber = (role: string) => role === "plumber" || role === "plumberback";
+    // the pipe still drips and nobody is on the way (he left in an alarm...): he is called again, a leak never drips for the rest of the run
+    if (sim.leak && !sim.passengers.some(p => isPlumber(p.role)) && !(sim.later || []).some(l => isPlumber(l.role))) {
+        const f = sim.leak.floor;
+        (sim.later = sim.later || []).push({ at: sim.time + 5000, from: 0, to: f, role: "plumber", side: "left", upTo: f + 1, workMs: sim.leak.workMs });
+    }
     if (!sim.later || !sim.later.length) {
         return;
     }
@@ -1183,14 +1190,20 @@ const comeBack = (sim: Sim) => {
             sim.later!.push({ ...l, at: sim.time + 5000 }); // nobody comes back into a building with the alarm on
             return;
         }
-        if (sim.clockH >= 0 && hushedClock(sim.clockH)) {
+        if (sim.clockH >= 0 && hushedClock(sim.clockH) && !isPlumber(l.role)) {
             return; // the night has come: he stays where he is
         }
         const before = sim.passengers.length;
         if (!spawn(sim, Math.min(l.from, sim.floors - 1), Math.min(l.to, sim.floors - 1), 1)) {
+            if (isPlumber(l.role)) {
+                sim.later!.push({ ...l, at: sim.time + 5000 }); // the lobby is full: he tries again
+            }
             return;
         }
         dressBack(sim.passengers[before], l);
+        if (l.role === "plumberback") {
+            sim.leak = undefined; // the pipe is fixed
+        }
     });
 };
 
