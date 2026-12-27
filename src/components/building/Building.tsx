@@ -13,12 +13,30 @@ import { Cleaner } from "../floor/Cleaner";
 import { useXmas, XmasRoof, XmasWalls } from "../xmas/Xmas";
 import { FloorStyled, FloorBackdrop, FlatTint, EdgeShade } from "../floor/FloorStyled";
 import { floorColor, floorEdgeColor } from "../../style_mixin";
-import { FloorDrop } from "./FloorDrop";
+import { FloorDrop, ROOF_MS, roofRise } from "./FloorDrop";
 import styled from "styled-components";
 
 // what stays whole while the place of a new floor is empty (BuildingStyled: data-room): it is not a box of its own, only a mark
 const Keep = styled.div.attrs({ "data-keep": "" })`
     display: contents;
+`;
+// the roof and its lights while a new floor is on its way: they start on the old top floor and rise to their new place (FloorDrop: roofRise)
+const RoofRise = styled.div.attrs({ "data-keep": "" })<{ $rising: boolean }>`
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    animation: ${p => (p.$rising ? roofRise : "none")} ${ROOF_MS}ms ease-in-out both;
+    /* the top edge of the wall, under the roof, goes up with it (BuildingStyled cuts it away from the wall meanwhile) */
+    &[data-edge]::after {
+        content: "";
+        display: ${p => (p.$rising ? "block" : "none")};
+        position: absolute;
+        top: -6px;
+        left: -4px;
+        right: -4px;
+        height: 6px;
+        background: #222;
+    }
 `;
 
 /**
@@ -53,9 +71,9 @@ export const BuildingView: React.FC<{ demo?: number; bare?: boolean; wx?: Resolv
     return (
         <BuildingStyled data-building="1" data-demo={demo ? "1" : undefined} data-room={dropping ? "" : undefined} numberOfFloors={numberOfFloors} demo={demo}>
             {demo && !bare ? null : (
-                <Keep>
+                <RoofRise $rising={dropping} data-edge="">
                     <Roof wx={wx} compact={!!bare} />
-                </Keep>
+                </RoofRise>
             )}
             <Sky>
                 {/* the new floor comes down inside the sky: its windows show the same sky as the windows of the floors */}
@@ -66,9 +84,9 @@ export const BuildingView: React.FC<{ demo?: number; bare?: boolean; wx?: Resolv
                 ) : null}
                 {xmas ? <XmasWalls numberOfFloors={numberOfFloors} /> : null}
                 {xmas && !demo ? (
-                    <Keep>
+                    <RoofRise $rising={dropping}>
                         <XmasRoof />
-                    </Keep>
+                    </RoofRise>
                 ) : null}
                 <FloorBackdrop>
                     {Array.from({ length: numberOfFloors }, (_, i) => {

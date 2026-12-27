@@ -4,7 +4,8 @@ import { keyframes } from "../../style_mixin/keyframes";
 import { BUILDING } from "../../layers";
 
 // THE NEW FLOOR COMES DOWN FROM THE SKY. When the tower grows, the new floor is not simply there. First the building takes its new size, with
-// the place of the new floor empty under the roof (the sky is seen through it: BuildingStyled, data-room). Then the floor, complete as it will
+// the place of the new floor empty (the sky is seen through it: BuildingStyled, data-room), while the roof still lies on the old top floor. Then
+// the roof rises gently to its new place (roofRise), and the place of the floor is open under it. Then the floor, complete as it will
 // be, is lowered into that place on two crane cables from high above, slows down, sets down with a little bump and a puff of dust, and the
 // cables are pulled back up. No flash: one clear movement.
 // The slab is not a drawing of a floor: it is a still copy of the building itself (already in its new size, under the empty place), cut down to
@@ -14,8 +15,15 @@ import { BUILDING } from "../../layers";
 /** how long the slab takes from the sky to the roof, and the whole show with the cables going back up (ms) */
 export const DROP_MS = 1900;
 export const DROP_ALL_MS = 2600;
-/** the empty place is seen for a moment before the slab comes (ms) */
-const ROOM_MS = 600;
+/** the roof waits a moment on the old top floor, then rises to its new place (ms, the whole of it) */
+export const ROOF_MS = 1100;
+/** the slab comes once the roof is up (ms) */
+const ROOM_MS = ROOF_MS + 200;
+/** the roof starts one floor lower (--slot: BuildingStyled), on the old top floor, and rises softly to where it belongs */
+export const roofRise = keyframes`
+    0%, 25% { transform: translateY(var(--slot, 0px)); }
+    100% { transform: translateY(0); }
+`;
 const landsAt = DROP_MS / DROP_ALL_MS;
 
 const lower = keyframes`

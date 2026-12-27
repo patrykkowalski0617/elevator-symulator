@@ -54,9 +54,9 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number
             --slot: calc((var(--phone-h) - 12px) / ${props => props.numberOfFloors});
         }
     }
-    /* the dark wall behind it all: its top edge (under the roof) stays, the place of the floor goes */
+    /* the dark wall behind it all: the place of the floor goes, and its top edge too: that rises with the roof (Building.tsx: RoofRise) */
     &[data-room]::before {
-        clip-path: polygon(0 0, 100% 0, 100% 6px, 0 6px, 0 calc(6px + var(--slot)), 100% calc(6px + var(--slot)), 100% 100%, 0 100%);
+        clip-path: polygon(0 calc(6px + var(--slot)), 100% calc(6px + var(--slot)), 100% 100%, 0 100%);
     }
     &[data-room] > :not([data-keep]) > :not([data-keep]) {
         clip-path: polygon(-100vw var(--slot), calc(100% + 100vw) var(--slot), calc(100% + 100vw) calc(100% + 100vh), -100vw calc(100% + 100vh));
