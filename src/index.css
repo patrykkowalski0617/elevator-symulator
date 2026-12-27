@@ -17,6 +17,11 @@
     box-sizing: border-box;
 }
 
+/* phone: no blue flash over a tapped element (inherited by everything) */
+html {
+    -webkit-tap-highlight-color: transparent;
+}
+
 body {
     background-color: #333333;
 }
