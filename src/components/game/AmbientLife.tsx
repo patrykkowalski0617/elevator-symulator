@@ -408,6 +408,8 @@ const Beeper: React.FC<{ tune: number[] }> = ({ tune, children }) => {
 };
 
 const NO_TUNE: number[] = [];
+// the number of a thing in the sky is never given twice: a tap, the end of a flight and the sound find the thing by it (the game and the catalog sky together)
+let lastId = 0;
 const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boolean; floors?: number }> = ({ active, isNight, box, floors = 5 }) => {
     const [things, setThings] = useState<Thing[]>([]);
     const [beeps, setBeeps] = useState<{ [id: number]: number[] }>({});
@@ -418,9 +420,11 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
     const flying = useRef<number[]>([]); // crossing times of the things now in the sky
     useEffect(() => {
         if (!active) {
+            // the sky is empty after a pause (or the shop on the phone): a thing kept here would start its flight again from the edge
+            setThings([]);
+            setHits([]);
             return;
         }
-        let id = 0;
         const timers: number[] = [];
         const launch = (kind: Thing["kind"]) => {
             const fly = box ? 0 : skyY(floorsNow.current, kind === "plane");
@@ -459,8 +463,8 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
                 }
             }, s * 1000 + 500);
             const t: Thing = box
-                ? { id: ++id, kind, y: 6 + Math.random() * 14, x: 10 + Math.random() * 70, s }
-                : { id: ++id, kind, y: fly as number, x: 0, s, left };
+                ? { id: ++lastId, kind, y: 6 + Math.random() * 14, x: 10 + Math.random() * 70, s }
+                : { id: ++lastId, kind, y: fly as number, x: 0, s, left };
             // the sky is heard: a plane, a saucer, the balloon letting go (synthesized), birds and a bat (recorded, when there are the samples)
             if (kind === "bird" || kind === "flock") {
                 flyBy("bird", t.s, () => panOfFlyer(t.id));
