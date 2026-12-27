@@ -79,7 +79,7 @@ export const CABIN = {
 };
 
 /** inside the overlay of a car (CarOverlay): the sign of a broken car */
-export const CAR_SIGN = { stripes: 5, progress: 6 };
+export const CAR_SIGN = { stripes: 5, progress: 6, call: 7 }; // call: the green card of a call to the engineer, over the stripes
 
 /** inside one person */
 export const PERSON = {

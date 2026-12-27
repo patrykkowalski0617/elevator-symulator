@@ -34,6 +34,7 @@ import { rec, sample } from "../../game/telemetry";
 import { moodOf, powerReady, restorePower, spawn } from "../../simulation/engine";
 import { carLimit, TICK_MS } from "./shared";
 import { play } from "../../game/sound";
+import { CAR_CALL_EVENT } from "../../game/uievents";
 import { xmasOn } from "../xmas/Xmas";
 import { BedtimeState, bedtimeDraws, fallsAsleep, giftMusic, isBedtime, isGift, lastNight, newBedtime, stepBedtime } from "../../game/bedtime";
 
@@ -605,7 +606,16 @@ const beat = (d: HeartbeatDeps) => {
         );
     }
     // the helpers you have bought
-    runAutomatics(sim, g.bought, TICK_MS, run.current.mem);
+    const uncalled = sim.cars.filter(c => !c.called).map(c => c.id);
+    if (runAutomatics(sim, g.bought, TICK_MS, run.current.mem).includes("engineer")) {
+        // Remote monitoring: the broken car calls the engineer by itself, and it is heard and seen as a call of the player (CallCard.tsx)
+        play("engineer");
+        uncalled.forEach(id => {
+            if (sim.cars[id] && sim.cars[id].called) {
+                window.dispatchEvent(new CustomEvent(CAR_CALL_EVENT, { detail: { car: id } }));
+            }
+        });
+    }
     if (sim.powerMs > 0 && sim.passengers.some(p => p.state === "riding")) {
         markSeen("power");
     }

@@ -150,8 +150,8 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                             // in front of it): call the engineer
                             // the flash only when the click changes something: the first one, that calls the engineer
                             const calling = !live.cars[i].called;
-                            api.hold(i);
-                            if (calling) {
+                            // (the card of the call only when the call went through: the ring is heard then, ShaftContext)
+                            if (api.hold(i) && calling) {
                                 window.dispatchEvent(new CustomEvent(CAR_CALL_EVENT, { detail: { car: i } }));
                             }
                         } else if (door && expressLineOf(live, i) > 0) {

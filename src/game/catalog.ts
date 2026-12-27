@@ -169,7 +169,7 @@ export const CATALOG: Entry[] = [
         id: "callengineer",
         cat: "actions",
         name: "Call the engineer",
-        text: "Click the car with the yellow sign and the engineer is on his way. The sign shows how it is going.",
+        text: "Click the car with the yellow sign: his phone rings (a green card with a handset over the car), and the engineer is on his way. The sign shows how it is going.",
         where: "Click a broken car",
         hint: "Something to do once something breaks.",
         needs: "breakdown"
@@ -303,7 +303,7 @@ export const CATALOG: Entry[] = [
         id: "engineer",
         cat: "upgrades",
         name: "Remote monitoring",
-        text: "\"Hello? I do not feel well.\" A broken car calls the engineer by itself.",
+        text: "\"Hello? I do not feel well.\" A broken car calls the engineer by itself: you hear the phone ring and see the green card over it.",
         where: "Shop",
         hint: "A car with a phone."
     },

@@ -4,6 +4,7 @@ import { keyframes } from "../../style_mixin/keyframes";
 import { CAR_CALL_EVENT, CAR_HERE_EVENT } from "../../game/uievents";
 import { stampSay, sayZ, sayEdge } from "../stickman/sayOrder";
 import { rowOf, depthOf } from "./cabinRows";
+import { CallCard } from "./CallCard";
 import { CarSlot, CarStyled, CabLight, CarOverlay, RepairBar, OutOfService, Buzzer, ButtonPanel, Express, ExpressTag, SpeedMarks } from "./CarStyled";
 import { Above, MoodBubble, Say } from "../stickman/StickManStyled";
 import { EXTRAS, useHeldSay } from "../stickman/StickMan";
@@ -134,6 +135,8 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
     const serviceFlash = useRise(carId === serviceCarId(sim) ? sim.perks.service : 0);
     const hereFlash = useCarEvent(CAR_HERE_EVENT, carId);
     const callFlash = useCarEvent(CAR_CALL_EVENT, carId);
+    // the call whose card has faded away already
+    const [callShown, setCallShown] = useState(0);
     if (!car) {
         return null;
     }
@@ -149,6 +152,8 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
     const tech = sim.passengers.find(p => p.kind === "tech" && p.fixCar === carId);
     // taken out of service, but still finishing its last trip: not broken yet
     const down = isDown(sim, car);
+    // the phone of the engineer rings now: the green card lies over the sign (CallCard.tsx)
+    const calling = down && callFlash > 0 && callShown !== callFlash;
     const sign = !car.tech
         ? car.called
             ? "ENGINEER CALLED"
@@ -274,12 +279,11 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                 {/* the whole sign of a broken car is in front of the doors and the people */}
                 {down ? <RepairBar v={repairV} color={repairColor} waiting={!car.called} /> : null}
                 {down ? (
-                    <OutOfService>
-                        <span>{sign}</span>
-                    </OutOfService>
+                    // while the card of the call lies over it, the words of the sign are not seen through its glass (only the stripes)
+                    <OutOfService>{calling ? null : <span>{sign}</span>}</OutOfService>
                 ) : null}
-                {/* over the striped sign, not under it */}
-                {callFlash > 0 ? <Burst key={"call" + callFlash} tone="blue" /> : null}
+                {/* over the striped sign, not under it: the green card with the handset, while the phone of the engineer rings */}
+                {calling ? <CallCard key={"call" + callFlash} onDone={() => setCallShown(callFlash)} /> : null}
                 {passengers.map(p => (
                     <RiderSpeech
                         key={p.id}
