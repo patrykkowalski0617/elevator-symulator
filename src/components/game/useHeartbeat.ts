@@ -34,7 +34,7 @@ import { rec, sample } from "../../game/telemetry";
 import { moodOf, powerReady, restorePower, spawn } from "../../simulation/engine";
 import { carLimit, TICK_MS } from "./shared";
 import { play } from "../../game/sound";
-import { CAR_CALL_EVENT } from "../../game/uievents";
+import { callCar } from "../../game/uievents";
 import { xmasOn } from "../xmas/Xmas";
 import { BedtimeState, bedtimeDraws, fallsAsleep, giftMusic, isBedtime, isGift, lastNight, newBedtime, stepBedtime } from "../../game/bedtime";
 
@@ -612,7 +612,7 @@ const beat = (d: HeartbeatDeps) => {
         play("engineer");
         uncalled.forEach(id => {
             if (sim.cars[id] && sim.cars[id].called) {
-                window.dispatchEvent(new CustomEvent(CAR_CALL_EVENT, { detail: { car: id } }));
+                callCar(id);
             }
         });
     }

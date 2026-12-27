@@ -17,7 +17,7 @@ import { ShaftContext, BuildingContext, GameApiContext } from "../../context";
 import Car from "../car/Car";
 import { Burst, useRise } from "../floor/Burst";
 import { DOOR_TOP } from "../cabin";
-import { CAR_CALL_EVENT } from "../../game/uievents";
+import { callCar } from "../../game/uievents";
 import { play } from "../../game/sound";
 import { expressLineOf, expressStops, expressDemand, toggleExpressStop } from "../../simulation/engine";
 
@@ -152,7 +152,7 @@ const Shaft = ({ numberOfCars, carWidth, numberOfFloors }: ShaftProps) => {
                             const calling = !live.cars[i].called;
                             // (the card of the call only when the call went through: the ring is heard then, ShaftContext)
                             if (api.hold(i) && calling) {
-                                window.dispatchEvent(new CustomEvent(CAR_CALL_EVENT, { detail: { car: i } }));
+                                callCar(i);
                             }
                         } else if (door && expressLineOf(live, i) > 0) {
                             // the doors of the express car: switch that stop on or off

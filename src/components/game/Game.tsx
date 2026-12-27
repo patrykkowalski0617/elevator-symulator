@@ -224,6 +224,34 @@ const Game: React.FC = () => {
             setScreen("playing");
         }
     };
+    // Another tab, another window, the browser minimized: the game pauses by itself (quietly, nobody hears it), and goes on by itself when the
+    // player comes back. Only a game that was running: one the player had paused (or a catalog that was open) stays as it was.
+    const resumeAfterAway = useRef(false);
+    const screenNow = useRef(screen);
+    screenNow.current = screen;
+    useEffect(() => {
+        const check = () => {
+            const away = document.hidden || !document.hasFocus();
+            if (away && screenNow.current === "playing") {
+                resumeAfterAway.current = true;
+                quietScreen.current = true;
+                setScreen("paused");
+            } else if (!away && resumeAfterAway.current) {
+                resumeAfterAway.current = false;
+                if (screenNow.current === "paused") {
+                    setScreen("playing");
+                }
+            }
+        };
+        document.addEventListener("visibilitychange", check);
+        window.addEventListener("blur", check);
+        window.addEventListener("focus", check);
+        return () => {
+            document.removeEventListener("visibilitychange", check);
+            window.removeEventListener("blur", check);
+            window.removeEventListener("focus", check);
+        };
+    }, []);
     const [shopOpen, setShopOpen] = useState(false);
     const shopWas = useRef(shopOpen);
     useEffect(() => {

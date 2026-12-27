@@ -1254,6 +1254,11 @@ const running = (): AudioContext | null => {
     const c = ensure();
     return c && c.state === "running" ? c : null;
 };
+/** how long a sound takes from being started to being heard (s): the buffers of the sound card; a picture that goes with a sound waits this long */
+export const audioLag = (): number => {
+    const c = ctx as (AudioContext & { outputLatency?: number }) | null;
+    return c ? Math.min(0.5, (c.outputLatency || 0) + (c.baseLatency || 0)) : 0;
+};
 
 const decode = (c: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> =>
     new Promise((ok, no) => {

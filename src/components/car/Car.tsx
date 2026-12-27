@@ -153,7 +153,8 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
     // taken out of service, but still finishing its last trip: not broken yet
     const down = isDown(sim, car);
     // the phone of the engineer rings now: the green card lies over the sign (CallCard.tsx)
-    const calling = down && callFlash > 0 && callShown !== callFlash;
+    // (also on its last trip: a car that is going out of service can be called already, and the ring is heard at once)
+    const calling = car.oos && !car.asleep && callFlash > 0 && callShown !== callFlash;
     const sign = !car.tech
         ? car.called
             ? "ENGINEER CALLED"
@@ -283,7 +284,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                     <OutOfService>{calling ? null : <span>{sign}</span>}</OutOfService>
                 ) : null}
                 {/* over the striped sign, not under it: the green card with the handset, while the phone of the engineer rings */}
-                {calling ? <CallCard key={"call" + callFlash} onDone={() => setCallShown(callFlash)} /> : null}
+                {calling ? <CallCard key={"call" + callFlash} carId={carId} onDone={() => setCallShown(callFlash)} /> : null}
                 {passengers.map(p => (
                     <RiderSpeech
                         key={p.id}

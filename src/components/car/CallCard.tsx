@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import styled from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { CAB_H } from "../cabin";
 import { CAR_SIGN } from "../../layers";
-import { ENGINEER_RINGS_S, ENGINEER_RING_S } from "../../game/sound";
+import { ENGINEER_RINGS_S, ENGINEER_RING_S, audioLag } from "../../game/sound";
+import { callAt } from "../../game/uievents";
 
 // THE CALL TO THE ENGINEER. While the phone rings at his end (the sound "engineer"), a green card with a handset lies over the striped sign of the
 // broken car, exactly as big as the car: a dark green frame, a light green glass you can half see through, and a big dark green handset that
@@ -62,14 +63,16 @@ const rings = `${CYCLE_S}s ${LEAD_S}s ${ENGINEER_RINGS_S.length} forwards`;
 
 const Card = styled.div`
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: ${CAB_H};
+    /* one pixel bigger than the striped sign on every side: its edge never peeks out (the card is drawn on a layer of its own while it moves,
+       and that rounds its edges to whole pixels; the rounded corners would let the stripes show too) */
+    left: -1px;
+    right: -1px;
+    bottom: -1px;
+    height: calc(${CAB_H} + 2px);
     z-index: ${CAR_SIGN.call};
     box-sizing: border-box;
     border: 2px solid ${DARK};
-    border-radius: 3px;
+    border-radius: 2px;
     background: ${LIGHT};
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35) inset, 0 2px 6px rgba(0, 0, 0, 0.35);
     display: flex;
@@ -79,12 +82,15 @@ const Card = styled.div`
     overflow: hidden;
     transform-origin: 50% 60%;
     animation: ${card} ${CALL_CARD_S}s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+    /* the card is drawn a moment after the ring was started: it skips what it has missed (--card-delay is 0 or less) */
+    animation-delay: var(--card-delay, 0s);
     /* the light of a ring, over the glass */
     &::before {
         content: "";
         position: absolute;
         inset: 0;
         animation: ${glow} linear ${rings};
+        animation-delay: var(--ring-delay, ${LEAD_S}s);
     }
     svg {
         position: relative;
@@ -98,22 +104,36 @@ const Card = styled.div`
         transform-box: fill-box;
         transform-origin: 50% 50%;
         animation: ${tremble} linear ${rings};
+        animation-delay: var(--ring-delay, ${LEAD_S}s);
     }
     .wave {
         transform-box: view-box;
         transform-origin: 13px 11px;
         opacity: 0;
         animation: ${waveOut} ease-out ${rings};
+        animation-delay: var(--ring-delay, ${LEAD_S}s);
     }
     .wave.small {
         animation-name: ${waveIn};
     }
 `;
 
-/** the green card of a call to the engineer; `onDone` when it has faded away */
-export const CallCard: React.FC<{ onDone: () => void }> = ({ onDone }) => (
+/** the green card of a call to the engineer of car `carId`; `onDone` when it has faded away */
+export const CallCard: React.FC<{ carId: number; onDone: () => void }> = ({ carId, onDone }) => {
+    // The ring was started at the click (callAt), the card is drawn a little later (the game redraws the building first, and a busy browser can
+    // take a while): the card skips the time it has missed. The ring itself is heard a little after it was started (the sound card: audioLag),
+    // so the handset trembles that much later. Both are measured once, when the card comes.
+    const [sync] = useState(() => {
+        const missed = callAt[carId] !== undefined ? Math.max(0, Math.min(CALL_CARD_S, (performance.now() - callAt[carId]) / 1000)) : 0;
+        return {
+            ["--card-delay" as string]: `${-missed}s`,
+            ["--ring-delay" as string]: `${LEAD_S + audioLag() - missed}s`
+        } as React.CSSProperties;
+    });
+    return (
     <Card
         aria-hidden
+        style={sync}
         onAnimationEnd={e => {
             // (the light of the glass is a ::before of the card: its end comes here too, and is not the end of the card)
             if (e.target === e.currentTarget && !(e.nativeEvent as AnimationEvent).pseudoElement) {
@@ -133,4 +153,5 @@ export const CallCard: React.FC<{ onDone: () => void }> = ({ onDone }) => (
             />
         </svg>
     </Card>
-);
+    );
+};
