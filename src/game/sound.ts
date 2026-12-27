@@ -113,8 +113,9 @@ interface Def {
 // ---- the little synthesiser --------------------------------------------------------------------------------------------------
 
 /** the rings of the call to the engineer (s from the start) and how long each one rings: the sound and the card over the car (CallCard.tsx) */
-export const ENGINEER_RINGS_S = [0, 1.1, 2.2];
-export const ENGINEER_RING_S = 0.7;
+// (the first ring comes a moment after the click: the card is seen first; a ring is long enough to be seen trembling, the quiet between two is clear)
+export const ENGINEER_RINGS_S = [0.5, 2, 3.5];
+export const ENGINEER_RING_S = 0.8;
 
 /** the tune of the flying saucer: 18 notes, one every 85 ms, each an index into the 10 notes of the scale; the interface sets the tune before it plays the sound
  *  and moves the saucer on every note (null: a random one each time) */
@@ -480,7 +481,7 @@ export const SOUNDS: Def[] = [
         gap: 0.5,
         play: k => {
             // the ringing tone heard in the handset while the call goes through: 440 and 480 Hz together (they beat 40 times a second, the
-            // trill of the ring), steady, three rings of 0.7 s that start 1.1 s apart (about 2.9 s in all); nothing in the game waits for its end
+            // trill of the ring), steady, three rings of ENGINEER_RING_S (0.8 s), half a second after the click and 1.5 s apart (4.3 s in all); nothing in the game waits for its end
             // (the green card over the car follows the same rings: CallCard.tsx)
             ENGINEER_RINGS_S.forEach(at => {
                 hold(k, { f: 440, at, d: ENGINEER_RING_S, v: 0.1 });
