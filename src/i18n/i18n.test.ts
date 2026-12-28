@@ -24,7 +24,7 @@ import { ABOUT } from "../components/game/VoiceDemo";
 import { HOURS, MONTHS, SOURCES } from "../components/game/WeatherPanel";
 import { UNSEEN } from "../components/game/CatalogOverlay";
 import { OWNER_LINES, REGULARS, SPECIAL_TOAST } from "../components/game/useHeartbeat";
-import { SANTA_DEFAULT, SANTA_SAYS, SAYS } from "../components/stickman/StickMan";
+import { GREETINGS, SANTA_DEFAULT, SANTA_SAYS, SAYS } from "../components/stickman/StickMan";
 import { CALLS, HOME_LINES, WALL_LINES } from "../components/floor/Happenings";
 
 const SRC = path.join(__dirname, "..");
@@ -60,7 +60,7 @@ const data = (): string[] => {
     TERMS.forEach(x => out.push(x.name, x.text));
     HOURS.forEach(h => out.push(h[0]));
     SOURCES.forEach(s => out.push(s[1], s[2]));
-    [SAYS, SANTA_SAYS].forEach(table => Object.values(table).forEach(v => out.push(...([] as string[]).concat(v))));
+    [SAYS, SANTA_SAYS, GREETINGS].forEach(table => Object.values(table).forEach(v => out.push(...([] as string[]).concat(v))));
     return out.filter((s): s is string => !!s);
 };
 
