@@ -1,5 +1,6 @@
 import React, { useContext } from "react";
-import { ShaftSlowContext } from "../../context";
+import { BuildingContext, ShaftSlowContext } from "../../context";
+import { hourAt } from "../../game/clock";
 import { lampsOn } from "../../game/weather";
 import { useWeather } from "../../game/weatherStore";
 
@@ -49,16 +50,21 @@ const deadVars: React.CSSProperties = {
 /** wraps the building: the whole house lights up and darkens with the hour, and goes dark in a power cut */
 const BuildingSky: React.FC = ({ children }) => {
     const sim = useContext(ShaftSlowContext);
+    const { isDemo } = useContext(BuildingContext);
+    // the game's building before the first run (the menu) has no clock yet: it is drawn at the moment the game starts at, as the landscape
+    // is, so that Start changes nothing on it (the windows and the hall lamps are drawn only with an hour)
+    const clockH = !isDemo && sim.clockH < 0 ? hourAt(0) : sim.clockH;
+    const timeS = !isDemo && sim.timeS < 0 ? 0 : sim.timeS;
     // the sky in the windows is as gray as the sky outside (only in a run: the little buildings of the catalog keep their blue sky, whatever the weather)
-    const wx = useWeather(sim.timeS);
-    const gloom = sim.timeS >= 0 ? Math.round(Math.min(1, wx.fx.gray * 1.1 + wx.fx.deck * 0.3 + wx.fx.dust * 0.3) * 4) / 4 : 0;
+    const wx = useWeather(timeS);
+    const gloom = timeS >= 0 ? Math.round(Math.min(1, wx.fx.gray * 1.1 + wx.fx.deck * 0.3 + wx.fx.dust * 0.3) * 4) / 4 : 0;
     const out = sim.powerMs > 0;
     // by day the windows (the sun) do not need power: only the lamps die, the daylight stays
     // the lamps follow the sky outside (the length of the day of the season), not the clock; the buildings of the catalog have no weather
-    const dayH = sim.timeS >= 0 ? wx.dayH : undefined;
-    const daylight = sim.clockH >= 0 && !lampsOn(sim.clockH, dayH);
+    const dayH = timeS >= 0 ? wx.dayH : undefined;
+    const daylight = clockH >= 0 && !lampsOn(clockH, dayH);
     return (
-        <div style={{ display: "contents", ...skyVars(sim.clockH, gloom, dayH), ...(out ? (daylight ? { ...deadVars, "--day": 1 } : deadVars) : null) }}>
+        <div style={{ display: "contents", ...skyVars(clockH, gloom, dayH), ...(out ? (daylight ? { ...deadVars, "--day": 1 } : deadVars) : null) }}>
             {children}
         </div>
     );

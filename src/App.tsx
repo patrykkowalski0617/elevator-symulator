@@ -8,11 +8,13 @@ import ShaftContext from "./context/ShaftContext";
 import { KeyframesUpFront } from "./style_mixin/keyframes";
 import { FpsMeter, wantsFpsMeter } from "./components/game/FpsMeter";
 import { useLang } from "./i18n";
+import { levelAt } from "./game/director";
 
 const App: React.FC = () => {
     useLang(); // a change of the language draws everything again
+    const start = levelAt(0); // the building on the screen from the first paint is the one the game starts in
     return (
-        <BuildingContext>
+        <BuildingContext floors={start.floors} cars={start.cars}>
             {/* every @keyframes of the game is written while the page loads, never in the middle of a game (see style_mixin/keyframes) */}
             <KeyframesUpFront />
             <ShaftContext>

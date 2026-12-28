@@ -385,12 +385,32 @@ const Game: React.FC = () => {
         }, BED_FADE_S * 1000);
         return () => window.clearTimeout(id);
     }, [dusk, screen]);
+    // Start only starts the game: the building on the screen is already the one it is played in. After a run it is made
+    // ready again on the way back to the menu, never under the Start button
+    const usedBuilding = useRef(false);
+    const clearBuilding = () => {
+        resetCoat(); // bare railings
+        resetStaff(); // ...nobody of the staff left in the building
+        resetHappenings(); // ...no holes of the drill, no stains of a leak, no "lost cat" notes
+        resetWalls(); // ...and a new draw of what is on the walls and in the lamps
+    };
     // back in the menu: the mode is over, its sky and its silence too
     useEffect(() => {
         if (screen === "menu") {
             setBedtime(false);
             setDusk(false);
             wakeSounds();
+            if (usedBuilding.current) {
+                usedBuilding.current = false;
+                labFloors.value = null;
+                const lv = levelAt(0);
+                game.current = newGame(LEVELS[0], chosenDifficulty);
+                setBought({});
+                setNumberOfFloors(lv.floors);
+                setNnmberOfCars(lv.cars);
+                api.resetSim({ floors: lv.floors, cars: lv.cars, patienceScale: LEVELS[0].patienceScale * DIFFICULTIES[chosenDifficulty].patience, perks: perksFor({}), collect: true });
+                clearBuilding();
+            }
             refreshWeather();
         }
     }, [screen]);
@@ -431,10 +451,10 @@ const Game: React.FC = () => {
             collect: true
         });
         setClock(() => api.getSim().time);
-        resetCoat(); // a new run: bare railings
-        resetStaff(); // ...nobody of the staff left in the building
-        resetHappenings(); // ...no holes of the drill, no stains of a leak, no "lost cat" notes
-        resetWalls(); // ...and a new draw of what is on the walls and in the lamps
+        if (usedBuilding.current) {
+            clearBuilding(); // a run right after a run (again, restart): what the last one left behind goes
+        }
+        usedBuilding.current = true;
         firstPlay.current = !progress.current.coached;
         if (firstPlay.current) {
             progress.current.coached = true;
