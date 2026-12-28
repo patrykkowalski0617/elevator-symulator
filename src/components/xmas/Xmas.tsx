@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useMemo, useState } from "react";
 import styled from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { BUILDING, PANEL } from "../../layers";
+import { t } from "../../i18n";
 
 /**
  * Christmas decorations of the building: tangled strings of colored lights along the roof, down both outer walls and over the catalog buttons,
@@ -308,8 +309,8 @@ const TreeSvg = styled.svg`
 
 /** the tree by the foot of the stairs, with a star, lights, and presents under it */
 export const XmasTree: React.FC<{ style?: React.CSSProperties }> = React.memo(({ style }) => (
-    <TreeSvg viewBox="0 0 40 48" style={style} aria-label="Christmas tree" data-probe="xmas">
-        <title>Christmas tree</title>
+    <TreeSvg viewBox="0 0 40 48" style={style} aria-label={t("Christmas tree")} data-probe="xmas">
+        <title>{t("Christmas tree")}</title>
         {/* the trunk and the three tiers */}
         <rect x="17" y="40" width="6" height="8" fill="#6b4422" />
         <polygon points="20,7 9,22 31,22" fill="#2f8a4a" />

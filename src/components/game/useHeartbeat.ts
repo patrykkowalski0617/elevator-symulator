@@ -25,6 +25,7 @@ import { offHours } from "../../game/hours";
 import { CuriosityState, SURPRISE_GAP, WORKERS, WORKER_S, workerFree, canApplyCuriosity, COSTUMED, dressArrivals, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget, CAT_EPISODES, catEpisode, catPlayed, catOnScreen, setCatHome, plumberOut } from "../../game/curiosities";
 import { happen } from "../floor/Happenings";
 import { launchSurprise } from "./surprises";
+import { startEgg } from "../../game/easteregg";
 import { SceneRoom, newSceneRoom, lobbyCrowd, windowCrowd, roomBlocks, SCENE_ROOM_S, SEEK_GIVE_UP_S, EXEMPT } from "../../game/sceneroom";
 import { AutoMemory, Story, newStory, callOldMan, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
 import { AMBIENT_EVENT, pickAmbient } from "./AmbientLife";
@@ -37,8 +38,9 @@ import { play } from "../../game/sound";
 import { callCar } from "../../game/uievents";
 import { xmasOn } from "../xmas/Xmas";
 import { BedtimeState, bedtimeDraws, fallsAsleep, giftMusic, isBedtime, isGift, lastNight, newBedtime, stepBedtime } from "../../game/bedtime";
+import { t as tr } from "../../i18n";
 
-const SPECIAL_TOAST: { [k: string]: string } = {
+export const SPECIAL_TOAST: { [k: string]: string } = {
     wheelchair: "A wheelchair user is waiting. No stairs for them, so be quick!",
     stroller: "A parent with a stroller: two places, and first in line.",
     cart: "A mover with a furniture cart: three places!"
@@ -66,6 +68,8 @@ export interface RunRef {
     santaEra?: number; // the era (six minutes) in which Santa's moment was drawn (December only)
     santaAt?: number; // the second of the run when Santa comes in that era
     santaDone?: boolean; // he has come in that era
+    eggArmed?: boolean; // somebody has been in the building: the next time it is empty the easter egg plays
+    eggDone?: boolean; // it has played in this run
     fillerAt?: number; // when the next filler of the sky may fly (see FILLER_MAX_FLOORS)
     marked?: { [k: string]: boolean }; // the steps of the new scenes already shown (the plumber's bucket, the fix, the cat home: SCENES_PLAN.md)
     bed?: BedtimeState; // Bedtime: the yawns and the timetable of the sleepy ones (bedtime.ts)
@@ -82,18 +86,18 @@ export const FILLER_MAX_FLOORS = 6;
 export const FILLER_MAX_FLOORS_NIGHT = 7;
 
 // The owner of the tower speaks when it grows: one line for every new floor.
-const OWNER_LINES = [
-    "A new floor: number {n} now. The owner: \"Don't let me down.\"",
-    "Floor {n} at the top. The owner: \"Investors are watching. Keep it moving.\"",
-    "Floor {n} at the top. The owner: \"The tenants are talking about my tower.\"",
-    "Floor {n} at the top. The owner: \"Faster. Nobody takes the stairs in my tower.\"",
-    "Floor {n} at the top. The owner: \"Nearly there.\"",
-    "Floor {n} at the top: the tower is complete. The owner is already sketching floor {m}."
+export const OWNER_LINES = [
+    "A new floor: number {0} now. The owner: \"Don't let me down.\"",
+    "Floor {0} at the top. The owner: \"Investors are watching. Keep it moving.\"",
+    "Floor {0} at the top. The owner: \"The tenants are talking about my tower.\"",
+    "Floor {0} at the top. The owner: \"Faster. Nobody takes the stairs in my tower.\"",
+    "Floor {0} at the top. The owner: \"Nearly there.\"",
+    "Floor {0} at the top: the tower is complete. The owner is already sketching floor {1}."
 ];
 
 // Every run has its own elderly regular, with a name and a home floor (from the seed), so the tower is not full of strangers.
 // always a lady: she is the one who owns the lost cat and is drawn with it in her arms
-const REGULARS = ["Mrs Rose", "Mrs Bloom", "Mrs Wren", "Mrs Hale", "Mrs Finch", "Mrs Ash"];
+export const REGULARS = ["Mrs Rose", "Mrs Bloom", "Mrs Wren", "Mrs Hale", "Mrs Finch", "Mrs Ash"];
 /** the man in the bowler hat was seen once more: his catalog card tells a little more each time (three sightings in all) */
 const sighting = (markSeen: (id: string) => void, seen: { [id: string]: boolean } | undefined) => {
     let n = 1;
@@ -145,6 +149,21 @@ const beat = (d: HeartbeatDeps) => {
     const g = game.current;
     const sim = api.getSim();
     const t = sim.time / 1000;
+    // the easter egg (game/easteregg.ts): once a run, the first time the building empties out; the day waits for it (nothing else is planned meanwhile)
+    if (sim.egg) {
+        if (sim.egg.p1 >= 0) {
+            ["egg1", "egg2"].forEach(markSeen); // (their two cards of the catalog, Polish only)
+        }
+        return;
+    }
+    if (!run.current.eggDone) {
+        if (sim.passengers.length) {
+            run.current.eggArmed = true;
+        } else if (run.current.eggArmed && startEgg(sim)) {
+            run.current.eggDone = true;
+            return;
+        }
+    }
     const lv = levelAt(t);
     if (t < 0.5) {
         run.current.overrun = undefined;
@@ -167,7 +186,7 @@ const beat = (d: HeartbeatDeps) => {
         eraRef.current = growthAt(t);
         setNumberOfFloors(lv.floors);
         play("grow");
-        toast(OWNER_LINES[Math.min(OWNER_LINES.length, eraRef.current) - 1].replace("{n}", String(lv.floors - 1)).replace("{m}", String(lv.floors)), "surge");
+        toast(tr(OWNER_LINES[Math.min(OWNER_LINES.length, eraRef.current) - 1], lv.floors - 1, lv.floors), "surge");
         if (eraRef.current >= 3) {
             // the man in the bowler hat walks the new floors with his notebook
             window.setTimeout(() => toast("A man in a black bowler hat walks the new floors, writing something down.", "surge"), 6000);
@@ -236,7 +255,7 @@ const beat = (d: HeartbeatDeps) => {
     if (fresh.length) {
         run.current.quietUntil = t + 15;
         play("newItem");
-        toast(`New in the shop: ${fresh.map(u => u.name).join(", ")}`, "surge");
+        toast(tr("New in the shop: {0}", fresh.map(u => tr(u.name)).join(", ")), "surge");
     }
     const canBuy = UPGRADES.filter(up => {
         if (isGift(up.id) || !isOpen(run.current.plan, up, g.bought[up.id] || 0, t)) {
@@ -531,10 +550,10 @@ const beat = (d: HeartbeatDeps) => {
         markSeen("elder");
         toast(
             first
-                ? `${regular.name} from floor ${regularHome}: slow on the doorstep, but very patient.`
+                ? tr("{0} from floor {1}: slow on the doorstep, but very patient.", tr(regular.name), regularHome)
                 : goingOut
-                ? `${regular.name} from floor ${regularHome} is off to the shops.`
-                : `${regular.name} is on the way home to floor ${regularHome}.`,
+                ? tr("{0} from floor {1} is off to the shops.", tr(regular.name), regularHome)
+                : tr("{0} is on the way home to floor {1}.", tr(regular.name), regularHome),
             "surge"
         );
     } else if (plan.guest === "tour" && spawnTourGroup(sim, Math.random)) {
@@ -600,8 +619,8 @@ const beat = (d: HeartbeatDeps) => {
         const st = run.current.story;
         toast(
             st && st.partyAt >= 0 && t - st.partyAt < 120
-                ? `🔥 Somebody at the house-warming on floor ${st.partyFloor} burnt the snacks. Fire alarm, everybody out!`
-                : "🔥 Fire alarm! The cars go down, everybody out!",
+                ? tr("🔥 Somebody at the house-warming on floor {0} burnt the snacks. Fire alarm, everybody out!", st.partyFloor)
+                : tr("🔥 Fire alarm! The cars go down, everybody out!"),
             "bad"
         );
     }
@@ -649,11 +668,11 @@ const beat = (d: HeartbeatDeps) => {
         const ov = run.current.overrun || (run.current.overrun = newOverrun());
         const r = stepOverrun(ov, sim, t, g.diff);
         if (r.warn >= 0) {
-            toast(`The lobby of floor ${r.warn} is overcrowded! ${Math.max(1, Math.ceil(r.left))} s and the day is lost.`, "bad");
+            toast(tr("The lobby of floor {0} is overcrowded! {1} s and the day is lost.", r.warn, Math.max(1, Math.ceil(r.left))), "bad");
         }
         if (r.lost >= 0) {
             g.status = "lost";
-            g.why = `The lobby of floor ${r.lost} was overrun: too many people waited too long and the building was closed.`;
+            g.why = tr("The lobby of floor {0} was overrun: too many people waited too long and the building was closed.", r.lost);
         }
     }
     // THE NIGHT CLOSES THE DAY (week.ts): at 01:00, when the building has emptied out and the new floor is built, the game stops on the night screen:

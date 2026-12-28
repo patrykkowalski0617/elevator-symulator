@@ -18,6 +18,7 @@ import { AsleepScreen, Dusk, MenuScreen, NightScreen, PausedScreen, PickScreen, 
 import { Chips, ShopPanel, TestLab } from "./Panels";
 import { ItemsOverlay } from "./ItemsOverlay";
 import { IS_DEV, carLimit, fmt } from "./shared";
+import { t as tr, tn as trn } from "../../i18n";
 import { RunRef, useHeartbeat } from "./useHeartbeat";
 import { GAME_NAME, VERSION } from "../../version";
 import { isOpen, makeRunPlan, newSeed, parseSeed } from "../../game/runplan";
@@ -337,7 +338,7 @@ const Game: React.FC = () => {
             play(tone === "good" || tone === "bad" || tone === "surge" ? tone : "surge");
         }
         const id = ++toastId.current;
-        setToasts(list => [...list.slice(-3), { id, text, tone }]);
+        setToasts(list => [...list.slice(-3), { id, text: tr(text), tone }]);
         window.setTimeout(() => dropToast(id), 4500);
     }, [dropToast]);
 
@@ -654,7 +655,7 @@ const Game: React.FC = () => {
         run.current.quietUntil = sim.time / 1000 + 12; // a purchase gets the eyes of the player: no little surprise right now
         play("buy");
         rec("buy", { id: up.id, lvl: g.bought[up.id], coins: Math.round(g.coins) });
-        toast(up.fee ? `Bought: ${up.name}. ${FEE_WORD[up.feeKind || "subscription"]}: ${perDay(up.fee[g.bought[up.id] - 1])} coins a day from now on.` : `Bought: ${up.name}`, "good");
+        toast(up.fee ? trn(perDay(up.fee[g.bought[up.id] - 1]), "Bought: {0}. {1}: {2} coin a day from now on.", "Bought: {0}. {1}: {2} coins a day from now on.", tr(up.name), tr(FEE_WORD[up.feeKind || "subscription"]), perDay(up.fee[g.bought[up.id] - 1])) : tr("Bought: {0}", tr(up.name)), "good");
         redraw();
     };
 
@@ -744,7 +745,7 @@ const Game: React.FC = () => {
             }
             setNnmberOfCars(cars);
         } else if ((up.id === "service" || up.id === "express") && delta > 0 && sim.cars.length < carsNeeded(g.bought, up.id)) {
-            toast(`${up.id === "service" ? "The service elevator" : have < 2 ? "The express car" : "The second express car"} needs ${carsNeeded(g.bought, up.id)} or more cars (one ordinary car must stay).`, "surge");
+            toast(tr("{0} needs {1} or more cars (one ordinary car must stay).", tr(up.id === "service" ? "The service elevator" : have < 2 ? "The express car" : "The second express car"), carsNeeded(g.bought, up.id)), "surge");
             return;
         }
         g.bought[up.id] = next;
@@ -829,7 +830,7 @@ const Game: React.FC = () => {
     const perMin = Math.round(netPerSecond(g, sim.cars.length, sim.floors) * 60);
     const clockH = sim.clockH;
     const clockChip = clockH < 0 ? null : <GameClock hour={clockH} />;
-    const diffTag = <Pill tone={difficulty} title="The difficulty of this run">{DIFFICULTIES[difficulty].name}</Pill>;
+    const diffTag = <Pill tone={difficulty} title={tr("The difficulty of this run")}>{tr(DIFFICULTIES[difficulty].name)}</Pill>;
     const chips = <Chips sim={sim} phone={phone} toast={toast} teach={firstPlay.current} />;
     // the bar on top has the slim gauge on a computer too (the car is sent from a floor: right click there)
     const barChips = <Chips sim={sim} phone={true} toast={toast} teach={firstPlay.current} />;
@@ -859,7 +860,7 @@ const Game: React.FC = () => {
                 </b>
                 <small style={{ fontSize: FS.xs, fontWeight: 500, opacity: 0.75, whiteSpace: "nowrap" }}>
                     {perMin >= 0 ? "+" : ""}
-                    {perDay(perMin)}/day
+                    {perDay(perMin)}{tr("/day")}
                 </small>
             </span>
         </span>
@@ -871,14 +872,14 @@ const Game: React.FC = () => {
     );
     const paused = screen === "paused" || shopOpen;
     const catalogBtn = (
-    <Btn small style={{ minWidth: 0, overflow: "hidden", ...(phone ? {} : { padding: `0 ${SP[3]}px`, height: "auto" }) }} aria-label="Catalog" onClick={() => openCatalog()}>
+    <Btn small style={{ minWidth: 0, overflow: "hidden", ...(phone ? {} : { padding: `0 ${SP[3]}px`, height: "auto" }) }} aria-label={tr("Catalog")} onClick={() => openCatalog()}>
         {/* on a phone only the book and the count: the word does not fit (the label is for screen readers) */}
-        <BookIcon /> {phone ? null : "Catalog "}<span style={{ color: T.muted, fontWeight: 500 }}>{catalogCount}</span>
+        <BookIcon /> {phone ? null : tr("Catalog") + " "}<span style={{ color: T.muted, fontWeight: 500 }}>{catalogCount}</span>
     </Btn>
     );
     const pauseBtn = (
     <IconBtn
-        aria-label={paused ? "Resume" : "Pause"}
+        aria-label={tr(paused ? "Resume" : "Pause")}
         aria-pressed={paused}
         style={{ ...(phone ? {} : { height: "auto" }), ...(paused ? { background: T.lamp, color: T.lampInk, borderColor: "#ffc878" } : {}) }}
         onClick={() => (shopOpen ? setShopOpen(false) : setScreen(screen === "paused" ? "playing" : "paused"))}
@@ -887,7 +888,7 @@ const Game: React.FC = () => {
     </IconBtn>
     );
     const soundBtn = (
-    <IconBtn aria-label={muted ? "Sound is off: turn it on" : "Sound is on: turn it off"} aria-pressed={muted} style={phone ? undefined : { height: "auto" }} onClick={() => setMuted(!muted)}>
+    <IconBtn aria-label={tr(muted ? "Sound is off: turn it on" : "Sound is on: turn it off")} aria-pressed={muted} style={phone ? undefined : { height: "auto" }} onClick={() => setMuted(!muted)}>
         <SpeakerIcon off={muted} />
     </IconBtn>
     );
@@ -895,7 +896,7 @@ const Game: React.FC = () => {
         <MiniBar>
             {/* the thin strip on top: the difficulty of this run */}
             <div
-                aria-label="Difficulty"
+                aria-label={tr("Difficulty")}
                 style={{
                     height: BAR.strip,
                     lineHeight: BAR.strip + "px",
@@ -912,23 +913,23 @@ const Game: React.FC = () => {
                 }}
             >
                 {bedtime ? (
-                    <span title="Nothing can be lost here. The tower grows by itself, and after about half an hour it goes to sleep." style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        <span style={{ fontWeight: 700, color: "#a9b8e8" }}>{BEDTIME_NAME}</span>
-                        <span style={{ color: T.muted, fontWeight: 400 }}>{` · up to floor ${sim.floors - 1}`}</span>
+                    <span title={tr("Nothing can be lost here. The tower grows by itself, and after about half an hour it goes to sleep.")} style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <span style={{ fontWeight: 700, color: "#a9b8e8" }}>{tr(BEDTIME_NAME)}</span>
+                        <span style={{ color: T.muted, fontWeight: 400 }}>{" · " + tr("up to floor {0}", sim.floors - 1)}</span>
                     </span>
                 ) : (
-                <span title="The difficulty, the stage (one for every height of the tower) and its goal: get through to the night, with the bar at 50% or more for two stars, 75% for three" style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <span title={tr("The difficulty, the stage (one for every height of the tower) and its goal: get through to the night, with the bar at 50% or more for two stars, 75% for three")} style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {/* the difficulty first, in its own color, on a phone too */}
-                    <span style={{ fontWeight: 700, color: difficulty === "hard" ? T.alarm : difficulty === "easy" ? "#7fd39a" : T.text }}>{DIFFICULTIES[difficulty].name}</span>
+                    <span style={{ fontWeight: 700, color: difficulty === "hard" ? T.alarm : difficulty === "easy" ? "#7fd39a" : T.text }}>{tr(DIFFICULTIES[difficulty].name)}</span>
                     {" · "}
                     {stageName(hudDay)}
-                    <span style={{ color: T.muted, fontWeight: 400 }}>/{WEEK_DAYS}{phone ? "" : ` · up to floor ${topFloorOf(hudDay)}`}</span>
+                    <span style={{ color: T.muted, fontWeight: 400 }}>/{WEEK_DAYS}{phone ? "" : " · " + tr("up to floor {0}", topFloorOf(hudDay))}</span>
                     {" · "}
                     <span style={{ color: T.lamp }}>{goalText(g.satisfaction)}</span>
-                    {phone ? null : <span style={{ color: T.muted, fontWeight: 400 }}>{` · tower ★${g.stars}`}</span>}
+                    {phone ? null : <span style={{ color: T.muted, fontWeight: 400 }}>{" · " + tr("tower ★{0}", g.stars)}</span>}
                 </span>
                 )}
-                <span title="The name and the version of the game" style={{ color: T.muted, fontWeight: 400 }}>
+                <span title={tr("The name and the version of the game")} style={{ color: T.muted, fontWeight: 400 }}>
                     {GAME_NAME} v{VERSION}
                 </span>
             </div>
@@ -938,7 +939,7 @@ const Game: React.FC = () => {
                     <div style={{ display: "flex", flexDirection: "column", gap: SP[2], flex: "1 1 auto", minWidth: 0 }}>
                         <LabeledMeter flash={satFlash} calm={satCalm} style={{ flex: "none", width: "100%" }}>
                             <span className="label">
-                                <span>Satisfaction</span>
+                                <span>{tr("Satisfaction")}</span>
                                 <span>{Math.round(g.satisfaction)}%</span>
                             </span>
                             <MeterFill pct={g.satisfaction} color={satColor} />
@@ -958,7 +959,7 @@ const Game: React.FC = () => {
             {phone ? <MiniRow>
                 <LabeledMeter flash={satFlash} calm={satCalm}>
                     <span className="label">
-                        <span>Satisfaction</span>
+                        <span>{tr("Satisfaction")}</span>
                         <span>{Math.round(g.satisfaction)}%</span>
                     </span>
                     <MeterFill pct={g.satisfaction} color={satColor} />
@@ -976,7 +977,7 @@ const Game: React.FC = () => {
                     small
                     style={{ minWidth: 0, justifyContent: "space-between", padding: `0 ${SP[3]}px` }}
                     ready={affordableCount > 0}
-                    aria-label="Shop"
+                    aria-label={tr("Shop")}
                     onClick={() => (phone ? setShopOpen(true) : shopRef.current?.scrollTo({ top: 0, behavior: "smooth" }))}
                 >
                     {shopFace}
@@ -991,11 +992,11 @@ const Game: React.FC = () => {
     const hud = phone ? (
         <>
             {miniBar}
-            {lesson ? <CoachStrip>{lesson}</CoachStrip> : null}
+            {lesson ? <CoachStrip>{forTouch(tr(lesson))}</CoachStrip> : null}
             {shopOpen ? (
                 <SwipeSheet
                     onClose={() => setShopOpen(false)}
-                    title="Shop"
+                    title={tr("Shop")}
                     left={
                         <Display>
                             <CoinIcon size={20} gap={6} />
@@ -1010,7 +1011,7 @@ const Game: React.FC = () => {
                                     <FlaskIcon />
                                 </Btn>
                             ) : null}
-                            <IconBtn aria-label="Close the shop" style={{ width: 30, height: 30 }} onClick={() => setShopOpen(false)}>
+                            <IconBtn aria-label={tr("Close the shop")} style={{ width: 30, height: 30 }} onClick={() => setShopOpen(false)}>
                                 <CloseIcon />
                             </IconBtn>
                         </>
@@ -1029,12 +1030,12 @@ const Game: React.FC = () => {
                 <div style={{ position: "sticky", top: -SP[3], zIndex: PANEL.head, margin: `-${SP[3]}px -${SP[3]}px ${SP[2]}px`, padding: `${SP[2]}px ${SP[3]}px`, background: "rgba(24, 27, 33, 0.99)", borderBottom: `1px solid ${T.line}`, borderRadius: `${R.lg}px ${R.lg}px 0 0` }}>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", minHeight: 32 }}>
                         <div />
-                        <b style={{ fontSize: FS.lg, letterSpacing: "0.04em" }}>Shop</b>
+                        <b style={{ fontSize: FS.lg, letterSpacing: "0.04em" }}>{tr("Shop")}</b>
                         <div />
                     </div>
                     {/* under the title: what the shop is paid with (the coins and how fast they come) and how many things can be bought now */}
                     <div
-                        aria-label="Coins"
+                        aria-label={tr("Coins")}
                         style={{
                             display: "flex",
                             alignItems: "center",
@@ -1053,12 +1054,12 @@ const Game: React.FC = () => {
                 </div>
                 {shopList}
                 <Small style={{ marginTop: SP[3] }}>
-                    Click a broken car to call the engineer.
+                    {forTouch(tr("Click a broken car to call the engineer."))}
                     <br />
-                    Delivered {g.delivered} · score {g.score} · stairs taken {g.gaveUp}
-                    {g.delivered ? ` · average wait ${avgWait.toFixed(0)} s` : ""}
+                    {tr("Delivered {0} · score {1} · stairs taken {2}", g.delivered, g.score, g.gaveUp)}
+                    {g.delivered ? " · " + tr("average wait {0} s", avgWait.toFixed(0)) : ""}
                 </Small>
-                {lesson ? <Tip>{forTouch(lesson)}</Tip> : firstPlay.current && t < 10 ? <Tip>{forTouch(level.tip)}</Tip> : null}
+                {lesson ? <Tip>{forTouch(tr(lesson))}</Tip> : firstPlay.current && t < 10 ? <Tip>{forTouch(tr(level.tip))}</Tip> : null}
             </SidePanel>
         </>
     );
@@ -1077,11 +1078,11 @@ const Game: React.FC = () => {
             ) : null}
             {screen === "playing" && api.getSim().powerMs > 0 ? (
                 <PowerDim>
-                    <div>⚡ Power cut: the cars stand still until you click the fuse box on the ground floor, by the stairs.</div>
+                    <div>{forTouch(tr("⚡ Power cut: the cars stand still until you click the fuse box on the ground floor, by the stairs."))}</div>
                 </PowerDim>
             ) : null}
             <AmbientLife active={live} isNight={isNightNow} floors={sim.floors} />
-            <Toasts style={{ ["--roof-top" as string]: `calc(95vh - min(95vh - ${DESK_TOP}px, ${sim.floors * maxFloorPx(sim.floors) + 12}px) - 20px)` }}>
+            <Toasts style={{ ["--roof-top" as string]: `calc(var(--app-h) * 0.95 - min(var(--app-h) * 0.95 - ${DESK_TOP}px, ${sim.floors * maxFloorPx(sim.floors) + 12}px) - 20px)` }}>
                 {toasts.filter(x => heldId === null || x.id === heldId).map(x => (
                     <Toast
                         key={x.id}
@@ -1127,7 +1128,7 @@ const Game: React.FC = () => {
                 <WeekScreen
                     g={g}
                     progress={progress.current}
-                    harder={harderOf(g.diff) ? DIFFICULTIES[harderOf(g.diff) as Difficulty].name : null}
+                    harder={harderOf(g.diff) ? tr(DIFFICULTIES[harderOf(g.diff) as Difficulty].name) : null}
                     onNextWeek={() => {
                         const next = harderOf(g.diff) || g.diff;
                         setDifficultyState(next);
@@ -1143,7 +1144,7 @@ const Game: React.FC = () => {
             {SHOW_SEED && screen !== "menu" ? (
                 /* the developer version (or ?dev in the address): the number of this run, always in the lower right corner, over everything */
                 <div
-                    title="The seed of this run: add ?seed=this number to the address to play it again"
+                    title={tr("The seed of this run: add ?seed=this number to the address to play it again")}
                     style={{ position: "fixed", right: 4, bottom: 4, zIndex: PAGE.devBadge, padding: "2px 6px", borderRadius: 4, font: "11px/1.4 monospace", color: "#fff", background: "rgba(0, 0, 0, 0.7)", pointerEvents: "none" }}
                 >
                     #{run.current.plan.seed}

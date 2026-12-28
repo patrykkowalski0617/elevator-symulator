@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { effectText } from "../../game/tools";
-import { CATALOG, CATEGORIES, CatId, isSeen, stageOf } from "../../game/catalog";
+import { CATALOG, CATEGORIES, CatId, EGG_SCENE, EGG_TAB, isSeen, stageOf } from "../../game/catalog";
 import { DEMOS } from "../../game/demos";
 import { FACE_HINTS } from "../../game/faces";
 import { Progress } from "../../game/storage";
@@ -21,11 +21,25 @@ import { HEARABLE, SoundsPanel } from "./SoundsPanel";
 import { isHeard } from "../../game/sound";
 import { isDecember, setXmasOff, xmasOff, XmasButton } from "../xmas/Xmas";
 import { PANEL } from "../../layers";
+import { getLang, t, tn } from "../../i18n";
+import { eggOff, setEggOff } from "../../game/easteregg";
+
+/** the easter eggs of the player's language (none: there is no tab for them) */
+const eggCast = () => (getLang() === "pl" ? EGG_SCENE.cast : []);
 
 /** ". Salary: 8 / 16 coins a day" for what is paid every day of the clock */
 const feeText = (id: string): string => {
     const u = UPGRADES.find(x => x.id === id);
-    return u && u.fee ? ". " + FEE_WORD[u.feeKind || "subscription"] + ": " + u.fee.map(perDay).join(" / ") + " coins a day" : "";
+    if (!u || !u.fee) {
+        return "";
+    }
+    const fees = u.fee.map(perDay);
+    return ". " + tn(fees[fees.length - 1], "{0}: {1} coin a day", "{0}: {1} coins a day", t(FEE_WORD[u.feeKind || "subscription"]), fees.join(" / "));
+};
+
+const priceText = (id: string): string => {
+    const prices = UPGRADES.find(u => u.id === id)!.prices;
+    return tn(prices[prices.length - 1], "Price: {0} coin", "Price: {0} coins", prices.join(" / "));
 };
 
 const REVEAL_KEY = "lift-catalog-reveal-all";
@@ -34,7 +48,7 @@ const HEAD_H = 52; // the title with the close button
 const TABS_H = 44; // the height of the row of categories
 const TOP_H = HEAD_H + TABS_H; // all of it sticks to the top; the scene sticks below it
 // what an empty card says it is, by category
-const UNSEEN: { [cat: string]: string } = { xmas: "A guest", people: "A person", behaviours: "A behaviour", events: "An event", upgrades: "An upgrade", actions: "An action" };
+export const UNSEEN: { [cat: string]: string } = { xmas: "A guest", people: "A person", behaviours: "A behaviour", events: "An event", upgrades: "An upgrade", actions: "An action" };
 const allFaces = ALL_MOODS.filter(m => FACE_HINTS[m]);
 /** the cards of this category play a scene of the building next to the list (the people do not: their portraits move on the cards) */
 const hasScene = (cat: string): boolean => cat !== "people" && cat !== "behaviours" && cat !== "xmas"; // (Santa moves on his portrait, like the people)
@@ -43,11 +57,13 @@ const hasScene = (cat: string): boolean => cat !== "people" && cat !== "behaviou
 export const catalogLabel = (progress: Progress): string => {
     const seenFaces = allFaces.filter(m => progress.faces[m]).length;
     const entriesSeen = CATALOG.filter(e => e.cat !== "faces" && e.cat !== "xmas" && isSeen(e, progress.seen)).length;
-    return `${seenFaces + entriesSeen + HEARABLE.filter(isHeard).length}/${allFaces.length + CATALOG.filter(e => e.cat !== "xmas").length + HEARABLE.length}`;
+    const eggsSeen = eggCast().filter(e => isSeen(e, progress.seen)).length;
+    return `${seenFaces + entriesSeen + eggsSeen + HEARABLE.filter(isHeard).length}/${allFaces.length + CATALOG.filter(e => e.cat !== "xmas").length + eggCast().length + HEARABLE.length}`;
 };
 
 export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void }> = ({ progress, onClose }) => {
-    const [catTab, setCatTab] = useState<CatId | "sounds" | "glossary" | "weather">("people");
+    const [catTab, setCatTab] = useState<CatId | "sounds" | "glossary" | "weather" | "eggs">("people");
+    const [noEgg, setNoEgg] = useState(eggOff);
     // development only: show every card as if it had been met (remembered between visits)
     const [revealAll, setRevealAllState] = useState<boolean>(() => IS_DEV && window.localStorage.getItem(REVEAL_KEY) === "1");
     const setRevealAll = (on: boolean) => {
@@ -93,18 +109,18 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
     }, [catTab]);
     return (
         <Overlay full onClick={() => onClose()}>
-            <Card ref={cardRef} onClick={e => e.stopPropagation()} style={{ maxWidth: wide ? 1180 : 680, paddingTop: 0, height: "100vh" /* always as tall as the window allows (max-height of the card caps it): never changes with the category */ }}>
+            <Card ref={cardRef} onClick={e => e.stopPropagation()} style={{ maxWidth: wide ? 1180 : 680, paddingTop: 0, height: "var(--app-h)" /* always as tall as the window allows (max-height of the card caps it): never changes with the category */ }}>
                 {/* no padding above the card: the scene below sticks to its very top edge, so nothing can scroll by above it */}
                 {/* the title with the close button and the categories (one row that scrolls sideways) stay at the top; the scene sticks right below */}
                 <div style={{ position: "sticky", top: 0, zIndex: PANEL.stickyTop, background: "rgb(23, 26, 31)", margin: `0 -${SP[1]}px`, padding: `0 ${SP[1]}px` }}>
                 <div style={{ height: HEAD_H, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <h2 style={{ margin: 0 }}>Catalog</h2>
+                    <h2 style={{ margin: 0 }}>{t("Catalog")}</h2>
                     {IS_DEV ? (
-                        <Check checked={revealAll} onChange={setRevealAll} title="Development only" style={{ marginLeft: "auto", marginRight: SP[3], fontSize: FS.sm, color: T.muted }}>
-                            Reveal all
+                        <Check checked={revealAll} onChange={setRevealAll} title={t("Development only")} style={{ marginLeft: "auto", marginRight: SP[3], fontSize: FS.sm, color: T.muted }}>
+                            {t("Reveal all")}
                         </Check>
                     ) : null}
-                    <IconBtn aria-label="Close the catalog" onClick={() => onClose()}>
+                    <IconBtn aria-label={t("Close the catalog")} onClick={() => onClose()}>
                         ✕
                     </IconBtn>
                 </div>
@@ -128,17 +144,22 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                             onClick={() => setCatTab(c.id)}
                         >
                             {c.id === "xmas" ? <XmasButton /> : null}
-                            {c.name}
+                            {t(c.name)}
                         </Btn>
                     ))}
+                    {eggCast().length ? (
+                        <Btn small primary={catTab === "eggs"} style={{ flex: "none" }} onClick={() => setCatTab("eggs")}>
+                            {EGG_TAB}
+                        </Btn>
+                    ) : null}
                     <Btn small primary={catTab === "weather"} style={{ flex: "none" }} onClick={() => setCatTab("weather")}>
-                        Weather
+                        {t("Weather")}
                     </Btn>
                     <Btn small primary={catTab === "glossary"} style={{ flex: "none" }} onClick={() => setCatTab("glossary")}>
-                        Glossary
+                        {t("Glossary")}
                     </Btn>
                     <Btn small primary={catTab === "sounds"} style={{ flex: "none" }} onClick={() => setCatTab("sounds")}>
-                        Sounds
+                        {t("Sounds")}
                     </Btn>
                 </Row>
                 </div>
@@ -151,10 +172,34 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                         }}
                         style={{ marginTop: SP[3] }}
                     >
-                        Turn off the Christmas mode
+                        {t("Turn off the Christmas mode")}
                     </Check>
                 ) : null}
-                {catTab === "weather" ? (
+                {catTab === "eggs" ? (
+                    // one box to a scene: its people with their names, and the switch that turns it off
+                    <Faces style={{ gridTemplateColumns: "minmax(0, 420px)", marginTop: SP[3] }}>
+                        <FaceCard seen>
+                            <b>{EGG_SCENE.title}</b>
+                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: SP[2], margin: `${SP[3]}px 0` }}>
+                                {eggCast().map(e => (
+                                    <div key={e.id}>
+                                        <Portrait id={e.id} known={knownEntry(e)} />
+                                        <b>{knownEntry(e) ? e.name : <Veil />}</b>
+                                    </div>
+                                ))}
+                            </div>
+                            <Check
+                                checked={noEgg}
+                                onChange={on => {
+                                    setEggOff(on);
+                                    setNoEgg(on);
+                                }}
+                            >
+                                {EGG_SCENE.off}
+                            </Check>
+                        </FaceCard>
+                    </Faces>
+                ) : catTab === "weather" ? (
                     <WeatherPanel stickTop={TOP_H} wide={wide} />
                 ) : catTab === "glossary" ? (
                     <GlossaryPanel />
@@ -163,8 +208,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                 ) : catTab === "faces" ? (
                     <>
                         <Small style={{ marginTop: SP[2] }}>
-                            Faces you have seen: {seen.length}/{allFaces.length}. Every new
-                            face lands here by itself. The gray ones are still hiding.
+                            {t("Faces you have seen: {0}/{1}. Every new face lands here by itself. The gray ones are still hiding.", seen.length, allFaces.length)}
                         </Small>
                         <Faces>
                             {allFaces.map(m => {
@@ -172,8 +216,8 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                 return (
                                     <FaceCard key={m} seen={known}>
                                         <div className="face">{FACES[m]}</div>
-                                        <b>{known ? FACE_HINTS[m].name : <Veil />}</b>
-                                        <div>{forTouch(FACE_HINTS[m].hint)}</div>
+                                        <b>{known ? t(FACE_HINTS[m].name) : <Veil />}</b>
+                                        <div>{forTouch(t(FACE_HINTS[m].hint))}</div>
                                     </FaceCard>
                                 );
                             })}
@@ -214,7 +258,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                               }
                                     }
                                 >
-                                    <b style={{ display: "block", marginBottom: SP[1] }}>{shown(chosen).name}</b>
+                                    <b style={{ display: "block", marginBottom: SP[1] }}>{t(shown(chosen).name)}</b>
                                     <DemoStage key={chosen.id} demo={DEMOS[chosen.id]} />
                                 </div>
                             ) : null;
@@ -224,9 +268,9 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                             {(() => {
                                 const inTab = CATALOG.filter(e => e.cat === catTab);
                                 const word = ({ people: "People", behaviours: "Behaviours", events: "Events", upgrades: "Upgrades", actions: "Actions" } as { [cat: string]: string })[catTab] || "Entries";
-                                return `${word} you have seen: ${inTab.filter(knownEntry).length}/${inTab.length}. `;
+                                return t("{0} you have seen: {1}/{2}.", t(word), inTab.filter(knownEntry).length, inTab.length) + " ";
                             })()}
-                            Whatever you meet lands here by itself. The faded cards are still a secret!
+                            {t("Whatever you meet lands here by itself. The faded cards are still a secret!")}
                         </Small>
                         <Faces style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))" }}>
                             {/* what the player has seen first; the rest are faded cards, nothing is told about them */}
@@ -248,20 +292,20 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                         }}
                                     >
                                         {e.cat === "people" || e.cat === "behaviours" || e.cat === "xmas" ? <Portrait id={e.id} known={known} /> : null}
-                                        <b>{known ? shown(e).name : <Veil />}</b>
+                                        <b>{known ? t(shown(e).name) : <Veil />}</b>
                                         <div style={{ margin: `${SP[1]}px 0` }}>
-                                            {known ? forTouch(shown(e).text) : e.hint ? <i>{forTouch(e.hint)}</i> : `${UNSEEN[e.cat] || "Something"} you have not seen yet.`}
+                                            {known ? forTouch(t(shown(e).text)) : e.hint ? <i>{forTouch(t(e.hint))}</i> : t("{0} you have not seen yet.", t(UNSEEN[e.cat] || "Something"))}
                                         </div>
                                         {known ? (
                                         <div style={{ color: T.lamp }}>
                                             {e.cat === "upgrades" && UPGRADES.some(u => u.id === e.id)
-                                                ? `Price: ${UPGRADES.find(u => u.id === e.id)!.prices.join(" / ")} coins` + feeText(e.id)
-                                                : forTouch(e.where)}
+                                                ? priceText(e.id) + feeText(e.id)
+                                                : forTouch(t(e.where))}
                                         </div>
                                         ) : null}
                                         {e.chance && known ? (
                                             <div style={{ color: T.info, marginTop: SP[1] }}>
-                                                Chance: {forTouch(e.chance)}
+                                                {t("Chance:")} {forTouch(t(e.chance))}
                                             </div>
                                         ) : null}
                                         {known && effectText(e.id) ? (
@@ -269,7 +313,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                         ) : null}
                                         {known && DEMOS[e.id] ? (
                                             <div style={{ color: T.info, marginTop: SP[1] }}>
-                                                {picked ? (wide ? "Playing on the left" : "Playing above") : "Watch"}
+                                                {t(picked ? (wide ? "Playing on the left" : "Playing above") : "Watch")}
                                             </div>
                                         ) : null}
                                     </FaceCard>

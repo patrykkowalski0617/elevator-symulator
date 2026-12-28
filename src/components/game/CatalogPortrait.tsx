@@ -1,5 +1,6 @@
 import React from "react";
 import styled, { css } from "styled-components";
+import { EggLook } from "../egg/EggLook";
 import { keyframes } from "../../style_mixin/keyframes";
 import { FACES, EXTRAS } from "../stickman/StickMan";
 import { INK } from "../../layout";
@@ -9,6 +10,7 @@ import { Attrs } from "../stickman/Attrs";
 import { ChargePhone, Socket, StickManStyled, StickManHead, Gear, PhoneHeld, PatienceBox, PatienceBar, Cheers, FartCloud, PartyHat, HeadGear, DogPet, Woof, Headphones, MusicNotes, Thermos, ThermosHolder, ShoppingBags, ParcelBox, FlatCap, PaintKit, Hat } from "../stickman/StickManStyled";
 import { BucketHand, CanKit, MopKit } from "../floor/scenes";
 import { PizzaBoxes, Helmet, Bike, Pajamas, NightCap, PlumberKit, PlumberCap, HandArm, Overalls, CatPet, catImg } from "../stickman/NewLooks";
+import { t } from "../../i18n";
 
 // A still portrait of a kind of guest for the catalog card. The body, the face and the gear are the building's own pieces, and what makes the
 // character recognisable (hat, glasses, flag, lollipop, ...) comes from the same table as in the building (stickman/Attrs.tsx): the portrait,
@@ -129,6 +131,9 @@ const GUEST = "#3f7fb7";
 const OTHER = lively(floorColor({ numberOfFloors: 7, floorNumber: 3 }));
 const FIGURES: { [id: string]: Figure[] } = {
     guest: [{ move: "sway", color: GUEST, face: FACES.calm, bar: true }],
+    // the two of the easter egg: photographs for faces (egg/EggLook.tsx)
+    egg1: [{ move: "sway", color: "#23262e", face: "", head: <EggLook who={1} /> }],
+    egg2: [{ move: "sway", color: "#6b7230", face: "", head: <EggLook who={2} /> }],
     vip: [{ move: "slow", color: "#3d4352", face: FACES.calm, attr: "vip" }],
     late: [{ move: "run", color: GUEST, face: FACES.rushing, mood: "rushing", attr: "late" }],
     wheelchair: [{ move: "slow", color: GUEST, face: FACES.calm, gear: "wheelchair" }],
@@ -341,7 +346,7 @@ export const Portrait: React.FC<{ id: string; known: boolean; compact?: boolean 
     // a tile of the sounds tab does not move: every animation is held on one frame (STILL_AT: the moment of the loop that says most), and the
     // dog is caught in mid-bark
     const still = !!compact;
-    const people = still && id === "dogwalker" ? [{ ...FIGURES[id][0], head: (<><HeadGear gear="bucket" /><DogPet barking><s /><Woof>Woof!</Woof></DogPet></>) }] : FIGURES[id];
+    const people = still && id === "dogwalker" ? [{ ...FIGURES[id][0], head: (<><HeadGear gear="bucket" /><DogPet barking><s /><Woof>{t("Woof!")}</Woof></DogPet></>) }] : FIGURES[id];
     if (!people) {
         return null;
     }

@@ -60,6 +60,7 @@ export const BUILDING = {
     speech: 12, // the bubbles: SPEECH_SPAN layers from here, and then SPEECH_PRIORITY_SPAN for a quarrel
     dogWalker: 13,
     star: 13, // "a car is on its way"
+    eggBubble: 37, // the bubble of the easter egg: over the other bubbles
     snowdrift: 38,
     newFloor: 39, // a new floor coming down from the sky onto the roof (FloorDrop), in front of the roof
     repairing: 40 // the engineer in front of the broken car

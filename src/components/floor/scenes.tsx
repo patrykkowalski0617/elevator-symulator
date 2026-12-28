@@ -11,6 +11,7 @@ import { StickManStyled, StickManHead, Hat, PaintKit, FlatCap, HeadGear, Gear, S
 import { lookFor } from "../../game/variety";
 import { BUILDING, PERSON } from "../../layers";
 import { ART, bucketArt, mopArt, svgBox } from "../../style_mixin/art";
+import { t } from "../../i18n";
 
 // SMALL SCENES IN THE BUILDING. A few of the little surprises (game/curiosities.ts) happen in the building itself: a lamp burns out
 // and somebody changes it, somebody opens a window (and somebody else closes it a minute later), somebody paints the stair railing
@@ -1084,7 +1085,7 @@ export const StairScene: React.FC<{ scene: FloorScene["active"]; paintColor: str
     // (the cleaner climbs as himself, over the building: Cleaner.tsx)
     return (
         <>
-            {wet ? <WetPaint>Wet paint</WetPaint> : null}
+            {wet ? <WetPaint>{t("Wet paint")}</WetPaint> : null}
             {/* the coat that is there (it stays under the brush of the next one) */}
             {paintColor ? (
                 <PaintRail done flip={flip} s={DUR.painter} key="done">

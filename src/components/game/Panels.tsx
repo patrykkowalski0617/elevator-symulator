@@ -4,6 +4,7 @@ import { play } from "../../game/sound";
 import { SP, FS } from "./theme";
 import { forTouch, isTouch } from "../../screen";
 import { CURIOSITIES } from "../../game/curiosities";
+import { EGG_LAB_LABEL, eggPossible } from "../../game/easteregg";
 import { GameApiContext } from "../../context";
 import { expressCarId, PRIORITY_CD_MS, Sim } from "../../simulation/engine";
 import { FEE_WORD, feeOf, perDay, GameState, carsNeeded, nextText, priceOf, UPGRADES } from "../../game/game";
@@ -15,6 +16,7 @@ import { carLimit } from "./shared";
 import { SEASONS, WEATHERS } from "../../game/weather";
 import { setWeatherLab, useWeatherLab } from "../../game/weatherStore";
 import { isGift } from "../../game/bedtime";
+import { t, tn } from "../../i18n";
 
 type Api = React.ContextType<typeof GameApiContext>;
 export type ToastFn = (text: string, tone: string) => void;
@@ -53,10 +55,10 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn; teach: 
                 state={sim.priority ? "busy" : charging ? "charging" : "ready"}
                 fill={sim.priority ? 1 : 1 - sim.priorityCd / PRIORITY_CD_MS}
                 flash={flash}
-                title={forTouch("Right-click a floor to send a car there as soon as possible")}
+                title={forTouch(t("Right-click a floor to send a car there as soon as possible"))}
             >
                 {sim.priority || charging ? <LockIcon size={11} /> : <SendIcon size={11} />}
-                <span>{sim.priority ? `Car ${sim.priority.car + 1} coming` : charging ? `Send in ${Math.ceil(sim.priorityCd / 1000)} s` : teach ? (isTouch() ? "Hold a floor" : "Right-click") : "Send ready"}</span>
+                <span>{sim.priority ? t("Car {0} coming", sim.priority.car + 1) : charging ? t("Send in {0} s", Math.ceil(sim.priorityCd / 1000)) : teach ? t(isTouch() ? "Hold a floor" : "Right-click") : t("Send ready")}</span>
             </SendStatus>
         );
     }
@@ -68,16 +70,16 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn; teach: 
                     charging={charging}
                     flash={flash}
                     fill={sim.priority ? 1 : 1 - sim.priorityCd / PRIORITY_CD_MS}
-                    title="Right-click (on a phone: press and hold) a floor to send a car there as soon as possible"
+                    title={t("Right-click (on a phone: press and hold) a floor to send a car there as soon as possible")}
                     onClick={() =>
                         sim.priority || charging
                             ? window.dispatchEvent(new CustomEvent(SKILL_WAIT_EVENT))
-                            : toast(forTouch("Right-click a floor to send a car there as soon as possible."), "surge")
+                            : toast(forTouch(t("Right-click a floor to send a car there as soon as possible.")), "surge")
                     }
                 >
                     <span>
                         {sim.priority || charging ? <LockIcon size={13} /> : <SendIcon size={13} />}
-                        {sim.priority ? `In use: car ${sim.priority.car + 1} on its way` : charging ? `Wait ${Math.ceil(sim.priorityCd / 1000)} s` : !teach ? "Send a car" : forTouch("Right-click a floor to send a car")}
+                        {sim.priority ? t("In use: car {0} on its way", sim.priority.car + 1) : charging ? t("Wait {0} s", Math.ceil(sim.priorityCd / 1000)) : !teach ? t("Send a car") : forTouch(t("Right-click a floor to send a car"))}
                     </span>
                 </CarChip>
             ) : null}
@@ -85,11 +87,11 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn; teach: 
                 <CarChip
                     holding={false}
                     fill={0}
-                    title="Click the doors of the express car on a floor to switch that stop on or off. The bar over the doors is the demand there."
-                    onClick={() => toast(forTouch("Click the doors of the express car on a floor to switch that stop on or off. The bar over them is how many people would ride it."), "surge")}
+                    title={forTouch(t("Click the doors of the express car on a floor to switch that stop on or off. The bar over the doors is the demand there."))}
+                    onClick={() => toast(forTouch(t("Click the doors of the express car on a floor to switch that stop on or off. The bar over them is how many people would ride it.")), "surge")}
                 >
                     <span>
-                        <b style={{ color: "#ff8a7a" }}>Express</b> · {forTouch("click its doors")}
+                        <b style={{ color: "#ff8a7a" }}>{t("Express")}</b> · {forTouch(t("click its doors"))}
                     </span>
                 </CarChip>
             ) : null}
@@ -98,19 +100,19 @@ export const Chips: React.FC<{ sim: Sim; phone: boolean; toast: ToastFn; teach: 
 };
 
 /** the shop: everything that can be bought, with its price */
-export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; plan: RunPlan; t: number; onBuy: (id: string) => void }> = ({ g, cars, floors, plan, t, onBuy }) => (
+export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; plan: RunPlan; t: number; onBuy: (id: string) => void }> = ({ g, cars, floors, plan, t: time, onBuy }) => (
         <Shop>
-            <Title className="shop-title">Shop</Title>
+            <Title className="shop-title">{t("Shop")}</Title>
             {feeOf(g.bought, floors) > 0 ? (
-                <Payroll title="Salaries and subscriptions are paid every day of the clock on the wall, out of the rent, and they grow with the tower (18% for every floor above floor 4). The number next to your coins already has them taken off.">
-                    <span>Salaries and subscriptions</span>
-                    <b>−{perDay(feeOf(g.bought, floors))} / day</b>
+                <Payroll title={t("Salaries and subscriptions are paid every day of the clock on the wall, out of the rent, and they grow with the tower (18% for every floor above floor 4). The number next to your coins already has them taken off.")}>
+                    <span>{t("Salaries and subscriptions")}</span>
+                    <b>−{perDay(feeOf(g.bought, floors))} {t("/ day")}</b>
                 </Payroll>
             ) : null}
-            {UPGRADES.filter(up => (g.bought[up.id] || 0) > 0 || isOpen(plan, up, 0, t)).map(up => {
+            {UPGRADES.filter(up => (g.bought[up.id] || 0) > 0 || isOpen(plan, up, 0, time)).map(up => {
                 // a thing that has been on the shelf never leaves it: when its next level is not in the shop yet (or cars are missing), the shelf says so
                 const have = g.bought[up.id] || 0;
-                const later = have < up.prices.length && !isOpen(plan, up, have, t);
+                const later = have < up.prices.length && !isOpen(plan, up, have, time);
                 const price = later || isGift(up.id) ? null : priceOf(g, up, cars, carLimit(), floors);
                 const levels = up.prices.length;
                 return (
@@ -121,10 +123,10 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
                         onClick={() => onBuy(up.id)}
                     >
                         <div className="name">
-                            <span>{up.name}</span>
+                            <span>{t(up.name)}</span>
                             {price === null ? (
                                 <span className="price plain">
-                                    {have >= levels ? "Complete" : isGift(up.id) ? "Free" : later ? "With next floor" : up.id === "express" || up.id === "service" ? `Needs ${carsNeeded(g.bought, up.id)} cars` : "Needs 2 cars"}
+                                    {have >= levels ? t("Complete") : isGift(up.id) ? t("Free") : later ? t("With next floor") : up.id === "express" || up.id === "service" ? t("Needs {0} cars", carsNeeded(g.bought, up.id)) : t("Needs 2 cars")}
                                 </span>
                             ) : (
                                 <span className="price">
@@ -133,19 +135,19 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
                                 </span>
                             )}
                         </div>
-                        <div className="text">{isGift(up.id) && have < up.prices.length ? "It plays already, and later tonight it slows down by itself. " : ""}{nextText(up, have)}</div>
+                        <div className="text">{isGift(up.id) && have < up.prices.length ? t("It plays already, and later tonight it slows down by itself.") + " " : ""}{t(nextText(up, have))}</div>
                         {up.fee && (price !== null || have > 0 || have < levels) ? (
                             <div className={"fee " + up.feeKind}>
-                                <b>{FEE_WORD[up.feeKind || "subscription"]}</b>
+                                <b>{t(FEE_WORD[up.feeKind || "subscription"])}</b>
                                 <span>
                                     {have >= levels
-                                        ? `${perDay(up.fee[levels - 1])} coins a day (all levels bought), paid out of the rent`
-                                        : `${have > 0 ? `rises from ${perDay(up.fee[have - 1])} to ${perDay(up.fee[have])}` : `${perDay(up.fee[0])}`} coins a day, paid out of the rent`}
+                                        ? tn(perDay(up.fee[levels - 1]), "{0} coin a day (all levels bought), paid out of the rent", "{0} coins a day (all levels bought), paid out of the rent", perDay(up.fee[levels - 1]))
+                                        : have > 0 ? tn(perDay(up.fee[have]), "rises from {0} to {1} coin a day, paid out of the rent", "rises from {0} to {1} coins a day, paid out of the rent", perDay(up.fee[have - 1]), perDay(up.fee[have])) : tn(perDay(up.fee[0]), "{0} coin a day, paid out of the rent", "{0} coins a day, paid out of the rent", perDay(up.fee[0]))}
                                 </span>
                             </div>
                         ) : null}
                         {levels > 1 ? (
-                            <div className="pips" title={`Level ${have} of ${levels}`}>
+                            <div className="pips" title={t("Level {0} of {1}", have, levels)}>
                                 {Array.from({ length: levels }, (_, i) => (
                                     <span key={i} className={i < have ? "pip on" : "pip"} />
                                 ))}
@@ -154,10 +156,10 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
                     </ShopItem>
                 );
             })}
-            {UPGRADES.some(up => !isUnlocked(plan, up.id, t)) ? (
+            {UPGRADES.some(up => !isUnlocked(plan, up.id, time)) ? (
                 <Locked>
                     <LockIcon size={13} />
-                    More arrives in the shop as the run goes on.
+                    {t("More arrives in the shop as the run goes on.")}
                 </Locked>
             ) : null}
         </Shop>
@@ -237,6 +239,7 @@ export const TestLab: React.FC<{
             <LabChips>
                 {LAB_GUEST_CHIPS.map(([id, label]) => chip(id, label, () => launch(id)))}
             </LabChips>
+            {eggPossible() ? <LabChips>{chip("easteregg", EGG_LAB_LABEL, () => onSurprise("easteregg"))}</LabChips> : null}
             <h3>Weather</h3>
             <Small style={{ marginBottom: SP[2] }}>
                 Any weather in any season, at once (the plan of the run is off while one is picked). ☐ ticks what you have looked at.

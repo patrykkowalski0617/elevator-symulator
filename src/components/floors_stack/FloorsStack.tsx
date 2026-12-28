@@ -148,7 +148,7 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
         get(0).lamp = true;
     }
     // the concierge on the stairs
-    if (sim.concierge && side === "left") {
+    if (sim.concierge && !sim.egg && side === "left") {
         const fl = Math.min(sim.floors - 1, Math.floor(sim.concierge.pos + 1e-6));
         get(fl).concierge = { frac: Math.max(0, sim.concierge.pos - fl), waving: sim.concierge.waveMs > 0 };
     }

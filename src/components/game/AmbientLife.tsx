@@ -9,6 +9,7 @@ import { currentWeather } from "../../game/weatherStore";
 import { BAR, SP } from "./theme";
 import { PAGE, PREVIEW } from "../../layers";
 import { Hotspot } from "../ui";
+import { t as tr } from "../../i18n";
 
 // Fillers of the sky: the empty space above a low building. They are no surprises (the surprise scheduler never draws them): the game
 // launches one on its own timer while the building is low (see fillerPlan in useHeartbeat), and every one of them flies above the roof,
@@ -226,7 +227,7 @@ export const pickAmbient = (night: boolean, r: number): Thing["kind"] => {
 const look = (t: Thing, left: boolean) => {
     const bird = (n: number) => (
         <b key={n} style={{ transform: left ? "scaleX(-1)" : undefined }}>
-            <u className="flap" style={{ animationDelay: n * 60 + "ms" }}><img className="emo" src={emojiSrc("own-bird")} alt="bird" draggable={false} /></u>
+            <u className="flap" style={{ animationDelay: n * 60 + "ms" }}><img className="emo" src={emojiSrc("own-bird")} alt={tr("bird")} draggable={false} /></u>
         </b>
     );
     switch (t.kind) {

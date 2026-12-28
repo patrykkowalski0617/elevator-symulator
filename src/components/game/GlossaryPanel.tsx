@@ -2,9 +2,10 @@ import React from "react";
 import { FaceCard, Faces, Small } from "./GameStyled";
 import { SP } from "./theme";
 import { forTouch } from "../../screen";
+import { t } from "../../i18n";
 
 // the words on the screen, explained: what each number means and where it comes from
-const TERMS: { name: string; text: string }[] = [
+export const TERMS: { name: string; text: string }[] = [
     {
         name: "Coins and “+20/day”",
         text: "Your piggy bank, and how fast it fills up each day: rent minus electricity, salaries and subscriptions. Rides pay extra. Red: you are losing money."
@@ -57,12 +58,12 @@ const TERMS: { name: string; text: string }[] = [
 
 export const GlossaryPanel: React.FC = () => (
     <>
-        <Small style={{ marginTop: SP[2] }}>The words on the screen, explained.</Small>
+        <Small style={{ marginTop: SP[2] }}>{t("The words on the screen, explained.")}</Small>
         <Faces style={{ gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}>
-            {TERMS.map(t => (
-                <FaceCard key={t.name} seen style={{ textAlign: "left" }}>
-                    <b>{t.name}</b>
-                    <div style={{ margin: `${SP[1]}px 0` }}>{forTouch(t.text)}</div>
+            {TERMS.map(term => (
+                <FaceCard key={term.name} seen style={{ textAlign: "left" }}>
+                    <b>{t(term.name)}</b>
+                    <div style={{ margin: `${SP[1]}px 0` }}>{forTouch(t(term.text))}</div>
                 </FaceCard>
             ))}
         </Faces>

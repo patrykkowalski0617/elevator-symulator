@@ -6,5 +6,6 @@ export { Slider, SliderField } from "./Slider";
 export { Select } from "./Select";
 export { TextField } from "./TextField";
 export { Check } from "./Check";
+export { LanguageSwitch } from "./LanguageSwitch";
 export { LampRow } from "./Lamps";
 export { uiFont, focusRing } from "./base";

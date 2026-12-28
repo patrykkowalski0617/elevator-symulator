@@ -20,6 +20,7 @@ import { DOOR_TOP } from "../cabin";
 import { callCar } from "../../game/uievents";
 import { play } from "../../game/sound";
 import { expressLineOf, expressStops, expressDemand, toggleExpressStop } from "../../simulation/engine";
+import { t } from "../../i18n";
 
 type ShaftProps = {
     numberOfCars: number;
@@ -83,7 +84,7 @@ const DoorRow = React.memo(
                         <Burst key={expressFlash} glow="[data-xglow]" />
                     </div>
                 ) : null}
-                {express ? <DemandBar level={Math.min(8, demand)} hot={demand >= 4} title={`${demand} people would ride the express car to or from this floor`} /> : null}
+                {express ? <DemandBar level={Math.min(8, demand)} hot={demand >= 4} title={t("{0} people would ride the express car to or from this floor", demand)} /> : null}
             </DoorCell>
         );
     }

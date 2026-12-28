@@ -7,6 +7,7 @@ import { Small } from "./GameStyled";
 import { Btn, Segmented } from "../ui";
 import { PlayIcon } from "./icons";
 import { FS, R, SP, T } from "./theme";
+import { t } from "../../i18n";
 
 // The babble of the people: every press plays another conversation (a joke or a chat from the line) between two voices, one on each side.
 // "Again" plays the same one, so that the two voices can be compared on the same words: "Pixienglish" (English said sound by sound, voice.ts)
@@ -14,7 +15,7 @@ import { FS, R, SP, T } from "./theme";
 const ALL = [...JOKES, ...CHATS];
 
 /** what the player is told about each voice */
-const ABOUT = {
+export const ABOUT = {
     new: "The voice of the game: the words of the bubble said the way English sounds, by a little cartoon mouth.",
     old: "Pure cartoon squeaks: no English in it at all."
 };
@@ -113,27 +114,27 @@ export const VoiceDemo: React.FC = () => {
                 <Segmented style={{ width: 240 }}>
                     {(["new", "old"] as const).map(w => (
                         <button key={w} className={which === w ? "on" : ""} onClick={() => setWhich(w)}>
-                            {w === "new" ? "Pixienglish" : "Squeakish"}
+                            {t(w === "new" ? "Pixienglish" : "Squeakish")}
                         </button>
                     ))}
                 </Segmented>
                 <Btn small onClick={() => next()}>
-                    <PlayIcon /> Another conversation
+                    <PlayIcon /> {t("Another conversation")}
                 </Btn>
                 <Btn small onClick={() => next(true)} disabled={last.current < 0}>
-                    Again
+                    {t("Again")}
                 </Btn>
             </Controls>
-            <Small style={{ marginTop: SP[2], color: T.dim }}>{ABOUT[which]}</Small>
+            <Small style={{ marginTop: SP[2], color: T.dim }}>{t(ABOUT[which])}</Small>
             <Talk>
                 {shown.length ? (
                     shown.map((s, k) => (
                         <Bubble key={k} $right={s.who === 1} $laugh={s.who === 2}>
-                            {s.text}
+                            {t(s.text)}
                         </Bubble>
                     ))
                 ) : (
-                    <Small style={{ color: T.dim, margin: "auto", textAlign: "center" }}>Press “Another conversation” to listen.</Small>
+                    <Small style={{ color: T.dim, margin: "auto", textAlign: "center" }}>{t("Press “Another conversation” to listen.")}</Small>
                 )}
             </Talk>
         </Card>

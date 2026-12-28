@@ -35,6 +35,7 @@ import {
     Sim,
     SimEvent
 } from "../simulation/engine";
+import { stepEgg } from "../game/easteregg";
 
 interface IContextProps {
     // read-only picture of the simulation, refreshed every frame
@@ -121,6 +122,7 @@ const ShaftContextProvider = (props: { children: React.ReactNode; demo?: boolean
             last = now;
             if (!pausedRef.current) {
                 step(simRef.current, dt);
+                stepEgg(simRef.current, dt);
                 const every = Math.min(MAX_REFRESH_MS, Math.max(MIN_REFRESH_MS, cost * 2));
                 // 4 ms of slack: a frame that comes a hair early is not skipped (that would make 33 ms into 50)
                 if (now - lastDraw >= every - 4) {

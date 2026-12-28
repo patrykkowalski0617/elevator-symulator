@@ -15,6 +15,9 @@ import { isDown, expressLineOf, serviceCarId, moodOf, cabinButtons, kidButtons, 
 import StickManSet from "../stickman_set/StickManSet";
 import { Burst, useRise } from "../floor/Burst";
 import { BUILDING, CABIN } from "../../layers";
+import { t } from "../../i18n";
+import { EggSpeech } from "../egg/EggSpeech";
+import { eggTalker } from "../../game/easteregg";
 
 type CarProps = { numberOfFloors: number; carId: number };
 
@@ -117,7 +120,7 @@ const RiderSpeech = ({
         >
             <Above style={{ marginBottom: 4 }}>
                 {EXTRAS[mood] ? <MoodBubble>{EXTRAS[mood]}</MoodBubble> : null}
-                {talk ? <Say data-say={id} style={sayEdge(id)}>{talk}</Say> : null}
+                {talk ? <Say data-say={id} style={sayEdge(id)}>{t(talk)}</Say> : null}
             </Above>
         </div>
     );
@@ -157,11 +160,11 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
     const calling = car.oos && !car.asleep && callFlash > 0 && callShown !== callFlash;
     const sign = !car.tech
         ? car.called
-            ? "ENGINEER CALLED"
-            : "CLICK: CALL ENGINEER"
+            ? t("ENGINEER CALLED")
+            : t("CLICK: CALL ENGINEER")
         : tech && tech.state === "repairing"
-        ? "REPAIR IN PROGRESS"
-        : "ENGINEER ON THE WAY";
+        ? t("REPAIR IN PROGRESS")
+        : t("ENGINEER ON THE WAY");
 
     // 0..1 over three parts: the engineer arrives, climbs, repairs
     let repairV = 0;
@@ -196,7 +199,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
             <CabLight />
             {hereFlash > 0 ? <HereGlow key={hereFlash} /> : null}
             {car.stinkMs > 0 ? <Stink style={{ opacity: Math.min(1, car.stinkMs / 3500) }}><i /><i /><i /></Stink> : null}
-            <ButtonPanel title="Floor buttons" prank={pranked.length > 0}>
+            <ButtonPanel title={t("Floor buttons")} prank={pranked.length > 0}>
                 {Array.from({ length: Math.ceil(numberOfFloors / 3) * 3 }, (_, n) => {
                     // the highest floors on top, three to a row
                     const row = Math.ceil(numberOfFloors / 3) - 1 - Math.floor(n / 3);
@@ -223,7 +226,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                 })}
             </ButtonPanel>
             {sim.perks.speed > 0 ? (
-                <SpeedMarks title="High-speed drives">
+                <SpeedMarks title={t("High-speed drives")}>
                     {"›".repeat(sim.perks.speed)}
                     {speedFlash > 0 ? <Burst key={speedFlash} glow="<[data-glow]" /> : null}
                 </SpeedMarks>
@@ -233,10 +236,10 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                     <Burst key={expressFlash} glow="[data-glow]" />
                 </div>
             ) : null}
-            {car.oos && !car.asleep && !down ? <ExpressTag style={{ background: "#e0a020", color: "#222", top: "auto", bottom: 0 }}>LAST TRIP</ExpressTag> : null}
+            {car.oos && !car.asleep && !down ? <ExpressTag style={{ background: "#e0a020", color: "#222", top: "auto", bottom: 0 }}>{t("LAST TRIP")}</ExpressTag> : null}
             {carId === serviceCarId(sim) && !car.oos ? (
                 <ExpressTag data-sglow style={{ background: "#f2b705", color: "#222" }}>
-                    SERVICE
+                    {t("SERVICE")}
                 </ExpressTag>
             ) : null}
             {serviceFlash > 0 ? (
@@ -244,8 +247,8 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                     <Burst key={serviceFlash} glow="[data-sglow]" />
                 </div>
             ) : null}
-            {express ? <Express data-glow>VIP EXPRESS</Express> : null}
-            {car.buzz > 0 ? <Buzzer title="Overload" /> : null}
+            {express ? <Express data-glow>{t("VIP EXPRESS")}</Express> : null}
+            {car.buzz > 0 ? <Buzzer title={t("Overload")} /> : null}
             {passengers.length ? (
                 <StickManSet
                     data={passengers.map(p => ({
@@ -259,6 +262,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                         yawnNo: p.yawnNo,
                         look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : p.role || undefined,
                         ...(p.pet ? { pet: p.pet } : null), // the cat rides along (SCENES_PLAN.md)
+                        ...(sim.egg && p.role === "egg" + eggTalker(sim.egg) ? { talking: true } : null),
                         mood: moodOf(sim, p),
                         lifeState: "in-car",
                         destination: p.to,
@@ -272,7 +276,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
         </CarStyled>
         </CarSlot>
             <CarOverlay
-                z={Math.max(down ? BUILDING.brokenCar : BUILDING.carSigns, ...passengers.map(p => sayZ(p.id)))}
+                z={Math.max(sim.egg && sim.egg.car === carId ? BUILDING.eggBubble : down ? BUILDING.brokenCar : BUILDING.carSigns, ...passengers.map(p => sayZ(p.id)))}
                 numberOfFloors={numberOfFloors}
                 // the overlay is 4px taller than a floor: do not let that add up with the floor number
                 style={{ transform: `translateY(calc(${-car.pos} * (100% - 4px)))` }}
@@ -285,7 +289,8 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                 ) : null}
                 {/* over the striped sign, not under it: the green card with the handset, while the phone of the engineer rings */}
                 {calling ? <CallCard key={"call" + callFlash} carId={carId} onDone={() => setCallShown(callFlash)} /> : null}
-                {passengers.map(p => (
+                {sim.egg && sim.egg.car === carId ? <EggSpeech egg={sim.egg} /> : null}
+                {passengers.filter(p => p.role !== "egg1" && p.role !== "egg2").map(p => (
                     <RiderSpeech
                         key={p.id}
                         id={p.id}

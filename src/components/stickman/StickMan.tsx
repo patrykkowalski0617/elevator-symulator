@@ -52,6 +52,8 @@ import { BUILDING } from "../../layers";
 import { yawnLoud } from "../../game/bedtime";
 import { Mimic, holdFor } from "../../game/mimics";
 import { useMimic } from "./useMimic";
+import { t } from "../../i18n";
+import { EggLook, eggMirrored } from "../egg/EggLook";
 
 // people wear the exact hue of the wall of their floor, saturated (the wall is the pale one)
 const vivid = lively;
@@ -182,7 +184,7 @@ export const EXTRAS: { [mood: string]: string } = {
 
 // words said out loud: giving up gets its own, unmistakable line
 // (a list: each person has their own words)
-const SAYS: { [mood: string]: string | string[] } = {
+export const SAYS: { [mood: string]: string | string[] } = {
     // stuck inside a dead car
     panic: ["Help!", "We are stuck!", "Get me out!", "Somebody, anybody!", "It is so dark in here!"],
     // out of the car and running for the stairs
@@ -326,7 +328,7 @@ export const useHeldSay = (mood: string | undefined, seed: number, kind?: string
 };
 
 // Santa says only what Santa would say: wherever another guest would grumble, argue, sneeze or curse, he laughs or blesses (the moods that have no words stay silent)
-const SANTA_SAYS: { [mood: string]: string | string[] } = {
+export const SANTA_SAYS: { [mood: string]: string | string[] } = {
     panic: ["Ho ho... hold on, everybody!", "Do not worry, the reindeer are near!", "Stay calm, children, I have a flashlight!", "Ho ho, the elves will fix it!"],
     fleeing: ["Ho ho, mind the stairs!", "Easy, easy, children!", "Walk, do not run, ho ho!"],
     complaining: ["Ho ho ho, I can wait.", "Patience, patience, ho ho.", "The sleigh was slower, ho ho!"],
@@ -340,7 +342,7 @@ const SANTA_SAYS: { [mood: string]: string | string[] } = {
     scolding: ["Ho ho, be good now!"],
     cursing: ["Ho ho, be good now!"]
 };
-const SANTA_DEFAULT = ["Ho ho ho!", "Merry Christmas!", "Have you been good?", "Ho ho ho! Merry Christmas!", "Ho ho, what a lovely building!", "Is it snowing yet?", "Where did I park the sleigh?", "The reindeer are waiting on the roof!"];
+export const SANTA_DEFAULT = ["Ho ho ho!", "Merry Christmas!", "Have you been good?", "Ho ho ho! Merry Christmas!", "Ho ho, what a lovely building!", "Is it snowing yet?", "Where did I park the sleigh?", "The reindeer are waiting on the roof!"];
 export const say = (mood: string | undefined, seed: number, kind?: string) => {
     let s = mood ? SAYS[mood] : undefined;
     if (kind === "santa" && s) {
@@ -381,6 +383,7 @@ type StickManProps = {
         errand?: { to: number; s: number }; // a guest of the queue who goes to the window and back (percent of the lobby, seconds)
         hand?: number; // holding hands with the next one (0) or the one before (1) of the same party, in line
         pet?: string; // "cat" at the feet, "catarms" in the arms
+        talking?: boolean; // the easter egg: his recorded line sounds now
     };
     index: number;
 };
@@ -405,7 +408,48 @@ const feelingOf = (data: StickManProps["data"], index: number): string | undefin
     if (data.look === "night" && (mood === "calm" || mood === "bored" || !mood)) {
         return n % 4 === 0 ? "sleepy" : n % 4 === 1 ? "yawning" : "tired";
     }
+    // the two men of the easter egg keep a straight face (theirs is a photograph)
+    if (data.look === "egg1" || data.look === "egg2") {
+        return "calm";
+    }
     return data.kind === "santa" && (mood === "quitting" || mood === "stormoff") ? "santastairs" : mood;
+};
+
+/** which of the two men of the easter egg this is (0: neither) */
+const eggOf = (look?: string): 0 | 1 | 2 => (look === "egg1" ? 1 : look === "egg2" ? 2 : 0);
+/** what the game would have them say (the men of the easter egg have recordings instead) */
+const wordsOf = (egg: number, line: string | undefined, said: string | undefined | null, greeting: string | undefined | null) => (egg ? "" : line || said || greeting || "");
+
+/** the color of the body */
+const bodyColorOf = (data: StickManProps["data"], numberOfFloors: number, destination: number): string => {
+    const { id } = data;
+    const egg = eggOf(data.look);
+    if (egg) {
+        return egg === 1 ? "#23262e" : "#6b7230";
+    }
+    // the engineer wears orange overalls
+    // the typical characters have clothes of their own; the behaviours (quarrel, gas, sniffle, headphones, phone...) are done by an ordinary guest, so the body keeps the color of the floor
+    const roleColor: { [look: string]: string } = {
+        courier: "#7a4b24",
+        party: "#d81b8a",
+        dog: "#7a8f3b",
+        night: "#2c4f86",
+        inspector: "#2b2b30",
+        cleaner: "#2f8f9d",
+        pizza: "#c62828",
+        pizzaback: "#c62828",
+        cyclist: "#cddc39", // a high-visibility vest
+        plumber: "#d32f2f", // a red shirt (the blue overalls are drawn over it: Overalls)
+        plumberback: "#d32f2f",
+        sleeper: ["#4f5dff", "#00b39a", "#ff4f9a"][((id || 0) >>> 0) % 3] // the pajamas, bright, so that he stands out in the night lobby (their pattern is drawn over them)
+    };
+    return data.kind === "tech"
+            ? "#e8791c"
+            : data.kind === "santa"
+            ? "#c8202a" // Santa: a red coat (the hat, the beard and the belt are in Attrs, the sack is his gear)
+            : data.vip
+            ? "#3d4352" // the VIP and the investors: a gray suit, a red tie (Attrs) and a briefcase
+            : (data.look && roleColor[data.look]) || vivid(floorColor({ numberOfFloors, floorNumber: destination }));
 };
 
 const StickMan = ({ data, index }: StickManProps) => {
@@ -533,13 +577,14 @@ const StickMan = ({ data, index }: StickManProps) => {
             playAt("meow", panOfPerson(id));
         }
     }, [mood]);
+    const egg = eggOf(data.look);
     const said = useHeldSay(mood, id !== undefined ? id : index, data.kind);
     // a role line when somebody walks in (only the characters: see GREETINGS)
     const greeting = useGreeting(lifeState === "wait-for-car", greetingOf(data, id !== undefined ? id : index));
     // the dialogue manager decides whether the words get a bubble now (see sayOrder.ts)
     const talk = stampSay(
         id !== undefined ? id : -1 - index,
-        data.line || said || greeting,
+        wordsOf(egg, data.line, said, greeting),
         mood === "arguing" || mood === "joking",
         {
             mood: data.line ? "talking" : said ? mood : "greeting",
@@ -551,30 +596,8 @@ const StickMan = ({ data, index }: StickManProps) => {
         data.carId !== null && data.carId !== undefined && lifeState === "in-car" ? `car${data.carId}` : `floor${data.floor}`
     );
 
-    // the engineer wears orange overalls
-    // the typical characters have clothes of their own; the behaviours (quarrel, gas, sniffle, headphones, phone...) are done by an ordinary guest, so the body keeps the color of the floor
-    const roleColor: { [look: string]: string } = {
-        courier: "#7a4b24",
-        party: "#d81b8a",
-        dog: "#7a8f3b",
-        night: "#2c4f86",
-        inspector: "#2b2b30",
-        cleaner: "#2f8f9d",
-        pizza: "#c62828",
-        pizzaback: "#c62828",
-        cyclist: "#cddc39", // a high-visibility vest
-        plumber: "#d32f2f", // a red shirt (the blue overalls are drawn over it: Overalls)
-        plumberback: "#d32f2f",
-        sleeper: ["#4f5dff", "#00b39a", "#ff4f9a"][((id || 0) >>> 0) % 3] // the pajamas, bright, so that he stands out in the night lobby (their pattern is drawn over them)
-    };
-    const color =
-        data.kind === "tech"
-            ? "#e8791c"
-            : data.kind === "santa"
-            ? "#c8202a" // Santa: a red coat (the hat, the beard and the belt are in Attrs, the sack is his gear)
-            : data.vip
-            ? "#3d4352" // the VIP and the investors: a gray suit, a red tie (Attrs) and a briefcase
-            : (data.look && roleColor[data.look]) || vivid(floorColor({ numberOfFloors, floorNumber: destination }));
+    // the easter egg: a photographed face, clothes of its own, no voice of the game and no bubble of the game (its lines are recordings: EggSpeech)
+    const color = bodyColorOf(data, numberOfFloors, destination);
 
     setSayOwner(id !== undefined ? id : -1 - index, color);
     const sayId = id !== undefined ? id : -1 - index;
@@ -830,10 +853,10 @@ const StickMan = ({ data, index }: StickManProps) => {
                                 {data.look === "cyclist" ? <Helmet data-v={((id || 0) >>> 0) % 4} /> : null}
                                 {data.look === "sleeper" ? <NightCap data-v={((id || 0) >>> 1) % 3} style={{ ["--pj" as any]: color } as React.CSSProperties} /> : null}
                                 {data.look === "plumber" || data.look === "plumberback" ? <PlumberCap /> : null}
-                                <WinterWear id={data.id} kind={data.kind} look={data.look} bags={data.bags} bow={bowStyle} color={color} />
+                                {egg ? null : <WinterWear id={data.id} kind={data.kind} look={data.look} bags={data.bags} bow={bowStyle} color={color} />}
                             <Carry id={data.id} plain={!data.look && !data.vip && !data.late && !data.bags && !data.parcel && !data.paint && (!data.kind || data.kind === "person")} side={side} bow={bowStyle} />
                             </HeadWear>
-                            {data.look === "dog" ? <DogPet barking={data.barking}><s />{data.barking ? <Woof>Woof!</Woof> : null}</DogPet> : null}
+                            {data.look === "dog" ? <DogPet barking={data.barking}><s />{data.barking ? <Woof>{t("Woof!")}</Woof> : null}</DogPet> : null}
                             {/* looking at the phone, the head is bowed: the headphones and notes turn with it, the same angle as the face below */}
                             {data.look === "music" ? <Headphones style={phoneNow ? ({ transform: `rotate(${side === "right" ? -24 : 24}deg)`, transformOrigin: "6px 13px" } as React.CSSProperties) : undefined} /> : null}
                             {data.look === "music" ? (
@@ -874,7 +897,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                             {data.hand !== undefined && lifeState === "wait-for-car" && !data.errand && mood !== "lifted" ? (
                                 <HandArm data-to={(data.hand === 0) === ((side || "left") === "left") ? "left" : "right"} />
                             ) : null}
-                            {phoneNow ? (
+                            {egg ? <EggLook who={egg} talking={data.talking && !paused} mirrored={eggMirrored(egg, lifeState !== "in-car", facesLeft)} /> : phoneNow ? (
                                 <>
                                     {/* the head is bowed towards the phone, which is held in front of the chest at about 45 degrees */}
                                     <span style={{ display: "inline-block", transform: `rotate(${side === "right" ? -24 : 24}deg)`, transformOrigin: "50% 100%" }}>{FACES.phone}</span>
@@ -902,7 +925,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                 </div>
             ) : null}
             <Above style={{ marginBottom: mood === "lifted" ? 25 : 4 }}>
-            {patience !== undefined ? (
+            {patience !== undefined && !egg ? (
                 <PatienceBox>
                     <PatienceBar
                         nearEnd={patience < 0.25}
@@ -927,7 +950,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             {lifeState === "in-car" ? null : (
                 <>
                 {mood && EXTRAS[mood] ? <MoodBubble>{EXTRAS[mood]}</MoodBubble> : null}
-                {talk ? <Say long={talk.length > 12} data-say={sayId} style={sayEdge(sayId)}>{talk}</Say> : null}
+                {talk ? <Say long={t(talk).length > 12} data-say={sayId} style={sayEdge(sayId)}>{t(talk)}</Say> : null}
 
                 </>
             )}

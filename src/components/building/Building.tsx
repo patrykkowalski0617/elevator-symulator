@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
-import { BuildingContext, CarCountContext } from "../../context";
+import { BuildingContext, CarCountContext, ShaftSlowContext } from "../../context";
 import FloorsStack from "../floors_stack/FloorsStack";
 import { BuildingStyled } from "./BuildingStyled";
 import Shaft from "../shaft/Shaft";
@@ -60,6 +60,8 @@ export const BuildingView: React.FC<{ demo?: number; bare?: boolean; wx?: Resolv
     // cars that are being taken out of service still stand in their shaft
     // bare (the weather preview): a plain facade, no cars and no shaft
     const carCount = useContext(CarCountContext);
+    const { egg } = useContext(ShaftSlowContext) || ({} as { egg?: unknown });
+    const staffAway = !!egg;
     const numberOfCars = bare ? 0 : carCount;
 
     // Sizes
@@ -120,8 +122,11 @@ export const BuildingView: React.FC<{ demo?: number; bare?: boolean; wx?: Resolv
                     side="right"
                     floorWidth={floorWidth}
                 ></FloorsStack>
-                {bare ? null : <Gardener demo={!!demo} />}
-                {bare ? null : <Cleaner demo={!!demo} />}
+                {/* (the easter egg wants an empty building: the staff are out of sight while it plays, and go on with what they were doing) */}
+                <div style={{ display: "contents", visibility: staffAway ? "hidden" : undefined }}>
+                    {bare ? null : <Gardener demo={!!demo} />}
+                    {bare ? null : <Cleaner demo={!!demo} />}
+                </div>
             </Sky>
             {demo ? null : (
                 <Keep>

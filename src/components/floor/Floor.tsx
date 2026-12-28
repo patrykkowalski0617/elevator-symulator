@@ -30,6 +30,7 @@ import { usePhone } from "../../screen";
 import { WallWear, bulbOf, windowOf, windowVars, socketOf } from "./WallWear";
 import { Burst, useRise, glowStamps, GLOW, GLOW_MS } from "./Burst";
 import { StickManStyled, StickManHead, ConciergeHat, Socket, STAIR_X, stairW } from "../stickman/StickManStyled";
+import { t } from "../../i18n";
 
 // the concierge says hello the first time he waves, and then ever more rarely as time goes on: first every third wave, then every fourth...
 // and at last (after 20 minutes of play) only every seventh (his wave is seen often, the word is not)
@@ -252,7 +253,7 @@ const Floor = ({
                           ["--lamp-hue" as any]: bulb.hue + "deg"
                       } as React.CSSProperties)
             }
-            title="Right-click (on a phone: press and hold): send a car here"
+            title={t("Right-click (on a phone: press and hold): send a car here")}
             onTouchStart={startHold}
             onTouchMove={stopHold}
             onTouchEnd={stopHold}
@@ -284,9 +285,9 @@ const Floor = ({
             ))}
             <LobbyScene scene={scene.active} pursed={scene.pursed} />
             {scene.puddleAt !== null ? <Puddle data-v={scene.puddleV} style={{ left: scene.puddleAt + "%" }} /> : null}
-            {scene.signAt !== null ? <WetSign s={0} style={{ left: scene.signAt + "%" }} title="Wet floor" /> : null}
+            {scene.signAt !== null ? <WetSign s={0} style={{ left: scene.signAt + "%" }} title={t("Wet floor")} /> : null}
             {scene.plants.map((pl, i) => (
-                <Plant key={i + "-" + (scene.watered[i] || 0)} model={pl.model} watered={scene.watered[i] || 0} style={{ left: pl.at + "%" }} title="A plant">
+                <Plant key={i + "-" + (scene.watered[i] || 0)} model={pl.model} watered={scene.watered[i] || 0} style={{ left: pl.at + "%" }} title={t("A plant")}>
                     {scene.watered[i] ? <i /> : null}
                 </Plant>
             ))}
@@ -295,22 +296,22 @@ const Floor = ({
             {/* the fuse box: high on the wall by the stairs; a power cut lasts until the player clicks it */}
             {floorNumber === 0 && side === "left" ? <FuseBox demo={!!isDemo} /> : null}
             {xmas && floorNumber === 0 && side === "left" ? <XmasTree style={{ left: STAIR_X + stairW() + 3 }} /> : null}
-            {prio && side === "left" ? <PriorityMark title="A car is on its way, sent by you">★</PriorityMark> : null}
+            {prio && side === "left" ? <PriorityMark title={t("A car is on its way, sent by you")}>★</PriorityMark> : null}
             {alarm ? (
                 <>
                     <AlarmGlow />
                     {/* the lamp of the hall flashes red (there is no lamp of its own for the alarm) */}
-                    <AlarmFlash at={lampAt} title="Fire alarm" />
+                    <AlarmFlash at={lampAt} title={t("Fire alarm")} />
                 </>
             ) : null}
             {side === (roomy ? "right" : "left") ? (
-                <Socket title="Wall socket" data-v={socketOf(floorNumber)} style={{ transform: `scale(${socketScale})`, transformOrigin: roomy ? "100% 100%" : "0% 100%" }} />
+                <Socket title={t("Wall socket")} data-v={socketOf(floorNumber)} style={{ transform: `scale(${socketScale})`, transformOrigin: roomy ? "100% 100%" : "0% 100%" }} />
             ) : null}
             {side === "right" ? (
                 <>
 
                     {comfy ? (
-                        <Decor title="Lobby seating and coffee">
+                        <Decor title={t("Lobby seating and coffee")}>
                             <span>
                                 <b>
                                     <em />
@@ -324,22 +325,22 @@ const Floor = ({
                     {floorNumber === 0 && (bought.parking || bought.vipkey || bought.maintenance || bought.dispatcher) ? (
                         <Utility>
                             {bought.maintenance ? (
-                                <b className={bought.maintenance > 1 ? "gold" : ""} title="Service closet: the engineer is on site">
+                                <b className={bought.maintenance > 1 ? "gold" : ""} title={t("Service closet: the engineer is on site")}>
                                     <u />
                                     {maintenanceFlash > 0 ? <Burst key={maintenanceFlash} /> : null}
                                 </b>
                             ) : null}
                             {bought.dispatcher ? (
-                                <kbd title="Dispatcher" className={lamp ? "on" : ""}>
+                                <kbd title={t("Dispatcher")} className={lamp ? "on" : ""}>
                                     <span>📟</span>
                                     {dispatcherFlash > 0 ? <Burst key={dispatcherFlash} /> : null}
                                 </kbd>
                             ) : null}
                             {bought.vipkey ? (
-                                <i title="VIP service key">{vipkeyFlash > 0 ? <Burst key={vipkeyFlash} /> : null}</i>
+                                <i title={t("VIP service key")}>{vipkeyFlash > 0 ? <Burst key={vipkeyFlash} /> : null}</i>
                             ) : null}
                             {bought.parking && leds ? (
-                                <s title="Group control">
+                                <s title={t("Group control")}>
                                     {leds.map((l, n) => (
                                         <span key={n} className={l} />
                                     ))}
@@ -349,7 +350,7 @@ const Floor = ({
                         </Utility>
                     ) : null}
                     {music > 0 ? (
-                        <Speaker title="Elevator music">
+                        <Speaker title={t("Elevator music")}>
                             <span>♪</span>
                             {music > 1 ? <span>♫</span> : null}
                             {musicFlash > 0 ? <Burst key={musicFlash} /> : null}
@@ -384,10 +385,10 @@ const Floor = ({
                     ) : null}
                     <StairScene scene={scene.active} paintColor={scene.paintColor} wet={scene.wet} pursed={scene.pursed} flip={floorNumber % 2 === 1} Flight={Flight} last={floorNumber >= numberOfFloors - 1} />
                     {concierge ? (
-                        <ConciergeWalk title="Concierge">
+                        <ConciergeWalk title={t("Concierge")}>
                             <i ref={conciergeRef} data-waving={concierge.waving} style={{ left: STAIR_X + stairW() * (floorNumber % 2 === 1 ? 1 - concierge.frac : concierge.frac) - 2, bottom: `${concierge.frac * 100}%` }}>
                                 {concierge.waving ? <b>👋</b> : null}
-                                {concierge.waving ? <u>Hello!</u> : null}
+                                {concierge.waving ? <u>{t("Hello!")}</u> : null}
                                 <Dude kind="suit" style={{ position: "absolute", left: -3, bottom: 0 }}>
                                     <StickManStyled color="#2a2d36">
                                         <StickManHead>
@@ -406,7 +407,7 @@ const Floor = ({
                         </div>
                     ) : null}
                     {display ? (
-                        <HallDisplay title="Hall indicator" style={{ width: indW }}>
+                        <HallDisplay title={t("Hall indicator")} style={{ width: indW }}>
                             {/* one row, growing to the left: arrival time | where the car is | the two lanterns */}
                             {display.level >= 3 ? <b>{display.eta !== null ? `${display.eta}s` : "--"}</b> : null}
                             {display.level >= 2 ? (
@@ -423,7 +424,7 @@ const Floor = ({
                         </HallDisplay>
                     ) : null}
                     {bought.sensor ? (
-                        <HoldSign title="Please hold the door" style={side === "left" && indW > 0 ? { right: 4 + indW + 4 } : undefined}>
+                        <HoldSign title={t("Please hold the door")} style={side === "left" && indW > 0 ? { right: 4 + indW + 4 } : undefined}>
                             ✋
                             {sensorFlash > 0 ? <Burst key={sensorFlash} /> : null}
                         </HoldSign>

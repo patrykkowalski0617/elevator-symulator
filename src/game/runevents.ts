@@ -12,6 +12,7 @@ import {
     sayNoRush
 } from "../simulation/engine";
 import { EventId } from "./runplan";
+import { t, tn } from "../i18n";
 
 // What the special events do to the building, and what the automatic helpers do for you.
 // Pure functions on the simulation: the game, the catalog scenes and the bots all use these.
@@ -77,7 +78,7 @@ export const runEvent = (sim: Sim, id: EventId, rnd: () => number, story: Story 
             if (n) {
                 story.vacant = from;
             }
-            return n ? { text: `📦 Somebody is moving out of floor ${from}: three carts of furniture wait for a car.`, tone: "surge" } : null;
+            return n ? { text: t("📦 Somebody is moving out of floor {0}: three carts of furniture wait for a car.", from), tone: "surge" } : null;
         }
         case "tenants": {
             // new tenants: the apartment that was left empty, or one of the newest floors; their furniture goes up from the lobby
@@ -90,7 +91,7 @@ export const runEvent = (sim: Sim, id: EventId, rnd: () => number, story: Story 
             story.vacant = -1;
             story.home = to;
             return {
-                text: chain ? `🛋 New tenants for the empty flat on floor ${to}! Their furniture waits in the lobby.` : `🛋 New tenants move in on floor ${to}! Their furniture waits in the lobby.`,
+                text: chain ? t("🛋 New tenants for the empty flat on floor {0}! Their furniture waits in the lobby.", to) : t("🛋 New tenants move in on floor {0}! Their furniture waits in the lobby.", to),
                 tone: "surge"
             };
         }
@@ -117,7 +118,7 @@ export const runEvent = (sim: Sim, id: EventId, rnd: () => number, story: Story 
             story.home = -1;
             story.partyAt = sim.time / 1000;
             story.partyFloor = to;
-            return { text: chain ? `🎉 The new tenants of floor ${to} throw a house-warming! The guests wait in the lobby.` : `🎉 A house-warming on floor ${to}! The guests wait in the lobby.`, tone: "surge" };
+            return { text: chain ? t("🎉 The new tenants of floor {0} throw a house-warming! The guests wait in the lobby.", to) : t("🎉 A house-warming on floor {0}! The guests wait in the lobby.", to), tone: "surge" };
         }
         case "delegation": {
             // the owner shows the tower to investors: important guests in a row
@@ -135,7 +136,7 @@ export const runEvent = (sim: Sim, id: EventId, rnd: () => number, story: Story 
             const stuck = sim.passengers.filter(p => p.state === "riding").length;
             return {
                 text: stuck
-                    ? `⚡ Power cut! ${stuck} ${stuck === 1 ? "person is" : "people are"} stuck. Click the fuse box on the ground floor, by the stairs!`
+                    ? tn(stuck, "⚡ Power cut! {0} person is stuck. Click the fuse box on the ground floor, by the stairs!", "⚡ Power cut! {0} people are stuck. Click the fuse box on the ground floor, by the stairs!", stuck)
                     : "⚡ Power cut! Click the fuse box on the ground floor, by the stairs!",
                 tone: "bad"
             };

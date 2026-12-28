@@ -22,3 +22,13 @@ to the user (what was done, which files) and leave the commit to the lead. Do no
 - **When you write a prompt for another instance, start it with who you are**, e.g. "Od: szef projektu (gameplay i balans)", "Od: instancja UI",
   "Od: instancja katalogu", "Od: instancja dźwięku", "Od: instancja pogody". The reader must know at once who is asking and what that instance owns.
   Put every text meant to be pasted in its own code block, so that the user can copy it.
+
+## Two languages: English and Polish (`src/i18n`)
+
+- Every text the player sees is written **in English in the code** and shown through `t("...")` (`tn(n, one, other, ...)` when it counts something).
+  Its Polish goes to `src/i18n/pl/<part>.ts` in the same change. Never write a Polish string into the game code, never glue a sentence from pieces:
+  use places (`t("Floor {0}", n)`).
+- Tables of texts (catalog, upgrades, jokes...) stay English; translate where they are SHOWN, never where the game compares or stores ids.
+  A new table of texts is added to `data()` in `src/i18n/i18n.test.ts`.
+- `t` is often taken (time): import it as `tr` there. The development tools (test lab, FPS meter, item list) stay in English.
+- `i18n.test.ts` fails on a missing translation, a stale one, a double one and on words written straight into JSX.

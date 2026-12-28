@@ -6,6 +6,7 @@ import { Hotspot } from "../ui";
 import { STAIR_X, stairW } from "../stickman/StickManStyled";
 import { BUILDING } from "../../layers";
 import { play, powerOnMs } from "../../game/sound";
+import { t } from "../../i18n";
 
 // THE FUSE BOX. On the ground floor, high on the wall by the stairs (the left lobby): a gray box with the yellow sign of high voltage. A power cut
 // lasts until the player clicks it (engine.ts restorePower): then it pulses and a label says what to do. The click is told to whoever owns the
@@ -140,8 +141,8 @@ export const FuseBox: React.FC<{ demo: boolean }> = ({ demo }) => {
             ref={ref}
             type="button"
             disabled={!out}
-            title={out ? "Fuse box: click to restore the power" : "Fuse box"}
-            aria-label={out ? "Fuse box: click to restore the power" : "Fuse box"}
+            title={t(out ? "Fuse box: click to restore the power" : "Fuse box")}
+            aria-label={t(out ? "Fuse box: click to restore the power" : "Fuse box")}
             style={{ left: STAIR_X + stairW() + 6 }}
             onClick={e => {
                 e.stopPropagation();
@@ -152,7 +153,7 @@ export const FuseBox: React.FC<{ demo: boolean }> = ({ demo }) => {
         >
             {out ? <Ring /> : null}
             <FuseBoxArt />
-            {out ? <Ask>Click to restore power</Ask> : null}
+            {out ? <Ask>{t("Click to restore power")}</Ask> : null}
         </Box>
     );
 };

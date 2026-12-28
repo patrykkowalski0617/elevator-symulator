@@ -13,6 +13,7 @@ import { useSoundDirector } from "./useSoundDirector";
 import { Small } from "./GameStyled";
 import { Btn } from "../ui";
 import { PREVIEW } from "../../layers";
+import { t } from "../../i18n";
 
 // The real building, small: the same components, the same engine. The scenario
 // (see game/demos.ts) only puts people and events into it.
@@ -162,7 +163,7 @@ const DemoStage = ({ demo }: { demo: Demo | undefined }) => {
     if (!demo) {
         return (
             <Small style={{ margin: "8px 0" }}>
-                There is nothing to watch for this one: it is a number or a rule rather than a scene.
+                {t("There is nothing to watch for this one: it is a number or a rule rather than a scene.")}
             </Small>
         );
     }
@@ -201,7 +202,7 @@ const DemoStage = ({ demo }: { demo: Demo | undefined }) => {
                     }}
                 >
                     <span style={{ background: "rgba(0,0,0,0.7)", padding: "2px 6px", borderRadius: 4, position: "absolute", top: 4, left: "50%", transform: "translateX(-50%)", whiteSpace: "nowrap" }}>
-                        {forTouch(demo.hint.text)}
+                        {forTouch(t(demo.hint.text))}
                     </span>
                 </div>
             ) : null}
@@ -222,15 +223,15 @@ const DemoStage = ({ demo }: { demo: Demo | undefined }) => {
                     }}
                 >
                     {done
-                        ? "✓ Done. That is all there is to it."
-                        : `${stopped ? "⏸ Stopped. " : ""}👉 ${forTouch(demo.task)}${stopped ? " The scene goes on when you do." : ""}`}
+                        ? t("✓ Done. That is all there is to it.")
+                        : `${stopped ? t("⏸ Stopped.") + " " : ""}👉 ${forTouch(t(demo.task!))}${stopped ? " " + t("The scene goes on when you do.") : ""}`}
                 </div>
             ) : null}
             <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 4 }}>
                 {/* on a phone the line under the scene waits while the player is asked to do something: the scene must not eat the screen */}
-                {window.innerWidth <= 820 && demo.task && !done ? <span style={{ flex: 1 }} /> : <Small style={{ flex: 1 }}>👁 {forTouch(demo.look)}</Small>}
+                {window.innerWidth <= 820 && demo.task && !done ? <span style={{ flex: 1 }} /> : <Small style={{ flex: 1 }}>👁 {forTouch(t(demo.look))}</Small>}
                 <Btn small onClick={() => setRun(r => r + 1)}>
-                    ↻ Again
+                    {t("↻ Again")}
                 </Btn>
             </div>
         </div>

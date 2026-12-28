@@ -3,6 +3,7 @@ import { ENDLESS_S_PER_H as CLOCK_S_PER_H } from "./clock";
 import { Level } from "./levels";
 import { modsOf } from "./runplan";
 import { flowAt, hourAt as clockHourAt, isLateNight } from "./clock";
+import { t, tn } from "../i18n";
 
 export type Difficulty = "easy" | "normal" | "hard";
 
@@ -121,8 +122,8 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
             g.score += quick ? 150 : 60;
             return {
                 text: quick
-                    ? `VIP delivered in style! +${prize} coins`
-                    : `VIP delivered. Late, but fine. +${prize} coins`,
+                    ? tn(prize, "VIP delivered in style! +{0} coin", "VIP delivered in style! +{0} coins", prize)
+                    : tn(prize, "VIP delivered. Late, but fine. +{0} coin", "VIP delivered. Late, but fine. +{0} coins", prize),
                 tone: "vip"
             };
         }
@@ -132,7 +133,7 @@ export const applyEvent = (g: GameState, e: SimEvent): Feedback | null => {
         // the engineer who just comes charges once for the visit
         const fee = Math.min(CALLOUT_FEE, Math.floor(g.coins));
         g.coins -= fee;
-        return { text: `The engineer's visit: ${fee} coins. A maintenance contract covers it.`, tone: "bad" };
+        return { text: tn(fee, "The engineer's visit: {0} coin. A maintenance contract covers it.", "The engineer's visit: {0} coins. A maintenance contract covers it.", fee), tone: "bad" };
     }
     if (e.kind === "complaint") {
         // somebody who cannot take the stairs has waited far too long

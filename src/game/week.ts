@@ -6,6 +6,7 @@
 // A lost stage is played again from the night before it (the building and the coins of that night). The game is won in the night of the last stage.
 // (the code still says "day" for a stage: one stage is one day of the clock)
 import { ENDLESS_S_PER_H, DAY_START_H } from "./clock";
+import { t } from "../i18n";
 
 /** seconds of one day of the clock (05:00 to 05:00) */
 export const DAY_S = 24 * ENDLESS_S_PER_H;
@@ -15,9 +16,9 @@ export const FIRST_TOP_FLOOR = 4;
 /** the top floor of the tower during this stage */
 export const topFloorOf = (stage: number): number => FIRST_TOP_FLOOR + Math.max(0, Math.min(WEEK_DAYS - 1, stage));
 /** "Stage 2" */
-export const stageName = (stage: number): string => `Stage ${Math.max(0, Math.min(WEEK_DAYS - 1, stage)) + 1}`;
+export const stageName = (stage: number): string => t("Stage {0}", Math.max(0, Math.min(WEEK_DAYS - 1, stage)) + 1);
 /** "the tower up to floor 5" */
-export const stageTower = (stage: number): string => `the tower up to floor ${topFloorOf(stage)}`;
+export const stageTower = (stage: number): string => t("the tower up to floor {0}", topFloorOf(stage));
 
 /** the day (level) of this second of the run: 0 = Monday, from 05:00 to 05:00 */
 export const dayIndexAt = (timeS: number): number => Math.max(0, Math.floor(timeS / DAY_S));
@@ -36,7 +37,7 @@ export const WEEK_END_S = nightAt(WEEK_DAYS - 1);
 export const STAR_BAR = [50, 75];
 export const dayStars = (satAtNight: number, survived = true): number => (!survived ? 0 : 1 + (satAtNight >= STAR_BAR[0] ? 1 : 0) + (satAtNight >= STAR_BAR[1] ? 1 : 0));
 export const goalText = (sat: number): string =>
-    sat >= STAR_BAR[1] ? "On course for ★★★" : sat >= STAR_BAR[0] ? `★★ now · ${STAR_BAR[1]}% for ★★★` : `★ now · ${STAR_BAR[0]}% for ★★`;
+    sat >= STAR_BAR[1] ? t("On course for ★★★") : sat >= STAR_BAR[0] ? t("★★ now · {0}% for ★★★", STAR_BAR[1]) : t("★ now · {0}% for ★★", STAR_BAR[0]);
 
 /** what one day was like: the numbers the night summary shows */
 export interface DayReport {

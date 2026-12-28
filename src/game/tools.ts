@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+
 // THE TOOLBOX. The game steers the satisfaction bar with characters and events (the "tools"), not with hidden numbers.
 // A tool has a GROUP (what it does to the bar), a GAP (how long before it may come again: its tolerance for repeating, drawn
 // anew every time between 1 and 1+JITTER times the base, so never a fixed beat) and a short description of the effect.
@@ -71,12 +73,12 @@ export const gapOf = (id: string, lastAt: number): number => {
 export const toolReady = (id: string, lastAt: number, t: number): boolean => t - lastAt >= gapOf(id, lastAt);
 
 const CATALOG_TOOL: { [catalogId: string]: string } = { late: "latecomer", bowler: "inspector", elder: "oldman", plumber: "leak" };
-const GROUP_TEXT: { [g: string]: string } = { dent: "Watch out", lift: "Good news", relief: "A little break", story: "What it changes" };
+export const GROUP_TEXT: { [g: string]: string } = { dent: "Watch out", lift: "Good news", relief: "A little break", story: "What it changes" };
 
 /** the last paragraph of a catalog card: what this character or event does to the result of the game (undefined = not a tool) */
 export const effectText = (catalogId: string): string | undefined => {
     const s = TOOLS[CATALOG_TOOL[catalogId] || catalogId];
-    return s ? `${GROUP_TEXT[s.group]}: ${s.effect}` : undefined;
+    return s ? `${t(GROUP_TEXT[s.group])}: ${t(s.effect)}` : undefined;
 };
 
 // CHARACTERS AND BEHAVIOURS. A character is somebody with a body of his own (a kid, a dog walker, the caretaker, the inspector, the cleaner,

@@ -1506,6 +1506,48 @@ const playBuffer = (c: AudioContext, buf: AudioBuffer, vol: number, loop = false
     return { src, g };
 };
 
+// recordings that are not sounds of the game (the easter egg's lines): loaded on demand, played as they are
+const clips: { [url: string]: Promise<AudioBuffer | null> } = {};
+export const loadClip = (url: string): Promise<AudioBuffer | null> => {
+    const c = ensure();
+    if (!c) {
+        return Promise.resolve(null);
+    }
+    return (
+        clips[url] ||
+        (clips[url] = fetch(url)
+            .then(r => r.arrayBuffer())
+            .then(data => decode(c, data))
+            .catch(() => {
+                delete clips[url];
+                return null;
+            }))
+    );
+};
+/** plays a recording from `offset` seconds in; returns what stops it */
+export const playClip = (url: string, offset = 0): (() => void) => {
+    let src: AudioBufferSourceNode | null = null;
+    let stopped = false;
+    const asked = Date.now();
+    loadClip(url).then(buf => {
+        const c = running();
+        const from = offset + (Date.now() - asked) / 1000;
+        if (stopped || !buf || !c || !master || from >= buf.duration) {
+            return;
+        }
+        src = c.createBufferSource();
+        src.buffer = buf;
+        src.connect(master);
+        src.start(0, from);
+    });
+    return () => {
+        stopped = true;
+        if (src) {
+            src.stop();
+        }
+    };
+};
+
 /** how long the recorded sample of a sound really sounds, in seconds (without the silence before and after it); 0 without a sample */
 export const soundLength = (id: string): number => {
     const b = samples[id];

@@ -1,4 +1,6 @@
+import { getLang, Lang, t as translate } from "../i18n";
 import { Kit, gate, noise, panOf, panOfPerson, stage, tone } from "./sound";
+import { phonemesOfPl, WEAK_PL } from "./voicePl";
 
 // The people do not talk, but their speech bubbles babble: the words of the bubble said by a little synthesized cartoon mouth (see TOON),
 // so that the babble sounds like the English of the bubble without being words. Every word is read as English is said (not as it is written: "made" is one
@@ -10,6 +12,7 @@ import { Kit, gate, noise, panOf, panOfPerson, stage, tone } from "./sound";
 // panic high, quick and shaky; the one who is cool flat). Who speaks decides the register (a kid is high, an elder low and quavering, the
 // VIP deep and slow, and everybody else has a voice of their own from their number). The stressed syllables sit on notes of the C major
 // pentatonic scale, so the babble goes well with the rest of the sounds. The same words in the same mouth always sound the same.
+// In a language with a mouth of its own (MOUTHS: Polish, voicePl.ts) the words of the bubble as the player reads it are babbled instead.
 // phonemesOf() reads a word, plan() times the sounds of a line (no audio, so both can be tested); speak() plays them.
 
 export interface Voice {
@@ -276,7 +279,16 @@ export const SOUNDS: { [ph: string]: Sound } = {
     l: Cn("liquid", true, [360, 1050, 2700]),
     r: Cn("liquid", true, [420, 1150, 1550]),
     w: Cn("liquid", true, [300, 700, 2200]),
-    y: Cn("liquid", true, [280, 2200, 2950])
+    y: Cn("liquid", true, [280, 2200, 2950]),
+    // Polish (voicePl.ts): c and dz; the soft ś, ź, ć, dź and ń; the r of the tip of the tongue
+    ts: Cn("aff", false, RIDGE, H(6500, 1.6, "bandpass", 0.026)),
+    dz: Cn("aff", true, RIDGE, H(6300, 1.6, "bandpass", 0.015)),
+    sj: Cn("fric", false, PALATE, H(4600, 1.5, "bandpass", 0.026)),
+    zj: Cn("fric", true, PALATE, H(4400, 1.5, "bandpass", 0.014)),
+    chj: Cn("aff", false, PALATE, H(4600, 1.5, "bandpass", 0.03)),
+    jj: Cn("aff", true, PALATE, H(4400, 1.5, "bandpass", 0.017)),
+    ny: Cn("nasal", true, [260, 2200, 2900]),
+    rr: Cn("liquid", true, [400, 1500, 2500])
 };
 const isVowel = (ph: string) => !!SOUNDS[ph] && SOUNDS[ph].kind === "vowel";
 
@@ -1032,7 +1044,7 @@ const consDur = (ph: string, coda: boolean): number => {
             return coda ? 0.34 : 0.42;
         case "fric":
             // th and dh are only a touch of the tongue ("thanks", "the"): drawn out, they sound like a lisp
-            return /^(s|z|sh|zh)$/.test(ph) ? 0.5 : ph === "th" ? 0.2 : ph === "dh" ? 0.16 : 0.32;
+            return /^(s|z|sh|zh|sj|zj)$/.test(ph) ? 0.5 : ph === "th" ? 0.2 : ph === "dh" ? 0.16 : 0.32;
         case "aff":
             return 0.5;
         case "h":
@@ -1079,8 +1091,30 @@ const contour = (shape: Shape, i: number, count: number, range: number): number 
     }
 };
 
-/** work out how a line is babbled (undefined: nothing to babble) */
-export const plan = (text: string, voice: Voice): Plan | undefined => {
+/** how the words of a language are said */
+export interface Mouth {
+    phonemes: (word: string) => Syl[];
+    /** the little words: a little lower and quicker */
+    weak: Set<string>;
+    /** what is done to a whole line before it is cut into words */
+    prepare: (line: string) => string;
+    /** every vowel as long as the others (undefined: as long as the English one of that name) */
+    vowel?: number;
+}
+
+const ENGLISH: Mouth = { phonemes: phonemesOf, weak: WEAK, prepare: line => line };
+
+/** the languages that babble in their own way; any other one babbles the English of the source */
+export const MOUTHS: Partial<Record<Lang, Mouth>> = {
+    // a lone "w" or "z" is said together with the word after it ("w domu" is "vdomu")
+    pl: { phonemes: phonemesOfPl, weak: WEAK_PL, prepare: line => line.replace(/(^|\s)([wz])\s+(?=\S)/gi, "$1$2"), vowel: 0.76 }
+};
+
+/** work out how a line is babbled (undefined: nothing to babble). `text` is the English of the code; `own`: the same line in the player's
+ * language, said by the mouth of that language */
+export const plan = (text: string, voice: Voice, own?: { line: string; mouth: Mouth }): Plan | undefined => {
+    const mouth = own ? own.mouth : ENGLISH;
+    const line = mouth.prepare(own ? own.line : text);
     const mood = voice.mood && PROSODY[voice.mood] ? voice.mood : "talking";
     const pr = PROSODY[mood];
     const who = personOf(voice);
@@ -1105,34 +1139,34 @@ export const plan = (text: string, voice: Voice): Plan | undefined => {
         return out;
     }
     const items: Item[] = [];
-    text.replace(/(\.{2,}|…)(?=\S)/g, "$1 ")
+    line.replace(/(\.{2,}|…)(?=\S)/g, "$1 ")
         .split(/[\s\-–—]+/)
         .filter(Boolean)
         .forEach(w => {
             const end = (/[!?.,;:…]+["')]*$/.exec(w) || [""])[0];
             const it: Item = { kind: "word", end, syl: [], weak: false, long: 1, wheee: false };
-            if (/[#@%&]{2,}|^bleep/i.test(w)) {
+            if (/[#@%&]{2,}|^bleep|^pii+p/i.test(w)) {
                 // the swearing of this game is bleeped, as on the television
                 items.push({ ...it, kind: "bleep" });
                 return;
             }
-            let letters = w.toLowerCase().replace(/[^a-z]/g, "");
+            let letters = w.toLowerCase().replace(/[^a-ząćęłńóśźż]/g, "");
             if (!letters) {
                 return;
             }
             // "hm", "mm", "shh": no vowel to speak of: a hum or a hush
-            if (!/[aeiouy]/.test(letters)) {
-                items.push({ ...it, kind: /s?h{2,}|^sh|^p?s+t?$/.test(letters) ? "hush" : "hum" });
+            if (!/[aeiouyąęó]/.test(letters)) {
+                items.push({ ...it, kind: /s?h{2,}|^sh|^p?s+t?$|^[ćśc][śs]+$/.test(letters) ? "hush" : "hum" });
                 return;
             }
             // "wheee": one long syllable gliding up; "nooo", "sooo": a long one
             it.wheee = /^w?h?e{3,}$/.test(letters);
-            if (/([a-z])\1\1/.test(letters)) {
+            if (/([a-ząćęłńóśźż])\1\1/.test(letters)) {
                 it.long = 1.6;
-                letters = letters.replace(/([a-z])\1{2,}/g, "$1");
+                letters = letters.replace(/([a-ząćęłńóśźż])\1{2,}/g, "$1");
             }
-            it.syl = phonemesOf(letters);
-            it.weak = WEAK.has(letters);
+            it.syl = mouth.phonemes(letters);
+            it.weak = mouth.weak.has(letters);
             items.push(it);
         });
     if (!items.length) {
@@ -1143,9 +1177,9 @@ export const plan = (text: string, voice: Voice): Plan | undefined => {
     const R = Math.max(TOON.minRate, (pr.rate * who.speed * TOON.tempo) / 1000);
     // a clipped mood says its vowels short, a flowing one lets them run
     const gf = 0.65 + 0.45 * pr.gate;
-    const question = /\?\s*$/.test(text);
-    const exclaim = /!\s*$/.test(text);
-    const dots = /(\.\.\.|…)\s*$/.test(text);
+    const question = /\?\s*$/.test(line);
+    const exclaim = /!\s*$/.test(line);
+    const dots = /(\.\.\.|…)\s*$/.test(line);
     let t = 0;
     let i = 0;
     items.forEach((it, w) => {
@@ -1181,7 +1215,7 @@ export const plan = (text: string, voice: Voice): Plan | undefined => {
                 const stress = exclaim && i === 0 ? 1.25 : 1;
                 const vd = it.wheee
                     ? 0.42
-                    : R * vowelDur(sy.nuc) * (strong ? 1.15 : 0.9) * (it.weak ? 0.9 : 1) * gf * fl * stress * it.long * (dots && fromEnd <= 1 ? 1.4 : 1);
+                    : R * (mouth.vowel || vowelDur(sy.nuc)) * (strong ? 1.15 : 0.9) * (it.weak ? 0.9 : 1) * gf * fl * stress * it.long * (dots && fromEnd <= 1 ? 1.4 : 1);
                 const nuc = segs.length;
                 segs.push({ ph: sy.nuc, at: t, d: vd });
                 t += vd;
@@ -1343,7 +1377,8 @@ export const speak = (text: string, voice: Voice) => {
     if (!gate("voice", 0.25)) {
         return;
     }
-    const p = plan(text, voice);
+    const mouth = MOUTHS[getLang()];
+    const p = plan(text, voice, mouth && { line: translate(text), mouth });
     if (!p) {
         return;
     }

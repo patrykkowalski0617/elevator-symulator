@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getLang, LANGUAGES } from "./i18n";
 
 // The building is as wide as the screen allows, and every car takes 64 px:
 // on a phone fewer cars fit next to the lobbies.
@@ -31,18 +32,5 @@ export const isTouch = () => media("(pointer: coarse)") || (touchPoints() > 0 &&
 /** a mouse and a touch screen both (a laptop with a touch screen): the texts name both ways */
 const isHybrid = () => !isTouch() && (media("(any-pointer: coarse)") || touchPoints() > 0);
 
-/** the texts of the game talk about clicks: on a touch screen it is taps and a long press */
-export const forTouch = (text: string): string =>
-    isTouch()
-        ? text
-              .replace(/Right-click/g, "Press and hold")
-              .replace(/right-click/g, "press and hold")
-              .replace(/\bClicks\b/g, "Taps")
-              .replace(/\bclicks\b/g, "taps")
-              .replace(/\bClick\b/g, "Tap")
-              .replace(/\bclick\b/g, "tap")
-              .replace(/\bclicked\b/g, "tapped")
-              .replace(/🖱/g, "👆")
-        : isHybrid()
-        ? text.replace(/Right-click/g, "Right-click (or press and hold)").replace(/right-click/g, "right-click (or press and hold)")
-        : text;
+/** the texts of the game talk about clicks: on a touch screen it is taps and a long press (each language has its own words for it) */
+export const forTouch = (text: string): string => LANGUAGES[getLang()].forPointer(text, isTouch() ? "touch" : isHybrid() ? "hybrid" : "mouse");

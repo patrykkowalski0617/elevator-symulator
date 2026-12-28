@@ -719,3 +719,14 @@ export const CATALOG: Entry[] = [
         hint: "Ho ho ho! Only in December."
     }
 ];
+
+// THE EASTER EGGS: a tab of their own in the catalog, there only when the language of the player has one. Polish only, so their words are not translated.
+export const EGG_TAB = "Easter eggs";
+export const EGG_SCENE = {
+    title: "Nic śmiesznego",
+    off: "Wyłącz tę scenkę",
+    cast: [
+        { id: "egg1", cat: "people", name: "Adaś" },
+        { id: "egg2", cat: "people", name: "Sąsiad Adasia" }
+    ]
+};

@@ -14,11 +14,12 @@ import { Portrait, StillStyle } from "./CatalogPortrait";
 import { FACES } from "../stickman/StickMan";
 import { VoiceDemo } from "./VoiceDemo";
 import { SP, T, FS } from "./theme";
+import { t } from "../../i18n";
 
 // The sounds tab of the catalog, for everybody: the volume, the elevator music to choose from, every sound of the game as a tile to press,
 // and the babble of the people.
 
-const SOUND_NAMES: { [id: string]: string } = {
+export const SOUND_NAMES: { [id: string]: string } = {
     sneeze: "Sneeze",
     scream: "Scream (power cut)",
     gas: "Cheeky one",
@@ -190,7 +191,7 @@ const SYMBOL: { [id: string]: React.ReactNode } = {
 // (the lamps in its corner tell which). Several sounds are one thing when they are the same object or the same act: the doors open and
 // close, the cat meows, runs off angry and purrs, the power goes and comes back. A sound that is one event stays whole (the lamp that
 // fizzes and bursts, the jump and its dizzy landing), and two people or two pieces of news are never one tile.
-const GROUPS: Array<{ title: string; things: string[][] }> = [
+export const GROUPS: Array<{ title: string; things: string[][] }> = [
     // Three kinds, never by when a sound was added: what tells the player something from outside the building (the news, the coins, the
     // shop), what answers the player's own moves in the game, and everything the world of the game makes. The world is one grid, in an order
     // that keeps the neighbors together: the elevators, the building, the people, the things they carry, the animals, the sky.
@@ -278,17 +279,17 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
         press(parts[i]);
     };
     const synth = (id: string) => SOUNDS.find(s => s.id === id);
-    const nameOf = (id: string) => SOUND_NAMES[id] || (synth(id) ? synth(id)!.name.replace(/\s*\(stand-in\)/, "") : id);
+    const nameOf = (id: string) => t(SOUND_NAMES[id] || (synth(id) ? synth(id)!.name.replace(/\s*\(stand-in\)/, "") : id));
     return (
         <div data-silent="1">
             <StillStyle />
             <div style={{ display: "flex", alignItems: "center", gap: SP[3], flexWrap: "wrap", marginTop: SP[3] }}>
                 <Btn small onClick={() => setMuted(!isMuted())}>
-                    <SpeakerIcon off={isMuted()} /> {isMuted() ? "Unmute" : "Mute"}
+                    <SpeakerIcon off={isMuted()} /> {t(isMuted() ? "Unmute" : "Mute")}
                 </Btn>
                 <SliderField
-                    caption="Volume"
-                    ariaLabel="Volume"
+                    caption={t("Volume")}
+                    ariaLabel={t("Volume")}
                     value={getVolume()}
                     min={0}
                     max={1}
@@ -300,23 +301,22 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
                 />
             </div>
 
-            <h3 style={heading}>Elevator music</h3>
+            <h3 style={heading}>{t("Elevator music")}</h3>
             <Small>
-                You are the DJ! Pick the tune your elevators play. It plays once you buy
-                Elevator music. Level 2 is slower and softer.
+                {t("You are the DJ! Pick the tune your elevators play. It plays once you buy Elevator music. Level 2 is slower and softer.")}
             </Small>
             <Small>
-                Put on headphones: a sneeze on the left comes from the left, and birds fly from ear to ear.
+                {t("Put on headphones: a sneeze on the left comes from the left, and birds fly from ear to ear.")}
             </Small>
             <div style={{ display: "flex", gap: SP[1], margin: `${SP[2]}px 0`, flexWrap: "wrap" }}>
                 <Btn small primary={level === 1} onClick={() => listen(1)}>
-                    Listen: level 1
+                    {t("Listen: level 1")}
                 </Btn>
                 <Btn small primary={level === 2} onClick={() => listen(2)}>
-                    Listen: level 2
+                    {t("Listen: level 2")}
                 </Btn>
                 <Btn small disabled={level === 0} onClick={() => listen(0)}>
-                    Stop
+                    {t("Stop")}
                 </Btn>
             </div>
             <div style={grid(190)}>
@@ -336,9 +336,9 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
                                 }
                             }}
                         >
-                            <span style={{ fontWeight: 600, fontSize: FS.md }}>{p.name}</span>
-                            <span style={{ fontSize: FS.sm, color: T.muted, lineHeight: 1.35 }}>{p.about}</span>
-                            <span style={{ fontSize: FS.xs, color: on ? T.lamp : T.dim, marginTop: "auto" }}>{on ? "Playing in the elevators" : "Press to choose and listen"}</span>
+                            <span style={{ fontWeight: 600, fontSize: FS.md }}>{t(p.name)}</span>
+                            <span style={{ fontSize: FS.sm, color: T.muted, lineHeight: 1.35 }}>{t(p.about)}</span>
+                            <span style={{ fontSize: FS.xs, color: on ? T.lamp : T.dim, marginTop: "auto" }}>{t(on ? "Playing in the elevators" : "Press to choose and listen")}</span>
                         </Tile>
                     );
                 })}
@@ -351,7 +351,7 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
                 }
                 return (
                     <div key={g.title}>
-                        <h3 style={heading}>{g.title}</h3>
+                        <h3 style={heading}>{t(g.title)}</h3>
                         <div style={grid(104)}>
                             {things.map(parts => {
                                 // a sound the player has not heard yet is a dark shape (as the people of the catalog are); a thing is shown
@@ -365,7 +365,7 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
                                     <Tile
                                         key={parts[0]}
                                         style={{ position: "relative", justifyContent: "flex-start", gap: SP[2] }}
-                                        title={known ? nameOf(id) : "You have not heard this one yet. Listen carefully!"}
+                                        title={known ? nameOf(id) : t("You have not heard this one yet. Listen carefully!")}
                                         lit={sounding}
                                         disabled={!known}
                                         onClick={() => pressThing(parts, heard)}
@@ -386,9 +386,9 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
                 );
             })}
 
-            <h3 style={heading}>Voices</h3>
+            <h3 style={heading}>{t("Voices")}</h3>
             <Small style={{ maxWidth: 560 }}>
-                Blah blah blah! The people here speak their very own language. Have a listen.
+                {t("Blah blah blah! The people here speak their very own language. Have a listen.")}
             </Small>
             <VoiceDemo />
         </div>

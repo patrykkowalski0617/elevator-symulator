@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { lookAt, resetVariety } from "../../game/variety";
 import { BUILDING } from "../../layers";
+import { t } from "../../i18n";
 
 // Life on the walls, in two kinds. Very subtle things (a crack, a stain, damp, scuffs, a flake of paint, a faded square, a grubby halo
 // round the call panel): 1 or 2 on a floor. Less subtle things (a cobweb, a spider on its thread, a notice board, a fire extinguisher):
@@ -412,7 +413,7 @@ const Thing = ({
                 />
             ) : null}
             {k === "extinguisher" ? (
-                <i style={{ bottom: 6, left: at + "%", width: 10, height: 20, ...scale("50% 100%") }} title="Fire extinguisher">
+                <i style={{ bottom: 6, left: at + "%", width: 10, height: 20, ...scale("50% 100%") }} title={t("Fire extinguisher")}>
                     <i style={{ left: 3, top: -3, width: 4, height: 3, background: "#2b2b2b" }} />
                     <i style={{ left: 7, top: -1, width: 5, height: 2, background: "#2b2b2b", borderRadius: 1 }} />
                     <i

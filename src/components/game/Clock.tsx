@@ -6,6 +6,7 @@ import { ShaftSlowContext } from "../../context";
 import { ClockChip } from "./GameStyled";
 import { MoonIcon, SunIcon } from "./icons";
 import { BAR, FS, SP } from "./theme";
+import { t } from "../../i18n";
 
 /** the time in the building, as in the top bar: red in a rush hour, a moon while it is dark outside (the sky, not the hour); nothing without a clock */
 // slim: as tall as the meters next to it (the phone's bar)
@@ -20,7 +21,7 @@ export const GameClock: React.FC<{ hour: number; slim?: boolean; scene?: boolean
     return (
         <ClockChip
             rush={!!rushAt(hour)}
-            title="The time in the building. Rush hours: 6-9 and 15-18"
+            title={t("The time in the building. Rush hours: 6-9 and 15-18")}
             style={slim ? { height: BAR.meter, fontSize: FS.sm, padding: `0 ${SP[1] + 2}px` } : undefined}
         >
             <span aria-hidden="true" style={{ marginRight: SP[1], display: "inline-flex" }}>

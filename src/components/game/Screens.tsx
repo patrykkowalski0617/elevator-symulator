@@ -6,7 +6,7 @@ import { Progress } from "../../game/storage";
 import { forTouch } from "../../screen";
 import { PICKS } from "../../game/runplan";
 import { Card, Display, LevelCard, Overlay, Pill, Row, Small, Stars } from "./GameStyled";
-import { Btn, Disclosure, NightBtn, Segmented } from "../ui";
+import { Btn, Disclosure, LanguageSwitch, NightBtn, Segmented } from "../ui";
 import { catalogLabel } from "./CatalogOverlay";
 import { BookIcon, PlayIcon, SnoozeIcon } from "./icons";
 import { fmt, starText } from "./shared";
@@ -15,6 +15,7 @@ import { T, SP, FS, R } from "./theme";
 import { GAME_NAME, VERSION } from "../../version";
 import { BEDTIME_NAME, BED_FADE_S } from "../../game/bedtime";
 import { PAGE } from "../../layers";
+import { t } from "../../i18n";
 
 
 const levelKeys = Object.keys(DIFFICULTIES) as Difficulty[];
@@ -81,7 +82,7 @@ const DescPanel = styled.div<{ pos: number; count: number }>`
 `;
 
 // how to play, one action per line, said once (the catalog has the details)
-const HOW_TO = [
+export const HOW_TO = [
     "The cars drive themselves. You help the people who wait too long.",
     "Right-click a floor: the quickest car rushes there. Then it needs 12 seconds of rest.",
     "The bar over a head is patience. Click a waiting person to cheer them up. It works twice!",
@@ -90,7 +91,7 @@ const HOW_TO = [
     "Lights out? Click the fuse box on the ground floor, by the stairs.",
     "Do not leave a lobby packed for too long, or the day is lost."
 ];
-const HOW_BEDTIME = [
+export const HOW_BEDTIME = [
     "Play as always, or just lie back and watch.",
     "You cannot lose, even with the satisfaction at zero.",
     "Shhh: no fire alarm, no power cut, no drill, no quarrels. New floors build themselves.",
@@ -108,6 +109,18 @@ const HowTo = styled.ul`
     }
 `;
 
+const TitleRow = styled.div`
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: ${SP[3]}px;
+    && h1 {
+        margin: 0;
+        min-width: 0;
+        /* on a narrow phone the name gets smaller, so that the switch stays in its row */
+        font-size: min(${FS.h1}px, 7.4vw);
+    }
+`;
 
 export const MenuScreen: React.FC<{
     difficulty: Difficulty;
@@ -123,43 +136,46 @@ export const MenuScreen: React.FC<{
     return (
     <Overlay bare>
         <Card>
-            <h1>{GAME_NAME}</h1>
-            <Small title="The version of the game" style={{ marginBottom: SP[3], color: T.dim }}>
+            {/* the name of the game, and beside it the choice of the language */}
+            <TitleRow>
+                <h1>{GAME_NAME}</h1>
+                <LanguageSwitch />
+            </TitleRow>
+            <Small title={t("The version of the game")} style={{ marginBottom: SP[3], color: T.dim }}>
                 v{VERSION}
             </Small>
             <Small style={{ marginBottom: SP[4], fontSize: FS.md }}>
-                You are the boss of the elevators in a tower that keeps growing! Take everybody where they are going before their patience runs out.
+                {t("You are the boss of the elevators in a tower that keeps growing! Take everybody where they are going before their patience runs out.")}
             </Small>
-            <SlidingSegmented role="radiogroup" aria-label="Difficulty" pos={levelKeys.indexOf(difficulty)} count={levelKeys.length}>
+            <SlidingSegmented role="radiogroup" aria-label={t("Difficulty")} pos={levelKeys.indexOf(difficulty)} count={levelKeys.length}>
                 {(Object.keys(DIFFICULTIES) as Difficulty[]).map(d => (
                     <button key={d} role="radio" aria-checked={difficulty === d} className={difficulty === d ? "on" : ""} onClick={() => onDifficulty(d)}>
-                        {DIFFICULTIES[d].name}
+                        {t(DIFFICULTIES[d].name)}
                     </button>
                 ))}
             </SlidingSegmented>
             <DescPanel pos={levelKeys.indexOf(difficulty)} count={levelKeys.length}>
                 {levelKeys.map(d => (
                     <Small key={d} aria-hidden={d !== difficulty} className={d === difficulty ? "on" : ""}>
-                        {DIFFICULTIES[d].blurb}
+                        {t(DIFFICULTIES[d].blurb)}
                     </Small>
                 ))}
             </DescPanel>
             <Btn primary style={{ width: "100%", fontSize: FS.lg, padding: `${SP[3]}px ${SP[4]}px` }} onClick={() => onStart()}>
-                <PlayIcon size={15} /> Start
+                <PlayIcon size={15} /> {t("Start")}
             </Btn>
             <Disclosure id="rules-toggle" style={{ borderTop: 0 }} aria-expanded={rules} aria-controls="rules" onClick={() => setRules(r => !r)}>
-                How to play <span aria-hidden>▾</span>
+                {t("How to play")} <span aria-hidden>▾</span>
             </Disclosure>
             {rules ? (
                 <div id="rules" style={{ paddingBottom: SP[2] }}>
                     <HowTo>
                         {HOW_TO.map(line => (
-                            <li key={line}>{forTouch(line)}</li>
+                            <li key={line}>{forTouch(t(line))}</li>
                         ))}
                     </HowTo>
                     <Small>
-                        A game has seven stages: the tower goes from floor {topFloorOf(0)} up to floor {topFloorOf(WEEK_DAYS - 1)}. A stage is one day, about four minutes. Make it to the night: ★. With {STAR_BAR[0]}% satisfaction: ★★. With {STAR_BAR[1]}%: ★★★.
-                        Then the tower grows and you choose a strategy. Satisfaction at zero? You play that day again.
+                        {t("A game has seven stages: the tower goes from floor {0} up to floor {1}. A stage is one day, about four minutes. Make it to the night: ★. With {2}% satisfaction: ★★. With {3}%: ★★★. Then the tower grows and you choose a strategy. Satisfaction at zero? You play that day again.", topFloorOf(0), topFloorOf(WEEK_DAYS - 1), STAR_BAR[0], STAR_BAR[1])}
                     </Small>
                 </div>
             ) : null}
@@ -167,27 +183,27 @@ export const MenuScreen: React.FC<{
             <NightBtn style={{ marginTop: SP[3] }} onClick={() => onBedtime()}>
                 <SnoozeIcon size={46} />
                 <span>
-                    <b>{BEDTIME_NAME}</b>
-                    <small>Long nights, lots of yawns, nothing to lose. In half an hour the tower falls asleep.</small>
+                    <b>{t(BEDTIME_NAME)}</b>
+                    <small>{t("Long nights, lots of yawns, nothing to lose. In half an hour the tower falls asleep.")}</small>
                 </span>
             </NightBtn>
             <Disclosure style={{ borderTop: 0 }} aria-expanded={night} aria-controls="bedtime-rules" onClick={() => setNight(n => !n)}>
-                How {BEDTIME_NAME} works <span aria-hidden>▾</span>
+                {t("How {0} works", t(BEDTIME_NAME))} <span aria-hidden>▾</span>
             </Disclosure>
             {night ? (
                 <HowTo id="bedtime-rules">
                     {HOW_BEDTIME.map(line => (
-                        <li key={line}>{line}</li>
+                        <li key={line}>{t(line)}</li>
                     ))}
                 </HowTo>
             ) : null}
             <div style={{ height: SP[3] }} />
             <Btn small style={{ width: "100%" }} onClick={() => onCatalog()}>
-                <BookIcon /> Catalog {catalogLabel(progress)}
+                <BookIcon /> {t("Catalog")} {catalogLabel(progress)}
             </Btn>
             {/* the best of the player, at the very end of the menu, under the catalog */}
             <Small style={{ textAlign: "center", margin: `${SP[3]}px 0 0` }}>
-                Best tower ★ {progress.stars.long || 0} of {WEEK_DAYS * 3} · best score {progress.best.long || 0}
+                {t("Best tower ★ {0} of {1} · best score {2}", progress.stars.long || 0, WEEK_DAYS * 3, progress.best.long || 0)}
             </Small>
         </Card>
     </Overlay>
@@ -197,16 +213,16 @@ export const MenuScreen: React.FC<{
 export const PausedScreen: React.FC<{ onResume: () => void; onRestart: () => void; onMenu: () => void }> = ({ onResume, onRestart, onMenu }) => (
     <Overlay style={{ background: "rgba(8,9,12,0.5)" }}>
         <Card style={{ maxWidth: 340, textAlign: "center" }}>
-            <h2>Paused</h2>
+            <h2>{t("Paused")}</h2>
             <Btn primary style={{ width: "100%", marginBottom: SP[2] }} onClick={() => onResume()}>
-                <PlayIcon size={14} /> Resume
+                <PlayIcon size={14} /> {t("Resume")}
             </Btn>
             <Row style={{ margin: 0 }}>
                 <Btn style={{ flex: 1 }} onClick={() => onRestart()}>
-                    Restart
+                    {t("Restart")}
                 </Btn>
                 <Btn style={{ flex: 1 }} onClick={() => onMenu()}>
-                    Menu
+                    {t("Menu")}
                 </Btn>
             </Row>
         </Card>
@@ -228,32 +244,32 @@ export const ResultScreen: React.FC<{
     onRetryDay: () => void;
     onAgain: () => void;
     onMenu: () => void;
-}> = ({ g, progress, t, day, onRetryDay, onAgain, onMenu }) => (
+}> = ({ g, progress, t: lasted, day, onRetryDay, onAgain, onMenu }) => (
     <Overlay style={{ background: "rgba(8,9,12,0.6)" }}>
         <Card style={{ textAlign: "center" }}>
-            <h1>{stageName(day)} is lost</h1>
+            <h1>{t("{0} is lost", stageName(day))}</h1>
             <Small>{stageTower(day)}</Small>
-            <Small style={{ marginBottom: SP[3] }}>{g.why}</Small>
+            <Small style={{ marginBottom: SP[3] }}>{t(g.why)}</Small>
             <Stars>{starLine(g.stars, WEEK_DAYS * 3)}</Stars>
-            <Small style={{ marginBottom: SP[2] }}>The stars of the tower so far: {g.stars} of {WEEK_DAYS * 3}.</Small>
+            <Small style={{ marginBottom: SP[2] }}>{t("The stars of the tower so far: {0} of {1}.", g.stars, WEEK_DAYS * 3)}</Small>
             <Btn primary style={{ width: "100%", margin: `${SP[2]}px 0 ${SP[3]}px` }} onClick={() => onRetryDay()}>
-                <PlayIcon size={14} /> Play {stageName(day).toLowerCase()} again
+                <PlayIcon size={14} /> {t("Play {0} again", stageName(day).toLowerCase())}
             </Btn>
             <Display big>{g.score}</Display>
-            <Small style={{ margin: `${SP[1]}px 0 ${SP[3]}px` }}>Score · best {progress.best.long || 0}</Small>
+            <Small style={{ margin: `${SP[1]}px 0 ${SP[3]}px` }}>{t("Score · best {0}", progress.best.long || 0)}</Small>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: SP[2], marginBottom: SP[3] }}>
-                <Stat label="Lasted" value={fmt(t)} />
-                <Stat label="Delivered" value={g.delivered} />
-                <Stat label="Stairs taken" value={g.gaveUp} />
-                <Stat label="VIPs delivered / lost" value={`${g.vipDelivered} / ${g.vipLost}`} />
+                <Stat label={t("Lasted")} value={fmt(lasted)} />
+                <Stat label={t("Delivered")} value={g.delivered} />
+                <Stat label={t("Stairs taken")} value={g.gaveUp} />
+                <Stat label={t("VIPs delivered / lost")} value={`${g.vipDelivered} / ${g.vipLost}`} />
             </div>
             <div style={{ height: SP[2] }} />
             <Row>
                 <Btn style={{ flex: 1 }} onClick={() => onMenu()}>
-                    Menu
+                    {t("Menu")}
                 </Btn>
                 <Btn style={{ flex: 1 }} onClick={() => onAgain()}>
-                    New tower
+                    {t("New tower")}
                 </Btn>
             </Row>
         </Card>
@@ -273,8 +289,8 @@ export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id
     return (
     <Overlay style={{ background: "rgba(8,9,12,0.55)" }}>
         <Card>
-            <h2>Top floor: {floors - 1}</h2>
-            <Small style={{ marginBottom: SP[3] }}>The building grew. Choose one perk for the rest of the run.</Small>
+            <h2>{t("Top floor: {0}", floors - 1)}</h2>
+            <Small style={{ marginBottom: SP[3] }}>{t("The building grew. Choose one perk for the rest of the run.")}</Small>
             {offer.map(id => {
                 const p = PICKS.find(x => x.id === id);
                 if (!p) return null; // a pick taken out of the game (a saved offer may still name it)
@@ -282,13 +298,13 @@ export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id
                     <LevelCard key={id} locked={false} onClick={() => armed && onPick(id)} style={{ margin: `${SP[2]}px 0`, width: "100%", display: "flex", gap: SP[3], alignItems: "center" }}>
                         <span style={{ fontSize: FS.h2, width: 34, textAlign: "center" }}>{p.id === "doors" ? <DoorIcon size={30} trim={1} /> : p.icon}</span>
                         <span>
-                            <b>{p.name}</b>
-                            <Small>{p.desc}</Small>
+                            <b>{t(p.name)}</b>
+                            <Small>{t(p.desc)}</Small>
                         </span>
                     </LevelCard>
                 );
             })}
-            <Small style={{ marginTop: SP[3], opacity: 0.8 }}>A taller tower costs more to run: salaries and subscriptions rise 18% with every floor above floor 4, and so does the electricity of the cars.</Small>
+            <Small style={{ marginTop: SP[3], opacity: 0.8 }}>{t("A taller tower costs more to run: salaries and subscriptions rise 18% with every floor above floor 4, and so does the electricity of the cars.")}</Small>
         </Card>
     </Overlay>
     );
@@ -306,27 +322,27 @@ export const NightScreen: React.FC<{ report: DayReport; week: number[]; offer: s
     return (
         <Overlay style={{ background: "rgba(8,9,12,0.6)" }}>
             <Card style={{ textAlign: "center" }} role="dialog" aria-modal="true" aria-labelledby="night-title">
-                <Small style={{ letterSpacing: "0.08em", textTransform: "uppercase" }}>Night · stage {report.day + 1} of {WEEK_DAYS}</Small>
-                <h2 id="night-title" style={{ margin: `${SP[1]}px 0` }}>{stageName(report.day)} is done</h2>
+                <Small style={{ letterSpacing: "0.08em", textTransform: "uppercase" }}>{t("Night · stage {0} of {1}", report.day + 1, WEEK_DAYS)}</Small>
+                <h2 id="night-title" style={{ margin: `${SP[1]}px 0` }}>{t("{0} is done", stageName(report.day))}</h2>
                 <Small style={{ marginBottom: SP[1] }}>{stageTower(report.day)}</Small>
                 <Stars>{starLine(report.stars)}</Stars>
                 <Small style={{ marginBottom: SP[3] }}>
-                    Satisfaction at the end of the day: <b style={{ color: T.text }}>{report.sat}%</b>
-                    {report.stars < 3 ? ` · ${report.stars < 2 ? STAR_BAR[0] : STAR_BAR[1]}% would have been one more star` : " · a perfect day"}
+                    {t("Satisfaction at the end of the day:")} <b style={{ color: T.text }}>{report.sat}%</b>
+                    {" · " + (report.stars < 3 ? t("{0}% would have been one more star", report.stars < 2 ? STAR_BAR[0] : STAR_BAR[1]) : t("a perfect day"))}
                 </Small>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: SP[2], marginBottom: SP[3] }}>
-                    <Stat label="Delivered" value={report.delivered} />
-                    <Stat label="Stairs taken" value={report.gaveUp} />
-                    <Stat label="Average wait" value={`${report.avgWaitS} s`} />
-                    <Stat label="VIPs delivered / lost" value={`${report.vipOk} / ${report.vipLost}`} />
+                    <Stat label={t("Delivered")} value={report.delivered} />
+                    <Stat label={t("Stairs taken")} value={report.gaveUp} />
+                    <Stat label={t("Average wait")} value={`${report.avgWaitS} s`} />
+                    <Stat label={t("VIPs delivered / lost")} value={`${report.vipOk} / ${report.vipLost}`} />
                 </div>
                 <Small style={{ marginBottom: SP[3] }}>
-                    The tower: {week.map((n, i) => <span key={i} title={stageTower(i)} style={{ marginRight: SP[2] }}>floor {topFloorOf(i)} {starLine(n)}</span>)}
+                    {t("The tower:")} {week.map((n, i) => <span key={i} title={stageTower(i)} style={{ marginRight: SP[2] }}>{t("floor {0}", topFloorOf(i))} {starLine(n)}</span>)}
                 </Small>
                 {offer ? (
                     <>
-                        <h3 style={{ margin: `${SP[2]}px 0 0` }}>{report.newFloor ? `A new floor was built tonight: floor ${report.floors - 1}` : "A strategy for the next stage"}</h3>
-                        <Small style={{ marginBottom: SP[2] }}>Choose one, for the rest of the game.</Small>
+                        <h3 style={{ margin: `${SP[2]}px 0 0` }}>{report.newFloor ? t("A new floor was built tonight: floor {0}", report.floors - 1) : t("A strategy for the next stage")}</h3>
+                        <Small style={{ marginBottom: SP[2] }}>{t("Choose one, for the rest of the game.")}</Small>
                         {offer.map(id => {
                             const p = PICKS.find(x => x.id === id);
                             if (!p) return null;
@@ -340,8 +356,8 @@ export const NightScreen: React.FC<{ report: DayReport; week: number[]; offer: s
                                 >
                                     <span style={{ fontSize: FS.h2, width: 34, textAlign: "center" }}>{p.id === "doors" ? <DoorIcon size={30} trim={1} /> : p.icon}</span>
                                     <span>
-                                        <b>{p.name}</b>
-                                        <Small>{p.desc}</Small>
+                                        <b>{t(p.name)}</b>
+                                        <Small>{t(p.desc)}</Small>
                                     </span>
                                 </LevelCard>
                             );
@@ -349,9 +365,9 @@ export const NightScreen: React.FC<{ report: DayReport; week: number[]; offer: s
                     </>
                 ) : null}
                 <Btn primary disabled={!!offer && !pick} style={{ width: "100%", marginTop: SP[3] }} onClick={() => onNext(pick)}>
-                    <PlayIcon size={14} /> {offer && !pick ? "Choose a strategy first" : `On to ${stageName(next).toLowerCase()}: up to floor ${topFloorOf(next)}`}
+                    <PlayIcon size={14} /> {offer && !pick ? t("Choose a strategy first") : t("On to {0}: up to floor {1}", stageName(next).toLowerCase(), topFloorOf(next))}
                 </Btn>
-                <Small style={{ marginTop: SP[2], opacity: 0.8 }}>Everybody is asleep until the morning: a good time for the shop.</Small>
+                <Small style={{ marginTop: SP[2], opacity: 0.8 }}>{t("Everybody is asleep until the morning: a good time for the shop.")}</Small>
             </Card>
         </Overlay>
     );
@@ -401,11 +417,11 @@ export const AsleepScreen: React.FC<{ delivered: number; nights: number; onMenu:
     <Asleep role="dialog" aria-modal="true" aria-labelledby="asleep-title">
         <div>
             <div>
-                <h2 id="asleep-title" style={{ margin: `0 0 ${SP[3]}px`, fontSize: FS.h2, fontWeight: 600 }}>The tower is asleep</h2>
-                <Small style={{ marginBottom: SP[1], fontSize: FS.md }}>{delivered} people are home, after {nights} quiet nights.</Small>
-                <Small style={{ marginBottom: SP[5], fontSize: FS.md }}>Good night.</Small>
+                <h2 id="asleep-title" style={{ margin: `0 0 ${SP[3]}px`, fontSize: FS.h2, fontWeight: 600 }}>{t("The tower is asleep")}</h2>
+                <Small style={{ marginBottom: SP[1], fontSize: FS.md }}>{t("{0} people are home, after {1} quiet nights.", delivered, nights)}</Small>
+                <Small style={{ marginBottom: SP[5], fontSize: FS.md }}>{t("Good night.")}</Small>
                 <Btn small onClick={() => onMenu()}>
-                    Menu
+                    {t("Menu")}
                 </Btn>
             </div>
         </div>
@@ -416,10 +432,10 @@ export const AsleepScreen: React.FC<{ delivered: number; nights: number; onMenu:
 export const WeekScreen: React.FC<{ g: GameState; progress: Progress; harder: string | null; onNextWeek: () => void; onMenu: () => void }> = ({ g, progress, harder, onNextWeek, onMenu }) => (
     <Overlay style={{ background: "rgba(8,9,12,0.6)" }}>
         <Card style={{ textAlign: "center" }} role="dialog" aria-modal="true" aria-labelledby="week-title">
-            <h1 id="week-title">The tower is complete</h1>
-            <Small style={{ marginBottom: SP[3] }}>{g.why}</Small>
+            <h1 id="week-title">{t("The tower is complete")}</h1>
+            <Small style={{ marginBottom: SP[3] }}>{t(g.why)}</Small>
             <Display big>
-                ★ {g.stars} <span style={{ fontSize: FS.lg, color: T.muted }}>of {WEEK_DAYS * 3}</span>
+                ★ {g.stars} <span style={{ fontSize: FS.lg, color: T.muted }}>{t("of {0}", WEEK_DAYS * 3)}</span>
             </Display>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: SP[1], margin: `${SP[3]}px 0` }}>
                 {(g.days || []).map((n, i) => (
@@ -431,20 +447,20 @@ export const WeekScreen: React.FC<{ g: GameState; progress: Progress; harder: st
             </div>
             {/* the whole week: the counts of GameState run from the first stage (week.ts takes each day's share by subtracting) */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: SP[2], marginBottom: SP[3] }}>
-                <Stat label="Delivered" value={g.delivered} />
-                <Stat label="Stairs taken" value={g.gaveUp} />
-                <Stat label="VIPs delivered / lost" value={`${g.vipDelivered} / ${g.vipLost}`} />
-                <Stat label="Coins left" value={Math.floor(g.coins)} />
+                <Stat label={t("Delivered")} value={g.delivered} />
+                <Stat label={t("Stairs taken")} value={g.gaveUp} />
+                <Stat label={t("VIPs delivered / lost")} value={`${g.vipDelivered} / ${g.vipLost}`} />
+                <Stat label={t("Coins left")} value={Math.floor(g.coins)} />
             </div>
             <Small style={{ marginBottom: SP[3] }}>
-                Score {g.score} · best tower ★ {progress.stars.long || 0}
+                {t("Score {0} · best tower ★ {1}", g.score, progress.stars.long || 0)}
             </Small>
             <Row>
                 <Btn style={{ flex: 1 }} onClick={() => onMenu()}>
-                    Menu
+                    {t("Menu")}
                 </Btn>
                 <Btn primary style={{ flex: 1 }} onClick={() => onNextWeek()}>
-                    {harder ? `A new tower: ${harder}` : "A new tower"}
+                    {harder ? t("A new tower: {0}", harder) : t("A new tower")}
                 </Btn>
             </Row>
         </Card>

@@ -252,7 +252,7 @@ export interface Passenger {
 }
 
 /** the characters who are at work or asleep, not guests: they are never counted (no delivery, no give-up) */
-export const offScore = (p: { kind: string; role: string; sleeping?: boolean }): boolean => p.kind === "tech" || p.role === "plumber" || p.role === "sleeper";
+export const offScore = (p: { kind: string; role: string; sleeping?: boolean }): boolean => p.kind === "tech" || p.role === "plumber" || p.role === "sleeper" || p.role === "egg1" || p.role === "egg2";
 
 /** a waiting guest who comes back later: see Sim.later */
 export interface LaterGuest {
@@ -336,6 +336,7 @@ export const DEFAULT_PERKS: Perks = {
 };
 
 export interface Sim {
+    egg?: import("../game/easteregg").EggState; // the easter egg is being played (game/easteregg.ts): nobody else comes in, its car is its own
     floors: number;
     time: number;
     nextId: number;
@@ -587,7 +588,7 @@ const riding = (sim: Sim, carId: number) =>
 
 /** standing in line and pressing the button (not still walking in) */
 export const isCalling = (p: Passenger) =>
-    p.state === "waiting" && p.arriveMs <= 0 && p.coffeeMs <= 0 && !(p.swayMs !== undefined && p.swayMs > 0);
+    p.role !== "egg1" && p.role !== "egg2" && p.state === "waiting" && p.arriveMs <= 0 && p.coffeeMs <= 0 && !(p.swayMs !== undefined && p.swayMs > 0);
 
 const waitingAt = (sim: Sim, floor: number) =>
     sim.passengers
@@ -1975,7 +1976,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
     }
     dispatch(sim);
     if (sim.powerMs <= 0) {
-        sim.cars.forEach(car => stepCar(sim, car, dtMs));
+        sim.cars.forEach(car => (sim.egg && sim.egg.car === car.id ? undefined : stepCar(sim, car, dtMs)));
     }
     sim.cars.forEach(car => layoutCar(sim, car));
 
@@ -2135,6 +2136,7 @@ export const spawn = (
     kind: Kind = "person"
 ): number => {
     if (
+        (!!sim.egg && kind !== "tech") ||
         (sim.alarmMs > 0 && kind !== "tech") ||
         from === to ||
         from < 0 ||
@@ -2973,6 +2975,8 @@ export const poke = (sim: Sim, id: number, action: PokeAction): Mood | null => {
     const p = sim.passengers.find(q => q.id === id);
     if (
         !p ||
+        p.role === "egg1" ||
+        p.role === "egg2" ||
         p.state === "exiting" ||
         p.state === "leaving" ||
         p.state === "stairs"

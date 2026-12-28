@@ -11,6 +11,7 @@ import { CAT_COATS, catImg } from "../stickman/NewLooks";
 import { BUILDING } from "../../layers";
 import { bucketArt, svgBox } from "../../style_mixin/art";
 import { floorColor } from "../../palette";
+import { t } from "../../i18n";
 
 // THE NEW SCENES OF A LOBBY (SCENES_PLAN.md): the neighbor who drills behind the wall, the leak from the flat above, the lost cat.
 // The simulation does what counts (the line that loses patience, the plumber who rides, the cat that comes home: engine.ts and curiosities.ts);
@@ -52,9 +53,9 @@ const markOf = (floor: number, side: string, demo: boolean): Marks => {
 export const resetHappenings = () => marks.clear();
 
 // the words (plain words, no digits: the voice reads them)
-const WALL_LINES = ["Bzzzzz!", "Just one more hole!", "Nearly done!", "Where is that stud...", "One more shelf!"];
-const CALLS = ["Kitty, kitty...", "Psst psst psst!", "Where are you, sweetie?", "Has anyone seen my cat?"];
-const HOME_LINES = ["My kitty! You are home!", "There you are, sweetie!", "Oh, thank you! My baby!"];
+export const WALL_LINES = ["Bzzzzz!", "Just one more hole!", "Nearly done!", "Where is that stud...", "One more shelf!"];
+export const CALLS = ["Kitty, kitty...", "Psst psst psst!", "Where are you, sweetie?", "Has anyone seen my cat?"];
+export const HOME_LINES = ["My kitty! You are home!", "There you are, sweetie!", "Oh, thank you! My baby!"];
 function pickOf<T>(list: T[]): T {
     return list[Math.floor(Math.random() * list.length)];
 }
@@ -207,7 +208,7 @@ const Bubble = styled.div`
 const SceneSay: React.FC<{ id: number; left: number; text: string }> = ({ id, left, text }) => (
     <Bubble style={{ left, zIndex: sayZ(id) || BUILDING.speech }}>
         <Say long data-say={id} style={sayEdge(id)}>
-            {text}
+            {t(text)}
         </Say>
     </Bubble>
 );
@@ -602,19 +603,19 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
                     <Pool key={leak.key + (leak.phase === "fixed" ? "d" : "")} data-dry={leak.phase === "fixed" ? "" : undefined} style={{ left: far }}>
                         <Puddle data-v={leak.puddle} />
                     </Pool>
-                    {leak.bucket ? <Bucket style={{ left: far }} title="The plumber's bucket" /> : null}
+                    {leak.bucket ? <Bucket style={{ left: far }} title={t("The plumber's bucket")} /> : null}
                 </>
             ) : null}
             {m.note ? (
-                <Note style={{ left: mid }} title="LOST CAT">
-                    LOST CAT
+                <Note style={{ left: mid }} title={t("LOST CAT")}>
+                    {t("LOST CAT")}
                 </Note>
             ) : null}
             {cat && cat.kind === "run" ? (
                 <RunCat
                     key={cat.key}
                     data-v={catCoat()}
-                    title="A cat!"
+                    title={t("A cat!")}
                     onClick={meow}
                     style={{ ["--a" as any]: near + "px", ["--b" as any]: far - 10 + "px", ["--face" as any]: side === "left" ? -1 : 1 } as React.CSSProperties}
                 >
@@ -622,7 +623,7 @@ export const Happenings: React.FC<{ floor: number; side: "left" | "right"; width
                 </RunCat>
             ) : null}
             {cat && cat.kind === "search" ? (
-                <Lady key={cat.key} style={{ ["--a" as any]: far - 6 + "px", ["--b" as any]: mid - 14 + "px" } as React.CSSProperties} title="The cat lady">
+                <Lady key={cat.key} style={{ ["--a" as any]: far - 6 + "px", ["--b" as any]: mid - 14 + "px" } as React.CSSProperties} title={t("The cat lady")}>
                     {/* the regular of the building (an elder: the cap, the glasses, the walking stick), worried */}
                     <div style={{ width: 10, height: 35 }}>
                         <Gear kind="elder" />
