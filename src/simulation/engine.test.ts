@@ -8,7 +8,9 @@ import {
     Sim,
     CAR_CAPACITY,
     MAX_SPEED,
-    restorePower
+    restorePower,
+    breakDown,
+    callEngineer
 } from "./engine";
 import { runEvent } from "../game/runevents";
 
@@ -467,4 +469,20 @@ test("a power cut lasts until the player resets the fuse box: the cars stand sti
         step(sim, 50);
     }
     expect(sim.cars[0].pos).not.toBe(pos);
+});
+
+test("a car called late does not mend itself under the engineer's nose", () => {
+    const sim = createSim(8, 2);
+    const id = breakDown(sim, true)!;
+    run(sim, 145000);
+    expect(callEngineer(sim, id)).toBe(true);
+    let worked = false;
+    run(sim, 60000, s => {
+        if (s.passengers.some(p => p.kind === "tech" && p.state === "repairing")) {
+            worked = true;
+            expect(s.cars[id].oos).toBe(true); // he only ever works at a broken car
+        }
+    });
+    expect(worked).toBe(true);
+    expect(sim.cars[id].oos).toBe(false);
 });

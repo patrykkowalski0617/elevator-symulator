@@ -1496,7 +1496,9 @@ export const step = (sim: Sim, dtMs: number): Sim => {
         // a broken car waits until it is empty, then the engineer is sent
         if (c.oos) {
             c.failMs += dtMs;
-            if (c.failMs > 150000) {
+            // (not while the call is on: an engineer on his way or at work must not find a car that runs again by itself)
+            const awaited = c.called && (!c.tech || sim.passengers.some(p => p.kind === "tech" && p.fixCar === c.id));
+            if (c.failMs > 150000 && !awaited) {
                 c.oos = false; // nobody can be out of service forever
                 c.tech = false;
             } else if (c.called && !c.tech && sim.alarmMs <= 0 && c.phase === "idle" && onboard(sim, c.id).length === 0) {

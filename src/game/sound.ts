@@ -1283,7 +1283,7 @@ const decode = (c: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> =>
 // The window (opening and closing, the recordings and the synthesis alike) half as loud again (+3.5 dB), as the player asked.
 const LEVEL_DEFAULT = -38;
 const LEVEL_TARGET: { [id: string]: number } = {repair: -30, windowOpen: -34.5, windowClose: -34.5, powerCut: -26, powerOn: -27, scream: -30, alarm: -36.2, grow: -32, newItem: -33, ufo: -34, balloon: -34, dawn: -33, dusk: -33, bulb1: -31, bulb2: -37.2, plant: -36, dizzy: -33, face: -34, engineer: -34, surge: -36, sneeze: -35, gas: -35, bark: -36, jump: -36, pickOk: -38, start: -36, pause: -40, shopOpen: -40, shopClose: -40, send: -40, deny: -40, cheer: -40, drop: -38, afford: -40, good: -38, bad: -36, buy: -38, lift: -40, plug: -38, charge: -40, bat: -42, ding: -42, doorOpen: -42, doorClose: -43, coin: -42, tap: -46, toggle: -44, greet: -40, laugh: -38.3, yawn: -40, whistle: -43, bird: -44, balloonPop: -24, planeAway: -36, ufoAway: -34};
-const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: 6, doorClose: 6, coin: -3, buy: -3, deny: -9.3, cheer: 1, lift: 0, drop: 0, toggle: -0.9, engineer: -6, grow: 4, newItem: 4, afford: -2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 18.5, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, alarm: 4.8, powerCut: -5.3, powerOn: -2.3, scream: -3.9, sneeze: 8, balloonPop: -1.2, planeAway: -2.7, ufoAway: -1.2, drill: 6};
+const SYNTH_FIX: { [id: string]: number } = {ding: -9, doorOpen: 6, doorClose: 6, coin: -3, buy: -3, deny: -9.3, cheer: 1, lift: 0, drop: 0, toggle: -0.9, engineer: -6, grow: 4, newItem: 4, afford: -2, jump: -4, dizzy: 2, balloon: 2, windowOpen: 18.5, ufo: 4, bat: -9, shopOpen: 24, shopClose: 19, good: -2, bad: -2, surge: 5, face: 14, alarm: 4.8, powerCut: -5.3, powerOn: -2.3, scream: -3.9, sneeze: 8, balloonPop: -1.2, planeAway: -2.7, ufoAway: -1.2, drill: 12};
 
 const levels: { [id: string]: number } = {};
 const levelOf = (b: AudioBuffer, id: string): number => {
@@ -1594,8 +1594,8 @@ const SAMPLE_TRIM: { [id: string]: number } = {
     snore1b: 0.57,
     snore2a: 0.57,
     snore2b: 0.57,
-    // the drill behind the wall: twice as loud as its levelled volume (the user)
-    drill: 2
+    // the drill behind the wall: four times its levelled volume (the user: twice as loud, and then twice as loud again)
+    drill: 4
 };
 /** the music that leaks from the headphones of the music lover: a kick and a hat, muffled by a filter (that is how music sounds out of somebody
  * else's headphones), `delay` seconds from now so that they fall on the nods of the head */
