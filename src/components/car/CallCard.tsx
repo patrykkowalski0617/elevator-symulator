@@ -21,7 +21,9 @@ const ON = Math.round((ENGINEER_RING_S / CYCLE_S) * 10000) / 100;
 const pct = (s: number) => Math.round((s / CALL_CARD_S) * 1000) / 10;
 const at = (part: number) => Math.round(ON * part * 100) / 100; // a point inside the ring, 0..1
 
-const DARK = "#1d5e36";
+// (the shop shows the same card as the picture of the remote monitoring: UpgradeIcon.tsx)
+export const DARK = "#1d5e36";
+export const HANDSET = "M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z";
 const LIGHT = "rgba(108, 214, 140, 0.5)";
 
 // the card: it springs in, waits for the first ring, stays while it rings, and fades at the end
@@ -149,7 +151,7 @@ export const CallCard: React.FC<{ carId: number; onDone: () => void }> = ({ carI
             <path
                 className="handset"
                 fill={DARK}
-                d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"
+                d={HANDSET}
             />
         </svg>
     </Card>

@@ -154,7 +154,7 @@ it("speaks the chosen language, with the places filled", () => {
 });
 
 /** the development tools: they are not translated */
-const DEV_ONLY = { files: ["ItemsOverlay.tsx", "FpsMeter.tsx"], parts: ["TestLab"] };
+const DEV_ONLY = { files: ["ItemsOverlay.tsx", "FpsMeter.tsx", "ShopPreview.tsx"], parts: ["TestLab"] };
 /** words that are the same in every language */
 const SAME = /^(v|UV|km\/h|mm\/h|°C|PL|EN)$/;
 

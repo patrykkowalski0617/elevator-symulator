@@ -13,6 +13,7 @@ import { CarChip, SendStatus, LabBox, Payroll, LabChips, LabStep, Locked, Row, S
 import { Btn } from "../ui";
 import { CoinIcon, LockIcon, SendIcon } from "./icons";
 import { UpgradeIcon } from "./UpgradeIcon";
+import { ShopPreview } from "./ShopPreview";
 import { carLimit } from "./shared";
 import { SEASONS, WEATHERS } from "../../game/weather";
 import { setWeatherLab, useWeatherLab } from "../../game/weatherStore";
@@ -220,6 +221,7 @@ export const TestLab: React.FC<{
         window.localStorage.setItem(LAB_DONE_KEY, JSON.stringify(next));
     };
     const wxLab = useWeatherLab();
+    const [preview, setPreview] = useState(false);
     const chipIds = [...LAB_GUEST_CHIPS.map(c => c[0]), ...CURIOSITIES.map(c => c.id), ...WEATHERS.map(w => "wx-" + w.id)];
     const chip = (id: string, label: React.ReactNode, onClick: () => void, title?: string) => (
         <span key={id} data-done={done[id] ? "1" : undefined}>
@@ -242,6 +244,10 @@ export const TestLab: React.FC<{
             <Btn small primary style={{ width: "100%", marginBottom: SP[3] }} onClick={onItems}>
                 All items, numbered
             </Btn>
+            <Btn small style={{ width: "100%", marginBottom: SP[3] }} onClick={() => setPreview(true)}>
+                Shop: every description
+            </Btn>
+            {preview ? <ShopPreview onClose={() => setPreview(false)} /> : null}
             <h3>Test lab</h3>
             <Small style={{ marginBottom: SP[2] }}>Everything appears at once, in the lobby. Lab guests count in the score.</Small>
             <LabChips>
