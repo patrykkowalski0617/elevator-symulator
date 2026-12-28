@@ -4,8 +4,8 @@ import { Dict } from "../types";
 export const ui: Dict = {
     // ---- the start screen ----
     "The version of the game": "Wersja gry",
-    "You are the boss of the elevators in a tower that keeps growing! Take everybody where they are going before their patience runs out.":
-        "Rządzisz windami w wieży, która wciąż rośnie! Zawieź każdego, gdzie trzeba, zanim straci cierpliwość.",
+    "You manage the elevators in a growing tower. Send cars where needed and cheer up residents before they lose patience.":
+        "Zarządzasz windami w budynku, który rośnie. Wysyłaj windy gdzie trzeba i pocieszaj mieszkańców zanim stracą cierpliwość.",
     "Difficulty": "Poziom trudności",
     "Start": "Start",
     "How to play": "Jak grać",

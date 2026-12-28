@@ -145,7 +145,7 @@ export const MenuScreen: React.FC<{
                 v{VERSION}
             </Small>
             <Small style={{ marginBottom: SP[4], fontSize: FS.md }}>
-                {t("You are the boss of the elevators in a tower that keeps growing! Take everybody where they are going before their patience runs out.")}
+                {t("You manage the elevators in a growing tower. Send cars where needed and cheer up residents before they lose patience.")}
             </Small>
             <SlidingSegmented role="radiogroup" aria-label={t("Difficulty")} pos={levelKeys.indexOf(difficulty)} count={levelKeys.length}>
                 {(Object.keys(DIFFICULTIES) as Difficulty[]).map(d => (

@@ -40,7 +40,7 @@ const signature = (items: PersonItem[]) =>
     items
         .map(
             i =>
-                `${i.id}|${i.kind}|${i.mood}|${i.lifeState}|${i.carId}|${i.placeInCar}|${i.row}|${i.frac}|${i.patience}|${i.cheers}|${i.cheerReady}|${i.bags}|${i.paint}|${i.parcel}|${i.look}|${i.barking}|${i.hand}|${i.pet}`
+                `${i.id}|${i.kind}|${i.mood}|${i.lifeState}|${i.carId}|${i.placeInCar}|${i.row}|${i.frac}|${i.patience}|${i.cheers}|${i.cheerReady}|${i.bags}|${i.paint}|${i.parcel}|${i.look}|${i.barking}|${i.hand}|${i.pet}|${i.late}|${i.line}|${i.sneezeWind}|${i.noBalloon}`
         )
         .join(";");
 
@@ -155,7 +155,8 @@ const buildViews = (sim: Sim, side: "left" | "right") => {
     const { people, bases } = peopleOf(sim);
     people.forEach((p, n) => {
         const base = bases[n];
-        if (side === "left" && isCalling(p)) {
+        // (the men of the easter eggs light the button too, though no car of the service answers them)
+        if (side === "left" && (isCalling(p) || (p.role.indexOf("egg") === 0 && p.state === "waiting" && p.arriveMs <= 0))) {
             const v = get(p.from);
             if (passengerDirection(p) === "up") {
                 v.lit.up = true;

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { effectText } from "../../game/tools";
-import { CATALOG, CATEGORIES, CatId, EGG_SCENE, EGG_TAB, isSeen, stageOf } from "../../game/catalog";
+import { CATALOG, CATEGORIES, CatId, EGG_ALL_OFF, EGG_OFF, EGG_SCENES, EGG_TAB, isSeen, stageOf } from "../../game/catalog";
 import { DEMOS } from "../../game/demos";
 import { FACE_HINTS } from "../../game/faces";
 import { Progress } from "../../game/storage";
@@ -22,10 +22,12 @@ import { isHeard } from "../../game/sound";
 import { isDecember, setXmasOff, xmasOff, XmasButton } from "../xmas/Xmas";
 import { PANEL } from "../../layers";
 import { getLang, t, tn } from "../../i18n";
-import { eggOff, setEggOff } from "../../game/easteregg";
+import { eggOff, eggsAllOff, setEggOff, setEggsAllOff } from "../../game/easteregg";
 
 /** the easter eggs of the player's language (none: there is no tab for them) */
-const eggCast = () => (getLang() === "pl" ? EGG_SCENE.cast : []);
+const eggScenes = () => (getLang() === "pl" ? EGG_SCENES : []);
+/** their people, each once (Adaś is in both) */
+const eggCast = () => eggScenes().reduce((all: { id: string; cat: string; name: string }[], s) => all.concat(s.cast.filter(c => !all.some(a => a.id === c.id))), []);
 
 /** ". Salary: 8 / 16 coins a day" for what is paid every day of the clock */
 const feeText = (id: string): string => {
@@ -44,6 +46,8 @@ const priceText = (id: string): string => {
 
 const REVEAL_KEY = "lift-catalog-reveal-all";
 
+// one flat color for the whole window: the sticky title, categories and scene must not differ from the rest
+const SHEET = "rgb(23, 26, 31)";
 const HEAD_H = 52; // the title with the close button
 const TABS_H = 44; // the height of the row of categories
 const TOP_H = HEAD_H + TABS_H; // all of it sticks to the top; the scene sticks below it
@@ -63,7 +67,8 @@ export const catalogLabel = (progress: Progress): string => {
 
 export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void }> = ({ progress, onClose }) => {
     const [catTab, setCatTab] = useState<CatId | "sounds" | "glossary" | "weather" | "eggs">("people");
-    const [noEgg, setNoEgg] = useState(eggOff);
+    const [noEggs, setNoEggs] = useState(eggsAllOff);
+    const [noEgg, setNoEgg] = useState(() => ({ winda: eggOff("winda"), wiertla: eggOff("wiertla") }));
     // development only: show every card as if it had been met (remembered between visits)
     const [revealAll, setRevealAllState] = useState<boolean>(() => IS_DEV && window.localStorage.getItem(REVEAL_KEY) === "1");
     const setRevealAll = (on: boolean) => {
@@ -109,10 +114,10 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
     }, [catTab]);
     return (
         <Overlay full onClick={() => onClose()}>
-            <Card ref={cardRef} onClick={e => e.stopPropagation()} style={{ maxWidth: wide ? 1180 : 680, paddingTop: 0, height: "var(--app-h)" /* always as tall as the window allows (max-height of the card caps it): never changes with the category */ }}>
+            <Card ref={cardRef} onClick={e => e.stopPropagation()} style={{ maxWidth: wide ? 1180 : 680, paddingTop: 0, background: SHEET, height: "var(--app-h)" /* always as tall as the window allows (max-height of the card caps it): never changes with the category */ }}>
                 {/* no padding above the card: the scene below sticks to its very top edge, so nothing can scroll by above it */}
                 {/* the title with the close button and the categories (one row that scrolls sideways) stay at the top; the scene sticks right below */}
-                <div style={{ position: "sticky", top: 0, zIndex: PANEL.stickyTop, background: "rgb(23, 26, 31)", margin: `0 -${SP[1]}px`, padding: `0 ${SP[1]}px` }}>
+                <div style={{ position: "sticky", top: 0, zIndex: PANEL.stickyTop, background: SHEET, margin: `0 -${SP[1]}px`, padding: `0 ${SP[1]}px` }}>
                 <div style={{ height: HEAD_H, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                     <h2 style={{ margin: 0 }}>{t("Catalog")}</h2>
                     {IS_DEV ? (
@@ -176,29 +181,44 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                     </Check>
                 ) : null}
                 {catTab === "eggs" ? (
-                    // one box to a scene: its people with their names, and the switch that turns it off
-                    <Faces style={{ gridTemplateColumns: "minmax(0, 420px)", marginTop: SP[3] }}>
-                        <FaceCard seen>
-                            <b>{EGG_SCENE.title}</b>
-                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: SP[2], margin: `${SP[3]}px 0` }}>
-                                {eggCast().map(e => (
-                                    <div key={e.id}>
-                                        <Portrait id={e.id} known={knownEntry(e)} />
-                                        <b>{knownEntry(e) ? e.name : <Veil />}</b>
+                    // one switch for all of them, then one box to a scene: its people with their names, and its own switch
+                    <>
+                        <Check
+                            checked={noEggs}
+                            onChange={on => {
+                                setEggsAllOff(on);
+                                setNoEggs(on);
+                            }}
+                            style={{ marginTop: SP[3] }}
+                        >
+                            {EGG_ALL_OFF}
+                        </Check>
+                        <Faces style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))", marginTop: SP[3] }}>
+                            {eggScenes().map(scene => (
+                                <FaceCard key={scene.id} seen>
+                                    <b>{scene.title}</b>
+                                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: SP[2], margin: `${SP[3]}px 0` }}>
+                                        {scene.cast.map(e => (
+                                            <div key={e.id}>
+                                                <Portrait id={e.id} known={knownEntry(e)} />
+                                                <b>{knownEntry(e) ? e.name : <Veil />}</b>
+                                            </div>
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
-                            <Check
-                                checked={noEgg}
-                                onChange={on => {
-                                    setEggOff(on);
-                                    setNoEgg(on);
-                                }}
-                            >
-                                {EGG_SCENE.off}
-                            </Check>
-                        </FaceCard>
-                    </Faces>
+                                    <Check
+                                        checked={noEggs || noEgg[scene.id]}
+                                        disabled={noEggs}
+                                        onChange={on => {
+                                            setEggOff(scene.id, on);
+                                            setNoEgg({ ...noEgg, [scene.id]: on });
+                                        }}
+                                    >
+                                        {EGG_OFF}
+                                    </Check>
+                                </FaceCard>
+                            ))}
+                        </Faces>
+                    </>
                 ) : catTab === "weather" ? (
                     <WeatherPanel stickTop={TOP_H} wide={wide} />
                 ) : catTab === "glossary" ? (
@@ -253,7 +273,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                                   zIndex: PANEL.stickyStage,
                                                   padding: `${SP[2]}px 0 ${SP[1]}px`,
                                                   margin: "0 -4px",
-                                                  background: "rgb(23, 26, 31)",
+                                                  background: SHEET,
                                                   borderBottom: `1px solid ${T.line}`
                                               }
                                     }

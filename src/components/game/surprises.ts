@@ -1,6 +1,6 @@
 import { ARRIVE_MS, Sim, spawn } from "../../simulation/engine";
 import { socketSide } from "../../layout";
-import { clearForEgg, eggPossible, startEgg } from "../../game/easteregg";
+import { clearForEgg, eggFloors, eggPossible, startEgg } from "../../game/easteregg";
 import {
     CAT_EPISODES,
     COSTUMED,
@@ -27,12 +27,13 @@ import { callCleaner } from "../../game/cleaner";
 
 /** shows one of the little surprises (the same for the game and for the test lab); false when it cannot be shown now */
 export const launchSurprise = (sim: Sim, id: string, rnd: () => number, force = false, at?: { floor: number; side: "left" | "right" }): boolean => {
-    if (id === "easteregg") {
-        if (!eggPossible() || sim.egg) {
+    if (id === "easteregg-winda" || id === "easteregg-wiertla") {
+        const scene = id === "easteregg-winda" ? "winda" : "wiertla";
+        if (!eggPossible() || sim.egg || sim.floors < eggFloors(scene)) {
             return false;
         }
         clearForEgg(sim);
-        return startEgg(sim, true);
+        return startEgg(sim, scene, true);
     }
     if (NEW_ONES.includes(id)) {
         return newOne(sim, id, rnd, force, at);

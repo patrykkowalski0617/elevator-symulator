@@ -44,6 +44,7 @@ import {
 import AmbientLife from "./AmbientLife";
 import { holdFlashes } from "../floor/Burst";
 import { launchSurprise } from "./surprises";
+import { eggFloors } from "../../game/easteregg";
 import { callCleaner } from "../../game/cleaner";
 import { PAINTER_DONE_EVENT, CLEANER_CALL_EVENT, resetCoat, resetStaff, setSceneFrozen } from "../floor/scenes";
 import { resetHappenings } from "../floor/Happenings";
@@ -724,6 +725,12 @@ const Game: React.FC = () => {
     // the test lab: the number of floors, by hand
     // the test lab plays any of the little surprises; the ones that need a guest bring their own
     const labSurprise = (id: string) => {
+        // the second easter egg needs a tall building: the lab raises it first (the scene starts once the floors are there)
+        if (id === "easteregg-wiertla" && sim.floors < eggFloors("wiertla")) {
+            labSetFloors(eggFloors("wiertla"));
+            window.setTimeout(() => launchSurprise(api.getSim(), id, Math.random, true), 400);
+            return;
+        }
         launchSurprise(sim, id, Math.random, true);
     };
     const labSetFloors = (n: number) => {

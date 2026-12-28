@@ -2,10 +2,12 @@ import React from "react";
 import styled, { css } from "styled-components";
 import { PERSON } from "../../layers";
 import { keyframes } from "../../style_mixin/keyframes";
-import face1 from "../../assets/easteregg/face1.png";
-import face2 from "../../assets/easteregg/face2.png";
+import adasFace from "../../assets/easteregg/adas-face.png";
+import sasiadFace from "../../assets/easteregg/sasiad-face.png";
+import sasiad2Face from "../../assets/easteregg/sasiad2-face.png";
+import { EggMan } from "../../game/easteregg";
 
-// the two men of the easter egg (game/easteregg.ts): a photographed face in a circle where the others have their emoji, and clothes of their own.
+// the men of the easter eggs (game/easteregg.ts): a photographed face in a circle where the others have their emoji, and clothes of their own.
 // Everything sits inside the head box (StickManHead, 14x12); the body below starts at top: 12px.
 
 // he shakes his head while his line sounds (the face and the cap turn together round the neck)
@@ -19,7 +21,12 @@ const shaking = css`
 `;
 // the face in a circle, bigger than an emoji head so that the photograph can be recognized; it stands on the neck (its bottom stays, it grows upwards).
 // The first photograph has more background round the face: his circle is a little bigger
-const FACE_PX = { 1: 21, 2: 19 };
+const FACE_PX = { 1: 21, 2: 19, 3: 20 };
+const FACE = { 1: adasFace, 2: sasiadFace, 3: sasiad2Face };
+/** the way each photograph looks */
+const LOOKS_LEFT = { 1: false, 2: true, 3: true };
+/** the color of the body of each */
+export const EGG_COLOR = { 1: "#23262e", 2: "#6b7230", 3: "#4a5f7a" };
 const NECK_Y = 13; // the bottom of the circle, in the head box
 const Face = styled.img<{ px: number; talking?: boolean }>`
     position: absolute;
@@ -58,26 +65,21 @@ const Cap = styled.svg<{ talking?: boolean }>`
     pointer-events: none;
 `;
 
-// The photographs look their own way (Adaś to the right, his neighbour to the left: face to face in the car, as in the dialogue). A face always looks
+// The photographs look their own way (Adaś to the right, his neighbours to the left: face to face in the car, as in the dialogues). A face always looks
 // where its owner walks, so it is mirrored when he walks the other way
-export const eggMirrored = (who: 1 | 2, walking: boolean, walksLeft: boolean): boolean => walking && walksLeft !== (who === 2);
+export const eggMirrored = (who: EggMan, walking: boolean, walksLeft: boolean): boolean => walking && walksLeft !== LOOKS_LEFT[who];
 const flip: React.CSSProperties = { transform: "scaleX(-1)" };
 
-export const EggLook = ({ who, talking, mirrored, part }: { who: 1 | 2; talking?: boolean; mirrored?: boolean; part?: "head" | "body" }) =>
-    who === 1 ? (
-        part === "body" ? null : <Face style={mirrored ? flip : undefined} talking={talking} px={FACE_PX[1]} src={face1} alt="" draggable={false} />
-    ) : (
-        <>
-            {part === "body" ? null : (
-                <>
-            <Face style={mirrored ? flip : undefined} talking={talking} px={FACE_PX[2]} src={face2} alt="" draggable={false} />
+export const EggLook = ({ who, talking, mirrored, part }: { who: EggMan; talking?: boolean; mirrored?: boolean; part?: "head" | "body" }) => (
+    <>
+        {part === "body" ? null : <Face style={mirrored ? flip : undefined} talking={talking} px={FACE_PX[who]} src={FACE[who]} alt="" draggable={false} />}
+        {who !== 2 || part === "body" ? null : (
             <Cap style={mirrored ? flip : undefined} talking={talking} viewBox="0 0 18 9">
                 <path d="M2.5 7 C1.5 2.5 5 0.6 10 0.8 C14.5 1 16.5 3.5 15.8 6 C11 4.6 6.5 5 2.5 7 Z" fill="#17181b" stroke="#000" strokeWidth="0.5" />
                 <path d="M2.5 7 C1.2 7.2 0.2 7.8 0 8.6 C2 8.8 4.2 7.6 5.5 6 Z" fill="#000" />
             </Cap>
-                </>
-            )}
-            {part === "head" ? null : (
+        )}
+        {who !== 2 || part === "head" ? null : (
             <Coat viewBox="0 0 16 23">
                 {/* the legs (knees at the hem) */}
                 <path d="M4.5 17 h3 v5.5 h-3 z M8.5 17 h3 v5.5 h-3 z" fill="#2b2d33" />
@@ -95,6 +97,6 @@ export const EggLook = ({ who, talking, mirrored, part }: { who: 1 | 2; talking?
                 {/* and the fur at the cuffs */}
                 <path d="M0.5 12.4 L2.9 12.9 M15.5 12.4 L13.1 12.9" stroke="#b89a72" strokeWidth="1.8" strokeLinecap="round" />
             </Coat>
-            )}
-        </>
-    );
+        )}
+    </>
+);

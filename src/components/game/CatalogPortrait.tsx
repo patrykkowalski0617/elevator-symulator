@@ -1,6 +1,6 @@
 import React from "react";
 import styled, { css } from "styled-components";
-import { EggLook } from "../egg/EggLook";
+import { EGG_COLOR, EggLook } from "../egg/EggLook";
 import { keyframes } from "../../style_mixin/keyframes";
 import { FACES, EXTRAS } from "../stickman/StickMan";
 import { INK } from "../../layout";
@@ -134,8 +134,9 @@ const OTHER = lively(floorColor({ numberOfFloors: 7, floorNumber: 3 }));
 const FIGURES: { [id: string]: Figure[] } = {
     guest: [{ move: "sway", color: GUEST, face: FACES.calm, bar: true }],
     // the two of the easter egg: photographs for faces (egg/EggLook.tsx)
-    egg1: [{ move: "sway", color: "#23262e", face: "", head: <EggLook who={1} /> }],
-    egg2: [{ move: "sway", color: "#6b7230", face: "", head: <EggLook who={2} /> }],
+    egg1: [{ move: "sway", color: EGG_COLOR[1], face: "", head: <EggLook who={1} /> }],
+    egg2: [{ move: "sway", color: EGG_COLOR[2], face: "", head: <EggLook who={2} /> }],
+    egg3: [{ move: "sway", color: EGG_COLOR[3], face: "", head: <EggLook who={3} /> }],
     vip: [{ move: "slow", color: "#3d4352", face: FACES.calm, attr: "vip" }],
     late: [{ move: "run", color: GUEST, face: FACES.rushing, mood: "rushing", attr: "late" }],
     wheelchair: [{ move: "slow", color: GUEST, face: FACES.calm, gear: "wheelchair" }],

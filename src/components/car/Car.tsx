@@ -12,6 +12,7 @@ import { heldMood, mimicKey } from "../../game/mimics";
 import { CAR_PAD, slot } from "../../layout";
 import { BuildingContext, ShaftContext } from "../../context";
 import { isDown, expressLineOf, serviceCarId, moodOf, cabinButtons, kidButtons, repairMs, REPAIR_WALK_MS } from "../../simulation/engine";
+import { jokeLine } from "../../game/jokes";
 import StickManSet from "../stickman_set/StickManSet";
 import { Burst, useRise } from "../floor/Burst";
 import { BUILDING, CABIN } from "../../layers";
@@ -93,18 +94,21 @@ const RiderSpeech = ({
     carId,
     kind,
     mood: feels,
+    line,
     place
 }: {
     id: number;
     carId: number;
     kind?: string;
     mood: string;
+    line?: string; // a joke that goes on in the cabin
     place: number;
 }) => {
     // (the words go with the face, and the face may still be finishing a yawn)
     const { isDemo } = useContext(BuildingContext);
     const mood = heldMood(mimicKey(id, !!isDemo), feels, performance.now());
-    const talk = stampSay(id, useHeldSay(mood, id, kind), false, { mood, kind }, `car${carId}`);
+    const held = useHeldSay(mood, id, kind);
+    const talk = stampSay(id, line || held, false, { mood: line ? "talking" : mood, kind }, `car${carId}`);
     if (!talk && !EXTRAS[mood]) {
         return null;
     }
@@ -260,6 +264,9 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                         parcel: p.parcel,
                         late: p.late,
                         yawnNo: p.yawnNo,
+                        thingsSide: p.side, // what he carries stays in the same hand as in the lobby he came from
+                        line: jokeLine(p),
+                        sneezeWind: p.role === "sniffle" && !p.held && p.sneezeFx <= 0 && p.sneezeMs > 0 && p.sneezeMs <= 600,
                         look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : p.role || undefined,
                         ...(p.pet ? { pet: p.pet } : null), // the cat rides along (SCENES_PLAN.md)
                         ...(sim.egg && p.role === "egg" + eggTalker(sim.egg) ? { talking: true } : null),
@@ -297,6 +304,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                         carId={carId}
                         kind={p.kind}
                         mood={moodOf(sim, p)}
+                        line={jokeLine(p)}
                         place={p.place || 0}
                     />
                 ))}

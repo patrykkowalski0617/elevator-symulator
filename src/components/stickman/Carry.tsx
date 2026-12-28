@@ -240,7 +240,7 @@ export const Carry: React.FC<{ id?: number; plain: boolean; side?: string; bow?:
     const kind = carries ? lookFor("accessory", hash(id, 6)) % ACCESSORIES : -1;
     const c = ACCESSORY_COLORS[lookFor("accessorycolor", hash(id, 7)) % ACCESSORY_COLORS.length];
     // everybody in the building is about to go out or has just come in: dressed for the temperature and the sun, an umbrella in his hand when it rains; but no rain, snow or wind falls inside
-    const umbrella = wear.rain && hash(id, 8) < 0.6;
+    const umbrella = wear.rain && kind !== 4 && kind !== 6 && hash(id, 8) < 0.6; // (no third hand: not over a suitcase or a satchel)
     const sunglasses = wear.sun && !wear.rain && hash(id, 9) < 0.45;
     const specs = sunglasses || kind === 2 || kind === 3;
     return (

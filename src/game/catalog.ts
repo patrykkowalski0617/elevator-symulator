@@ -721,12 +721,24 @@ export const CATALOG: Entry[] = [
 ];
 
 // THE EASTER EGGS: a tab of their own in the catalog, there only when the language of the player has one. Polish only, so their words are not translated.
-export const EGG_TAB = "Easter eggs";
-export const EGG_SCENE = {
-    title: "Nic śmiesznego",
-    off: "Wyłącz tę scenkę",
-    cast: [
-        { id: "egg1", cat: "people", name: "Adaś" },
-        { id: "egg2", cat: "people", name: "Sąsiad Adasia" }
-    ]
-};
+export const EGG_TAB = "Easter Eggi";
+export const EGG_ALL_OFF = "Wyłącz wszystkie easter eggi";
+export const EGG_OFF = "Wyłącz tę scenkę";
+export const EGG_SCENES: { id: "winda" | "wiertla"; title: string; cast: { id: string; cat: string; name: string }[] }[] = [
+    {
+        id: "winda",
+        title: "Nic śmiesznego: winda",
+        cast: [
+            { id: "egg1", cat: "people", name: "Adaś" },
+            { id: "egg2", cat: "people", name: "Sąsiad Adasia 1" }
+        ]
+    },
+    {
+        id: "wiertla",
+        title: "Nic śmiesznego: wiertła",
+        cast: [
+            { id: "egg1", cat: "people", name: "Adaś" },
+            { id: "egg3", cat: "people", name: "Sąsiad Adasia 2" }
+        ]
+    }
+];

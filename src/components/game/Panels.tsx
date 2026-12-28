@@ -4,7 +4,7 @@ import { play } from "../../game/sound";
 import { SP, FS } from "./theme";
 import { forTouch, isTouch } from "../../screen";
 import { CURIOSITIES } from "../../game/curiosities";
-import { EGG_LAB_LABEL, eggPossible } from "../../game/easteregg";
+import { EGG_LAB_LABEL, EGG_ORDER, eggPossible } from "../../game/easteregg";
 import { GameApiContext } from "../../context";
 import { expressCarId, PRIORITY_CD_MS, Sim } from "../../simulation/engine";
 import { FEE_WORD, feeOf, perDay, GameState, carsNeeded, nextText, priceOf, UPGRADES } from "../../game/game";
@@ -253,7 +253,7 @@ export const TestLab: React.FC<{
             <LabChips>
                 {LAB_GUEST_CHIPS.map(([id, label]) => chip(id, label, () => launch(id)))}
             </LabChips>
-            {eggPossible() ? <LabChips>{chip("easteregg", EGG_LAB_LABEL, () => onSurprise("easteregg"))}</LabChips> : null}
+            {eggPossible() ? <LabChips>{EGG_ORDER.map(id => chip("easteregg-" + id, EGG_LAB_LABEL[id], () => onSurprise("easteregg-" + id)))}</LabChips> : null}
             <h3>Weather</h3>
             <Small style={{ marginBottom: SP[2] }}>
                 Any weather in any season, at once (the plan of the run is off while one is picked). ☐ ticks what you have looked at.

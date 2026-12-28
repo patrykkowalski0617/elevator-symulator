@@ -11,6 +11,10 @@ const Label = styled.label`
     min-height: 28px;
     cursor: pointer;
     color: ${T.text};
+    &[data-off] {
+        cursor: default;
+        opacity: 0.45;
+    }
     font-size: ${FS.md}px;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
@@ -71,9 +75,9 @@ const Label = styled.label`
     }
 `;
 
-export const Check: React.FC<{ checked: boolean; onChange: (on: boolean) => void; title?: string; style?: React.CSSProperties }> = ({ checked, onChange, title, style, children }) => (
-    <Label title={title} style={style}>
-        <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} />
+export const Check: React.FC<{ checked: boolean; onChange: (on: boolean) => void; title?: string; style?: React.CSSProperties; disabled?: boolean }> = ({ checked, onChange, title, style, disabled, children }) => (
+    <Label title={title} style={style} data-off={disabled ? "" : undefined}>
+        <input type="checkbox" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} />
         <span>
             <svg viewBox="0 0 16 16" aria-hidden>
                 <path d="M3.5 8.5 L6.8 11.8 L12.5 4.8" />

@@ -17,22 +17,22 @@ import {
 } from "../../game/game";
 import { DayReport, DayStart, WEEK_DAYS, dayIndexAt, dayStartOf, nightAt, reportOf } from "../../game/week";
 import { buildingThroughput } from "../../game/throughput";
-import { ERA_S, OPENING_S, growthAt, latecomerChance, senseAt, SCRUTINY_S, oldManDue, levelAt, planTick, deferGrowth, nearGrowth, resetGrowth } from "../../game/director";
+import { ERA_S, OPENING_S, growthAt, latecomerChance, senseAt, SCRUTINY_S, levelAt, planTick, deferGrowth, resetGrowth } from "../../game/director";
 import { Progress, saveProgress } from "../../game/storage";
 import { RunPlan, isOpen, LEVEL_STEP_S } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
-import { offHours } from "../../game/hours";
 import { takeCleaner } from "../../game/cleaner";
 import { playScene } from "../floor/scenes";
 import { setBowlerGuest } from "../../game/bowler";
-import { CuriosityState, SURPRISE_GAP, WORKERS, WORKER_S, workerFree, canApplyCuriosity, COSTUMED, dressArrivals, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget, CAT_EPISODES, catEpisode, catPlayed, catOnScreen, setCatHome, plumberOut } from "../../game/curiosities";
+import { startDrill, CuriosityState, SURPRISE_GAP, workerFree, canApplyCuriosity, curiosityTune, newCuriosities, CAT_EPISODES, catPlayed, catOnScreen, setCatHome } from "../../game/curiosities";
+import { keepRoomFree, runShows } from "../../game/showrunner";
 import { happen } from "../floor/Happenings";
 import { launchSurprise } from "./surprises";
-import { startEgg } from "../../game/easteregg";
-import { SceneRoom, newSceneRoom, lobbyCrowd, windowCrowd, roomBlocks, SCENE_ROOM_S, SEEK_GIVE_UP_S, EXEMPT } from "../../game/sceneroom";
-import { AutoMemory, Story, newStory, callOldMan, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
+import { EggSceneId, nextEgg, startEgg } from "../../game/easteregg";
+import { SceneRoom, newSceneRoom } from "../../game/sceneroom";
+import { AutoMemory, Story, newStory, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
 import { AMBIENT_EVENT, pickAmbient } from "./AmbientLife";
-import { flies, sceneLit } from "../../game/weather";
+import { flies } from "../../game/weather";
 import { currentWeather } from "../../game/weatherStore";
 import { rec, sample } from "../../game/telemetry";
 import { moodOf, powerReady, restorePower, spawn } from "../../simulation/engine";
@@ -71,17 +71,14 @@ export interface RunRef {
     santaEra?: number; // the era (six minutes) in which Santa's moment was drawn (December only)
     santaAt?: number; // the second of the run when Santa comes in that era
     santaDone?: boolean; // he has come in that era
-    eggArmed?: boolean; // somebody has been in the building: the next time it is empty the easter egg plays
-    eggDone?: boolean; // it has played in this run
+    eggArmed?: boolean; // somebody has been in the building: the next time it is empty the next easter egg plays
+    eggsDone?: EggSceneId[]; // those that have played in this run
     fillerAt?: number; // when the next filler of the sky may fly (see FILLER_MAX_FLOORS)
     marked?: { [k: string]: boolean }; // the steps of the new scenes already shown (the plumber's bucket, the fix, the cat home: SCENES_PLAN.md)
     bed?: BedtimeState; // Bedtime: the yawns and the timetable of the sleepy ones (bedtime.ts)
     asleep?: boolean; // Bedtime: the tower has gone to sleep
     drillAt?: { floor: number; side: "left" | "right" }; // the lobby where the neighbor drills now (its end is shown when the simulation's drill ends)
 }
-
-/** the new scenes that start at once, where they belong (not in an empty lobby: the drill wants a line, the cat runs past one, the leak is where the pipe is) */
-const AT_ONCE = ["drill", "leak", "catrun"];
 
 /** the sky has fillers only while the tower is this low (5 and 6 floors: the first two levels) */
 export const FILLER_MAX_FLOORS = 6;
@@ -152,18 +149,27 @@ const beat = (d: HeartbeatDeps) => {
     const g = game.current;
     const sim = api.getSim();
     const t = sim.time / 1000;
-    // the easter egg (game/easteregg.ts): once a run, the first time the building empties out; the day waits for it (nothing else is planned meanwhile)
+    // the easter eggs (game/easteregg.ts): one after another, each the next time the building empties out; the day waits for it (nothing else is planned meanwhile)
     if (sim.egg) {
-        if (sim.egg.p1 >= 0) {
-            ["egg1", "egg2"].forEach(markSeen); // (their two cards of the catalog, Polish only)
-        }
+        // (their cards of the catalog, Polish only)
+        (sim.egg.scene === "winda" ? ["egg1", "egg2"] : ["egg1", "egg3"]).forEach(markSeen);
         return;
     }
-    if (!run.current.eggDone) {
-        if (sim.passengers.length) {
-            run.current.eggArmed = true;
-        } else if (run.current.eggArmed && startEgg(sim)) {
-            run.current.eggDone = true;
+    if (sim.eggDrill) {
+        // the second one ends with the neighbor drilling behind his wall: the usual scene, started on purpose
+        startDrill(sim, sim.eggDrill.floor, sim.eggDrill.side);
+        happen({ id: "drill", floor: sim.eggDrill.floor, side: sim.eggDrill.side });
+        markSeen("drill");
+        sim.eggDrill = undefined;
+    }
+    if (sim.passengers.length) {
+        run.current.eggArmed = true;
+    } else if (run.current.eggArmed) {
+        const done = run.current.eggsDone || (run.current.eggsDone = []);
+        const egg = nextEgg(done);
+        if (egg && startEgg(sim, egg)) {
+            done.push(egg);
+            run.current.eggArmed = false;
             return;
         }
     }
@@ -319,45 +325,9 @@ const beat = (d: HeartbeatDeps) => {
     curiosityTune.gap = SURPRISE_GAP[g.diff] || SURPRISE_GAP.normal;
     g.sense = senseAt(t, run.current.scrutinyUntil || 0);
     setBowlerGuest(sim.passengers.some(p => p.role === "inspector")); // while he rides the elevator, his round waits (bowler.ts)
-    // one worker of the building at a time: the painter or the cleaner riding down still counts
-    const room0 = run.current.room;
-    const workerBusy =
-        t < (run.current.workerUntil || 0) || sim.passengers.some(p => p.paint || p.cleaner || p.role === "plumber" || p.role === "plumberback") || plumberOut(sim) || (!!room0 && !!room0.seeking && WORKERS.includes(room0.seeking.id));
-    const workerIn = (id: string) => {
-        if (WORKERS.includes(id)) {
-            run.current.workerUntil = t + (WORKER_S[id] || 60);
-        }
-    };
     const seenBefore = (id: string) => !!(progress.current.seen || {})["cur:" + id];
     // the lost cat lives with the regular of the run (regularOf): her floor and the coat of the cat come from the seed
     setCatHome(Math.min(regularOf(run.current.plan.seed).home, sim.floors - 1), run.current.plan.seed);
-    // an episode of the lost cat has been played: the next one comes next time, and the catalog shows one part more
-    const catDone = (id: string) => {
-        const n = CAT_EPISODES.indexOf(id);
-        if (n >= 0) {
-            catPlayed(id);
-            markSeen("cat");
-            markSeen("cat#" + (n + 1));
-            markSeen("cur:cat");
-        }
-    };
-    // a lamp burns out only while the lamps are on, and they follow the sky (lampsOn)
-    const skyNow = currentWeather();
-    const lit = (id: string) => sceneLit(id, hourAt(t), skyNow ? skyNow.dayH : undefined);
-    const drawn = t < (run.current.quietUntil || 0) || (bed && lastNight(t)) ? null : planCuriosity(cur, t, isDark(hourAt(t)), Math.random, paceLoad(pace, t), id => bedtimeDraws(id) && lit(id) && canApplyCuriosity(sim, id) && workerFree(id, workerBusy) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), seenBefore, g.satisfaction, hourAt(t));
-    // the scheduler draws "the lost cat": what plays is its next episode
-    const curId = drawn === "cat" ? CAT_EPISODES[catEpisode()] : drawn;
-    if (oldManDue(t, run.current.liftAt === undefined ? -9999 : run.current.liftAt, TICK_MS, Math.random)) {
-        // the elevator group: the old man "no rush", or a guest who puts on headphones and listens until he leaves
-        const phones = Math.random() < 0.35 && canApplyCuriosity(sim, "headphones");
-        if (phones) {
-            launchSurprise(sim, "headphones", Math.random);
-        }
-        const done = phones || callOldMan(sim, Math.random) > 0;
-        if (done) {
-            run.current.liftAt = t;
-        }
-    }
     const room = run.current.room || (run.current.room = newSceneRoom());
     if (bed) {
         // the yawns, a sleepwalker every night, the gardener every day (bedtime.ts)
@@ -366,55 +336,60 @@ const beat = (d: HeartbeatDeps) => {
             done();
             markSeen("sleeper");
             markSeen("cur:sleeper");
-        } else if (due === "plant" && !room.seeking && t >= room.until && workerFree("plant", workerBusy)) {
+        } else if (due === "plant" && !room.seeking && t >= room.until && workerFree("plant", t < (run.current.workerUntil || 0))) {
             room.seeking = { id: "plant", since: t }; // he waits for an empty lobby like every scene; he is done when he has come (below)
         }
     }
-    if (curId) {
-        if (isScene(curId)) {
-            // a scene waits for an empty lobby (sceneroom.ts); one at a time
-            if (AT_ONCE.includes(curId)) {
-                // the new scenes that need no empty lobby (SCENES_PLAN.md): each finds its own place
-                if (launchSurprise(sim, curId, Math.random, false)) {
-                    workerIn(curId);
-                    catDone(curId);
-                }
-            } else if (EXEMPT.includes(curId)) {
-                // the painter and the cleaner do not wait for an empty lobby (sceneroom.ts): the emptiest place is enough
-                launchSurprise(sim, curId, Math.random, false, sceneTarget(curId, sim.floors, Math.random, (f, side) => lobbyCrowd(sim, f, side)));
-                workerIn(curId);
-            } else if (!room.seeking && t >= room.until) {
-                room.seeking = { id: curId, since: t };
-            }
-        } else if (launchSurprise(sim, curId, Math.random, false)) {
-            catDone(curId);
-        }
-        // a part with a costume is only booked now: it is seen when the newcomer walks in dressed for it (dressArrivals below)
-        if (!COSTUMED.includes(curId)) {
-            if (!isSky(curId)) {
-                markSeen(curId); // the things that fly by (a bird, the saucer) are not in the catalog
-            }
-            markSeen("cur:" + curId); // the catalog of surprises: what the player has seen may come back later in the run
-            if (curId === "window" || curId === "bulb") {
-                sighting(markSeen, progress.current.seen); // the man in the bowler hat: shuts the window, rides the elevator, or changes the lamp
-            }
-        }
+    // the little surprises and the scenes (game/showrunner.ts: the same rules the bots are studied with)
+    const skyNow = currentWeather();
+    const mem = { cur, room, workerUntil: run.current.workerUntil || 0, liftAt: run.current.liftAt === undefined ? -9999 : run.current.liftAt };
+    const shows = runShows({
+        sim,
+        mem,
+        t,
+        tickMs: TICK_MS,
+        hour: hourAt(t),
+        dayH: skyNow ? skyNow.dayH : undefined,
+        load: paceLoad(pace, t),
+        sat: g.satisfaction,
+        quiet: t < (run.current.quietUntil || 0) || !!(bed && lastNight(t)),
+        rnd: Math.random,
+        seen: seenBefore,
+        allowed: bedtimeDraws,
+        launch: (id, at) => launchSurprise(sim, id, Math.random, false, at)
+    });
+    run.current.workerUntil = mem.workerUntil;
+    run.current.liftAt = mem.liftAt;
+    if (shows.drawn) {
         noted(pace, "curiosity", t);
     }
+    // the catalog learns of what has really been seen (and what has been seen may come back later in the run)
+    shows.shown.forEach(id => {
+        const episode = CAT_EPISODES.indexOf(id);
+        if (episode >= 0) {
+            // an episode of the lost cat has been played: the next one comes next time, and the catalog shows one part more
+            catPlayed(id);
+            markSeen("cat");
+            markSeen("cat#" + (episode + 1));
+            markSeen("cur:cat");
+            return;
+        }
+        markSeen(id);
+        markSeen("cur:" + id);
+        if (id === "inspector") {
+            run.current.scrutinyUntil = t + SCRUTINY_S;
+        }
+        if (id === "window" || id === "bulb" || id === "inspector") {
+            sighting(markSeen, progress.current.seen); // the man in the bowler hat: shuts the window, rides the elevator, or changes the lamp
+        }
+        if (bed && id === "plant") {
+            bed.plantAt = Infinity;
+        }
+    });
     // the cleaner has got to the first floor of his job: he starts to mop
     const mop = takeCleaner(sim);
     if (mop) {
         playScene({ id: "mop", floor: mop.floor, side: "left", end: mop.end, via: mop.via, chain: true });
-    }
-    // the costumed parts come in already dressed: the first fitting newcomer gets the booked one
-    const dressed = dressArrivals(sim);
-    if (dressed) {
-        markSeen(dressed);
-        markSeen("cur:" + dressed);
-        if (dressed === "inspector") {
-            run.current.scrutinyUntil = t + SCRUTINY_S;
-            sighting(markSeen, progress.current.seen);
-        }
     }
     // the fillers of the sky above a low building (not surprises: the first of them the moment the game starts, then one every 22-42 s by day, 14-26 s by night
     // while the tower is low; a tall tower fills the window itself)
@@ -428,42 +403,8 @@ const beat = (d: HeartbeatDeps) => {
         }
         run.current.fillerAt = t + (dark ? 14 : 22) + Math.random() * (dark ? 12 : 20);
     }
-    if (room.seeking) {
-        const sk = room.seeking;
-        // the window needs one or two people with an ordinary guest among them, the others an empty lobby (sceneroom.ts)
-        const crowd = (f: number, side: "left" | "right") => (sk.id === "window" ? windowCrowd(sim, f, side) : lobbyCrowd(sim, f, side));
-        const best = sceneTarget(sk.id, sim.floors, Math.random, crowd);
-        if (!sk.spot || crowd(best.floor, best.side) < crowd(sk.spot.floor, sk.spot.side)) {
-            sk.spot = best;
-        }
-        if (t - sk.since > SEEK_GIVE_UP_S || offHours(sk.id, hourAt(t)) || !lit(sk.id)) {
-            // no fitting place for a minute: this scene does not happen now (the building is never emptied for it); and a scene that waited past its
-            // hours (hours.ts) is dropped too: the lamp breaks only while the lamps are on, the painter does not start at midnight
-            room.seeking = undefined;
-        } else if (crowd(sk.spot.floor, sk.spot.side) === 0 && !(t < (run.current.workerUntil || 0) || sim.passengers.some(p => p.paint || p.cleaner))) {
-            launchSurprise(sim, sk.id, Math.random, false, sk.spot);
-            workerIn(sk.id);
-            catDone(sk.id);
-            room.floor = sk.spot.floor;
-            room.until = t + (SCENE_ROOM_S[sk.id] || 15);
-            room.playId = sk.id;
-            if (bed && sk.id === "plant") {
-                bed.plantAt = Infinity;
-                markSeen("plant");
-                markSeen("cur:plant");
-            }
-            room.seeking = undefined;
-        }
-    }
-    if (plan.arrival && roomBlocks(room, t, plan.arrival.from)) {
-        // the lobby of a scene stays free: the guest lives on another floor (as many people come as ever)
-        const a = plan.arrival;
-        const other = 1 + Math.floor(Math.random() * Math.max(1, sim.floors - 1));
-        if (a.from > 0 && other !== a.to && !roomBlocks(room, t, other)) {
-            a.from = other;
-        } else {
-            plan.arrival = null;
-        }
+    if (plan.arrival && !keepRoomFree(room, sim, t, plan.arrival, Math.random)) {
+        plan.arrival = null;
     }
     if (plan.arrival) {
         const a = plan.arrival;

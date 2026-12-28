@@ -35,6 +35,8 @@ export interface Curiosity {
     rarity?: "rare" | "veryrare";
 }
 export const RARITY_WEIGHT = { common: 1, rare: 0.45, veryrare: 0.15 };
+/** how often one should come compared with the others: as such a thing happens in life */
+export const shareWeight = (c: Curiosity): number => c.weight * RARITY_WEIGHT[c.rarity || "common"];
 
 export const CURIOSITIES: Curiosity[] = [
     { id: "bird", name: "A bird", kind: "filler", when: "day", minT: 0, weight: 3, manual: true, cooldown: 60 },
@@ -170,6 +172,8 @@ export interface CuriosityState {
     lastAt: { [id: string]: number };
     history: string[];
     count: number;
+    due: { [id: string]: number }; // how many showings each one should have had by now (its share of every draw while its hours last)
+    shown: { [id: string]: number }; // how many it really had
 }
 
 export const FIRST_AT = 0; // the first one happens the moment the game starts
@@ -191,7 +195,13 @@ export const WORKER_S: { [id: string]: number } = { painter: 240, mop: 240, plan
 /** may this surprise start now? (false only for a worker while another worker is in the building) */
 export const workerFree = (id: string, busy: boolean): boolean => !busy || !WORKERS.includes(id);
 export const SURPRISE_GAP: { [diff: string]: number } = { easy: 24, normal: 30, hard: 34 };
-export const newCuriosities = (): CuriosityState => ({ next: FIRST_AT, lastAt: {}, history: [], count: 0 });
+export const newCuriosities = (): CuriosityState => ({ next: FIRST_AT, lastAt: {}, history: [], count: 0, due: {}, shown: {} });
+/** it has really been seen (a draw alone is not that: a part may wait for its actor in vain, a scene for its lobby) */
+export const recordShown = (st: CuriosityState, id: string) => {
+    st.shown[id] = (st.shown[id] || 0) + 1;
+};
+/** how much more (or less) often one is drawn that is behind (or ahead of) its share: the rare moments for a quarrel are not lost on the everyday ones */
+export const fairness = (st: CuriosityState, id: string): number => Math.max(0.2, Math.min(5, ((st.due[id] || 0) + 0.5) / ((st.shown[id] || 0) + 0.5)));
 
 /** seconds between two surprises at this moment of the run (before the random 0.6 to 1.5): short at the beginning, long later */
 export const curiosityGap = (t: number): number => {
@@ -219,25 +229,31 @@ export const planCuriosity = (st: CuriosityState, t: number, night: boolean, rnd
         return null;
     }
     const known = (c: Curiosity) => st.lastAt[c.id] !== undefined || seen(c.id);
-    const all = CURIOSITIES.filter(
+    // whose time of day it is (whether or not it can be shown this second)
+    const inSeason = CURIOSITIES.filter(
         c =>
             !c.manual &&
+            c.weight > 0 &&
             t >= c.minT &&
             (c.when === "any" || (c.when === "night") === night) &&
-            !offHours(c.id, hour) && // everybody keeps the hours of a real person (hours.ts)
+            !offHours(c.id, hour) // everybody keeps the hours of a real person (hours.ts)
+    );
+    const all = inSeason.filter(
+        c =>
             (st.lastAt[c.id] === undefined || t - st.lastAt[c.id] >= (TOOLS[c.id] ? Math.max(c.cooldown, gapOf(c.id, st.lastAt[c.id])) : c.cooldown)) &&
             // new: only at the beginning (or at night, for the night ones); known: later only in a dull moment
             (curiosityTune.gap > 0 || (known(c) ? t < EARLY_END || load < BOOST_BELOW : t < EARLY_END || c.when === "night")) &&
             can(c.id)
     );
-    // never the same one twice in a row: better to wait a moment than to repeat
-    const list = all.filter(c => c.id !== st.history[st.history.length - 1]);
+    // never the same one twice in a row: better to wait a moment than to repeat. And a rare one does not fill the gap that the everyday ones leave
+    // while they rest: it comes only while it is not ahead of its share
+    const list = all.filter(c => c.id !== st.history[st.history.length - 1] && !(c.rarity && (st.shown[c.id] || 0) > (st.due[c.id] || 0)));
     if (!list.length) {
         st.next = t + 4;
         return null;
     }
     const weights = list.map(c => {
-        let w = c.weight * RARITY_WEIGHT[c.rarity || "common"];
+        let w = shareWeight(c) * fairness(st, c.id);
         if (st.history[st.history.length - 1] === c.id) {
             w *= 0.05;
         } else if (st.history.slice(-3).includes(c.id)) {
@@ -257,6 +273,8 @@ export const planCuriosity = (st: CuriosityState, t: number, night: boolean, rnd
             break;
         }
     }
+    const total = inSeason.reduce((a, c) => a + shareWeight(c), 0);
+    inSeason.forEach(c => (st.due[c.id] = (st.due[c.id] || 0) + shareWeight(c) / total));
     st.lastAt[pick.id] = t;
     st.history.push(pick.id);
     if (st.history.length > 6) {
@@ -280,7 +298,7 @@ const waitingAlone = (sim: Sim, p: Sim["passengers"][number]) =>
 // somebody who has been on the phone while waiting alone and still has patience, and nobody is at the outlet: the battery is dead
 const chargerGuest = (sim: Sim) =>
     (!sim.passengers.some(q => q.charging && q.coffeeMs > 0) &&
-        sim.passengers.find(p => waitingAlone(sim, p) && p.phoned && p.phoneMs <= 0 && p.coffeeMs <= 0 && !p.hopper && p.size <= 1 && p.waitedMs - p.soothedMs < p.patienceMs * 0.45)) ||
+        sim.passengers.find(p => waitingAlone(sim, p) && !p.role && p.phoned && p.phoneMs <= 0 && p.coffeeMs <= 0 && !p.hopper && p.size <= 1 && p.waitedMs - p.soothedMs < p.patienceMs * 0.45)) ||
     null;
 
 const phoneGuest = (sim: Sim) => {
@@ -296,21 +314,26 @@ const phoneGuest = (sim: Sim) => {
 };
 
 const railingGuest = (sim: Sim) =>
-    sim.passengers.find(p => waitingAlone(sim, p) && p.from === 1 && !p.hopper && p.size <= 1 && p.waitedMs - p.soothedMs < p.patienceMs * 0.6) || null;
+    sim.passengers.find(p => waitingAlone(sim, p) && !p.role && !p.bags && !p.parcel && p.coffeeMs <= 0 && p.from === 1 && !p.hopper && p.size <= 1 && p.waitedMs - p.soothedMs < p.patienceMs * 0.6) || null;
 
 // two people next to each other in one line (different parties, nobody important, nobody about to give up)
-const quarrelPair = (sim: Sim): [Sim["passengers"][number], Sim["passengers"][number]] | null => {
+// `together`: for a talk, two who ride to the same floor come first (they can finish it in the cabin)
+const quarrelPair = (sim: Sim, together = false): [Sim["passengers"][number], Sim["passengers"][number]] | null => {
     const ok = (p: Sim["passengers"][number]) =>
         p.state === "waiting" && p.arriveMs <= 0 && p.kind === "person" && !p.vip && !p.held && p.quarrelMs <= 0 && p.jokeMs <= 0 && p.phoneMs <= 0 && p.waitedMs - p.soothedMs < p.patienceMs * 0.55 && !p.role && p.hand === undefined && !p.pet;
     const list = sim.passengers.filter(ok);
+    let any: [Sim["passengers"][number], Sim["passengers"][number]] | null = null;
     for (let i = 0; i < list.length; i++) {
         for (let j = i + 1; j < list.length; j++) {
             if (list[i].from === list[j].from && list[i].side === list[j].side && list[i].group !== list[j].group) {
-                return [list[i], list[j]];
+                if (!together || list[i].to === list[j].to) {
+                    return [list[i], list[j]];
+                }
+                any = any || [list[i], list[j]];
             }
         }
     }
-    return null;
+    return any;
 };
 
 // THE COSTUMES. A character with a look of its own (a hat, a uniform, a dog, a parcel, the shopping) comes into the building already dressed for
@@ -319,17 +342,18 @@ const quarrelPair = (sim: Sim): [Sim["passengers"][number], Sim["passengers"][nu
 // without a costume (the phone, the headphones, the sneezing, the joke) may still start in the middle of the wait, as it would in life.
 export const COSTUMED = ["quarrel", "courier", "dogwalker", "nightshift", "inspector", "shopper", "pizza", "hands", "cyclist"];
 const FRESH_MS = 400; // "only just walking in": the first ticks of the walk from the door
-const BOOKED_MS = 30000; // a booked part waits this long for a fitting newcomer, then it is dropped
-const booked = new WeakMap<Sim, { id: string; until: number }>();
+// A booked part waits for its actor as long as it takes (never dropped: a pizza man booked late at night comes the next evening), and is put on
+// only within its hours. Each part waits on its own, so a long wait (two who come in together) holds up no other.
+const booked = new WeakMap<Sim, Set<string>>();
 const justIn = (p: Passenger) => p.state === "waiting" && p.arriveMs >= ARRIVE_MS - FRESH_MS && p.kind === "person" && !p.vip && !p.held;
 const arrivingAlone = (sim: Sim, p: Passenger) => justIn(p) && !sim.passengers.some(q => q.id !== p.id && q.group === p.group && q.state === "waiting");
 // without a clock (the catalog scenes, the test lab) the part goes to somebody who already waits, so that the scene can be shown at once
 const aloneNow = (sim: Sim, p: Passenger) => (sim.clockH < 0 ? waitingAlone(sim, p) : arrivingAlone(sim, p));
 
 // somebody who has just come in from the street and waits for a car alone: they carry the shopping home
-const shopperGuest = (sim: Sim) => sim.passengers.find(p => aloneNow(sim, p) && p.from === 0 && !p.bags && p.size <= 1) || null;
+const shopperGuest = (sim: Sim) => sim.passengers.find(p => aloneNow(sim, p) && p.from === 0 && inOwnClothes(p)) || null;
 
-const courierGuest = (sim: Sim) => sim.passengers.find(p => aloneNow(sim, p) && p.from === 0 && !p.bags && !p.parcel && p.size <= 1) || null;
+const courierGuest = (sim: Sim) => sim.passengers.find(p => aloneNow(sim, p) && p.from === 0 && inOwnClothes(p)) || null;
 // the quarrelling neighbors come in together, already at odds (two of one party, walking in side by side)
 const arrivingPair = (sim: Sim): [Passenger, Passenger] | null => {
     if (sim.clockH < 0) {
@@ -345,7 +369,9 @@ const arrivingPair = (sim: Sim): [Passenger, Passenger] | null => {
     return null;
 };
 
-const plainGuest = (p: Sim["passengers"][number]) => !p.bags && !p.parcel && !p.role && !p.party && !p.hopper && !p.quarrelled && p.size <= 1 && p.hand === undefined && !p.pet;
+/** wears nothing of a part and leads nobody: a costume may go on him */
+const inOwnClothes = (p: Sim["passengers"][number]) => !p.bags && !p.parcel && !p.role && !p.party && !p.quarrelled && p.size <= 1 && p.hand === undefined && !p.pet;
+const plainGuest = (p: Sim["passengers"][number]) => inOwnClothes(p) && !p.hopper;
 // no clock (the catalog scenes, the test lab): any time of the day will do
 const hour = (sim: Sim) => sim.clockH;
 const anyTime = (sim: Sim) => sim.clockH < 0;
@@ -366,7 +392,9 @@ const nightGuest = (sim: Sim) => {
 };
 const inspectorGuest = (sim: Sim) => sim.passengers.find(p => waitingAlone(sim, p) && plainGuest(p)) || null;
 const bowlerGuest = (sim: Sim) => sim.passengers.find(p => aloneNow(sim, p) && plainGuest(p)) || null;
-const musicGuest = inspectorGuest;
+// one thing at a time: nobody at the outlet or on a coffee break is given another; the headphones alone go with the phone (tools.ts, BEHAVIOURS)
+const musicGuest = (sim: Sim) => sim.passengers.find(p => waitingAlone(sim, p) && plainGuest(p) && p.coffeeMs <= 0) || null;
+const idleGuest = (sim: Sim) => sim.passengers.find(p => waitingAlone(sim, p) && plainGuest(p) && p.coffeeMs <= 0 && p.phoneMs <= 0) || null;
 // the music makes the wait pass: half as much patience again
 export const MUSIC_PATIENCE = 1.5;
 
@@ -384,7 +412,7 @@ export const canApplyCuriosity = (sim: Sim, id: string): boolean => {
     if (sim.clockH >= 0 && COSTUMED.includes(id)) {
         // a costumed part can always be booked (one at a time); the night shift only in its two windows
         const h = sim.clockH;
-        return !booked.has(sim) && (id !== "nightshift" || (h >= 5 && h < 8) || (h >= 20 && h < 23)) && (id !== "cyclist" || (CYCLIST_ON && (cyclistDown(h) || cyclistUp(h))));
+        return !(booked.get(sim) || new Set()).has(id) && (id !== "nightshift" || (h >= 5 && h < 8) || (h >= 20 && h < 23)) && (id !== "cyclist" || (CYCLIST_ON && (cyclistDown(h) || cyclistUp(h))));
     }
     if (id === "sleeper") {
         return sim.floors > 2 && !sim.passengers.some(p => p.role === "sleeper");
@@ -403,7 +431,7 @@ export const canApplyCuriosity = (sim: Sim, id: string): boolean => {
     }
     return canApplyNow(sim, id);
 };
-const canApplyNow = (sim: Sim, id: string): boolean => (id === "inspector" || id === "headphones" ? !!inspectorGuest(sim) : id === "dogwalker" ? !!dogGuest(sim) : id === "nightshift" ? !!nightGuest(sim) : id === "courier" ? !!courierGuest(sim) : id === "phone" ? !!phoneGuest(sim) : id === "charger" ? !!chargerGuest(sim) : id === "railing" ? !!railingGuest(sim) : id === "shopper" ? !!shopperGuest(sim) : id === "quarrel" || id === "joke" || id === "chat" ? !!quarrelPair(sim) : id === "sniffle" ? !!inspectorGuest(sim) : id === "gas" ? !!inspectorGuest(sim) : true);
+const canApplyNow = (sim: Sim, id: string): boolean => (id === "inspector" ? !!inspectorGuest(sim) : id === "headphones" ? !!musicGuest(sim) : id === "dogwalker" ? !!dogGuest(sim) : id === "nightshift" ? !!nightGuest(sim) : id === "courier" ? !!courierGuest(sim) : id === "phone" ? !!phoneGuest(sim) : id === "charger" ? !!chargerGuest(sim) : id === "railing" ? !!railingGuest(sim) : id === "shopper" ? !!shopperGuest(sim) : id === "quarrel" || id === "joke" || id === "chat" ? !!quarrelPair(sim) : id === "sniffle" || id === "gas" ? !!idleGuest(sim) : true);
 
 /** carries out a surprise that lives in the simulation; the sky ones return true and are left to the interface */
 export const applyCuriosity = (sim: Sim, id: string): boolean => {
@@ -412,24 +440,23 @@ export const applyCuriosity = (sim: Sim, id: string): boolean => {
             return dress(sim, id); // the catalog and the lab: at once, on somebody who waits
         }
         // booked: dressArrivals (called every tick, the same tick too) puts the costume on the first fitting newcomer
-        booked.set(sim, { id, until: sim.time + BOOKED_MS });
+        booked.set(sim, (booked.get(sim) || new Set<string>()).add(id));
         return true;
     }
     return applyOther(sim, id);
 };
-/** a booked part goes to the first fitting newcomer (call it every tick); returns the part that has just come in dressed, if any */
+/** a booked part goes to the first fitting newcomer (call it every tick); returns the part that has just come in dressed, if any (one a tick) */
 export const dressArrivals = (sim: Sim): string | null => {
-    const b = booked.get(sim);
-    if (!b) {
+    const parts = booked.get(sim);
+    if (!parts) {
         return null;
     }
-    if (sim.time > b.until) {
-        booked.delete(sim);
-        return null;
-    }
-    if (dress(sim, b.id)) {
-        booked.delete(sim);
-        return b.id;
+    const h = sim.clockH;
+    for (const id of Array.from(parts)) {
+        if (!offHours(id, h) && !(id === "cyclist" && h >= 0 && !cyclistDown(h) && !cyclistUp(h)) && dress(sim, id)) {
+            parts.delete(id);
+            return id;
+        }
     }
     return null;
 };
@@ -630,7 +657,7 @@ const applyOther = (sim: Sim, id: string): boolean => {
         return false;
     }
     if (id === "joke" || id === "chat") {
-        const pair = quarrelPair(sim);
+        const pair = quarrelPair(sim, true);
         if (pair) {
             // which joke (or talk): a different one almost every time (from who they are and when)
             const h = pair[0].id * 7 + pair[1].id * 13 + Math.floor(sim.time / 1000) * 31;
@@ -647,7 +674,7 @@ const applyOther = (sim: Sim, id: string): boolean => {
         return false;
     }
     if (id === "sniffle") {
-        const p = inspectorGuest(sim);
+        const p = idleGuest(sim);
         if (p) {
             p.role = "sniffle";
             p.sneezeMs = 2500; // the first sneeze comes soon, so that it is noticed
@@ -657,7 +684,7 @@ const applyOther = (sim: Sim, id: string): boolean => {
         return false;
     }
     if (id === "gas") {
-        const p = inspectorGuest(sim);
+        const p = idleGuest(sim);
         if (p) {
             p.role = "gas";
             annoy(sim, [p], NEIGHBOR_EFFECT.gas);

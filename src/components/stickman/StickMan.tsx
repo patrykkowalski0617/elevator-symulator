@@ -53,10 +53,14 @@ import { yawnLoud } from "../../game/bedtime";
 import { Mimic, holdFor } from "../../game/mimics";
 import { useMimic } from "./useMimic";
 import { t } from "../../i18n";
-import { EggLook, eggMirrored } from "../egg/EggLook";
+import { EGG_COLOR, EggLook, eggMirrored } from "../egg/EggLook";
+import { EggMan } from "../../game/easteregg";
 
 // people wear the exact hue of the wall of their floor, saturated (the wall is the pale one)
 const vivid = lively;
+
+/** the looks that are only something an ordinary guest does (or has done): he stays himself, with his backpack, suitcase and glasses */
+const KEEPS_THINGS = ["music", "sniffle", "gas", "hop", "quarrel0", "quarrel1"];
 
 // people are a little bigger than their layout box (the boxes and slots stay as they are)
 const PERSON_SCALE = 1.12;
@@ -373,6 +377,7 @@ type StickManProps = {
         sneezeWind?: boolean; // the sniffler is about to sneeze: the head swells
         noBalloon?: boolean; // a kid whose balloon has flown away
         yawnNo?: number; // which of the recorded yawns this one is (Bedtime decides it; otherwise it is drawn here)
+        thingsSide?: string; // in the cabin: the side of the lobby he came from, so that what he carries does not change hands
         lifeState: string;
         destination: number;
         carId: number | null;
@@ -399,6 +404,9 @@ const stairsPlace = (frac: number, flip: boolean): React.CSSProperties => {
     };
 };
 
+/** which of the men of the easter eggs this is (0: none) */
+const eggOf = (look?: string): EggMan | 0 => (look === "egg1" ? 1 : look === "egg2" ? 2 : look === "egg3" ? 3 : 0);
+
 /** what the person feels: the mood of the simulation, with the ways of a few characters. (Kept out of the component: the lint of the hooks gives up on a
  *  component with too many branches, and calls every hook in it conditional) */
 const feelingOf = (data: StickManProps["data"], index: number): string | undefined => {
@@ -409,14 +417,12 @@ const feelingOf = (data: StickManProps["data"], index: number): string | undefin
         return n % 4 === 0 ? "sleepy" : n % 4 === 1 ? "yawning" : "tired";
     }
     // the two men of the easter egg keep a straight face (theirs is a photograph)
-    if (data.look === "egg1" || data.look === "egg2") {
+    if (eggOf(data.look)) {
         return "calm";
     }
     return data.kind === "santa" && (mood === "quitting" || mood === "stormoff") ? "santastairs" : mood;
 };
 
-/** which of the two men of the easter egg this is (0: neither) */
-const eggOf = (look?: string): 0 | 1 | 2 => (look === "egg1" ? 1 : look === "egg2" ? 2 : 0);
 /** what the game would have them say (the men of the easter egg have recordings instead) */
 const wordsOf = (egg: number, line: string | undefined, said: string | undefined | null, greeting: string | undefined | null) => (egg ? "" : line || said || greeting || "");
 
@@ -425,7 +431,7 @@ const bodyColorOf = (data: StickManProps["data"], numberOfFloors: number, destin
     const { id } = data;
     const egg = eggOf(data.look);
     if (egg) {
-        return egg === 1 ? "#23262e" : "#6b7230";
+        return EGG_COLOR[egg];
     }
     // the engineer wears orange overalls
     // the typical characters have clothes of their own; the behaviours (quarrel, gas, sniffle, headphones, phone...) are done by an ordinary guest, so the body keeps the color of the floor
@@ -480,8 +486,8 @@ const StickMan = ({ data, index }: StickManProps) => {
     } = data;
     // what the face shows: a yawn or a sneeze that has begun is finished first (game/mimics.ts)
     const { mood, mimic, carriedStyle } = useMimic(id, feelingOf(data, index), paused, isDemo);
-    // an ordinary guest, with no character of his own: only he gets the things of Carry
-    const plain = !data.look && !data.vip && !data.late && !data.bags && !data.parcel && !data.paint && (!data.kind || data.kind === "person");
+    // an ordinary guest, with no character of his own: only he gets the things of Carry. What he does for a while (BEHAVIOURS) takes nothing from him
+    const plain = (!data.look || KEEPS_THINGS.includes(data.look)) && !data.vip && !data.late && !data.bags && !data.parcel && !data.paint && (!data.kind || data.kind === "person");
     // the way the person faces: the front of a chair, a stroller or a bike points the way he goes
     const facesLeft = (() => {
         if (lifeState === "stairs") {
@@ -500,6 +506,8 @@ const StickMan = ({ data, index }: StickManProps) => {
         }
         return false;
     })();
+    // what he carries: on the way out and on the stairs it turns with him; in the cabin it stays as it was in his lobby
+    const thingsSide = lifeState === "exiting" || lifeState === "stairs" || lifeState === "give-up" ? (facesLeft ? "right" : "left") : data.thingsSide || side;
     // looking at the phone, the head is bowed (and what is worn on it turns with it)
     const phoneNow = mood === "phone";
     // the head is bowed over the phone: whatever is worn on it turns with it (the same turn as the music lover's headphones)
@@ -846,7 +854,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                             {data.parcel ? <ParcelBox /> : null}
                             <HeadWear bow={bowStyle}>
                                 {egg ? null : <WinterWear part="body" id={data.id} kind={data.kind} look={data.look} bags={data.bags} bow={bowStyle} color={color} />}
-                                <Carry part="body" id={data.id} plain={plain} side={side} bow={bowStyle} />
+                                <Carry part="body" id={data.id} plain={plain} side={thingsSide} bow={bowStyle} />
                             </HeadWear>
                             {data.look === "dog" ? <DogPet barking={data.barking}><s />{data.barking ? <Woof>{t("Woof!")}</Woof> : null}</DogPet> : null}
                             {data.look === "cleaner" ? <CleanerKit /> : null}
@@ -900,7 +908,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                                 {data.look === "sleeper" ? <NightCap data-v={((id || 0) >>> 1) % 3} style={{ ["--pj" as any]: color } as React.CSSProperties} /> : null}
                                 {data.look === "plumber" || data.look === "plumberback" ? <PlumberCap /> : null}
                                 {egg ? null : <WinterWear part="head" id={data.id} kind={data.kind} look={data.look} bags={data.bags} bow={bowStyle} color={color} />}
-                                <Carry part="head" id={data.id} plain={plain} side={side} bow={bowStyle} />
+                                <Carry part="head" id={data.id} plain={plain} side={thingsSide} bow={bowStyle} />
                             </HeadWear>
                             {/* looking at the phone, the head is bowed: the headphones and notes turn with it, the same angle as the face below */}
                             {data.look === "music" ? <Headphones style={phoneNow ? ({ transform: `rotate(${side === "right" ? -24 : 24}deg)`, transformOrigin: "6px 13px" } as React.CSSProperties) : undefined} /> : null}

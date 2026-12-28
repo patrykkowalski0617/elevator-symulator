@@ -306,7 +306,7 @@ export const world: Dict = {
     "The voice of the game: the words of the bubble said the way English sounds, by a little cartoon mouth.": "Głos gry: słowa z dymków wypowiadane tak, jak brzmi polszczyzna, przez małe kreskówkowe usta.",
     "Pure cartoon squeaks: no English in it at all.": "Czyste kreskówkowe popiskiwanie, bez ani słowa.",
     "Pixienglish": "Pixipolski",
-    "Squeakish": "Popiskiwanie",
+    "Pixie": "Pixie",
     "Another conversation": "Inna rozmowa",
     "Again": "Jeszcze raz",
     "Press “Another conversation” to listen.": "Naciśnij „Inna rozmowa”, żeby posłuchać."

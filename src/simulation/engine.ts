@@ -252,7 +252,7 @@ export interface Passenger {
 }
 
 /** the characters who are at work or asleep, not guests: they are never counted (no delivery, no give-up) */
-export const offScore = (p: { kind: string; role: string; sleeping?: boolean }): boolean => p.kind === "tech" || p.role === "plumber" || p.role === "mopup" || p.role === "sleeper" || p.role === "egg1" || p.role === "egg2";
+export const offScore = (p: { kind: string; role: string; sleeping?: boolean }): boolean => p.kind === "tech" || p.role === "plumber" || p.role === "mopup" || p.role === "sleeper" || p.role.indexOf("egg") === 0;
 
 /** a waiting guest who comes back later: see Sim.later */
 export interface LaterGuest {
@@ -337,6 +337,7 @@ export const DEFAULT_PERKS: Perks = {
 
 export interface Sim {
     egg?: import("../game/easteregg").EggState; // the easter egg is being played (game/easteregg.ts): nobody else comes in, its car is its own
+    eggDrill?: { floor: number; side: Side }; // the easter egg is over and asks for the drill (the heartbeat starts it)
     floors: number;
     time: number;
     nextId: number;
@@ -588,7 +589,7 @@ const riding = (sim: Sim, carId: number) =>
 
 /** standing in line and pressing the button (not still walking in) */
 export const isCalling = (p: Passenger) =>
-    p.role !== "egg1" && p.role !== "egg2" && p.state === "waiting" && p.arriveMs <= 0 && p.coffeeMs <= 0 && !(p.swayMs !== undefined && p.swayMs > 0);
+    p.role.indexOf("egg") !== 0 && p.state === "waiting" && p.arriveMs <= 0 && p.coffeeMs <= 0 && !(p.swayMs !== undefined && p.swayMs > 0);
 
 const waitingAt = (sim: Sim, floor: number) =>
     sim.passengers
@@ -1638,7 +1639,8 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                     p.quarrelMs = Math.max(0, p.quarrelMs - dtMs);
                 }
                 if (p.jokeMs > 0) {
-                    p.jokeMs = Math.max(0, p.jokeMs - dtMs);
+                    const mate = jokeMate(sim, p);
+                    p.jokeMs = mate && mate.state === "riding" ? 0 : Math.max(0, p.jokeMs - dtMs); // (nobody talks to a car that has left)
                 }
                 // bored and alone: out comes the phone, and the waiting does not feel so long
                 if (p.phoneMs > 0) {
@@ -1693,7 +1695,17 @@ export const step = (sim: Sim, dtMs: number): Sim => {
             }
         } else if (p.state === "riding") {
             p.rideMs += dtMs;
+            if (p.jokeMs > 0) {
+                // the joke goes on in the cabin while the two ride together; parted (only one got in), it is over
+                const mate = jokeMate(sim, p);
+                if (!mate || mate.carId !== p.carId) {
+                    p.jokeMs = 0;
+                } else if (mate.state === "riding") {
+                    p.jokeMs = Math.max(0, p.jokeMs - dtMs);
+                }
+            }
         } else if (p.state === "exiting" || p.state === "leaving") {
+            p.jokeMs = 0; // getting out or giving up ends the joke: no words are left hanging over somebody who walks away
             p.timer -= dtMs;
             if (p.state === "leaving" && p.timer <= 0) {
                 if (p.hop) {
@@ -2679,6 +2691,16 @@ const SANTA_NEGATIVE: Mood[] = MUSIC_NEGATIVE.concat(["frustrated", "furious", "
 const santaMood = (p: Passenger, mood: Mood): Mood =>
     p.kind === "santa" && SANTA_NEGATIVE.indexOf(mood) >= 0 ? (p.id % 2 === 0 ? "happy" : "calm") : mood;
 
+/** the other one of the two who are talking */
+const jokeMate = (sim: Sim, p: Passenger): Passenger | undefined => sim.passengers.find(q => q !== p && q.jokeMs > 0 && q.jokeIdx === p.jokeIdx && q.jokeRole !== p.jokeRole);
+
+// a joke told in line: they speak by turns (the one who is not speaking just listens), at the end both laugh
+const jokeMood = (p: Passenger): Mood => {
+    const stage = jokeStage(p.jokeIdx, p.jokeTotal - p.jokeMs);
+    const talk = isChat(p.jokeIdx); // an ordinary talk: a friendly face for the one who speaks, nobody laughs at the end
+    return stage.laugh ? (talk ? "calm" : "laughing") : stage.k % 2 === p.jokeRole ? (talk ? "chatting" : "joking") : "calm";
+};
+
 const plainMoodOf = (sim: Sim, p: Passenger): Mood => {
     if (p.role === "gas" && p.pokeMood === "toot" && p.pokeMs > 0) {
         return "toot";
@@ -2764,6 +2786,9 @@ const plainMoodOf = (sim: Sim, p: Passenger): Mood => {
             if (p.kind === "kid" && car && car.extra.length > 0) {
                 return "naughty";
             }
+            if (p.jokeMs > 0) {
+                return jokeMood(p); // the two have boarded together: the joke goes on in the cabin
+            }
             if (p.late && p.rideMs < 4500) {
                 return "cool";
             }
@@ -2845,12 +2870,8 @@ const plainMoodOf = (sim: Sim, p: Passenger): Mood => {
         return e >= QUARREL_WORDS_MS - 2200 || Math.floor(e / 1800) % 2 === p.quarrelRole ? "arguing" : "glaring";
     }
 
-    // a joke told in line: they speak by turns (the one who is not speaking just listens), at the end both laugh
     if (p.jokeMs > 0) {
-        const e = p.jokeTotal - p.jokeMs;
-        const stage = jokeStage(p.jokeIdx, e);
-        const talk = isChat(p.jokeIdx); // an ordinary talk: a friendly face for the one who speaks, nobody laughs at the end
-        return stage.laugh ? (talk ? "calm" : "laughing") : stage.k % 2 === p.jokeRole ? (talk ? "chatting" : "joking") : "calm";
+        return jokeMood(p);
     }
 
     // looking at the phone while waiting
@@ -2975,8 +2996,7 @@ export const poke = (sim: Sim, id: number, action: PokeAction): Mood | null => {
     const p = sim.passengers.find(q => q.id === id);
     if (
         !p ||
-        p.role === "egg1" ||
-        p.role === "egg2" ||
+        p.role.indexOf("egg") === 0 ||
         p.state === "exiting" ||
         p.state === "leaving" ||
         p.state === "stairs"

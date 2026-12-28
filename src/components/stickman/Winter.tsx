@@ -306,7 +306,8 @@ export const WinterWear: React.FC<{ id?: number; kind?: string; look?: string; b
     // those who wear a hat all year round get only a scarf, in the color of that hat; the others get a hat and a scarf in one set, matched to the color of their body
     const own = hasOwnHeadwear({ kind, look, bags });
     const ownKey = kind === "tech" ? "tech" : kind === "elder" ? "elder" : kind === "santa" ? "santa" : bags ? "bags" : look || "";
-    const set = (own ? scarfForHat(OWN_HAT_COLOR[ownKey] || color) : winterColors(color, lookFor("winterrule", hash(id, 3)))) as React.CSSProperties;
+    // (the headphones and the hats of a quarrel come on in the middle of a visit: the scarf he wears keeps its color)
+    const set = (own && !["music", "quarrel0", "quarrel1"].includes(look || "") ? scarfForHat(OWN_HAT_COLOR[ownKey] || color) : winterColors(color, lookFor("winterrule", hash(id, 3)))) as React.CSSProperties;
     const hat = lookFor("winterhat", hash(id, 1));
     return (
         <>

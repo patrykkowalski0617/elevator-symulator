@@ -11,14 +11,18 @@ const nightOf = (timeS: number): number => Math.floor((DAY_START_H + 1 + timeS /
 import { buildingThroughput, refThroughput } from "./throughput";
 import { WEEK_DAYS, dayIndexAt, dayStars, nightAt } from "./week";
 import { newOverrun, stepOverrun } from "./overrun";
-import { ERA_S, ERAS, RUN_S, eraIndexAt, growthAt, levelAt, latecomerChance, senseAt, SCRUTINY_S, oldManDue, planTick, deferGrowth, resetGrowth, nearGrowth } from "./director";
+import { ERA_S, ERAS, RUN_S, eraIndexAt, growthAt, levelAt, latecomerChance, senseAt, SCRUTINY_S, planTick, deferGrowth, resetGrowth, nearGrowth } from "./director";
 import { makeRunPlan, isUnlocked, isOpen } from "./runplan";
 import { AttentionEvent, AttentionSummary, loadAt, makeNovelty, summarize } from "./attention";
-import { callOldMan, runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
+import { runEvent, runBreakdown, runAutomatics, newAutoMemory, spawnTourGroup } from "./runevents";
 import { seeded, Profile } from "./study";
 import { POWER_ON_MS } from "./sound";
 import { newPace, noted, paceLoad } from "./pacing";
-import { SURPRISE_GAP, applyCuriosity, canApplyCuriosity, dressArrivals, curiosityTune, isScene, newCuriosities, planCuriosity } from "./curiosities";
+import { SURPRISE_GAP, CAT_EPISODES, catPlayed, curiosityTune, isScene, newCuriosities } from "./curiosities";
+import { Place, ShowMemory, keepRoomFree, launchHeadless, runShows } from "./showrunner";
+import { ShowTally, bump, followTalks, newTally, tallyPossible } from "./showtally";
+import { newSceneRoom } from "./sceneroom";
+import { callCleaner, takeCleaner } from "./cleaner";
 
 /** the bot resets the breaker this long after a power cut (a human's reaction, with the scroll down to the ground floor) */
 export const POWER_REACT_MS = 6000;
@@ -42,7 +46,8 @@ export interface LongResult {
     days: number[]; // the stars of every day closed by its night
     dayLost: number; // the day the run was lost on (-1: not lost)
     muRatio: number[]; // the throughput of the bot's building over the reference building (throughput.ts), at noon of every day
-    scenes: number; // the scenes of the building that were played (curiosities of kind "scene")
+    scenes: number; // the scenes of the building that were drawn (curiosities of kind "scene")
+    shows: ShowTally; // which surprise was possible, drawn and really seen (showtally.ts; node tools/shows.js)
     overrun: number; // 1 = the week ended with an overrun lobby
     minSat: number;
     shopPct: number;
@@ -76,7 +81,6 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     sim.collect = true;
     const g: GameState = newGame(LEVELS[LEVELS.length - 1], diff);
     let scrutinyUntil = 0;
-    let liftAt = -9999;
     const plan0 = makeRunPlan(seed);
     const mem = newAutoMemory();
     let eventIdx = 0;
@@ -110,7 +114,8 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
     const ov = newOverrun();
     const prev: string[] = [];
     const pace = newPace();
-    const cur = newCuriosities();
+    const shows: ShowMemory = { cur: newCuriosities(), room: newSceneRoom(), workerUntil: 0, liftAt: -9999 };
+    const tally = newTally();
     const ops: number[] = [];
     // every event of the run, with its weight for the attention of the player (attention.ts)
     const att: AttentionEvent[] = [];
@@ -210,27 +215,49 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             }
         });
         curiosityTune.gap = SURPRISE_GAP[diff] || SURPRISE_GAP.normal;
-        if (oldManDue(t, liftAt, TICK, rnd) && callOldMan(sim, rnd) > 0) {
-            liftAt = t;
-        }
         g.sense = senseAt(t, scrutinyUntil);
-        const cid = planCuriosity(cur, t, isDark(hourAt(t)), rnd, paceLoad(pace, t), id => canApplyCuriosity(sim, id) && !(nearGrowth(t) && ["quarrel", "joke", "chat", "window", "bulb", "inspector"].includes(id)), () => false, g.satisfaction, hourAt(t));
-        if (cid) {
-            const done = applyCuriosity(sim, cid);
-            if (done && isScene(cid)) {
+        // the surprises and the scenes, by the very rules of the game (showrunner.ts)
+        const show = {
+            sim,
+            mem: shows,
+            t,
+            tickMs: TICK,
+            hour: hourAt(t),
+            load: paceLoad(pace, t),
+            sat: g.satisfaction,
+            rnd,
+            launch: (id: string, at?: Place) => launchHeadless(sim, id, callCleaner, at)
+        };
+        if (ms % 1000 === 0) {
+            tallyPossible(tally, show);
+        }
+        const res = runShows(show);
+        if (res.drawn) {
+            bump(tally.drawn, res.drawn);
+            if (isScene(res.drawn)) {
                 scenes++;
             }
             if (studyHooks.curiosity) {
-                studyHooks.curiosity(cid, t, done);
+                studyHooks.curiosity(res.drawn, t, res.shown.length > 0);
             }
             ev("curiosity");
             funLog.sur.push(t);
             noted(pace, "curiosity", t);
         }
-        // the costumed parts come in dressed (curiosities.ts): the booked one goes to the first fitting newcomer
-        if (dressArrivals(sim) === "inspector") {
-            scrutinyUntil = t + SCRUTINY_S;
+        res.shown.forEach(id => {
+            bump(tally.shown, CAT_EPISODES.includes(id) ? "cat" : id);
+            if (CAT_EPISODES.includes(id)) {
+                catPlayed(id);
+            }
+            if (id === "inspector") {
+                scrutinyUntil = t + SCRUTINY_S;
+            }
+        });
+        if (res.gaveUp) {
+            bump(tally.gaveUp, res.gaveUp);
         }
+        takeCleaner(sim); // (the cleaner has arrived upstairs: in the game he starts to mop now)
+        followTalks(tally, sim);
         const hushNow = isHushed(hourAt(t));
         if (t > 120 && hushWas && !hushNow && !nightsEmpty.has(nightOf(t - 1))) {
             nightLeft.push("alarm" + (sim.alarmMs > 0) + " oos" + sim.cars.some(c => c.oos) + " h" + hourAt(t).toFixed(1) + " " + sim.passengers.map(p => p.kind + ":" + p.state + (p.viaStairs ? ":stairs" : "") + ":" + p.from + ">" + p.to).join(","));
@@ -265,7 +292,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
             },
             rnd
         );
-        if (plan.arrival) {
+        if (plan.arrival && keepRoomFree(shows.room, sim, t, plan.arrival, rnd)) {
             spawn(sim, plan.arrival.from, plan.arrival.to, plan.arrival.count);
         }
         if (plan.vip) {
@@ -637,6 +664,7 @@ export const playLong = (diff: Difficulty, profile: Profile, seed: number): Long
         dayLost,
         muRatio,
         scenes,
+        shows: tally,
         nights: [nightsSeen.size, nightsEmpty.size],
         nightLeft,
         econ: { bought: econBought, open: econOpen },

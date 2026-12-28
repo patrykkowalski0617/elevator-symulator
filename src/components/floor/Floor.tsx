@@ -52,6 +52,8 @@ export type PersonItem = {
     bags?: boolean;
     paint?: boolean;
     parcel?: boolean;
+    late?: boolean;
+    noBalloon?: boolean;
     barking?: boolean;
     sneezeWind?: boolean;
     yawnNo?: number; // which recorded yawn (Bedtime)

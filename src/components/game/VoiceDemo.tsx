@@ -11,7 +11,7 @@ import { t } from "../../i18n";
 
 // The babble of the people: every press plays another conversation (a joke or a chat from the line) between two voices, one on each side.
 // "Again" plays the same one, so that the two voices can be compared on the same words: "Pixienglish" (English said sound by sound, voice.ts)
-// and "Squeakish" (all-cartoon squeaks, voiceOld.ts). The player sees only these names, never "old" or "new".
+// and "Pixie" (all-cartoon squeaks, voiceOld.ts). The player sees only these names, never "old" or "new".
 const ALL = [...JOKES, ...CHATS];
 
 /** what the player is told about each voice */
@@ -114,7 +114,7 @@ export const VoiceDemo: React.FC = () => {
                 <Segmented style={{ width: 240 }}>
                     {(["new", "old"] as const).map(w => (
                         <button key={w} className={which === w ? "on" : ""} onClick={() => setWhich(w)}>
-                            {t(w === "new" ? "Pixienglish" : "Squeakish")}
+                            {t(w === "new" ? "Pixienglish" : "Pixie")}
                         </button>
                     ))}
                 </Segmented>
