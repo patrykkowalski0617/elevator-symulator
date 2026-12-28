@@ -18,7 +18,8 @@ import {
     Utility,
     PriorityMark, ConciergeWalk, Dude } from "./FloorStyled";
 import { useXmas, XmasTree } from "../xmas/Xmas";
-import { LobbyScene, Plant, Puddle, WetSign, StairScene, useFloorScene, DUR_WINDOW } from "./scenes";
+import { Ladder, LobbyScene, Plant, Puddle, WetSign, StairScene, useFloorScene, DUR_WINDOW } from "./scenes";
+import { LADDER_PX } from "../../game/bowler";
 import { BuildingContext, CarCountContext, GameApiContext } from "../../context";
 import { FuseBox } from "./FuseBox";
 import { Happenings } from "./Happenings";
@@ -275,15 +276,16 @@ const Floor = ({
                 </FloorNumber>
             ) : null}
             {isDemo ? null : <WallWear floor={floorNumber} side={side} width={dim.w} height={dim.h} windows={winAt} alarm={alarm} />}
-            <NightShade side={side} data-alarm={alarm ? "" : undefined} data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? "n" + scene.active.key : "night"} />
+            <NightShade side={side} data-alarm={alarm ? "" : undefined} data-dead={scene.lamp ? scene.lamp.key : undefined} data-relit={scene.relit ? "" : undefined} key={scene.lamp ? "n" + scene.lamp.key : "night"} />
             <DayLight windows={winAt} side={side} />
-            {scene.active && scene.active.id === "bulb" ? <DayLight windows={winAt} side={side} dead key={"m" + scene.active.key} /> : null}
-            <HallLamp at={lampAt} data-alarm={alarm ? "" : undefined} data-dead={scene.active && scene.active.id === "bulb" ? scene.active.key : undefined} key={scene.active && scene.active.id === "bulb" ? scene.active.key : "lamp"} />
+            {scene.lamp ? <DayLight windows={winAt} side={side} dead data-relit={scene.relit ? "" : undefined} key={"m" + scene.lamp.key} /> : null}
+            <HallLamp at={lampAt} data-alarm={alarm ? "" : undefined} data-dead={scene.lamp ? scene.lamp.key : undefined} data-relit={scene.relit ? "" : undefined} key={scene.lamp ? scene.lamp.key : "lamp"} />
             {/* a phone has narrow lobbies: one window each */}
             {winAt.map((at, n) => (
                 <SkyWindow key={n} at={at} data-open={scene.winOpen === n ? "" : undefined} style={{ ...windowVars(windowOf(floorNumber, side, n)), transform: `scale(${winScale})`, transformOrigin: "50% 100%", bottom: winBottom }} />
             ))}
-            <LobbyScene scene={scene.active} pursed={scene.pursed} />
+            <LobbyScene scene={scene.active} />
+            {scene.ladder && scene.lamp ? <Ladder style={{ left: `calc(${scene.lamp.at}% - ${LADDER_PX}px)` }} /> : null}
             {scene.puddleAt !== null ? <Puddle data-v={scene.puddleV} style={{ left: scene.puddleAt + "%" }} /> : null}
             {scene.signAt !== null ? <WetSign s={0} style={{ left: scene.signAt + "%" }} title={t("Wet floor")} /> : null}
             {scene.plants.map((pl, i) => (
@@ -383,7 +385,7 @@ const Floor = ({
                             />
                         </Flight>
                     ) : null}
-                    <StairScene scene={scene.active} paintColor={scene.paintColor} wet={scene.wet} pursed={scene.pursed} flip={floorNumber % 2 === 1} Flight={Flight} last={floorNumber >= numberOfFloors - 1} />
+                    <StairScene scene={scene.active} paintColor={scene.paintColor} wet={scene.wet} flip={floorNumber % 2 === 1} Flight={Flight} last={floorNumber >= numberOfFloors - 1} />
                     {concierge ? (
                         <ConciergeWalk title={t("Concierge")}>
                             <i ref={conciergeRef} data-waving={concierge.waving} style={{ left: STAIR_X + stairW() * (floorNumber % 2 === 1 ? 1 - concierge.frac : concierge.frac) - 2, bottom: `${concierge.frac * 100}%` }}>

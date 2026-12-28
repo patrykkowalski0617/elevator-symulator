@@ -22,6 +22,9 @@ import { Progress, saveProgress } from "../../game/storage";
 import { RunPlan, isOpen, LEVEL_STEP_S } from "../../game/runplan";
 import { PaceState, newPace, noted, paceLoad } from "../../game/pacing";
 import { offHours } from "../../game/hours";
+import { takeCleaner } from "../../game/cleaner";
+import { playScene } from "../floor/scenes";
+import { setBowlerGuest } from "../../game/bowler";
 import { CuriosityState, SURPRISE_GAP, WORKERS, WORKER_S, workerFree, canApplyCuriosity, COSTUMED, dressArrivals, curiosityTune, isScene, isSky, newCuriosities, planCuriosity, sceneTarget, CAT_EPISODES, catEpisode, catPlayed, catOnScreen, setCatHome, plumberOut } from "../../game/curiosities";
 import { happen } from "../floor/Happenings";
 import { launchSurprise } from "./surprises";
@@ -315,6 +318,7 @@ const beat = (d: HeartbeatDeps) => {
     const cur = run.current.cur || (run.current.cur = newCuriosities());
     curiosityTune.gap = SURPRISE_GAP[g.diff] || SURPRISE_GAP.normal;
     g.sense = senseAt(t, run.current.scrutinyUntil || 0);
+    setBowlerGuest(sim.passengers.some(p => p.role === "inspector")); // while he rides the elevator, his round waits (bowler.ts)
     // one worker of the building at a time: the painter or the cleaner riding down still counts
     const room0 = run.current.room;
     const workerBusy =
@@ -396,6 +400,11 @@ const beat = (d: HeartbeatDeps) => {
             }
         }
         noted(pace, "curiosity", t);
+    }
+    // the cleaner has got to the first floor of his job: he starts to mop
+    const mop = takeCleaner(sim);
+    if (mop) {
+        playScene({ id: "mop", floor: mop.floor, side: "left", end: mop.end, via: mop.via, chain: true });
     }
     // the costumed parts come in already dressed: the first fitting newcomer gets the booked one
     const dressed = dressArrivals(sim);
@@ -576,7 +585,10 @@ const beat = (d: HeartbeatDeps) => {
             rec("sp", "santa");
             const first = !(progress.current.seen || {}).santa;
             markSeen("santa");
-            toast(first ? "Ho ho ho! Santa Claus is in the building: two places in a car, and he waits for the elevator." : "Ho ho ho! Santa is in the lobby.", "surge");
+            // he may come on any floor: the message says which one
+            const floor = sim.passengers.filter(p => p.kind === "santa").slice(-1)[0].from;
+            const where = floor === 0 ? tr("Ho ho ho! Santa is waiting on the ground floor.") : tr("Ho ho ho! Santa is waiting on floor {0}.", floor);
+            toast(first ? "Ho ho ho! Santa Claus is in the building: two places in a car, and he waits for the elevator." : where, "surge");
         }
     }
     // a kid gets out of the elevator, and now and then the balloon slips away and rises into the sky

@@ -1,3 +1,4 @@
+import { bowlerOnRound } from "./bowler";
 import { plantLobbies } from "./plants";
 import { MOP_FLOORS } from "./cleaner";
 import { offHours } from "./hours";
@@ -434,6 +435,9 @@ export const dressArrivals = (sim: Sim): string | null => {
 };
 /** puts a costume on a newcomer (or, without a clock, on somebody who waits) */
 const dress = (sim: Sim, id: string): boolean => {
+    if (id === "inspector" && bowlerOnRound()) {
+        return false; // one man: he is out shutting a window or changing a lamp (bowler.ts)
+    }
     if (id === "quarrel") {
         const pair = arrivingPair(sim);
         if (pair) {

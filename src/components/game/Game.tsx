@@ -44,7 +44,8 @@ import {
 import AmbientLife from "./AmbientLife";
 import { holdFlashes } from "../floor/Burst";
 import { launchSurprise } from "./surprises";
-import { PAINTER_DONE_EVENT, resetCoat, setSceneFrozen } from "../floor/scenes";
+import { callCleaner } from "../../game/cleaner";
+import { PAINTER_DONE_EVENT, CLEANER_CALL_EVENT, resetCoat, resetStaff, setSceneFrozen } from "../floor/scenes";
 import { resetHappenings } from "../floor/Happenings";
 import { resetWalls } from "../floor/WallWear";
 import { spawn, evacuateWorker, restorePower } from "../../simulation/engine";
@@ -430,6 +431,7 @@ const Game: React.FC = () => {
         });
         setClock(() => api.getSim().time);
         resetCoat(); // a new run: bare railings
+        resetStaff(); // ...nobody of the staff left in the building
         resetHappenings(); // ...no holes of the drill, no stains of a leak, no "lost cat" notes
         resetWalls(); // ...and a new draw of what is on the walls and in the lamps
         firstPlay.current = !progress.current.coached;
@@ -670,6 +672,11 @@ const Game: React.FC = () => {
                 const p = sim.passengers[sim.passengers.length - 1];
                 p.paint = ((e as CustomEvent).detail || {}).kit !== "mop";
                 p.cleaner = !p.paint;
+                if (p.cleaner) {
+                    // he has just walked across to the elevator: he stands there, in the lobby he mopped last
+                    p.side = "right";
+                    p.arriveMs = 0;
+                }
                 p.patienceMs = Math.max(p.patienceMs, 45000);
             }
         };
@@ -690,6 +697,19 @@ const Game: React.FC = () => {
         window.addEventListener(FUSE_EVENT, onFuse);
         return () => window.removeEventListener(FUSE_EVENT, onFuse);
     }, [api, toast]);
+
+    // the cleaner comes back after a fire alarm: in from the street and up by elevator
+    useEffect(() => {
+        const onCall = (e: Event) => {
+            const d = (e as CustomEvent).detail || {};
+            const sim = api.getSim();
+            if (d.floor < sim.floors) {
+                callCleaner(sim, d.floor, d.end);
+            }
+        };
+        window.addEventListener(CLEANER_CALL_EVENT, onCall);
+        return () => window.removeEventListener(CLEANER_CALL_EVENT, onCall);
+    }, [api]);
 
     // a fire alarm: the cleaner, the painter, the caretaker ... leave the building like everybody else (and come back after it)
     useEffect(() => {

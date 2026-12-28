@@ -1663,6 +1663,7 @@ export const flyBy = (id: string, seconds: number, panNow?: () => number): boole
 // him in any more (he has left, the game was left) the tune is cut off. The pause of the game, the catalog, the night and the shop freeze it
 // (setSoundFrozen): the tune fades with the rest and starts again from its beginning when play goes on. The fire alarm stops it (stopWhistler).
 export const WHISTLE_GAP_S = 3;
+let whistlerGap = WHISTLE_GAP_S;
 let whistlerOn = false;
 let whistlerKeep = 0; // seconds of play (the game not standing) he is still in for
 let whistlerPan = 0;
@@ -1729,7 +1730,7 @@ const nextTune = (delayS: number) => {
                 whistlerVoice = null;
                 whistlerEnd = 0;
                 if (whistlerOn) {
-                    nextTune(WHISTLE_GAP_S);
+                    nextTune(whistlerGap);
                 }
             }
         };
@@ -1738,7 +1739,8 @@ const nextTune = (delayS: number) => {
     }, delayS * 1000);
 };
 /** he is in the building for `sec` more seconds (the scenes and his ride down call it again and again); starts the whistling if it is off */
-export const keepWhistler = (sec: number) => {
+export const keepWhistler = (sec: number, gap = WHISTLE_GAP_S) => {
+    whistlerGap = gap;
     whistlerKeep = Math.max(whistlerKeep, sec);
     if (whistlerOn) {
         return;

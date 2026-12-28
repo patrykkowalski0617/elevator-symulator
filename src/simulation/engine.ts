@@ -252,7 +252,7 @@ export interface Passenger {
 }
 
 /** the characters who are at work or asleep, not guests: they are never counted (no delivery, no give-up) */
-export const offScore = (p: { kind: string; role: string; sleeping?: boolean }): boolean => p.kind === "tech" || p.role === "plumber" || p.role === "sleeper" || p.role === "egg1" || p.role === "egg2";
+export const offScore = (p: { kind: string; role: string; sleeping?: boolean }): boolean => p.kind === "tech" || p.role === "plumber" || p.role === "mopup" || p.role === "sleeper" || p.role === "egg1" || p.role === "egg2";
 
 /** a waiting guest who comes back later: see Sim.later */
 export interface LaterGuest {

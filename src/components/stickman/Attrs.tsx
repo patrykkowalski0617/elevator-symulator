@@ -57,21 +57,25 @@ export const attrKey = (d: { kind?: string; vip?: boolean; look?: string; late?:
         ? "late"
         : undefined;
 
+/** `part`: only what is worn on the head or the face ("head") or only the rest ("body"); without it, all of it (see StickManHead) */
+export type Part = "head" | "body";
+
 /** the pieces of a character, drawn inside its head (they are positioned from the top left of the head) */
 /** everything worn on the head or the face, as one piece (z-index 2, like the headphones: the bowed face is a turned element and would cover anything that has none): when the head is bowed over the phone it turns with the face (the same turn as the music lover's headphones) */
 export const HeadWear = ({ bow, children }: { bow?: React.CSSProperties; children?: React.ReactNode }) => (
     <span style={{ position: "absolute", left: 0, top: 0, zIndex: PERSON.worn, pointerEvents: "none", ...bow }}>{children}</span>
 );
 
-export const Attrs = ({ k, bow }: { k: string | undefined; bow?: React.CSSProperties }) => {
+export const Attrs = ({ k, bow, part }: { k: string | undefined; bow?: React.CSSProperties; part?: Part }) => {
     const a = k ? ATTRS[k] : undefined;
     if (!a) {
         return null;
     }
+    const head = part !== "body";
+    const body = part !== "head";
     return (
         <>
-            {a.santa ? (
-                <>
+            {a.santa && head ? (
                     <HeadWear bow={bow}>
                         {/* the cap: red, drooping to the back, a white band over the brow and a white pompom */}
                         <svg width="20" height="13" viewBox="0 0 20 13" style={{ position: "absolute", left: -2, top: -10.5, zIndex: PERSON.inFront, pointerEvents: "none", overflow: "visible" }}>
@@ -90,14 +94,15 @@ export const Attrs = ({ k, bow }: { k: string | undefined; bow?: React.CSSProper
                             />
                         </svg>
                     </HeadWear>
-                    {/* the belt: black, with a gold buckle, round the waist */}
+            ) : null}
+            {a.santa && body ? (
+                    /* the belt: black, with a gold buckle, round the waist */
                     <svg width="14" height="4" viewBox="0 0 14 4" style={{ position: "absolute", left: 0, top: 21, zIndex: PERSON.inFront, pointerEvents: "none" }}>
                         <rect x="0" y="0.5" width="14" height="3" fill="#161616" />
                         <rect x="5" y="0" width="4" height="4" rx="0.6" fill="none" stroke="#f2c230" strokeWidth="1" />
                     </svg>
-                </>
             ) : null}
-            {a.hat || a.cap || a.glasses ? (
+            {head && (a.hat || a.cap || a.glasses) ? (
                 <HeadWear bow={bow}>
             {a.hat ? <Hat /> : null}
             {a.cap ? <FlatCap tone={a.cap} big={a.bigCap} /> : null}
@@ -112,14 +117,14 @@ export const Attrs = ({ k, bow }: { k: string | undefined; bow?: React.CSSProper
             ) : null}
                 </HeadWear>
             ) : null}
-            {a.suit ? (
+            {body && a.suit ? (
                 <svg width="10" height="14" viewBox="0 0 10 14" style={{ position: "absolute", left: 2, top: 13, zIndex: PERSON.inFront, pointerEvents: "none" }}>
                     <path d="M1.8 0 L5 5.6 L8.2 0 Z" fill="#f4f4f0" />
                     <path d="M1.2 0 L4.4 6.4 L3.2 0 Z M8.8 0 L5.6 6.4 L6.8 0 Z" fill="#2a2f3b" />
                     <path d="M4.3 1.2 L5.7 1.2 L5.5 2.2 L6 7.4 L5 8.6 L4 7.4 L4.5 2.2 Z" fill="#c8202a" />
                 </svg>
             ) : null}
-            {a.props.map((p, i) => (
+            {(body ? a.props : []).map((p, i) => (
                 <span data-prop="1"
                     key={i}
                     style={{ position: "absolute", left: p.l, top: p.t, fontSize: p.s || 10, lineHeight: 1, transform: p.r ? `rotate(${p.r}deg)` : undefined, zIndex: PERSON.inFront, pointerEvents: "none" }}

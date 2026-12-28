@@ -23,6 +23,7 @@ import {
 import { CAT_RUN_S, SEARCH_S, happen } from "../floor/Happenings";
 import { AMBIENT_EVENT } from "./AmbientLife";
 import { SceneId, playScene } from "../floor/scenes";
+import { callCleaner } from "../../game/cleaner";
 
 /** shows one of the little surprises (the same for the game and for the test lab); false when it cannot be shown now */
 export const launchSurprise = (sim: Sim, id: string, rnd: () => number, force = false, at?: { floor: number; side: "left" | "right" }): boolean => {
@@ -53,9 +54,8 @@ export const launchSurprise = (sim: Sim, id: string, rnd: () => number, force = 
             g.patienceMs = Math.max(g.patienceMs, 30000);
             g.hopper = false;
         }
-        if (id === "mop") {
-            // the cleaner always comes in from the street on the ground floor and takes the stairs up to the first of the floors he mops (place.floor)
-            playScene({ id: "mop", floor: 0, side: "left", from: place.floor, force });
+        if (id === "mop" && place.floor > 0) {
+            return callCleaner(sim, place.floor); // upstairs he rides in the elevator: he mops when he is there
         } else {
             playScene({ id: id as SceneId, floor: place.floor, side: place.side, force });
         }

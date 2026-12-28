@@ -2,7 +2,7 @@ import React from "react";
 import styled from "styled-components";
 import { useWear } from "../../game/winterwear";
 import { lookFor } from "../../game/variety";
-import { HeadWear } from "./Attrs";
+import { HeadWear, Part } from "./Attrs";
 import { PERSON } from "../../layers";
 import { LINES, svgUrl } from "../../style_mixin/art";
 
@@ -230,7 +230,7 @@ const Glasses: React.FC<{ look: number; sun: boolean }> = ({ look, sun }) => {
  * the things of an ordinary guest (plain: no character of his own) and what the weather adds. `side` is the side of the lobby: on the right he faces the shafts
  * (to the left), on the left he faces right. Everything on the head turns with it (bow, see HeadWear).
  */
-export const Carry: React.FC<{ id?: number; plain: boolean; side?: string; bow?: React.CSSProperties }> = ({ id = 0, plain, side, bow }) => {
+export const Carry: React.FC<{ id?: number; plain: boolean; side?: string; bow?: React.CSSProperties; part?: Part }> = ({ id = 0, plain, side, bow, part }) => {
     const wear = useWear();
     if (!plain) {
         return null;
@@ -245,13 +245,17 @@ export const Carry: React.FC<{ id?: number; plain: boolean; side?: string; bow?:
     const specs = sunglasses || kind === 2 || kind === 3;
     return (
         <>
+            {part === "head" ? null : (
+                <>
             {kind === 0 ? <Backpack data-d={d} style={tint(c)} /> : null}
             {kind === 1 ? <ShoulderBag data-d={d} style={tint(c)} /> : null}
             {kind === 4 ? <Suitcase data-d={d} style={tint(c)} /> : null}
             {kind === 6 ? <Satchel data-d={d} style={tint(c)} /> : null}
             {kind === 5 ? <Badge c={c} /> : null}
             {umbrella ? <Umbrella data-d={d} style={tint(ACCESSORY_COLORS[lookFor("umbrella", hash(id, 10)) % ACCESSORY_COLORS.length])} /> : null}
-            {specs ? (
+                </>
+            )}
+            {specs && part !== "body" ? (
                 <HeadWear bow={bow}>
                     {specs ? <Glasses look={kind} sun={sunglasses} /> : null}
                 </HeadWear>

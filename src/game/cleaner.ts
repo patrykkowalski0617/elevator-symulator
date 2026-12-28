@@ -1,7 +1,11 @@
 import { GardenPoint, Side, flightFoot } from "./gardener";
+import { Sim, spawn } from "../simulation/engine";
 // THE CLEANER'S WALK. He is one man (drawn once, over the lobbies and the shafts, see components/floor/Cleaner.tsx). The lobbies keep the
 // clock of his job (components/floor/scenes.tsx: the left lobby, the right one, the stairs, the next floor) and tell him every step; here
-// is where he walks during a step, from where the last one left him. Everything is pure: a list of points on the clock of the step.
+// is where he walks during a step, from where the last one left him. The walk is pure: a list of points on the clock of the step.
+//
+// Upstairs he goes like anybody else: he walks in from the street, waits for an elevator (or takes the stairs when it is too long) and rides
+// to the first floor of his job (callCleaner); there the guest is taken out of the simulation and the one who mops takes over (takeCleaner).
 
 /** how many floors next to each other he mops on one visit (any three: the first is chosen in curiosities.ts sceneTarget) */
 export const MOP_FLOORS = 3;
@@ -16,8 +20,34 @@ export interface CleanerLeg {
     spot: number; // where he mops (percent of the lobby)
     dur: number;
     last: boolean; // the last lobby: from here he goes to the elevator (or out, in a building of one floor)
-    street?: boolean; // a step of the stairs that he begins in the street: he comes in at the left edge of the ground floor, on his way up to the floors he mops
+    via?: "lift" | "stairs"; // the first lobby of a job upstairs: he has just got out of the elevator, or come up the stairs
 }
+
+/** he walks in from the street to go up to `floor` and mop from there to `end`; false: no room in the lobby just now */
+export const callCleaner = (sim: Sim, floor: number, end?: number): boolean => {
+    if (!spawn(sim, 0, floor, 1)) {
+        return false;
+    }
+    const p = sim.passengers[sim.passengers.length - 1];
+    p.role = "mopup"; // at work: not a guest who is delivered or gives up (offScore)
+    p.cleaner = true; // (drawn with his mop and bucket)
+    p.side = "left";
+    p.exitSide = "left";
+    p.hopper = false;
+    p.phoneAt = -1;
+    p.upTo = end;
+    return true;
+};
+
+/** the cleaner who has just got to his floor, by elevator or on foot: he leaves the simulation and starts to work (null: nobody has) */
+export const takeCleaner = (sim: Sim): { floor: number; end?: number; via: "lift" | "stairs" } | null => {
+    const i = sim.passengers.findIndex(p => p.role === "mopup" && p.state === "exiting" && !p.evac && p.to > 0);
+    if (i < 0) {
+        return null;
+    }
+    const [p] = sim.passengers.splice(i, 1);
+    return { floor: p.to, end: p.upTo, via: p.viaStairs ? "stairs" : "lift" };
+};
 
 /** where he walks during this step; `from` is where he stands now (null: he is not in the picture, he comes in) */
 export const cleanerWalk = (from: GardenPoint | null, leg: CleanerLeg, stairs: { stairX: number; stairW: number }): GardenPoint[] => {
@@ -28,10 +58,12 @@ export const cleanerWalk = (from: GardenPoint | null, leg: CleanerLeg, stairs: {
     // where he starts: where he is, or he comes in (from the street in the left lobby; in the right one or on the stairs, after a fire
     // alarm, from the edge of the lobby he goes back to)
     const enter =
-        step === "R" ? { side: "right" as Side, pct: ENTER_RIGHT, px: 0 } : step === "L" || leg.street ? { side: "left" as Side, pct: ENTER_LEFT, px: 0 } : { side: "right" as Side, pct: 0, px: 0 };
-    const s = here || { ...enter, y: floor };
-    put(0, s.side, s.pct, s.px, floor, here ? 1 : 0);
-    if (!here) {
+        step === "R" ? { side: "right" as Side, pct: ENTER_RIGHT, px: 0 } : step === "L" ? { side: "left" as Side, pct: ENTER_LEFT, px: 0 } : { side: "right" as Side, pct: 0, px: 0 };
+    // from the elevator or off the stairs he is simply there, on the spot where the guest was: nothing fades in
+    const arrived = !here && leg.via ? (leg.via === "lift" ? { side: "left" as Side, pct: 92, px: 0 } : { side: "left" as Side, pct: 0, px: flightFoot(floor, stairs) }) : null;
+    const s = here || { ...(arrived || enter), y: floor };
+    put(0, s.side, s.pct, s.px, floor, here || arrived ? 1 : 0);
+    if (!here && !arrived) {
         put(FADE_S, s.side, s.pct, s.px, floor);
     }
     if (step === "T") {

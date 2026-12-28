@@ -63,16 +63,21 @@ const Cap = styled.svg<{ talking?: boolean }>`
 export const eggMirrored = (who: 1 | 2, walking: boolean, walksLeft: boolean): boolean => walking && walksLeft !== (who === 2);
 const flip: React.CSSProperties = { transform: "scaleX(-1)" };
 
-export const EggLook = ({ who, talking, mirrored }: { who: 1 | 2; talking?: boolean; mirrored?: boolean }) =>
+export const EggLook = ({ who, talking, mirrored, part }: { who: 1 | 2; talking?: boolean; mirrored?: boolean; part?: "head" | "body" }) =>
     who === 1 ? (
-        <Face style={mirrored ? flip : undefined} talking={talking} px={FACE_PX[1]} src={face1} alt="" draggable={false} />
+        part === "body" ? null : <Face style={mirrored ? flip : undefined} talking={talking} px={FACE_PX[1]} src={face1} alt="" draggable={false} />
     ) : (
         <>
+            {part === "body" ? null : (
+                <>
             <Face style={mirrored ? flip : undefined} talking={talking} px={FACE_PX[2]} src={face2} alt="" draggable={false} />
             <Cap style={mirrored ? flip : undefined} talking={talking} viewBox="0 0 18 9">
                 <path d="M2.5 7 C1.5 2.5 5 0.6 10 0.8 C14.5 1 16.5 3.5 15.8 6 C11 4.6 6.5 5 2.5 7 Z" fill="#17181b" stroke="#000" strokeWidth="0.5" />
                 <path d="M2.5 7 C1.2 7.2 0.2 7.8 0 8.6 C2 8.8 4.2 7.6 5.5 6 Z" fill="#000" />
             </Cap>
+                </>
+            )}
+            {part === "head" ? null : (
             <Coat viewBox="0 0 16 23">
                 {/* the legs (knees at the hem) */}
                 <path d="M4.5 17 h3 v5.5 h-3 z M8.5 17 h3 v5.5 h-3 z" fill="#2b2d33" />
@@ -90,5 +95,6 @@ export const EggLook = ({ who, talking, mirrored }: { who: 1 | 2; talking?: bool
                 {/* and the fur at the cuffs */}
                 <path d="M0.5 12.4 L2.9 12.9 M15.5 12.4 L13.1 12.9" stroke="#b89a72" strokeWidth="1.8" strokeLinecap="round" />
             </Coat>
+            )}
         </>
     );

@@ -242,9 +242,9 @@ export const useSoundDirector = (active: boolean, game: MutableRefObject<GameSta
             if (!scene) {
                 setCrowd(waiting / 12);
             }
-            // the cleaner and the painter whistle on their ride down too: he is kept in while he is a passenger (only while he whistles: no search otherwise)
+            // the painter whistles on his ride down too (the cleaner does not): he is kept in while he is a passenger (only while he whistles: no search otherwise)
             if (!scene && isWhistlerOn()) {
-                const rider = sim.passengers.find(p => (p.cleaner || p.paint) && !p.evac);
+                const rider = sim.passengers.find(p => p.paint && !p.evac);
                 if (rider) {
                     keepWhistler(1.5);
                     if (++whistlerBeat % 5 === 0) {

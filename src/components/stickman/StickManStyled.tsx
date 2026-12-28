@@ -656,7 +656,11 @@ const headSneeze = keyframes`
     38% { transform: scale(1.15); }
     62%, 100% { transform: scale(1); }
 `;
-export const StickManHead = styled.div<{ nod?: boolean; laugh?: boolean; yawn?: boolean | { a: number; b: number; skip?: number }; sneeze?: boolean; wind?: boolean }>`
+// THE HEAD AND WHAT IS NOT THE HEAD. The animations (yawn, sneeze, nod, laugh) sit on an inner layer, HeadPart: only the face and what is worn on the head or
+// the face go there (`children`). Everything else drawn from the head box (what is held or carried, clothes, bags, pets, bikes) goes to `body`, which
+// lies beside that layer and never swells, shakes or hops with the head
+type HeadMoves = { nod?: boolean; laugh?: boolean; yawn?: boolean | { a: number; b: number; skip?: number }; sneeze?: boolean; wind?: boolean };
+const HeadPart = styled.div<HeadMoves>`
     ${props => (props.laugh ? css`animation: ${headLaugh} 0.28s ease-in-out infinite;` : "")}
     ${props =>
         props.yawn === true
@@ -667,6 +671,11 @@ export const StickManHead = styled.div<{ nod?: boolean; laugh?: boolean; yawn?: 
     ${props => (props.wind ? css`animation: ${headWind} 0.6s ease-in both; transform-origin: 50% 100%;` : "")}
     ${props => (props.sneeze ? css`animation: ${headSneeze} 1s ease-out both; transform-origin: 50% 100%;` : "")}
     ${props => (props.nod ? css`animation: ${headNod} 2.2s ease-in-out infinite; transform-origin: 50% 100%;` : "")}
+    position: relative;
+    width: 14px;
+    height: 12px;
+`;
+const HeadBox = styled.div`
     position: relative;
     width: 14px;
     height: 12px;
@@ -693,6 +702,15 @@ export const StickManHead = styled.div<{ nod?: boolean; laugh?: boolean; yawn?: 
         transform: none;
     }
 `;
+
+export const StickManHead: React.FC<HeadMoves & React.HTMLAttributes<HTMLDivElement> & { body?: React.ReactNode; "data-nod"?: string }> = ({ nod, laugh, yawn, sneeze, wind, body, children, className, style, "data-nod": dataNod }) => (
+    <HeadBox className={className}>
+        <HeadPart data-head="" data-nod={dataNod} nod={nod} laugh={laugh} yawn={yawn} sneeze={sneeze} wind={wind} style={style}>
+            {children}
+        </HeadPart>
+        {body}
+    </HeadBox>
+);
 
 // (the glow is a layer of its own that fades in and out: animating a box-shadow itself repaints the person on every frame, for as long as he looks at the phone)
 const phoneGlow = keyframes`

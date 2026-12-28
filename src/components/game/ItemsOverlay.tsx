@@ -134,7 +134,7 @@ const PLACE_ITEMS: PlaceItem[] = [
     { n: 120, name: "\"Lost cat\" note", where: "Pinned up by the cat lady", size: [24, 24], art: <Note style={{ ...mid, bottom: 5, animation: "none" }}>LOST CAT</Note> },
     { n: 121, name: "Wet floor sign", where: "After the cleaner", size: [18, 20], art: <WetSign s={0} style={mid} /> },
     { n: 122, name: "Wet paint sign", where: "By the stairs, after the painter", size: [33, 23], art: <WetPaint style={{ left: 4, bottom: 5 }}>Wet paint</WetPaint> },
-    { n: 123, name: "Ladder", where: "Under a lamp that is being changed", size: [30, 60], art: <Ladder s={1} style={{ ...mid, animation: "none" }} /> },
+    { n: 123, name: "Ladder", where: "Under a lamp that is being changed", size: [30, 60], art: <Ladder style={{ ...mid, animation: "none" }} /> },
     { n: 124, name: "Cleaner's bucket on the floor", where: "While the cleaner mops", size: [18, 17], art: <FloorBucket s={1} style={{ left: 4, animation: "none", opacity: 1 }} /> },
     { n: 125, name: "Plumber's bucket", where: "Under a leak", size: [18, 17], art: <Bucket style={mid} /> },
     { n: 126, name: "\"Hold the door\" plaque", where: "Upgrade: polite riders", size: [22, 19], art: <HoldSign style={{ right: 4, top: 4 }}>✋</HoldSign> },

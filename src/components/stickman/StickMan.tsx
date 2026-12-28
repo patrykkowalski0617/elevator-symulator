@@ -247,7 +247,7 @@ export const SAYS: { [mood: string]: string | string[] } = {
 
 // The characters say who they are when they walk in: one line, once, so that the tower is full of people and not of stick figures.
 // Ordinary people say nothing (there are many of them); in a crowd only some speak.
-const GREETINGS: { [who: string]: string[] } = {
+export const GREETINGS: { [who: string]: string[] } = {
     vip: ["Do you know who I am?", "Penthouse, please.", "I have a meeting."],
     tourlead: ["This way, please!", "Lovely views up there!", "Stay together, please!"],
     elder: ["In my day we took the stairs.", "No rush, dear.", "Lovely day, isn't it?"],
@@ -480,6 +480,8 @@ const StickMan = ({ data, index }: StickManProps) => {
     } = data;
     // what the face shows: a yawn or a sneeze that has begun is finished first (game/mimics.ts)
     const { mood, mimic, carriedStyle } = useMimic(id, feelingOf(data, index), paused, isDemo);
+    // an ordinary guest, with no character of his own: only he gets the things of Carry
+    const plain = !data.look && !data.vip && !data.late && !data.bags && !data.parcel && !data.paint && (!data.kind || data.kind === "person");
     // the way the person faces: the front of a chair, a stroller or a bike points the way he goes
     const facesLeft = (() => {
         if (lifeState === "stairs") {
@@ -502,8 +504,8 @@ const StickMan = ({ data, index }: StickManProps) => {
     const phoneNow = mood === "phone";
     // the head is bowed over the phone: whatever is worn on it turns with it (the same turn as the music lover's headphones)
     const bowStyle: React.CSSProperties | undefined = phoneNow ? { transform: `rotate(${side === "right" ? -24 : 24}deg)`, transformOrigin: "6px 13px" } : undefined;
-    // the railing painter and the cleaner whistle on their ride down (game/sound.ts plays the tune, see scenes.tsx): the lips are pursed (😗) while it sounds
-    const whistler = !!data.paint || data.look === "cleaner";
+    // the railing painter whistles on his ride down (game/sound.ts plays the tune, see scenes.tsx): the lips are pursed (😗) while it sounds
+    const whistler = !!data.paint;
     const [pursed, setPursed] = useState(false);
     useEffect(() => {
         if (!whistler) {
@@ -828,8 +830,10 @@ const StickMan = ({ data, index }: StickManProps) => {
                     }}
                 >
                     <StickManStyled color={color}>
-                        <StickManHead style={mood === "sneezing" ? carriedStyle : undefined} data-nod={data.look === "music" ? "1" : undefined} nod={data.look === "music"} laugh={mood === "laughing"} yawn={yawn || undefined} sneeze={mood === "sneezing"} wind={!!data.sneezeWind && mood !== "sneezing"}>
-                            <Attrs k={attrKey({ kind: data.kind, vip: data.vip, look: data.look, late: data.late })} bow={bowStyle} />
+                        <StickManHead style={mood === "sneezing" ? carriedStyle : undefined} data-nod={data.look === "music" ? "1" : undefined} nod={data.look === "music"} laugh={mood === "laughing"} yawn={yawn || undefined} sneeze={mood === "sneezing"} wind={!!data.sneezeWind && mood !== "sneezing"}
+                            body={
+                                <>
+                            <Attrs part="body" k={attrKey({ kind: data.kind, vip: data.vip, look: data.look, late: data.late })} bow={bowStyle} />
                             {lifeState === "at-coffee" ? (
                                 <Cup>
                                     <i />
@@ -841,30 +845,10 @@ const StickMan = ({ data, index }: StickManProps) => {
                             {data.paint ? <PaintKit /> : null}
                             {data.parcel ? <ParcelBox /> : null}
                             <HeadWear bow={bowStyle}>
-                                {data.look === "courier" ? <FlatCap tone={2} /> : null}
-                                {data.look === "quarrel0" ? <HeadGear gear="top" /> : null}
-                                {data.look === "quarrel1" ? <HeadGear gear="beanie" /> : null}
-                                {data.bags ? <HeadGear gear="sun" /> : null}
-                                {data.look === "dog" ? <HeadGear gear="bucket" /> : null}
-                                {data.look === "inspector" ? <HeadGear gear="bowler" /> : null}
-                                {data.look === "party" ? <PartyHat /> : null}
-                                {data.look === "cleaner" ? <FlatCap tone={3} /> : null}
-                                {data.look === "pizza" || data.look === "pizzaback" ? <FlatCap tone={0} /> : null}
-                                {data.look === "cyclist" ? <Helmet data-v={((id || 0) >>> 0) % 4} /> : null}
-                                {data.look === "sleeper" ? <NightCap data-v={((id || 0) >>> 1) % 3} style={{ ["--pj" as any]: color } as React.CSSProperties} /> : null}
-                                {data.look === "plumber" || data.look === "plumberback" ? <PlumberCap /> : null}
-                                {egg ? null : <WinterWear id={data.id} kind={data.kind} look={data.look} bags={data.bags} bow={bowStyle} color={color} />}
-                            <Carry id={data.id} plain={!data.look && !data.vip && !data.late && !data.bags && !data.parcel && !data.paint && (!data.kind || data.kind === "person")} side={side} bow={bowStyle} />
+                                {egg ? null : <WinterWear part="body" id={data.id} kind={data.kind} look={data.look} bags={data.bags} bow={bowStyle} color={color} />}
+                                <Carry part="body" id={data.id} plain={plain} side={side} bow={bowStyle} />
                             </HeadWear>
                             {data.look === "dog" ? <DogPet barking={data.barking}><s />{data.barking ? <Woof>{t("Woof!")}</Woof> : null}</DogPet> : null}
-                            {/* looking at the phone, the head is bowed: the headphones and notes turn with it, the same angle as the face below */}
-                            {data.look === "music" ? <Headphones style={phoneNow ? ({ transform: `rotate(${side === "right" ? -24 : 24}deg)`, transformOrigin: "6px 13px" } as React.CSSProperties) : undefined} /> : null}
-                            {data.look === "music" ? (
-                                <MusicNotes style={phoneNow ? { transform: `rotate(${side === "right" ? -24 : 24}deg)`, transformOrigin: "6px 12px" } : undefined}>
-                                    <span>♪</span>
-                                    <span>♫</span>
-                                </MusicNotes>
-                            ) : null}
                             {data.look === "cleaner" ? <CleanerKit /> : null}
                             {data.look === "pizza" ? <PizzaBoxes data-v={[1, 1, 2, 1, 3][((id || 0) >>> 0) % 5]} data-can={((id || 0) >>> 0) % 4 === 1 ? "" : undefined} data-level={mood === "lifted" ? "" : undefined} /> : null}
                             {data.look === "plumber" || data.look === "plumberback" ? <Overalls /> : null}
@@ -897,11 +881,39 @@ const StickMan = ({ data, index }: StickManProps) => {
                             {data.hand !== undefined && lifeState === "wait-for-car" && !data.errand && mood !== "lifted" ? (
                                 <HandArm data-to={(data.hand === 0) === ((side || "left") === "left") ? "left" : "right"} />
                             ) : null}
-                            {egg ? <EggLook who={egg} talking={data.talking && !paused} mirrored={eggMirrored(egg, lifeState !== "in-car", facesLeft)} /> : phoneNow ? (
-                                <>
+                            {egg ? <EggLook part="body" who={egg} talking={data.talking && !paused} mirrored={eggMirrored(egg, lifeState !== "in-car", facesLeft)} /> : phoneNow ? <PhoneHeld left={side === "right"} /> : null}
+                                </>
+                            }
+                        >
+                            <Attrs part="head" k={attrKey({ kind: data.kind, vip: data.vip, look: data.look, late: data.late })} bow={bowStyle} />
+                            <HeadWear bow={bowStyle}>
+                                {data.look === "courier" ? <FlatCap tone={2} /> : null}
+                                {data.look === "quarrel0" ? <HeadGear gear="top" /> : null}
+                                {data.look === "quarrel1" ? <HeadGear gear="beanie" /> : null}
+                                {data.bags ? <HeadGear gear="sun" /> : null}
+                                {data.look === "dog" ? <HeadGear gear="bucket" /> : null}
+                                {data.look === "inspector" ? <HeadGear gear="bowler" /> : null}
+                                {data.look === "party" ? <PartyHat /> : null}
+                                {data.look === "cleaner" ? <FlatCap tone={3} /> : null}
+                                {data.look === "pizza" || data.look === "pizzaback" ? <FlatCap tone={0} /> : null}
+                                {data.look === "cyclist" ? <Helmet data-v={((id || 0) >>> 0) % 4} /> : null}
+                                {data.look === "sleeper" ? <NightCap data-v={((id || 0) >>> 1) % 3} style={{ ["--pj" as any]: color } as React.CSSProperties} /> : null}
+                                {data.look === "plumber" || data.look === "plumberback" ? <PlumberCap /> : null}
+                                {egg ? null : <WinterWear part="head" id={data.id} kind={data.kind} look={data.look} bags={data.bags} bow={bowStyle} color={color} />}
+                                <Carry part="head" id={data.id} plain={plain} side={side} bow={bowStyle} />
+                            </HeadWear>
+                            {/* looking at the phone, the head is bowed: the headphones and notes turn with it, the same angle as the face below */}
+                            {data.look === "music" ? <Headphones style={phoneNow ? ({ transform: `rotate(${side === "right" ? -24 : 24}deg)`, transformOrigin: "6px 13px" } as React.CSSProperties) : undefined} /> : null}
+                            {data.look === "music" ? (
+                                <MusicNotes style={phoneNow ? { transform: `rotate(${side === "right" ? -24 : 24}deg)`, transformOrigin: "6px 12px" } : undefined}>
+                                    <span>♪</span>
+                                    <span>♫</span>
+                                </MusicNotes>
+                            ) : null}
+                            {egg ? <EggLook part="head" who={egg} talking={data.talking && !paused} mirrored={eggMirrored(egg, lifeState !== "in-car", facesLeft)} /> : phoneNow ? (
+                                    <>
                                     {/* the head is bowed towards the phone, which is held in front of the chest at about 45 degrees */}
                                     <span style={{ display: "inline-block", transform: `rotate(${side === "right" ? -24 : 24}deg)`, transformOrigin: "50% 100%" }}>{FACES.phone}</span>
-                                    <PhoneHeld left={side === "right"} />
                                 </>
                             ) : (
                                 pursed && (mood === "calm" || !mood) ? "😗" : FACES[mood || "calm"] || FACES.calm

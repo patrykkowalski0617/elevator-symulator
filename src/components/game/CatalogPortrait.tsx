@@ -94,8 +94,10 @@ const kfHeadSneezeCycle = keyframes`
     92%, 100% { transform: scale(1); }
 `;
 const SneezeHead = styled(StickManHead)`
-    animation: ${kfHeadSneezeCycle} 3s ease-in-out infinite;
-    transform-origin: 50% 100%;
+    > [data-head] {
+        animation: ${kfHeadSneezeCycle} 3s ease-in-out infinite;
+        transform-origin: 50% 100%;
+    }
 `;
 const MOVES: { [k: string]: ReturnType<typeof css> } = {
     push: css`animation: ${kfPush} 1.8s ease-in-out infinite;`,

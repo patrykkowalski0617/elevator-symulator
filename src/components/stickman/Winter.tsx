@@ -2,7 +2,7 @@ import React from "react";
 import styled, { css } from "styled-components";
 import { useCold } from "../../game/winterwear";
 import { lookFor } from "../../game/variety";
-import { HeadWear } from "./Attrs";
+import { HeadWear, Part } from "./Attrs";
 import { toHsl } from "./sayOrder";
 import { PERSON } from "../../layers";
 
@@ -298,7 +298,7 @@ export const hasOwnHeadwear = (d: { kind?: string; look?: string; bags?: boolean
     d.kind === "tech" || d.kind === "elder" || d.kind === "santa" || !!d.bags || (!!d.look && OWN_HEADWEAR.indexOf(d.look) >= 0);
 
 /** the winter clothes of a person (nothing when it is not cold): a scarf for everybody, a hat for those who have none of their own; `color` is the color of his body */
-export const WinterWear: React.FC<{ id?: number; kind?: string; look?: string; bags?: boolean; bow?: React.CSSProperties; color?: string }> = ({ id = 0, kind, look, bags, bow, color = "#3a7bbf" }) => {
+export const WinterWear: React.FC<{ id?: number; kind?: string; look?: string; bags?: boolean; bow?: React.CSSProperties; color?: string; part?: Part }> = ({ id = 0, kind, look, bags, bow, color = "#3a7bbf", part }) => {
     const cold = useCold();
     if (!cold) {
         return null;
@@ -310,14 +310,14 @@ export const WinterWear: React.FC<{ id?: number; kind?: string; look?: string; b
     const hat = lookFor("winterhat", hash(id, 1));
     return (
         <>
-            {hasOwnHeadwear({ kind, look, bags }) ? null : (
+            {part === "body" || hasOwnHeadwear({ kind, look, bags }) ? null : (
                 <HeadWear bow={bow}>
                     <WinterHat shape={hat % HAT_SHAPES} fold={hash(id, 4) < 0.5} style={set}>
                         <b data-top={hat % HAT_SHAPES === 5 ? 0 : Math.floor(hat / HAT_SHAPES) % HAT_TOPPERS} />
                     </WinterHat>
                 </HeadWear>
             )}
-            <Scarf look={lookFor("scarf", hash(id, 2))} style={set} />
+            {part === "head" ? null : <Scarf look={lookFor("scarf", hash(id, 2))} style={set} />}
         </>
     );
 };
