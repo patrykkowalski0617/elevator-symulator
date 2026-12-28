@@ -34,6 +34,40 @@ const sway = keyframes`
     from { transform: translateX(-14px); }
     to { transform: translateX(14px); }
 `;
+// the balloon let go by a kid: it floats straight up out of the game (the distance is set in --rise), swaying from side to side on the way
+const riseUp = keyframes`
+    from { transform: translateY(0); }
+    to { transform: translateY(var(--rise)); }
+`;
+const sideways = keyframes`
+    from { transform: translateX(-10px); }
+    to { transform: translateX(10px); }
+`;
+const Rising = styled.div`
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: ${PAGE.flyers};
+    pointer-events: none;
+    font-size: 22px;
+    white-space: nowrap;
+    animation: ${riseUp} var(--rise-s) linear forwards;
+    span {
+        display: inline-block;
+        animation: ${sideways} 1.4s ease-in-out infinite alternate;
+    }
+    b {
+        display: inline-block;
+        font-weight: normal;
+    }
+    u {
+        display: inline-block;
+        text-decoration: none;
+    }
+    u.flap {
+        animation: ${flap} 0.18s ease-in-out infinite alternate;
+    }
+`;
 
 // the same flights inside a frame (the catalog scene), in percent of the frame instead of the window
 const acrossBox = keyframes`
@@ -75,6 +109,8 @@ const Mover = styled.div<{ s: number; y: number; reverse?: boolean; plane?: bool
 
 // the test lab asks for a thing by name: window.dispatchEvent(new CustomEvent(AMBIENT_EVENT, { detail: "plane" }))
 export const AMBIENT_EVENT = "lift-ambient";
+// a kid lets go of his balloon: it leaves his hand (the element with data-kid-balloon={id}) and floats up out of the game, swaying (detail: { id })
+export const BALLOON_RISE_EVENT = "lift-balloon-rise";
 // the small copy in the catalog listens to its own event (the one in the game must not show what the catalog plays)
 export const AMBIENT_DEMO_EVENT = "lift-ambient-demo";
 export const AMBIENT_KINDS: Array<[string, string]> = [
@@ -86,7 +122,7 @@ export const AMBIENT_KINDS: Array<[string, string]> = [
     ["ufo", "🛸 UFO"]
 ];
 
-type Thing = { id: number; kind: "bird" | "flock" | "plane" | "balloon" | "bat" | "ufo"; y: number; x: number; s: number; left?: boolean };
+type Thing = { id: number; kind: "bird" | "flock" | "plane" | "balloon" | "bat" | "ufo"; y: number; x: number; s: number; left?: boolean; rise?: boolean };
 /** a tapped thing, stopped where it was hit (px from the top left of its sky): the balloon bursts there, the plane dives from there, the living fly off from there.
  *  `w`: the width of the sky, `back`: how far it is to the edge it came from, `s`: its crossing time (its speed) */
 type Hit = { id: number; kind: "pop" | "fall" | "startle" | "scatter" | "turn" | "beam" | "lift"; x: number; y: number; left: boolean; box: boolean; drop: number; w: number; back: number; s: number; thing: Thing };
@@ -498,9 +534,30 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
         const onLab = (e: Event) => launch((e as CustomEvent).detail as Thing["kind"]);
         const name = box ? AMBIENT_DEMO_EVENT : AMBIENT_EVENT;
         window.addEventListener(name, onLab);
+        // the kid's balloon leaves his hand and rises out of the game; when he is not on the screen, it flies across the sky as before
+        const onRise = (e: Event) => {
+            const id = ((e as CustomEvent).detail as { id: number }).id;
+            const el = box ? null : (document.querySelector(`[data-kid-balloon="${id}"]`) as HTMLElement | null);
+            if (!el) {
+                launch("balloon");
+                return;
+            }
+            const r = el.getBoundingClientRect();
+            const x = r.left + r.width / 2 - 11;
+            const y = r.top + r.height / 2 - 11;
+            const s = Math.round(((y + 80) / 45) * 100) / 100; // up past the top edge of the window, about 45 px a second
+            const t: Thing = { id: ++lastId, kind: "balloon", y, x, s, rise: true };
+            const mine = [0.05, s / 3, (s * 2) / 3].map(sec => window.setTimeout(() => playAt("balloon", panOfFlyer(t.id)), sec * 1000));
+            sounds.current[t.id] = mine;
+            timers.push(...mine);
+            setThings(a => [...a.slice(-3), t]);
+            window.setTimeout(() => setThings(a => a.filter(o => o.id !== t.id)), s * 1000 + 500);
+        };
+        window.addEventListener(BALLOON_RISE_EVENT, onRise);
         return () => {
                 timers.forEach(window.clearTimeout);
                 window.removeEventListener(name, onLab);
+                window.removeEventListener(BALLOON_RISE_EVENT, onRise);
         };
     }, [active, isNight, box]);
     if (!active) {
@@ -599,7 +656,19 @@ const AmbientLife: React.FC<{ active: boolean; isNight: () => boolean; box?: boo
                 )
             )}
             {things.map(t =>
-                (
+                t.rise ? (
+                    <Rising key={t.id} data-fly={t.id} style={{ left: t.x, top: t.y, ["--rise" as string]: `${-(t.y + 80)}px`, ["--rise-s" as string]: `${t.s}s` } as React.CSSProperties}>
+                        <span>
+                            {TAPPABLE[t.kind] ? (
+                                <Grab type="button" aria-label={TAP_NAME[t.kind]} onPointerDown={e => tap(t, e)}>
+                                    {shown(t)}
+                                </Grab>
+                            ) : (
+                                shown(t)
+                            )}
+                        </span>
+                    </Rising>
+                ) : (
                     <Mover key={t.id} data-fly={t.id} s={t.s} y={t.y} box={box} reverse={t.left === undefined ? t.id % 2 === 0 : t.left} plane={t.kind === "plane"} machine={t.kind === "plane" || t.kind === "ufo" || t.kind === "balloon"}>
                         <span>
                             {TAPPABLE[t.kind] ? (

@@ -59,5 +59,5 @@ export const FACE_HINTS: { [mood: string]: { name: string; hint: string } } = {
     jumper: { name: "Had enough", hint: "Somebody on the first floor has had enough and is not going to take the stairs." },
     jumping: { name: "Geronimo", hint: "Watch the railing of the first floor. Wheee!" },
     complaining: { name: "Complaining", hint: "Let somebody on wheels run out of patience." },
-    balloon: { name: "Lost balloon", hint: "A kid gets out of the elevator and the balloon slips away. Bye-bye, balloon!" }
+    balloon: { name: "Lost balloon", hint: "A kid gets out of the elevator and the balloon slips away. Bye-bye, balloon! Or click the same kid four times." }
 };

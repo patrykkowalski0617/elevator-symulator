@@ -195,7 +195,7 @@ export const SAYS: { [mood: string]: string | string[] } = {
     fleeing: ["Stairs, quick!", "Not waiting for this elevator!", "I am out of here!", "Run, run!", "Never again!"],
     rushing: ["Wait!", "Hold the door!", "One second!"],
     naughty: ["Hehe!", "I press them all!", "Look, buttons!"],
-    balloon: ["My balloon!", "Nooo, come back!", "Bye, balloon..."],
+    balloon: ["My balloon!", "Nooo, come back!", "Bye, balloon...", "Oh no, not my balloon!", "Up you go, little balloon...", "Wait, come back, please!"],
     shush: ["Shh, Biscuit!", "Quiet, boy!", "Sit. Good dog."],
     complaining: ["I want to see the manager!", "This is outrageous!", "I am filing a complaint!", "Is anybody coming?!"],
     cutting: ["Excuse me, baby on board!", "Sorry, the stroller!", "Coming through!"],
@@ -457,6 +457,10 @@ const bodyColorOf = (data: StickManProps["data"], numberOfFloors: number, destin
             ? "#3d4352" // the VIP and the investors: a gray suit, a red tie (Attrs) and a briefcase
             : (data.look && roleColor[data.look]) || vivid(floorColor({ numberOfFloors, floorNumber: destination }));
 };
+
+/** whose balloon this is (only a kid carries one). A function of its own on purpose: every condition written inside StickMan doubles the paths that
+ * the rules-of-hooks check counts, and past 2^53 of them it calls every hook "conditional" and the game does not compile. Keep new ones out here. */
+const kidBalloonOf = (data: StickManProps["data"]) => (data.kind === "kid" ? data.id : undefined);
 
 const StickMan = ({ data, index }: StickManProps) => {
     const { numberOfFloors, carWidth, paused, isDemo } = useContext(BuildingContext);
@@ -809,7 +813,7 @@ const StickMan = ({ data, index }: StickManProps) => {
             data.kind === "elder" ||
             data.kind === "santa" ||
             (data.kind === "kid" && !data.noBalloon) ? (
-                <Gear kind={data.kind} faceLeft={facesLeft} />
+                <Gear kind={data.kind} faceLeft={facesLeft} data-kid-balloon={kidBalloonOf(data)} />
             ) : null}
             <Walk
                 walking={

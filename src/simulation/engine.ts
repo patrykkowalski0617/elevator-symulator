@@ -179,6 +179,8 @@ export interface Passenger {
     hop?: boolean; // is doing it now
     stunt?: boolean; // the jumper of a little surprise: jumps for fun, not because he is fed up (it costs the player nothing)
     balloonGone?: boolean; // a kid whose balloon has flown away (it rises into the sky)
+    kidClicks?: number; // hidden: clicks on a kid (not on the screen); the sixth one makes him let go of the balloon
+    balloonDue?: boolean; // the sixth click: the balloon slips away on the next beat (useHeartbeat)
     paint: boolean; // the painter of the stair railings, on his way down in the elevator (only for the eyes)
     quarrelMs: number; // time left of an argument with the person next to them in line (0: none)
     quarrelRole: number; // 0 or 1: who speaks first
@@ -3089,6 +3091,18 @@ export const poke = (sim: Sim, id: number, action: PokeAction): Mood | null => {
         return p.pokeMood;
     }
     p.held = false;
+    // a kid counts his own clicks: the first two use up his kind words, the next one only annoys him as usual,
+    // and the fourth click makes him let go of the balloon (his reaction is the lost-balloon one)
+    if (action === "click" && p.kind === "kid" && !p.balloonGone) {
+        p.kidClicks = (p.kidClicks || 0) + 1;
+        if (p.kidClicks === 4) {
+            p.balloonDue = true;
+            p.pokes++;
+            p.pokeMood = "balloon";
+            p.pokeMs = REACTION_MS;
+            return p.pokeMood;
+        }
+    }
     const waiting = action === "click" && p.state === "waiting";
     // a friendly word to somebody who is not yet fed up: waits a little longer
     const cheered =

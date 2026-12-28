@@ -270,5 +270,5 @@ export const game: Dict = {
     "Complaining": "Pretensje",
     "Let somebody on wheels run out of patience.": "Niech komuś na kółkach skończy się cierpliwość.",
     "Lost balloon": "Uciekł balonik",
-    "A kid gets out of the elevator and the balloon slips away. Bye-bye, balloon!": "Dziecko wysiada z windy, a balonik się wymyka. Pa, pa, baloniku!"
+    "A kid gets out of the elevator and the balloon slips away. Bye-bye, balloon! Or click the same kid four times.": "Dziecko wysiada z windy, a balonik się wymyka. Pa, pa, baloniku! Albo kliknij to samo dziecko cztery razy."
 };

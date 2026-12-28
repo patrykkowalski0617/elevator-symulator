@@ -31,7 +31,7 @@ import { launchSurprise } from "./surprises";
 import { EggSceneId, nextEgg, startEgg } from "../../game/easteregg";
 import { SceneRoom, newSceneRoom } from "../../game/sceneroom";
 import { AutoMemory, Story, newStory, runAutomatics, runBreakdown, runEvent, spawnTourGroup } from "../../game/runevents";
-import { AMBIENT_EVENT, pickAmbient } from "./AmbientLife";
+import { AMBIENT_EVENT, BALLOON_RISE_EVENT, pickAmbient } from "./AmbientLife";
 import { flies } from "../../game/weather";
 import { currentWeather } from "../../game/weatherStore";
 import { rec, sample } from "../../game/telemetry";
@@ -537,7 +537,16 @@ const beat = (d: HeartbeatDeps) => {
         if (p.kind === "kid" && p.state === "exiting" && !p.balloonGone && !p.evac && !isNight(hourAt(t)) && t - (run.current.balloonAt || -999) > 240 && Math.random() < 0.004) {
             p.balloonGone = true;
             run.current.balloonAt = t;
-            window.dispatchEvent(new CustomEvent(AMBIENT_EVENT, { detail: "balloon" }));
+            window.dispatchEvent(new CustomEvent(BALLOON_RISE_EVENT, { detail: { id: p.id } }));
+            markSeen("cur:balloon");
+            markSeen("balloon");
+        }
+        // the fourth click on a kid (see engine poke): he lets go at once, whatever he is doing
+        if (p.kind === "kid" && p.balloonDue && !p.balloonGone) {
+            p.balloonDue = false;
+            p.balloonGone = true;
+            run.current.balloonAt = t;
+            window.dispatchEvent(new CustomEvent(BALLOON_RISE_EVENT, { detail: { id: p.id } }));
             markSeen("cur:balloon");
             markSeen("balloon");
         }
