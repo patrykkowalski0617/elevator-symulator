@@ -310,6 +310,192 @@ export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id
     );
 };
 
+// THE NIGHT SCREEN FITS WITHOUT SCROLLING: what the day was like on the left, the choice on the right (on a phone one under the
+// other), and the start button in a foot of its own, outside the part that may scroll, so that it is in view on every screen.
+const NIGHT_TWO = "(min-width: 640px)";
+// an upright phone with little height (a small one, or the browser's own bars showing): first the air goes, then what only informs
+const NIGHT_LOW = "(max-width: 639px) and (max-height: 700px)";
+const NIGHT_LOWEST = "(max-width: 639px) and (max-height: 600px)";
+const NightCard = styled(Card)<{ wide: boolean }>`
+    && {
+        display: flex;
+        flex-direction: column;
+        gap: ${SP[3]}px;
+        overflow: hidden;
+        padding: ${SP[4]}px;
+        text-align: center;
+    }
+    @media ${NIGHT_LOW} {
+        && {
+            gap: ${SP[2]}px;
+            padding: ${SP[3]}px;
+        }
+    }
+    @media ${NIGHT_TWO} {
+        && {
+            max-width: min(92vw, ${props => (props.wide ? 760 : 460)}px);
+            padding: ${SP[5]}px;
+        }
+    }
+`;
+const NightBody = styled.div<{ wide: boolean }>`
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+    display: grid;
+    align-content: start;
+    gap: ${SP[3]}px;
+    @media ${NIGHT_LOW} {
+        gap: ${SP[2]}px;
+    }
+    @media ${NIGHT_TWO} {
+        grid-template-columns: ${props => (props.wide ? "1fr 1fr" : "1fr")};
+        column-gap: ${SP[5]}px;
+    }
+`;
+const NightColumn = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: ${SP[2]}px;
+    min-width: 0;
+    @media ${NIGHT_LOW} {
+        gap: ${SP[1]}px;
+    }
+`;
+const NightHead = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: ${SP[3]}px;
+    text-align: left;
+    && h2 {
+        margin: 0;
+    }
+    ${Stars} {
+        margin: 0;
+        font-size: ${FS.h2}px;
+        letter-spacing: ${SP[1]}px;
+    }
+`;
+const NightStats = styled.dl`
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: ${SP[1]}px;
+    margin: 0;
+    > div {
+        display: flex;
+        flex-direction: column;
+        padding: ${SP[1]}px;
+        background: ${T.plate};
+        border: 1px solid ${T.line};
+        border-radius: ${R.sm}px;
+    }
+    dt {
+        order: 1;
+        font-size: ${FS.xs}px;
+        line-height: 1.25;
+        color: ${T.muted};
+    }
+    dd {
+        margin: 0;
+        font-size: ${FS.lg}px;
+        font-weight: 600;
+    }
+    @media ${NIGHT_LOWEST} {
+        display: none;
+    }
+    @media ${NIGHT_TWO} {
+        grid-template-columns: 1fr 1fr;
+        gap: ${SP[2]}px;
+        > div {
+            padding: ${SP[2]}px;
+        }
+    }
+`;
+// the seven stages side by side: the height of the tower and the stars it has brought; tonight's one is lit
+const TowerStrip = styled.ol`
+    display: grid;
+    grid-template-columns: repeat(${WEEK_DAYS}, 1fr);
+    gap: ${SP[1]}px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: ${FS.xs}px;
+    line-height: 1.25;
+    color: ${T.muted};
+    li {
+        padding: ${SP[1]}px 0;
+        border: 1px solid ${T.line};
+        border-radius: ${R.sm}px;
+    }
+    li.on {
+        border-color: ${T.lamp};
+        color: ${T.text};
+    }
+    span {
+        display: block;
+        min-height: 1.25em;
+        color: ${T.lamp};
+    }
+    @media ${NIGHT_LOWEST} {
+        display: none;
+    }
+`;
+const PerkCard = styled(LevelCard)`
+    && {
+        display: flex;
+        align-items: center;
+        gap: ${SP[3]}px;
+        width: 100%;
+        padding: ${SP[2]}px ${SP[3]}px;
+    }
+    &&[aria-pressed="true"] {
+        border-color: ${T.lamp};
+        box-shadow: 0 0 0 1px ${T.lamp};
+    }
+    > span:first-child {
+        flex: none;
+        width: 32px;
+        text-align: center;
+        font-size: ${FS.h2}px;
+    }
+    @media ${NIGHT_LOW} {
+        && {
+            gap: ${SP[2]}px;
+            padding: ${SP[1]}px ${SP[2]}px;
+        }
+    }
+`;
+// the heading of the choice; the second line goes on a low phone, the button says it too
+const OfferHead = styled.div`
+    h3 {
+        margin: 0;
+        font-size: ${FS.base}px;
+    }
+    @media ${NIGHT_LOW} {
+        > div {
+            display: none;
+        }
+    }
+`;
+const NightFoot = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: ${SP[2]}px;
+    /* a low phone screen: the hint about the shop gives its room to the choice */
+    @media ${NIGHT_LOW} {
+        > p {
+            display: none;
+        }
+    }
+    && > p {
+        margin: 0;
+        font-size: ${FS.sm}px;
+        color: ${T.muted};
+    }
+`;
+
 /** THE NIGHT CLOSES THE DAY (week.ts): what the day was like, its stars, the new floor and the choice of a strategy for tomorrow */
 export const NightScreen: React.FC<{ report: DayReport; week: number[]; offer: string[] | null; onNext: (pick: string | null) => void }> = ({ report, week, offer, onNext }) => {
     const [pick, setPick] = React.useState<string | null>(null);
@@ -319,56 +505,71 @@ export const NightScreen: React.FC<{ report: DayReport; week: number[]; offer: s
         return () => window.clearTimeout(id);
     }, []);
     const next = Math.min(WEEK_DAYS - 1, report.day + 1);
+    const stats: Array<[string, React.ReactNode]> = [
+        [t("Delivered"), report.delivered],
+        [t("Stairs taken"), report.gaveUp],
+        [t("Average wait"), `${report.avgWaitS} s`],
+        [t("VIPs delivered"), `${report.vipOk} / ${report.vipOk + report.vipLost}`]
+    ];
     return (
         <Overlay style={{ background: "rgba(8,9,12,0.6)" }}>
-            <Card style={{ textAlign: "center" }} role="dialog" aria-modal="true" aria-labelledby="night-title">
-                <Small style={{ letterSpacing: "0.08em", textTransform: "uppercase" }}>{t("Night · stage {0} of {1}", report.day + 1, WEEK_DAYS)}</Small>
-                <h2 id="night-title" style={{ margin: `${SP[1]}px 0` }}>{t("{0} is done", stageName(report.day))}</h2>
-                <Small style={{ marginBottom: SP[1] }}>{stageTower(report.day)}</Small>
-                <Stars>{starLine(report.stars)}</Stars>
-                <Small style={{ marginBottom: SP[3] }}>
-                    {t("Satisfaction at the end of the day:")} <b style={{ color: T.text }}>{report.sat}%</b>
-                    {" · " + (report.stars < 3 ? t("{0}% would have been one more star", report.stars < 2 ? STAR_BAR[0] : STAR_BAR[1]) : t("a perfect day"))}
-                </Small>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: SP[2], marginBottom: SP[3] }}>
-                    <Stat label={t("Delivered")} value={report.delivered} />
-                    <Stat label={t("Stairs taken")} value={report.gaveUp} />
-                    <Stat label={t("Average wait")} value={`${report.avgWaitS} s`} />
-                    <Stat label={t("VIPs delivered / lost")} value={`${report.vipOk} / ${report.vipLost}`} />
-                </div>
-                <Small style={{ marginBottom: SP[3] }}>
-                    {t("The tower:")} {week.map((n, i) => <span key={i} title={stageTower(i)} style={{ marginRight: SP[2] }}>{t("floor {0}", topFloorOf(i))} {starLine(n)}</span>)}
-                </Small>
-                {offer ? (
-                    <>
-                        <h3 style={{ margin: `${SP[2]}px 0 0` }}>{report.newFloor ? t("A new floor was built tonight: floor {0}", report.floors - 1) : t("A strategy for the next stage")}</h3>
-                        <Small style={{ marginBottom: SP[2] }}>{t("Choose one, for the rest of the game.")}</Small>
-                        {offer.map(id => {
-                            const p = PICKS.find(x => x.id === id);
-                            if (!p) return null;
-                            return (
-                                <LevelCard
-                                    key={id}
-                                    locked={false}
-                                    aria-pressed={pick === id}
-                                    onClick={() => armed && setPick(id)}
-                                    style={{ margin: `${SP[2]}px 0`, width: "100%", display: "flex", gap: SP[3], alignItems: "center", textAlign: "left", ...(pick === id ? { borderColor: T.lamp, boxShadow: `0 0 0 1px ${T.lamp}` } : {}) }}
-                                >
-                                    <span style={{ fontSize: FS.h2, width: 34, textAlign: "center" }}>{p.id === "doors" ? <DoorIcon size={30} trim={1} /> : p.icon}</span>
-                                    <span>
-                                        <b>{t(p.name)}</b>
-                                        <Small>{t(p.desc)}</Small>
-                                    </span>
-                                </LevelCard>
-                            );
-                        })}
-                    </>
-                ) : null}
-                <Btn primary disabled={!!offer && !pick} style={{ width: "100%", marginTop: SP[3] }} onClick={() => onNext(pick)}>
-                    <PlayIcon size={14} /> {offer && !pick ? t("Choose a strategy first") : t("On to {0}: up to floor {1}", stageName(next).toLowerCase(), topFloorOf(next))}
-                </Btn>
-                <Small style={{ marginTop: SP[2], opacity: 0.8 }}>{t("Everybody is asleep until the morning: a good time for the shop.")}</Small>
-            </Card>
+            <NightCard wide={!!offer} role="dialog" aria-modal="true" aria-labelledby="night-title">
+                <NightBody wide={!!offer}>
+                    <NightColumn>
+                        <NightHead>
+                            <h2 id="night-title">{t("{0} is done", stageName(report.day))}</h2>
+                            <Stars>{starLine(report.stars)}</Stars>
+                        </NightHead>
+                        <Small style={{ textAlign: "left" }}>
+                            {t("Satisfaction at the end of the day:")} <b style={{ color: T.text }}>{report.sat}%</b>
+                            {" · " + (report.stars < 3 ? t("{0}% would have been one more star", report.stars < 2 ? STAR_BAR[0] : STAR_BAR[1]) : t("a perfect day"))}
+                        </Small>
+                        <NightStats>
+                            {stats.map(([label, value]) => (
+                                <div key={label}>
+                                    <dt>{label}</dt>
+                                    <dd>{value}</dd>
+                                </div>
+                            ))}
+                        </NightStats>
+                        <TowerStrip aria-label={t("The tower:")}>
+                            {Array.from({ length: WEEK_DAYS }, (_, i) => (
+                                <li key={i} className={i === report.day ? "on" : ""} title={stageTower(i)}>
+                                    {topFloorOf(i)}
+                                    <span>{i < week.length ? starLine(week[i]) : ""}</span>
+                                </li>
+                            ))}
+                        </TowerStrip>
+                    </NightColumn>
+                    {offer ? (
+                        <NightColumn role="group" aria-labelledby="night-offer">
+                            <OfferHead>
+                                <h3 id="night-offer">{report.newFloor ? t("A new floor was built tonight: floor {0}", report.floors - 1) : t("A strategy for the next stage")}</h3>
+                                <Small>{t("Choose one, for the rest of the game.")}</Small>
+                            </OfferHead>
+                            {offer.map(id => {
+                                const p = PICKS.find(x => x.id === id);
+                                if (!p) return null;
+                                return (
+                                    <PerkCard key={id} locked={false} aria-pressed={pick === id} onClick={() => armed && setPick(id)}>
+                                        <span>{p.id === "doors" ? <DoorIcon size={28} trim={1} /> : p.icon}</span>
+                                        <span>
+                                            <b>{t(p.name)}</b>
+                                            <Small>{t(p.desc)}</Small>
+                                        </span>
+                                    </PerkCard>
+                                );
+                            })}
+                        </NightColumn>
+                    ) : null}
+                </NightBody>
+                <NightFoot>
+                    <Btn primary disabled={!!offer && !pick} style={{ width: "100%" }} onClick={() => onNext(pick)}>
+                        <PlayIcon size={14} /> {offer && !pick ? t("Choose a strategy first") : t("On to {0}: up to floor {1}", stageName(next).toLowerCase(), topFloorOf(next))}
+                    </Btn>
+                    <p>{t("Everybody is asleep until the morning: a good time for the shop.")}</p>
+                </NightFoot>
+            </NightCard>
         </Overlay>
     );
 };
