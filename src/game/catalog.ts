@@ -323,14 +323,6 @@ export const CATALOG: Entry[] = [
         where: "Shop",
         hint: "A suit with a kind word."
     },
-    {
-        id: "picks",
-        cat: "upgrades",
-        name: "A strategy for every new floor",
-        text: "A present with every new floor: choose one of three strategies and keep it for the rest of the game.",
-        where: "The night screen, stages 1 to 6 (up to floor 4 ... up to floor 9)",
-        hint: "A present with every new floor."
-    },
 
     // ---- events ----------------------------------------------------------
     {
@@ -722,8 +714,9 @@ export const CATALOG: Entry[] = [
 
 // THE EASTER EGGS: a tab of their own in the catalog, there only when the language of the player has one. Polish only, so their words are not translated.
 export const EGG_TAB = "Easter Eggi";
-export const EGG_ALL_OFF = "Wyłącz wszystkie easter eggi";
-export const EGG_OFF = "Wyłącz tę scenkę";
+export const EGG_ALL_ON = "Easter eggi włączone";
+export const EGG_ON = "Ta scenka włączona";
+export const EGG_HINT = "Zaznaczone: easter egg może się zdarzyć w grze. Odznaczone: nie zagra.";
 export const EGG_SCENES: { id: "winda" | "wiertla"; title: string; cast: { id: string; cat: string; name: string }[] }[] = [
     {
         id: "winda",

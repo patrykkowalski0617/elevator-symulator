@@ -125,10 +125,8 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
                         onClick={() => onBuy(up.id)}
                     >
                         <div className="name">
-                            <span className="title">
-                                <UpgradeIcon id={up.id} />
-                                {t(up.name)}
-                            </span>
+                            <UpgradeIcon id={up.id} />
+                            <span className="title">{t(up.name)}</span>
                             {price === null ? (
                                 <span className="price plain">
                                     {have >= levels ? t("Complete") : isGift(up.id) ? t("Free") : later ? t("With next floor") : up.id === "express" || up.id === "service" ? t("Needs {0} cars", carsNeeded(g.bought, up.id)) : t("Needs 2 cars")}

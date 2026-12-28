@@ -3,7 +3,6 @@ import styled from "styled-components";
 import { DoorIcon } from "./DoorIcon";
 import { SP } from "./theme";
 import { DARK, HANDSET } from "../car/CallCard";
-import { SpeedMarks } from "../car/CarStyled";
 import { Decor, Dude, HallDisplay, HoldSign, Speaker, Utility } from "../floor/FloorStyled";
 import { ExpressLabel } from "../shaft/ShaftStyled";
 import { ConciergeHat, StickManHead, StickManStyled } from "../stickman/StickManStyled";
@@ -13,8 +12,9 @@ import { ConciergeHat, StickManHead, StickManStyled } from "../stickman/StickMan
 
 /** the box of a picture; every piece is scaled to fit it */
 const Box = styled.span`
+    position: relative;
     flex: none;
-    width: 40px;
+    width: 52px;
     height: 40px;
     display: inline-flex;
     justify-content: center;
@@ -28,8 +28,9 @@ const Box = styled.span`
 /** takes a piece of the building off its wall: no place of its own any more, only its size */
 const loose: React.CSSProperties = { position: "relative", left: 0, top: 0, right: 0, bottom: 0 };
 
+/** a piece of the building, made bigger and put exactly in the middle of the box (its own size is the size it has in the game, so it is centred by its middle) */
 const Scaled: React.FC<{ by: number; children: React.ReactNode }> = ({ by, children }) => (
-    <span style={{ display: "inline-flex", transform: `scale(${by})` }}>{children}</span>
+    <span style={{ position: "absolute", left: "50%", top: "50%", display: "flex", whiteSpace: "nowrap", transform: `translate(-50%, -50%) scale(${by})` }}>{children}</span>
 );
 
 /** the yellow of the service car and of the plus */
@@ -138,9 +139,8 @@ const piece = (id: string): React.ReactNode => {
             // the blue chevrons of a car with all four levels, on the dark of its cabin
             return (
                 <span style={{ width: 32, height: 24, borderRadius: SP[1], background: "#1d2026", display: "flex", justifyContent: "center", alignItems: "center" }}>
-                    <Scaled by={2.2}>
-                        <SpeedMarks style={loose}>››››</SpeedMarks>
-                    </Scaled>
+                    {/* the chevrons of SpeedMarks, but on their own: a flex box centers them (the marks of the cabin are pinned to its left edge) */}
+                    <span style={{ font: "900 18px/1 Arial, sans-serif", letterSpacing: -2, color: "#6cd0ff", textShadow: "0 0 3px rgba(108, 208, 255, 0.8)" }}>››››</span>
                 </span>
             );
         case "engineer":
@@ -181,4 +181,23 @@ const piece = (id: string): React.ReactNode => {
     }
 };
 
-export const UpgradeIcon: React.FC<{ id: string }> = ({ id }) => <Box aria-hidden>{piece(id)}</Box>;
+/** the drawn outline of each picture is put in the middle of its box, measured on the pixels (not on the boxes of the parts): px to move it, x and y */
+const CENTRE: { [id: string]: [number, number] } = {
+    car: [-3, 0],
+    service: [0, 0],
+    music: [0, 2],
+    vipkey: [1, 1.5],
+    speed: [-1, -2],
+    indicator: [-1.5, 0],
+    concierge: [1, 0.5],
+    coffee: [-0.5, 0.5]
+};
+
+export const UpgradeIcon: React.FC<{ id: string }> = ({ id }) => {
+    const [dx, dy] = CENTRE[id] || [0, 0];
+    return (
+        <Box aria-hidden>
+            <span style={{ position: "absolute", left: 0, top: 0, width: 40, height: 40, display: "flex", justifyContent: "center", alignItems: "center", transform: `translate(${dx}px, ${dy}px)` }}>{piece(id)}</span>
+        </Box>
+    );
+};

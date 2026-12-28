@@ -111,10 +111,6 @@ export const catalog: Dict = {
     "Somebody else's finger on the button.": "Ktoś wciska guzik za ciebie.",
     "Climbs the stairs and cheers up two people at a stop, VIPs first. Level 2: almost twice as fast, four people, and a very elegant hat.": "Chodzi po schodach i pociesza dwie osoby na przystanku, najpierw VIP-y. Poziom 2: prawie dwa razy szybszy, cztery osoby i bardzo elegancki kapelusz.",
     "A suit with a kind word.": "Garnitur z dobrym słowem.",
-    "A strategy for every new floor": "Strategia na każde nowe piętro",
-    "A present with every new floor: choose one of three strategies and keep it for the rest of the game.": "Prezent z każdym nowym piętrem: wybierz jedną z trzech strategii i zachowaj ją do końca gry.",
-    "The night screen, stages 1 to 6 (up to floor 4 ... up to floor 9)": "Ekran nocy, etapy 1-6 (do 4. ... do 9. piętra)",
-    "A present with every new floor.": "Prezent z każdym nowym piętrem.",
 
     "Rush hours": "Godziny szczytu",
     "6-9: off to work, everybody wants down. 15-18: home again, everybody wants up. The red clock says: hurry!": "6-9: do pracy, wszyscy na dół. 15-18: do domu, wszyscy na górę. Czerwony zegar mówi: ruchy!",

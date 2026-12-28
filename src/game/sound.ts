@@ -1530,8 +1530,9 @@ export const loadClip = (url: string): Promise<AudioBuffer | null> => {
             }))
     );
 };
-// how loud its loudest 0.3 s is heard (dB, as LEVEL_TARGET): about 12 dB over the voices of the game, so the words stand out, and each line the same
-const CLIP_LOUD = -27;
+// how loud its loudest 0.3 s is heard (dB, as LEVEL_TARGET): as loud as the voices of the game plus 10% (+0.8 dB), as the player asked. Measured through
+// the whole master section: a Polish babble (the median of 60 lines) -36.0 dB at the speakers, each of these recordings -35.2
+const CLIP_LOUD = -32;
 const clipGain = (b: AudioBuffer): number => {
     const d = b.getChannelData(0);
     const w = Math.max(1, Math.round(b.sampleRate * 0.3));

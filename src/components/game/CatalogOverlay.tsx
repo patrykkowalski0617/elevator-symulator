@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
+import styled from "styled-components";
 import { effectText } from "../../game/tools";
-import { CATALOG, CATEGORIES, CatId, EGG_ALL_OFF, EGG_OFF, EGG_SCENES, EGG_TAB, isSeen, stageOf } from "../../game/catalog";
+import { CATALOG, CATEGORIES, CatId, EGG_ALL_ON, EGG_HINT, EGG_ON, EGG_SCENES, EGG_TAB, isSeen, stageOf } from "../../game/catalog";
 import { DEMOS } from "../../game/demos";
 import { FACE_HINTS } from "../../game/faces";
 import { Progress } from "../../game/storage";
@@ -46,6 +47,20 @@ const priceText = (id: string): string => {
 };
 
 const REVEAL_KEY = "lift-catalog-reveal-all";
+
+/** the head of an upgrade card: the picture in its fixed slot at the left, the name after it; on a phone the picture has a row of its own */
+const UpHead = styled.div`
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    /* on a phone the picture is centred on a row of its own, the name centred under it */
+    @media (max-width: 820px) {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: ${SP[1]}px;
+    }
+`;
 
 // one flat color for the whole window: the sticky title, categories and scene must not differ from the rest
 const SHEET = "rgb(23, 26, 31)";
@@ -170,33 +185,37 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                 </Row>
                 </div>
                 {catTab === "xmas" ? (
-                    <Check
-                        checked={off}
-                        onChange={on => {
-                            setXmasOff(on);
-                            setOff(on);
-                        }}
-                        style={{ marginTop: SP[3] }}
-                    >
-                        {t("Turn off the Christmas mode")}
-                    </Check>
+                    <>
+                        <Check
+                            checked={!off}
+                            onChange={on => {
+                                setXmasOff(!on);
+                                setOff(!on);
+                            }}
+                            style={{ marginTop: SP[3] }}
+                        >
+                            {t("Christmas mode on")}
+                        </Check>
+                        <Small style={{ marginTop: SP[1] }}>{t("Checked: the decorations are up in December. Unchecked: the building has none.")}</Small>
+                    </>
                 ) : null}
                 {catTab === "eggs" ? (
                     // one switch for all of them, then one box to a scene: its people with their names, and its own switch
                     <>
                         <Check
-                            checked={noEggs}
+                            checked={!noEggs}
                             onChange={on => {
-                                setEggsAllOff(on);
-                                setNoEggs(on);
+                                setEggsAllOff(!on);
+                                setNoEggs(!on);
                             }}
                             style={{ marginTop: SP[3] }}
                         >
-                            {EGG_ALL_OFF}
+                            {EGG_ALL_ON}
                         </Check>
+                        <Small style={{ marginTop: SP[1] }}>{EGG_HINT}</Small>
                         <Faces style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))", marginTop: SP[3] }}>
                             {eggScenes().map(scene => (
-                                <FaceCard key={scene.id} seen>
+                                <FaceCard key={scene.id} seen $off={!!(noEggs || noEgg[scene.id])}>
                                     <b>{scene.title}</b>
                                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: SP[2], margin: `${SP[3]}px 0` }}>
                                         {scene.cast.map(e => (
@@ -207,14 +226,14 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                         ))}
                                     </div>
                                     <Check
-                                        checked={noEggs || noEgg[scene.id]}
+                                        checked={!(noEggs || noEgg[scene.id])}
                                         disabled={noEggs}
                                         onChange={on => {
-                                            setEggOff(scene.id, on);
-                                            setNoEgg({ ...noEgg, [scene.id]: on });
+                                            setEggOff(scene.id, !on);
+                                            setNoEgg({ ...noEgg, [scene.id]: !on });
                                         }}
                                     >
-                                        {EGG_OFF}
+                                        {EGG_ON}
                                     </Check>
                                 </FaceCard>
                             ))}
@@ -315,10 +334,10 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                         {e.cat === "people" || e.cat === "behaviours" || e.cat === "xmas" ? <Portrait id={e.id} known={known} /> : null}
                                         {/* an upgrade of the shop: its picture is the one of the shop (UpgradeIcon.tsx), shown once it is known */}
                                         {known && e.cat === "upgrades" && UPGRADES.some(u => u.id === e.id) ? (
-                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: SP[2] }}>
+                                            <UpHead>
                                                 <UpgradeIcon id={e.id} />
                                                 <b>{t(shown(e).name)}</b>
-                                            </div>
+                                            </UpHead>
                                         ) : (
                                             <b>{known ? t(shown(e).name) : <Veil />}</b>
                                         )}
@@ -340,9 +359,9 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                         {known && effectText(e.id) ? (
                                             <div style={{ color: T.info, marginTop: SP[1] }}>{effectText(e.id)}</div>
                                         ) : null}
-                                        {known && DEMOS[e.id] ? (
+                                        {known && DEMOS[e.id] && picked ? (
                                             <div style={{ color: T.info, marginTop: SP[1] }}>
-                                                {t(picked ? (wide ? "Playing on the left" : "Playing above") : "Watch")}
+                                                {t(wide ? "Playing on the left" : "Playing above")}
                                             </div>
                                         ) : null}
                                     </FaceCard>

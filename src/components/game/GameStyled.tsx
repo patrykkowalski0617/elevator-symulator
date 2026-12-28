@@ -1,7 +1,7 @@
 import styled, { createGlobalStyle, css } from "styled-components";
 import { keyframes } from "../../style_mixin/keyframes";
 import { BAR, BODY, DISPLAY, FS, H, R as RAD, SP, T } from "./theme";
-import { BUILDING_MAX_W, DESK_BAR, DESK_BW, DESK_GAP_CSS, DESK_GROUP, DESK_PANEL_W, DESK_X, DESK_X_ALONE, DESK_X_SHOP } from "../../layout";
+import { BUILDING_MAX_W, DESK_BAR, DESK_BW, DESK_GAP_CSS, DESK_GROUP, DESK_PANEL_CSS, DESK_X, DESK_X_ALONE, DESK_X_SHOP } from "../../layout";
 import { Btn, focusRing, uiFont } from "../ui";
 import { PAGE, PANEL } from "../../layers";
 
@@ -89,7 +89,7 @@ export const SidePanel = styled.div`
     left: calc(${DESK_X} + ${DESK_BW} + ${DESK_GAP_CSS});
     top: calc(${DESK_BAR}px + (var(--app-h) - ${DESK_BAR}px) / 2);
     transform: translateY(-50%);
-    width: ${DESK_PANEL_W}px;
+    width: ${DESK_PANEL_CSS};
     z-index: ${PAGE.panels};
     animation: ${fadeIn} 0.6s ease-out;
     max-height: calc(var(--app-h) - ${DESK_BAR}px - 28px);
@@ -344,19 +344,24 @@ export const ShopItem = styled.button<{ affordable: boolean; $complete?: boolean
     &:hover {
         background: ${props => (props.affordable ? T.plateHi : T.plate)};
     }
+    /* the row of an item, on every screen: the picture on the left (a fixed slot), the name in the middle, the price on the right */
     .name {
-        display: flex;
-        justify-content: space-between;
+        display: grid;
+        grid-template-columns: 52px minmax(0, 1fr) auto;
         align-items: center;
         gap: ${SP[2]}px;
         font-weight: 600;
         font-size: ${FS.md}px;
         color: ${props => (props.affordable ? T.text : "#c3c9d1")};
     }
+    /* the name sits in the middle of the row, on the same line as the picture (a row of 52 px at least, so one line and two lines both centre) */
     .title {
         display: flex;
-        align-items: center;
-        gap: ${SP[2]}px;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 52px;
+        text-align: center;
+        min-width: 0;
     }
     .price {
         ${displayPlain}
@@ -670,7 +675,7 @@ export const Faces = styled.div`
     margin-top: ${SP[2]}px;
 `;
 
-export const FaceCard = styled.div<{ seen: boolean }>`
+export const FaceCard = styled.div<{ seen: boolean; $off?: boolean }>`
     position: relative;
     background: ${T.plate};
     border: 1px solid ${props => (props.seen ? "#5a4526" : T.line)};
@@ -680,6 +685,8 @@ export const FaceCard = styled.div<{ seen: boolean }>`
     font-size: ${FS.xs}px;
     line-height: 1.45;
     color: ${props => (props.seen ? "#cfd5dd" : T.dim)};
+    /* switched off (an easter egg that will not play): much fainter than a shop item with every level bought */
+    opacity: ${props => (props.$off ? 0.3 : 1)};
     b {
         color: ${props => (props.seen ? T.text : T.muted)};
         font-size: ${FS.sm}px;
