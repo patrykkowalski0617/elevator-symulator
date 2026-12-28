@@ -241,14 +241,14 @@ export const seasonInCountry = (c: Country, month: number): SeasonId => {
     }
 };
 
-/** the default: the seasons of the northern hemisphere by the date of the player's device */
+/** the seasons of the northern hemisphere by the date of the player's device (the start of the game's own seasons) */
 export const seasonOfDate = (d: Date): SeasonId => temperateMonth(d.getMonth());
 
 // ---- what the player sets ---------------------------------------------------------------------------------------------------
 
-export type Source = "real" | "country" | "game" | "fixed";
+export type Source = "country" | "game" | "fixed";
 export interface Settings {
-    /** real: the date of the device, northern hemisphere. country: the seasons of a country. game: the seasons of the game (they follow each other during the run). fixed: always one */
+    /** country: the seasons of a country (the one of the player's browser at first). game: the seasons of the game (they follow each other during the run). fixed: always one */
     source: Source;
     country: string;
     fixed: SeasonId;
@@ -257,7 +257,7 @@ export interface Settings {
     /** how much is drawn: auto = light on a phone or a weak machine, full everywhere else */
     quality: "auto" | "full" | "light";
 }
-export const DEFAULT_SETTINGS: Settings = { source: "real", country: "Poland", fixed: "summer", mix: {}, quality: "auto" };
+export const DEFAULT_SETTINGS: Settings = { source: "country", country: "Poland", fixed: "summer", mix: {}, quality: "auto" };
 
 /** how thick the snow lies on the roof (0..1): a winter has some always, and what is falling adds to it */
 export const snowCover = (season: SeasonId, f: Fx): number => Math.round(Math.min(1, Math.max(season === "winter" ? 0.55 : 0, f.snow * 1.4)) * 10) / 10;

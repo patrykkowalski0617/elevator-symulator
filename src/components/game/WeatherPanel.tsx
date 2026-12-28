@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { CONTINENTS, continentOf, findCountry } from "../../game/countries";
+import { CONTINENTS, browserLanguages, continentOf, countryOfLanguage, findCountry, nearestCountry } from "../../game/countries";
 import {
     FAMILIES,
     FamilyId,
@@ -27,7 +27,7 @@ import { PANEL } from "../../layers";
 import { t, tn } from "../../i18n";
 
 /**
- * The weather tab of the catalog: where the seasons of the sky come from (the date, a country, the game), how often each kind of weather comes
+ * The weather tab of the catalog: where the seasons of the sky come from (a country, the game, one season), how often each kind of weather comes
  * (the blend), and every weather of every season with a small copy of the very sky of the game (the same landscape, not a picture of it).
  */
 
@@ -72,7 +72,6 @@ const moveShare = (season: SeasonId, mix: Settings["mix"], family: FamilyId, p: 
 const box: React.CSSProperties = { border: `1px solid ${T.line}`, borderRadius: 10, padding: SP[3], marginTop: SP[3] };
 
 export const SOURCES: Array<[Source, string, string]> = [
-    ["real", "The date", "Today's season, as in the northern half of the world."],
     ["country", "A country", "Travel without packing! The seasons of the country you pick."],
     ["game", "The game's seasons", ""],
     ["fixed", "Always one", "Endless summer? Go on, then!"]
@@ -108,8 +107,30 @@ export const WeatherPanel: React.FC<{ stickTop: number; wide?: boolean }> = ({ s
     const clockAt = HOURS[pvHour][1](preview.dayH);
 
     const country = findCountry(settings.country);
+    // "Find my country": the place of the device (the browser asks for permission), else the language of the browser
+    const [locating, setLocating] = useState(false);
+    const [found, setFound] = useState<{ name: string; how: "place" | "language" } | null>(null);
+    const pickCountry = (name: string, how: "place" | "language") => {
+        setContinent(continentOf(name));
+        set({ country: name });
+        setFound({ name, how });
+        setLocating(false);
+    };
+    const findMine = () => {
+        const byLanguage = () => pickCountry(countryOfLanguage(browserLanguages()), "language");
+        if (typeof navigator === "undefined" || !navigator.geolocation) {
+            byLanguage();
+            return;
+        }
+        setLocating(true);
+        navigator.geolocation.getCurrentPosition(
+            pos => pickCountry(nearestCountry(pos.coords.latitude, pos.coords.longitude), "place"),
+            byLanguage,
+            { timeout: 10000, maximumAge: 600000 }
+        );
+    };
     const [continent, setContinent] = useState(() => continentOf(settings.country));
-    const todaySeason = seasonAt({ ...settings, source: settings.source === "game" ? "real" : settings.source }, 0, now);
+    const todaySeason = seasonAt({ ...settings, source: settings.source === "game" ? "country" : settings.source }, 0, now);
     const set = (patch: Partial<Settings>) => setWeatherSettings(patch);
     const mixed = FAMILIES.some(f => settings.mix[f.id] !== undefined && settings.mix[f.id] !== 1);
 
@@ -132,7 +153,8 @@ export const WeatherPanel: React.FC<{ stickTop: number; wide?: boolean }> = ({ s
                         {WEATHER_BY_ID[pvWeather].icon} {t(WEATHER_BY_ID[pvWeather].name)}
                     </b>
                     <span style={{ opacity: 0.75 }}>{t("{0}, about {1}°C", t(SEASON_BY_ID[pvSeason].name).toLowerCase(), weatherTempC(pvSeason, pvWeather, clockAt))}</span>
-                    <span style={{ flex: 1 }} />
+                </div>
+                <div style={{ display: "flex", gap: SP[1], flexWrap: "wrap", alignItems: "center", marginTop: SP[1] }}>
                     <Btn small title={t("Which way the wind blows: the rain and the snow slant that way, the clouds, leaves and balloons go that way")} onClick={() => setPvDir(d => (d === 1 ? -1 : 1))}>
                         {t("Wind")} {pvDir === 1 ? "→" : "←"}
                     </Btn>
@@ -178,7 +200,7 @@ export const WeatherPanel: React.FC<{ stickTop: number; wide?: boolean }> = ({ s
                 </Small>
                 {settings.source === "country" ? (
                     <div style={{ marginTop: SP[2] }}>
-                        <div style={{ display: "flex", gap: SP[2], flexWrap: "wrap" }}>
+                        <div style={{ display: "flex", gap: SP[2], flexWrap: "wrap", alignItems: "flex-end" }}>
                             <Select
                                 label={t("Continent")}
                                 value={continent}
@@ -194,7 +216,17 @@ export const WeatherPanel: React.FC<{ stickTop: number; wide?: boolean }> = ({ s
                                 options={CONTINENTS.find(c => c.name === continent)!.countries.map(c => [c.name, t(c.name)])}
                                 onChange={name => set({ country: name })}
                             />
+                            <Btn small disabled={locating} onClick={findMine}>
+                                {t(locating ? "Looking for your country..." : "Find my country")}
+                            </Btn>
                         </div>
+                        {found && found.name === settings.country ? (
+                            <Small style={{ marginTop: SP[1] }}>
+                                {found.how === "place"
+                                    ? t("Your place says: {0}.", t(found.name))
+                                    : t("No place: the language of the browser says {0} (the biggest country of that language).", t(found.name))}
+                            </Small>
+                        ) : null}
                         {country ? (
                             <Small style={{ marginTop: SP[1] }}>
                                 {t(country.name)}: {t(country.kind === "tropical" ? "a wet and a dry season" : country.kind === "arid" ? "dry all the year" : "four seasons")}
@@ -213,11 +245,6 @@ export const WeatherPanel: React.FC<{ stickTop: number; wide?: boolean }> = ({ s
                             </Btn>
                         ))}
                     </div>
-                ) : null}
-                {settings.source === "real" ? (
-                    <Small style={{ marginTop: SP[1] }}>
-                        {t("It is {0}: {1}.", t(MONTHS[now.getMonth()]), t(SEASON_BY_ID[todaySeason].name).toLowerCase())}
-                    </Small>
                 ) : null}
             </div>
 

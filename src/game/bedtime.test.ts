@@ -142,7 +142,7 @@ test("the sky: night most of the time, a day a little darker than the one before
     expect(light / n).toBeGreaterThan(0.08);
     expect(light / n).toBeLessThan(0.22);
     expect(bedDayH(0)).toBeGreaterThan(bedDayH(900));
-    const all = SEASONS.map(x => set({ source: "fixed", fixed: x.id })).concat([set({ source: "real" }), set({ source: "game" }), set({ source: "country", country: "Finland" })]);
+    const all = SEASONS.map(x => set({ source: "fixed", fixed: x.id })).concat([set({ source: "game" }), set({ source: "country", country: "Finland" })]);
     all.forEach(st =>
         [1, 333].forEach(seed => {
             let prev = resolveBedtime(st, 0, seed, DEC);
@@ -165,7 +165,7 @@ test("the sky: night most of the time, a day a little darker than the one before
 
 test("the weather is the one the player chose: his season and his blend, with a little more of what hums", () => {
     SEASONS.forEach(s => expect(resolveBedtime(set({ source: "fixed", fixed: s.id }), 700, 5, DEC).season).toBe(s.id));
-    expect(resolveBedtime(set({ source: "real" }), 700, 5, DEC).season).toBe("winter");
+    expect(resolveBedtime(set({ source: "country", country: "Poland" }), 700, 5, DEC).season).toBe("winter");
     const hums = ["showers", "rain", "monsoon", "storm", "wind", "snow", "blizzard"];
     SEASONS.forEach(s => {
         const share = (l: Array<[string, number]>) => l.filter(([id]) => hums.includes(id)).reduce((a, [, p]) => a + p, 0);

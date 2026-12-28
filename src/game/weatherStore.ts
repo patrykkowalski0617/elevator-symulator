@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Conditions, DEFAULT_SETTINGS, Lab, Resolved, SEASON_BY_ID, Settings, WEATHER_BY_ID, resolveWeather } from "./weather";
 import { isBedtime } from "./bedtime";
 import { resolveBedtime } from "./bedtimeSky";
+import { browserLanguages, countryOfLanguage } from "./countries";
 
 // What the player set for the weather (kept in the browser), what the test lab forces, and the dice of the run.
 
@@ -12,10 +13,15 @@ const emit = () => listeners.forEach(f => f());
 const load = (): Settings => {
     try {
         const raw = JSON.parse(window.localStorage.getItem(KEY) || "{}");
-        const s: Settings = { ...DEFAULT_SETTINGS, ...raw, mix: { ...(raw && raw.mix) } };
+        const s: Settings = { ...DEFAULT_SETTINGS, country: countryOfLanguage(browserLanguages()), ...raw, mix: { ...(raw && raw.mix) } };
+        // the date of the device is no longer a source: a save that had it gets the country of the browser
+        if (raw && raw.source === "real") {
+            s.source = "country";
+            s.country = countryOfLanguage(browserLanguages());
+        }
         // an old or broken save: back to the defaults rather than a sky nobody can name
-        if (!["real", "country", "game", "fixed"].includes(s.source) || !SEASON_BY_ID[s.fixed]) {
-            return DEFAULT_SETTINGS;
+        if (!["country", "game", "fixed"].includes(s.source) || !SEASON_BY_ID[s.fixed]) {
+            return { ...DEFAULT_SETTINGS, country: countryOfLanguage(browserLanguages()) };
         }
         return s;
     } catch (e) {
