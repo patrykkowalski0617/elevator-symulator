@@ -55,14 +55,14 @@ export const Hud = styled.div`
     width: 248px;
     z-index: ${PAGE.panels};
     /* taller than the window: scroll inside the panel */
-    max-height: calc(100vh - 76px);
+    max-height: calc(var(--app-h) - 76px);
     overflow-y: auto;
     /* a wide screen: the panel stands next to the building (at most BUILDING_MAX_W wide, in the middle), not at the far edge of the window */
     @media (min-width: 1320px) {
         left: calc(50vw - ${BUILDING_MAX_W / 2}px - ${SP[5]}px - 248px);
     }
     @media (max-width: 1180px) {
-        max-height: calc((100vh - 76px) / 0.84);
+        max-height: calc((var(--app-h) - 76px) / 0.84);
         transform: scale(0.84);
         transform-origin: top left;
     }
@@ -87,19 +87,19 @@ export const SidePanel = styled.div`
     ${panelCss}
     position: fixed;
     left: calc(${DESK_X} + ${DESK_BW} + ${DESK_GAP_CSS});
-    top: calc(${DESK_BAR}px + (100vh - ${DESK_BAR}px) / 2);
+    top: calc(${DESK_BAR}px + (var(--app-h) - ${DESK_BAR}px) / 2);
     transform: translateY(-50%);
     width: ${DESK_PANEL_W}px;
     z-index: ${PAGE.panels};
     animation: ${fadeIn} 0.6s ease-out;
-    max-height: calc(100vh - ${DESK_BAR}px - 28px);
+    max-height: calc(var(--app-h) - ${DESK_BAR}px - 28px);
     overflow-y: auto;
     /* the head of the panel already says "Shop" */
     .shop-title {
         display: none;
     }
     @media (max-width: 1180px) {
-        max-height: calc((100vh - ${DESK_BAR}px - 28px) / 0.84);
+        max-height: calc((var(--app-h) - ${DESK_BAR}px - 28px) / 0.84);
         transform: translateY(-50%) scale(0.84);
         transform-origin: left center;
     }
@@ -598,7 +598,7 @@ export const Card = styled.div`
     animation: ${pop} 0.25s ease-out;
     width: 100%;
     max-width: min(92vw, 460px);
-    max-height: 92vh;
+    max-height: calc(var(--app-h) * 0.92);
     overflow: auto;
     padding: ${SP[5]}px ${SP[5]}px ${SP[5]}px;
     border-radius: ${RAD.lg}px;
@@ -878,7 +878,7 @@ export const Sheet = styled.div`
     right: 0;
     bottom: 0;
     z-index: ${PAGE.sheet};
-    max-height: 72vh;
+    max-height: calc(var(--app-h) * 0.72);
     overflow: auto;
     padding: ${SP[2]}px ${SP[3]}px calc(${SP[4]}px + env(safe-area-inset-bottom, 0px));
     background: rgba(20, 22, 27, 0.99);

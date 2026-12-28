@@ -9,12 +9,12 @@ export const maxFloorPx = (floors: number): number => (floors >= 8 ? MAX_FLOOR_P
 
 export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number }>`
     /* room above for the roof; a small building does not stretch to the top: it stands on the ground */
-    --building-h: min(calc(95vh - ${DESK_TOP}px), ${props => props.numberOfFloors * maxFloorPx(props.numberOfFloors) + 12}px);
+    --building-h: min(calc(var(--app-h) * 0.95 - ${DESK_TOP}px), ${props => props.numberOfFloors * maxFloorPx(props.numberOfFloors) + 12}px);
     height: var(--building-h);
     /* as wide as the space between the side panels allows */
     /* a little left of the middle: the shop panel stands beside it (see layout.ts); not too wide: people walk across the lobby to the coffee corner */
     width: ${DESK_BW};
-    margin: calc(95vh - var(--building-h)) 0 5vh ${DESK_X};
+    margin: calc(var(--app-h) * 0.95 - var(--building-h)) 0 calc(var(--app-h) * 0.05) ${DESK_X};
     /* it slides only once the page has settled (ShopFlag sets data-ready): never on load */
     html[data-ready] & {
         transition: margin-left 0.6s ease-in-out;
@@ -76,9 +76,9 @@ export const BuildingStyled = styled.div<{ numberOfFloors: number; demo?: number
         width: auto;
         height: 400px;
         /* the biggest building reaches down to the bottom: the bar on top (98 + 4 of air) + the roof (36) + 8 of air */
-        height: calc(100vh - 146px - env(safe-area-inset-bottom, 0px));
+        height: calc(var(--app-h) - 146px - env(safe-area-inset-bottom, 0px));
         /* a low building (the first levels) does not stretch over the screen: it stands on the ground and the sky stays above it */
-        --phone-room: calc(100dvh - 146px - env(safe-area-inset-bottom, 0px));
+        --phone-room: calc(var(--app-h) - 146px - env(safe-area-inset-bottom, 0px));
         --phone-h: min(var(--phone-room), ${props => props.numberOfFloors * maxFloorPx(props.numberOfFloors) + 12}px);
         height: var(--phone-h);
         min-height: min(300px, var(--phone-h));
