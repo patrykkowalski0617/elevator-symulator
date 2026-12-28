@@ -3,20 +3,20 @@ import { DoorIcon } from "./DoorIcon";
 import { SP, FS } from "./theme";
 
 // The picture of every thing in the shop, in the manner of the perks of a new floor: an emoji, and the game's own doors where the thing
-// is about the doors or a car. (Only emoji that an older Windows can draw: no 🛗.)
+// is about the doors or a car. (Only emoji from the list of src/emoji.tsx: those are the ones with a picture.)
 const EMOJI: { [id: string]: string } = {
-    coffee: "☕",
-    music: "🎵",
+    coffee: "🛋",
+    music: "🎶",
     sensor: "✋",
     maintenance: "🔧",
-    parking: "🧭",
+    parking: "🔀",
     vipkey: "🔑",
-    express: "🚀",
-    indicator: "🔢",
+    express: "💨",
+    indicator: "⬆",
     speed: "⚡",
-    engineer: "📡",
-    dispatcher: "🎧",
-    concierge: "🛎️"
+    engineer: "📟",
+    dispatcher: "👀",
+    concierge: "🎩"
 };
 
 /** a car: the doors with a mark of their own (a plus: one more car; the yellow band of the service elevator) */
