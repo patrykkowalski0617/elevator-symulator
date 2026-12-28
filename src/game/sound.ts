@@ -1530,7 +1530,23 @@ export const loadClip = (url: string): Promise<AudioBuffer | null> => {
             }))
     );
 };
-/** plays a recording from `offset` seconds in; returns what stops it */
+// how loud its loudest 0.3 s is heard (dB, as LEVEL_TARGET): about 12 dB over the voices of the game, so the words stand out, and each line the same
+const CLIP_LOUD = -27;
+const clipGain = (b: AudioBuffer): number => {
+    const d = b.getChannelData(0);
+    const w = Math.max(1, Math.round(b.sampleRate * 0.3));
+    let best = 0;
+    for (let s0 = 0; s0 < d.length; s0 += Math.round(w / 3)) {
+        const end = Math.min(d.length, s0 + w);
+        let e = 0;
+        for (let i = s0; i < end; i++) {
+            e += d[i] * d[i];
+        }
+        best = Math.max(best, Math.sqrt(e / w));
+    }
+    return best ? Math.min(1, Math.pow(10, CLIP_LOUD / 20) / best) : 1;
+};
+/** plays a recording from `offset` seconds in, levelled (CLIP_LOUD); returns what stops it */
 export const playClip = (url: string, offset = 0): (() => void) => {
     let src: AudioBufferSourceNode | null = null;
     let stopped = false;
@@ -1543,7 +1559,10 @@ export const playClip = (url: string, offset = 0): (() => void) => {
         }
         src = c.createBufferSource();
         src.buffer = buf;
-        src.connect(master);
+        const g = c.createGain();
+        g.gain.value = clipGain(buf);
+        src.connect(g);
+        g.connect(master);
         src.start(0, from);
     });
     return () => {
