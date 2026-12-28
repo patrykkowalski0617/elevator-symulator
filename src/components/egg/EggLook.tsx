@@ -60,7 +60,7 @@ const Cap = styled.svg<{ talking?: boolean }>`
     transform-origin: 11px 23px;
     ${props => (props.talking ? shaking : "")}
     left: -4px;
-    top: -13px;
+    top: -10px;
     width: 22px;
     height: 11px;
     z-index: ${PERSON.worn};
@@ -78,8 +78,11 @@ export const EggLook = ({ who, talking, mirrored, part }: { who: EggMan; talking
         {part === "body" ? null : <Face style={mirrored ? flip : undefined} talking={talking} px={FACE_PX[who]} src={FACE[who]} alt="" draggable={false} />}
         {who !== 2 || part === "body" ? null : (
             <Cap style={mirrored ? flip : undefined} talking={talking} viewBox="0 0 18 9">
-                <path d="M2.5 7 C1.5 2.5 5 0.6 10 0.8 C14.5 1 16.5 3.5 15.8 6 C11 4.6 6.5 5 2.5 7 Z" fill="#17181b" stroke="#000" strokeWidth="0.5" />
-                <path d="M2.5 7 C1.2 7.2 0.2 7.8 0 8.6 C2 8.8 4.2 7.6 5.5 6 Z" fill="#000" />
+                {/* tilted so that it sits on the head with nothing showing between them */}
+                <g transform="rotate(7 9 5)">
+                    <path d="M2.5 7 C1.5 2.5 5 0.6 10 0.8 C14.5 1 16.5 3.5 15.8 6 C11 4.6 6.5 5 2.5 7 Z" fill="#17181b" stroke="#000" strokeWidth="0.5" />
+                    <path d="M2.5 7 C1.2 7.2 0.2 7.8 0 8.6 C2 8.8 4.2 7.6 5.5 6 Z" fill="#000" />
+                </g>
             </Cap>
         )}
         {who !== 2 || part === "head" ? null : (

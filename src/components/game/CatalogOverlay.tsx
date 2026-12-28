@@ -5,6 +5,7 @@ import { DEMOS } from "../../game/demos";
 import { FACE_HINTS } from "../../game/faces";
 import { Progress } from "../../game/storage";
 import { FEE_WORD, perDay, UPGRADES } from "../../game/game";
+import { UpgradeIcon } from "./UpgradeIcon";
 
 import { ALL_MOODS } from "../../simulation/engine";
 import { FACES } from "../stickman/StickMan";
@@ -312,7 +313,15 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                                         }}
                                     >
                                         {e.cat === "people" || e.cat === "behaviours" || e.cat === "xmas" ? <Portrait id={e.id} known={known} /> : null}
-                                        <b>{known ? t(shown(e).name) : <Veil />}</b>
+                                        {/* an upgrade of the shop: its picture is the one of the shop (UpgradeIcon.tsx), shown once it is known */}
+                                        {known && e.cat === "upgrades" && UPGRADES.some(u => u.id === e.id) ? (
+                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: SP[2] }}>
+                                                <UpgradeIcon id={e.id} />
+                                                <b>{t(shown(e).name)}</b>
+                                            </div>
+                                        ) : (
+                                            <b>{known ? t(shown(e).name) : <Veil />}</b>
+                                        )}
                                         <div style={{ margin: `${SP[1]}px 0` }}>
                                             {known ? forTouch(t(shown(e).text)) : e.hint ? <i>{forTouch(t(e.hint))}</i> : t("{0} you have not seen yet.", t(UNSEEN[e.cat] || "Something"))}
                                         </div>
