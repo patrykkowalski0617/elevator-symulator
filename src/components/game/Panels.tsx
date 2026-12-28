@@ -12,6 +12,7 @@ import { RunPlan, isOpen, isUnlocked } from "../../game/runplan";
 import { CarChip, SendStatus, LabBox, Payroll, LabChips, LabStep, Locked, Row, Shop, ShopItem, Small, Title } from "./GameStyled";
 import { Btn } from "../ui";
 import { CoinIcon, LockIcon, SendIcon } from "./icons";
+import { UpgradeIcon } from "./UpgradeIcon";
 import { carLimit } from "./shared";
 import { SEASONS, WEATHERS } from "../../game/weather";
 import { setWeatherLab, useWeatherLab } from "../../game/weatherStore";
@@ -123,7 +124,10 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
                         onClick={() => onBuy(up.id)}
                     >
                         <div className="name">
-                            <span>{t(up.name)}</span>
+                            <span className="title">
+                                <UpgradeIcon id={up.id} />
+                                {t(up.name)}
+                            </span>
                             {price === null ? (
                                 <span className="price plain">
                                     {have >= levels ? t("Complete") : isGift(up.id) ? t("Free") : later ? t("With next floor") : up.id === "express" || up.id === "service" ? t("Needs {0} cars", carsNeeded(g.bought, up.id)) : t("Needs 2 cars")}
@@ -135,7 +139,11 @@ export const ShopPanel: React.FC<{ g: GameState; cars: number; floors: number; p
                                 </span>
                             )}
                         </div>
-                        <div className="text">{isGift(up.id) && have < up.prices.length ? t("It plays already, and later tonight it slows down by itself.") + " " : ""}{t(nextText(up, have))}</div>
+                        {/* the first words say what the text is about: what is still to be bought, or what you already have */}
+                        <div className="text">
+                            <b>{have >= levels ? t("Current level:") : levels > 1 ? t("Next level:") : t("Upgrade:")}</b> {t(nextText(up, have))}
+                            {isGift(up.id) && have < levels ? " " + t("It plays already, and later tonight it slows down by itself.") : ""}
+                        </div>
                         {up.fee && (price !== null || have > 0 || have < levels) ? (
                             <div className={"fee " + up.feeKind}>
                                 <b>{t(FEE_WORD[up.feeKind || "subscription"])}</b>

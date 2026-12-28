@@ -353,6 +353,11 @@ export const ShopItem = styled.button<{ affordable: boolean; $complete?: boolean
         font-size: ${FS.md}px;
         color: ${props => (props.affordable ? T.text : "#c3c9d1")};
     }
+    .title {
+        display: flex;
+        align-items: center;
+        gap: ${SP[2]}px;
+    }
     .price {
         ${displayPlain}
         display: inline-flex;

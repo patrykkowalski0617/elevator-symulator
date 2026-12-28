@@ -137,6 +137,9 @@ export const ui: Dict = {
     "rises from {0} to {1} coins a day, paid out of the rent": ["rośnie z {0} do {1} monety dziennie, płacone z czynszu", "rośnie z {0} do {1} monet dziennie, płacone z czynszu", "rośnie z {0} do {1} monet dziennie, płacone z czynszu"],
     "{0} coins a day, paid out of the rent": ["{0} moneta dziennie, płacone z czynszu", "{0} monety dziennie, płacone z czynszu", "{0} monet dziennie, płacone z czynszu"],
     "Level {0} of {1}": "Poziom {0} z {1}",
+    "Current level:": "Obecny poziom:",
+    "Next level:": "Kolejny poziom:",
+    "Upgrade:": "Ulepszenie:",
     "More arrives in the shop as the run goes on.": "Z czasem w sklepie pojawi się więcej.",
 
     // ---- the catalog ----
