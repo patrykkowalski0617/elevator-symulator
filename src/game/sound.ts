@@ -1392,13 +1392,19 @@ export const loadSamples = async (force = false) => {
 
 const unlock = () => {
     const c = ensure();
-    if (c && c.state === "suspended") {
-        c.resume();
+    // not only "suspended": iOS calls a context taken away by a phone call or another app "interrupted"
+    if (c && c.state !== "running" && c.state !== "closed") {
+        const p = c.resume();
+        if (p && p.catch) {
+            p.catch(() => undefined); // not allowed yet: the next event tries again
+        }
     }
     loadSamples();
 };
 if (typeof window !== "undefined") {
-    ["pointerdown", "keydown", "touchstart"].forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
+    // a finger coming down does not count for the browser as the player touching the page (it may be the start of a scroll): a phone lets the
+    // sound start only when the finger is lifted (pointerup, touchend, click). Caught on the way down the tree, so that nothing can stop it
+    ["pointerdown", "pointerup", "touchstart", "touchend", "click", "keydown"].forEach(ev => window.addEventListener(ev, unlock, { capture: true, passive: true }));
 }
 
 // recordings begin with a bit of silence: it is cut away, so that a sound falls on the moment it is played for (a sneeze on its sneeze)
