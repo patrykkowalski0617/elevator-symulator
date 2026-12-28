@@ -36,7 +36,7 @@ const PROBES: [string, string][] = [
 // The automatic test (?perf&fps=auto, after Start): it makes the crowd itself, as the measuring scripts of tools/perf do (top floor 7, four cars,
 // guests until there are 50 but never so many in the ground lobby that the day is lost, patience so long that nobody leaves), waits for the crowd, then measures every probe for a few seconds and leaves
 // a table on the screen (one screenshot is the whole report).
-const AUTO = { crowdMs: 20000, settleMs: 2000, measureMs: 6000, people: 50 };
+const AUTO = { crowdMs: 20000, settleMs: 1500, measureMs: 5000, people: 50 };
 // two fewer than the strictest limit of an overrun lobby (all the guests of the lab come in on the ground floor)
 const SAFE_LOBBY = Math.min(...Object.values(OVERRUN).map(l => l.people)) - 2;
 
@@ -45,6 +45,8 @@ interface Row {
     fps: number;
     slow: number;
     worst: number;
+    /** "wszystko" measured just before this part */
+    base?: number;
 }
 
 export const FpsMeter: React.FC = () => {
@@ -124,22 +126,36 @@ export const FpsMeter: React.FC = () => {
                 setStatus(`test: tłok się zbiera… ${s} s`);
                 await wait(1000);
             }
-            for (let i = 0; i < PROBES.length; i++) {
+            // each part is measured right after "wszystko" (the crowd changes during the test: a part compared with the whole of the same moment)
+            const measure = async (i: number, label: string): Promise<Row | null> => {
                 if (dead) {
-                    return;
+                    return null;
                 }
                 setProbe(i);
-                setStatus(`test ${i + 1}/${PROBES.length}: ${PROBES[i][0]}`);
+                setStatus(`${label}: ${PROBES[i][0]}`);
                 await wait(AUTO.settleMs + AUTO.measureMs);
                 const now = performance.now();
                 const g = gapsRef.current.filter(x => x.at >= now - AUTO.measureMs);
                 const span = Math.max(1, now - (g[0] ? g[0].at : now));
-                done.push({
+                return {
                     name: PROBES[i][0],
                     fps: (g.length * 1000) / span,
                     slow: g.filter(x => x.ms > 33.4).length / Math.max(1, g.length),
                     worst: g.reduce((m, x) => Math.max(m, x.ms), 0)
-                });
+                };
+            };
+            const bases: Row[] = [];
+            for (let i = 1; i < PROBES.length; i++) {
+                const label = `test ${i}/${PROBES.length - 1}`;
+                const base = await measure(0, label);
+                const row = await measure(i, label);
+                if (!base || !row) {
+                    return;
+                }
+                bases.push(base);
+                const avg = (k: "fps" | "slow" | "worst") => bases.reduce((m, r) => m + r[k], 0) / bases.length;
+                done[0] = { name: "wszystko (śr.)", fps: avg("fps"), slow: avg("slow"), worst: Math.max(...bases.map(r => r.worst)) };
+                done.push({ ...row, base: base.fps });
                 setRows([...done]);
             }
             setProbe(0);
@@ -157,7 +173,7 @@ export const FpsMeter: React.FC = () => {
             {PROBES[probe][1] ? <style>{PROBES[probe][1]}</style> : null}
             {status || rows.length ? (
                 <div style={{ padding: "4px 8px", borderRadius: 4, font: "12px/1.5 monospace", color: "#fff", background: "rgba(0, 0, 0, 0.85)", pointerEvents: "none", whiteSpace: "pre" }}>
-                    {[status, ...rows.map(r => `${r.name.padEnd(16)} ${r.fps.toFixed(0).padStart(3)} fps  slow ${(r.slow * 100).toFixed(0).padStart(3)}%  max ${r.worst.toFixed(0)} ms`)].join("\n")}
+                    {[status, ...rows.map(r => `${r.name.padEnd(16)} ${r.fps.toFixed(0).padStart(3)}${r.base === undefined ? "     " : " /" + r.base.toFixed(0).padStart(3)} fps  slow ${(r.slow * 100).toFixed(0).padStart(3)}%  max ${r.worst.toFixed(0)} ms`)].join("\n")}
                 </div>
             ) : null}
             <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
