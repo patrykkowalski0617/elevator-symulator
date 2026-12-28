@@ -7,7 +7,7 @@ import sasiadFace from "../../assets/easteregg/sasiad-face.png";
 import sasiad2Face from "../../assets/easteregg/sasiad2-face.png";
 import { EggMan } from "../../game/easteregg";
 
-// the men of the easter eggs (game/easteregg.ts): a photographed face in a circle where the others have their emoji, and clothes of their own.
+// the men of the easter eggs (game/easteregg.ts): a photographed head where the others have their emoji, and clothes of their own.
 // Everything sits inside the head box (StickManHead, 14x12); the body below starts at top: 12px.
 
 // he shakes his head while his line sounds (the face and the cap turn together round the neck)
@@ -19,14 +19,14 @@ const shake = keyframes`
 const shaking = css`
     animation: ${shake} 0.45s ease-in-out infinite;
 `;
-// the face in a circle, bigger than an emoji head so that the photograph can be recognized; it stands on the neck (its bottom stays, it grows upwards).
-// The first photograph has more background round the face: his circle is a little bigger
+// the head cut out of the photograph (the rest is transparent), bigger than an emoji head so that it can be recognized; it stands on the neck (its
+// bottom stays, it grows upwards). Adaś is a little bigger than the others
 const FACE_PX = { 1: 21, 2: 19, 3: 20 };
 const FACE = { 1: adasFace, 2: sasiadFace, 3: sasiad2Face };
 /** the way each photograph looks */
 const LOOKS_LEFT = { 1: false, 2: true, 3: true };
 /** the color of the body of each */
-export const EGG_COLOR = { 1: "#23262e", 2: "#6b7230", 3: "#4a5f7a" };
+export const EGG_COLOR = { 1: "#23262e", 2: "#6b7230", 3: "#2f3b52" };
 const NECK_Y = 13; // the bottom of the circle, in the head box
 const Face = styled.img<{ px: number; talking?: boolean }>`
     position: absolute;
@@ -36,7 +36,6 @@ const Face = styled.img<{ px: number; talking?: boolean }>`
     top: ${props => NECK_Y - props.px}px;
     width: ${props => props.px}px;
     height: ${props => props.px}px;
-    border-radius: 50%;
     z-index: ${PERSON.face};
     pointer-events: none;
 `;
@@ -51,13 +50,17 @@ const Coat = styled.svg`
     overflow: visible;
     pointer-events: none;
 `;
+// the brown leather jacket of the second neighbor, down to the hips: zipped at the hem only, the two sides part above it and show a blue shirt
+const Jacket = styled(Coat)`
+    height: 17px;
+`;
 // the black flat cap: a soft crown pulled forward over a small peak
 const Cap = styled.svg<{ talking?: boolean }>`
     position: absolute;
     transform-origin: 11px 23px;
     ${props => (props.talking ? shaking : "")}
     left: -4px;
-    top: -10px;
+    top: -13px;
     width: 22px;
     height: 11px;
     z-index: ${PERSON.worn};
@@ -97,6 +100,24 @@ export const EggLook = ({ who, talking, mirrored, part }: { who: EggMan; talking
                 {/* and the fur at the cuffs */}
                 <path d="M0.5 12.4 L2.9 12.9 M15.5 12.4 L13.1 12.9" stroke="#b89a72" strokeWidth="1.8" strokeLinecap="round" />
             </Coat>
+        )}
+        {who !== 3 || part === "head" ? null : (
+            <Jacket viewBox="0 0 16 17">
+                {/* the leather: shoulders, sleeves, down to the ribbed hem */}
+                <path d="M3.2 0.8 C5 0 11 0 12.8 0.8 L14.8 4 L15.6 13 L13.4 13.4 L12.8 8 L13 15.6 C10 16.4 6 16.4 3 15.6 L3.2 8 L2.6 13.4 L0.4 13 L1.2 4 Z" fill="#7a4a28" stroke="#3a2010" strokeWidth="0.7" strokeLinejoin="round" />
+                {/* the blue shirt in the opening, its collar and buttons */}
+                <path d="M3.9 0.5 C6 0.1 10 0.1 12.1 0.5 L8 11.6 Z" fill="#3f86d8" />
+                <path d="M5.3 0.4 L8 2.6 L6.4 3.8 Z M10.7 0.4 L8 2.6 L9.6 3.8 Z" fill="#7db4ee" />
+                <circle cx="8" cy="5" r="0.45" fill="#e8f1fb" />
+                <circle cx="8" cy="7.6" r="0.45" fill="#e8f1fb" />
+                {/* the two sides falling apart: lapels turned outwards, a shine on the leather */}
+                <path d="M3.9 0.5 L8 11.6 L5 8.2 L3.4 4.6 L4.6 3.8 L2.8 2.2 Z M12.1 0.5 L8 11.6 L11 8.2 L12.6 4.6 L11.4 3.8 L13.2 2.2 Z" fill="#96603a" stroke="#3a2010" strokeWidth="0.5" strokeLinejoin="round" />
+                <path d="M2.2 4.6 L1.6 11 M13.8 4.6 L14.4 11" stroke="#a9744a" strokeWidth="0.6" strokeLinecap="round" />
+                {/* the zip, done up at the bottom, its pull where the sides part */}
+                <path d="M8 11.6 V16" stroke="#d5d8dd" strokeWidth="0.8" strokeDasharray="0.7 0.4" />
+                <rect x="7.4" y="10.8" width="1.2" height="1.7" rx="0.4" fill="#e6e8ec" stroke="#5a5d63" strokeWidth="0.3" />
+                <path d="M3.1 14 C6 14.8 10 14.8 12.9 14" fill="none" stroke="#3a2010" strokeWidth="0.5" />
+            </Jacket>
         )}
     </>
 );
