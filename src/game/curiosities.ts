@@ -3,9 +3,10 @@ import { plantLobbies } from "./plants";
 import { MOP_FLOORS } from "./cleaner";
 import { offHours } from "./hours";
 import { BOOST_BELOW, HOLD_ABOVE } from "./pacing";
-import { ARRIVE_MS, CHARGE_MS, QUARREL_MS, Passenger, SLEEPER_PATIENCE_MS, Side, Sim, spawn } from "../simulation/engine";
+import { ARRIVE_MS, CHARGE_MS, Passenger, SLEEPER_PATIENCE_MS, Side, Sim, spawn } from "../simulation/engine";
 import { gapOf, TOOLS } from "./tools";
 import { CHATS, jokeTotalMs, JOKES } from "./jokes";
+import { QUARRELS, quarrelTotalMs } from "./quarrels";
 
 // LITTLE SURPRISES. Rare, harmless, charming things that make the world look alive: a bird crossing the sky, somebody
 // taking out the phone, somebody jumping over the railing. They are not threats and they are not the work of the player;
@@ -314,7 +315,7 @@ const phoneGuest = (sim: Sim) => {
 };
 
 const railingGuest = (sim: Sim) =>
-    sim.passengers.find(p => waitingAlone(sim, p) && !p.role && !p.bags && !p.parcel && p.coffeeMs <= 0 && p.from === 1 && !p.hopper && p.size <= 1 && p.waitedMs - p.soothedMs < p.patienceMs * 0.6) || null;
+    sim.passengers.find(p => waitingAlone(sim, p) && !p.role && !p.bags && !p.parcel && p.coffeeMs <= 0 && p.from === 1 && p.to === 0 && !p.hopper && p.size <= 1 && p.waitedMs - p.soothedMs < p.patienceMs * 0.6) || null;
 
 // two people next to each other in one line (different parties, nobody important, nobody about to give up)
 // `together`: for a talk, two who ride to the same floor come first (they can finish it in the cabin)
@@ -468,8 +469,11 @@ const dress = (sim: Sim, id: string): boolean => {
     if (id === "quarrel") {
         const pair = arrivingPair(sim);
         if (pair) {
-            pair[0].quarrelMs = QUARREL_MS;
-            pair[1].quarrelMs = QUARREL_MS;
+            const idx = (pair[0].id * 7 + pair[1].id * 13 + Math.floor(sim.time / 1000) * 31) % QUARRELS.length;
+            pair.forEach(p => {
+                p.quarrelIdx = idx;
+                p.quarrelMs = quarrelTotalMs(idx);
+            });
             pair[0].quarrelRole = 0;
             pair[1].quarrelRole = 1;
             pair[0].quarrelled = true;

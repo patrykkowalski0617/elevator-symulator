@@ -8,6 +8,7 @@ import { PL_PARTS } from "./pl";
 import { CATALOG, CATEGORIES } from "../game/catalog";
 import { DEMOS } from "../game/demos";
 import { CHATS, JOKES } from "../game/jokes";
+import { QUARRELS } from "../game/quarrels";
 import { FACE_HINTS } from "../game/faces";
 import { DIFFICULTIES, FEE_WORD, UPGRADES } from "../game/game";
 import { PICKS } from "../game/runplan";
@@ -40,6 +41,7 @@ const data = (): string[] => {
     });
     Object.values(DEMOS).forEach(d => out.push(d.look, d.task, d.hint && d.hint.text));
     [...JOKES, ...CHATS].forEach(lines => out.push(...lines));
+    QUARRELS.forEach(q => out.push(...q.words, ...q.peace));
     Object.values(FACE_HINTS).forEach(f => out.push(f!.name, f!.hint));
     Object.values(DIFFICULTIES).forEach(d => out.push(d.name, d.blurb));
     UPGRADES.forEach(u => out.push(u.name, ...u.levels));

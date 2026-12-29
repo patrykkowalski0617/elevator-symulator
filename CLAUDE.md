@@ -16,6 +16,9 @@ to the user (what was done, which files) and leave the commit to the lead. Do no
   There are NO hidden levers: no thermostat of the arrivals, no valve, no kinder start, no quiet help of the patience, no forgiving of waves of give-ups
   (all removed in 1.9.0). The number of people is governed by the throughput of the cars (`src/game/throughput.ts`, the wait it is built for is FROZEN).
 - **Small UI controls (button, slider, select, checkbox, text field, tile, segmented, disclosure) live only in `src/components/ui/`** and are imported from `../ui`. Never draw a raw `<button>`/`<input>`/`<select>` or a one-off styled copy in a panel; a new kind of control is added there.
+- **Every window over the game is made with `<Popup>` (`src/components/game/Popup.tsx`)**, or `usePopupGuard` for a screen with a look of its own. Never draw a dialog, a full-page dim or a
+  `window.confirm` of your own. A window the APP opens takes no presses for a moment (the player is tapping the building); only one the PLAYER asked for says `openedBy="player"`;
+  one that can be opened both ways says who did it this time (see the pause in `Game.tsx`). Left out means guarded. No `armed` timers of your own. `src/popupGuard.test.ts` guards it.
 - **What stands in front of what is decided only in `src/layers.ts`.** Every `z-index` is a name from there (`BUILDING.wall`, `PERSON.worn`, `PAGE.window`...), never a
   bare number; the guide on top of the file says which name a new thing takes. What hangs on the wall is always behind the people. `src/layers.test.ts` guards it.
 - Answers to the user are in Polish and short.

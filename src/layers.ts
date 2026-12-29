@@ -84,6 +84,7 @@ export const CAR_SIGN = { stripes: 5, progress: 6, call: 7 }; // call: the green
 
 /** inside one person */
 export const PERSON = {
+    trail: -1, // behind the body: the cloud he leaves
     face: -1, // behind everything put on the head
     held: 1, // in the hands, and the clothes over the body
     worn: 2, // hats, headphones, bags, a wheelchair

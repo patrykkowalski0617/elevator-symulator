@@ -13,6 +13,7 @@ import { CAR_PAD, slot } from "../../layout";
 import { BuildingContext, ShaftContext } from "../../context";
 import { isDown, expressLineOf, serviceCarId, moodOf, cabinButtons, kidButtons, repairMs, REPAIR_WALK_MS } from "../../simulation/engine";
 import { jokeLine } from "../../game/jokes";
+import { quarrelLine } from "../../game/quarrels";
 import StickManSet from "../stickman_set/StickManSet";
 import { Burst, useRise } from "../floor/Burst";
 import { BUILDING, CABIN } from "../../layers";
@@ -265,7 +266,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                         late: p.late,
                         yawnNo: p.yawnNo,
                         thingsSide: p.side, // what he carries stays in the same hand as in the lobby he came from
-                        line: jokeLine(p),
+                        line: quarrelLine(p) || jokeLine(p),
                         sneezeWind: p.role === "sniffle" && !p.held && p.sneezeFx <= 0 && p.sneezeMs > 0 && p.sneezeMs <= 600,
                         look: p.cleaner ? "cleaner" : p.parcel ? "courier" : p.quarrelled ? "quarrel" + p.quarrelRole : p.hop ? "hop" : p.party ? "party" : p.role || undefined,
                         ...(p.pet ? { pet: p.pet } : null), // the cat rides along (SCENES_PLAN.md)
@@ -304,7 +305,7 @@ const Car = ({ numberOfFloors, carId }: CarProps) => {
                         carId={carId}
                         kind={p.kind}
                         mood={moodOf(sim, p)}
-                        line={jokeLine(p)}
+                        line={quarrelLine(p) || jokeLine(p)}
                         place={p.place || 0}
                     />
                 ))}

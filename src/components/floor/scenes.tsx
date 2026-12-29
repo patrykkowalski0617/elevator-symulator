@@ -301,7 +301,7 @@ export const useFloorScene = (floorNumber: number, side: "left" | "right", windo
                 setWet(true);
                 later(() => setWet(false), DUR.painter + WET_PAINT_S);
                 later(() => setPaintColor(color), DUR.painter - 0.3);
-                // he whistles all the time he is in the building, like the cleaner (the whole tune, a short pause, again; his ride down too)
+                // he whistles all the time he is in the building, like the cleaner (the whole tune, a pause, again; his ride down too)
                 whistleFor(DUR.painter, panOf("left") * 0.6);
                 // on to the next flight; after the last one he walks to the elevator and rides down
                 later(() => {

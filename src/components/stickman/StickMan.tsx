@@ -201,8 +201,6 @@ export const SAYS: { [mood: string]: string | string[] } = {
     cutting: ["Excuse me, baby on board!", "Sorry, the stroller!", "Coming through!"],
     irritated: ["Hey, we were first!", "The line starts back there!", "Seriously?"],
     pushy: ["Just one more!", "Room for one?", "I'll squeeze in!"],
-    arguing: ["Hey, I was first!", "You pushed in!", "Watch it!", "Excuse me?!", "Rude!", "Who asked you?"],
-    makeup: ["Sorry about that.", "No hard feelings.", "Me too, sorry."],
     crying: ["Sniff...", "I want to go home...", "Please, somebody...", "I am scared..."],
     laughing: ["Hahaha!", "Good one!", "Ha ha ha!", "Stop it, my sides!"],
     sneezing: ["Ah-CHOO!", "Achoo!", "Atchooo!"],
@@ -337,7 +335,6 @@ export const SANTA_SAYS: { [mood: string]: string | string[] } = {
     fleeing: ["Ho ho, mind the stairs!", "Easy, easy, children!", "Walk, do not run, ho ho!"],
     complaining: ["Ho ho ho, I can wait.", "Patience, patience, ho ho.", "The sleigh was slower, ho ho!"],
     irritated: ["Ho ho, there is room for everybody!", "Everybody gets a turn, ho ho!"],
-    arguing: ["Ho ho, peace on earth!", "Goodwill to all, ho ho!"],
     // what he says when the player teases him: only laughter and kind words
     laughing: ["Ho ho ho!", "Ho ho ho! Merry Christmas!", "Ha ha, you tickle my beard!", "Ho ho ho, what a joker!", "Ho ho, you made my belly shake!", "Ho ho ho, put it on the list!", "Ho ho, that is a good one!", "Ho ho ho! Even the reindeer laugh!"],
     cheered: ["Ho ho ho, thank you!", "Merry Christmas to you too!", "What a kind soul, ho ho!", "You are on the nice list!", "Ho ho, bless you, dear!", "A present for you next year!", "Warms my heart, ho ho!", "Ho ho, the nicest elevator in town!"],
@@ -371,7 +368,7 @@ type StickManProps = {
         paint?: boolean;
         parcel?: boolean;
         look?: string;
-        line?: string; // a joke told in line: the line this person says now
+        line?: string; // a joke or a quarrel: the line this person says now
         late?: boolean;
         barking?: boolean;
         sneezeWind?: boolean; // the sniffler is about to sneeze: the head swells
@@ -426,6 +423,27 @@ const feelingOf = (data: StickManProps["data"], index: number): string | undefin
 /** what the game would have them say (the men of the easter egg have recordings instead) */
 const wordsOf = (egg: number, line: string | undefined, said: string | undefined | null, greeting: string | undefined | null) => (egg ? "" : line || said || greeting || "");
 
+/** the mood the bubble is said in (the dialogue manager and the voice); a quarrel keeps its own, so that it sounds and ranks as one. (Out of the component, as above) */
+const sayMood = (line: string | undefined, said: string | undefined, mood: string | undefined) => (!line ? (said ? mood : "greeting") : mood === "arguing" || mood === "makeup" ? mood : "talking");
+
+/** the hats of the characters. (Out of the component: every condition in it doubles the paths the lint of the hooks counts, see below) */
+const hatsOf = (data: StickManProps["data"], id: number | undefined, color: string) => (
+    <>
+        {data.look === "courier" ? <FlatCap tone={2} /> : null}
+        {data.look === "quarrel0" ? <HeadGear gear="top" /> : null}
+        {data.look === "quarrel1" ? <HeadGear gear="beanie" /> : null}
+        {data.bags ? <HeadGear gear="sun" /> : null}
+        {data.look === "dog" ? <HeadGear gear="bucket" /> : null}
+        {data.look === "inspector" ? <HeadGear gear="bowler" /> : null}
+        {data.look === "party" ? <PartyHat /> : null}
+        {data.look === "cleaner" ? <FlatCap tone={3} /> : null}
+        {data.look === "pizza" || data.look === "pizzaback" ? <FlatCap tone={0} /> : null}
+        {data.look === "cyclist" ? <Helmet data-v={((id || 0) >>> 0) % 4} /> : null}
+        {data.look === "sleeper" ? <NightCap data-v={((id || 0) >>> 1) % 3} style={{ ["--pj" as any]: color } as React.CSSProperties} /> : null}
+        {data.look === "plumber" || data.look === "plumberback" ? <PlumberCap /> : null}
+    </>
+);
+
 /** the color of the body */
 const bodyColorOf = (data: StickManProps["data"], numberOfFloors: number, destination: number): string => {
     const { id } = data;
@@ -461,6 +479,16 @@ const bodyColorOf = (data: StickManProps["data"], numberOfFloors: number, destin
 /** whose balloon this is (only a kid carries one). A function of its own on purpose: every condition written inside StickMan doubles the paths that
  * the rules-of-hooks check counts, and past 2^53 of them it calls every hook "conditional" and the game does not compile. Keep new ones out here. */
 const kidBalloonOf = (data: StickManProps["data"]) => (data.kind === "kid" ? data.id : undefined);
+
+/** the green cloud of the smelly guest: once let go it stays until it has thinned out by itself (the face may end sooner: the game can be
+ *  faster than the picture), on the side of his back at that moment, so it never jumps over to the other side of him */
+const useCloud = (mood: string | undefined, facesLeft: boolean): { toLeft: boolean } | null => {
+    const cloud = useRef<{ toLeft: boolean } | null>(null);
+    if (mood === "toot" && !cloud.current) {
+        cloud.current = { toLeft: facesLeft };
+    }
+    return cloud.current;
+};
 
 const StickMan = ({ data, index }: StickManProps) => {
     const { numberOfFloors, carWidth, paused, isDemo } = useContext(BuildingContext);
@@ -510,6 +538,7 @@ const StickMan = ({ data, index }: StickManProps) => {
         }
         return false;
     })();
+    const cloud = useCloud(mood, facesLeft);
     // what he carries: on the way out and on the stairs it turns with him; in the cabin it stays as it was in his lobby
     const thingsSide = lifeState === "exiting" || lifeState === "stairs" || lifeState === "give-up" ? (facesLeft ? "right" : "left") : data.thingsSide || side;
     // looking at the phone, the head is bowed (and what is worn on it turns with it)
@@ -601,7 +630,7 @@ const StickMan = ({ data, index }: StickManProps) => {
         wordsOf(egg, data.line, said, greeting),
         mood === "arguing" || mood === "joking",
         {
-            mood: data.line ? "talking" : said ? mood : "greeting",
+            mood: sayMood(data.line, said, mood),
             kind: data.kind,
             look: data.look,
             vip: data.vip,
@@ -805,7 +834,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                     <i />
                 </ChargePhone>
             ) : null}
-            {mood === "toot" ? <FartCloud><b /><b /><b /></FartCloud> : null}
+            {cloud ? <FartCloud toLeft={cloud.toLeft}><b /><b /><b /></FartCloud> : null}
             {data.kind === "wheelchair" ||
             data.kind === "stroller" ||
             data.kind === "cart" ||
@@ -899,18 +928,7 @@ const StickMan = ({ data, index }: StickManProps) => {
                         >
                             <Attrs part="head" k={attrKey({ kind: data.kind, vip: data.vip, look: data.look, late: data.late })} bow={bowStyle} />
                             <HeadWear bow={bowStyle}>
-                                {data.look === "courier" ? <FlatCap tone={2} /> : null}
-                                {data.look === "quarrel0" ? <HeadGear gear="top" /> : null}
-                                {data.look === "quarrel1" ? <HeadGear gear="beanie" /> : null}
-                                {data.bags ? <HeadGear gear="sun" /> : null}
-                                {data.look === "dog" ? <HeadGear gear="bucket" /> : null}
-                                {data.look === "inspector" ? <HeadGear gear="bowler" /> : null}
-                                {data.look === "party" ? <PartyHat /> : null}
-                                {data.look === "cleaner" ? <FlatCap tone={3} /> : null}
-                                {data.look === "pizza" || data.look === "pizzaback" ? <FlatCap tone={0} /> : null}
-                                {data.look === "cyclist" ? <Helmet data-v={((id || 0) >>> 0) % 4} /> : null}
-                                {data.look === "sleeper" ? <NightCap data-v={((id || 0) >>> 1) % 3} style={{ ["--pj" as any]: color } as React.CSSProperties} /> : null}
-                                {data.look === "plumber" || data.look === "plumberback" ? <PlumberCap /> : null}
+                                {hatsOf(data, data.id, color)}
                                 {egg ? null : <WinterWear part="head" id={data.id} kind={data.kind} look={data.look} bags={data.bags} bow={bowStyle} color={color} />}
                                 <Carry part="head" id={data.id} plain={plain} side={thingsSide} bow={bowStyle} />
                             </HeadWear>

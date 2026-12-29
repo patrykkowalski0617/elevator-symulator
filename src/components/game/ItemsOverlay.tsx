@@ -4,7 +4,8 @@ import { PAGE, PANEL } from "../../layers";
 import { INK } from "../../layout";
 import { floorColor } from "../../style_mixin";
 import { IconBtn } from "../ui";
-import { Card, Overlay, Small } from "./GameStyled";
+import { Card, Small } from "./GameStyled";
+import { Popup } from "./Popup";
 import { T, SP, FS, R } from "./theme";
 import { StillStyle } from "./CatalogPortrait";
 import { FACES } from "../stickman/StickMan";
@@ -321,7 +322,7 @@ export const ItemsOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => 
     return (
         <>
             <StillStyle />
-            <Overlay full role="dialog" aria-modal="true" aria-label="All items" style={{ zIndex: PAGE.windowFull, padding: 0 }}>
+            <Popup full openedBy="player" role="dialog" aria-modal="true" aria-label="All items" style={{ zIndex: PAGE.windowFull, padding: 0 }}>
                 <Card style={{ maxWidth: "none", maxHeight: "none", height: "100%", paddingTop: 0, borderRadius: 0 }}>
                     <div style={{ position: "sticky", top: 0, zIndex: PANEL.stickyTop, display: "flex", alignItems: "center", justifyContent: "space-between", padding: `${SP[2]}px 0`, background: "rgb(23, 26, 31)" }}>
                         <h2 style={{ margin: 0 }}>All items</h2>
@@ -353,7 +354,7 @@ export const ItemsOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => 
                         <PlaceGrid items={SKY_ITEMS} />
                     </div>
                 </Card>
-            </Overlay>
+            </Popup>
         </>
     );
 };

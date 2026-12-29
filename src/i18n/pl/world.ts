@@ -287,6 +287,7 @@ export const world: Dict = {
     "In the game world": "W świecie gry",
     "You have not heard this one yet. Listen carefully!": "Tego dźwięku jeszcze nie znasz. Nadstaw uszu!",
     "Voices": "Głosy",
+    "Sounds you have heard: {0}/{1}.": "Usłyszane dźwięki: {0}/{1}.",
     "Blah blah blah! The people here speak their very own language. Have a listen.": "Bla, bla, bla! Tutejsi mają własny język. Posłuchaj sam.",
 
     "Satie: Gymnopedie No. 1": "Satie: Gymnopédie nr 1",

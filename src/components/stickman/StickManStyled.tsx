@@ -1586,21 +1586,23 @@ export const MusicNotes = styled.i`
     }
 `;
 
-// the green cloud the smelly guest leaves behind him: round soft blobs that puff out of him one after another (still = the catalog portrait)
+// the green cloud the smelly guest leaves behind him: round soft blobs that puff out of him one after another (still = the catalog portrait).
+// It is always behind his back and behind his body; toLeft = he walks to the left, so the whole cloud is mirrored to his right
 const puffOut = keyframes`
     0% { opacity: 0; transform: translate(6px, 0) scale(0.15); }
     22% { opacity: 1; transform: translate(0, 0) scale(1); }
     70% { opacity: 0.85; }
     100% { opacity: 0; transform: translate(-6px, -5px) scale(1.7); }
 `;
-export const FartCloud = styled.i<{ still?: boolean; loop?: boolean }>`
+export const FartCloud = styled.i<{ still?: boolean; loop?: boolean; toLeft?: boolean }>`
     position: absolute;
-    left: -24px;
+    left: ${props => (props.toLeft ? "8px" : "-24px")};
+    ${props => (props.toLeft ? "transform: scaleX(-1);" : "")}
     bottom: 3px;
     width: 26px;
     height: 20px;
     pointer-events: none;
-    z-index: ${PERSON.effect};
+    z-index: ${PERSON.trail};
     b {
         position: absolute;
         display: block;
@@ -1614,7 +1616,7 @@ export const FartCloud = styled.i<{ still?: boolean; loop?: boolean }>`
     b:nth-child(2) { width: 15px; height: 14px; right: 6px; bottom: 5px; }
     b:nth-child(3) { width: 14px; height: 12px; right: 13px; bottom: -1px; }
     ${props => props.still ? "" : css`
-        b { animation: ${puffOut} 2.6s ease-out ${props.loop ? "infinite" : "both"}; }
+        b { animation: ${puffOut} 3.4s ease-out ${props.loop ? "infinite" : "both"}; }
         b:nth-child(2) { animation-delay: 0.18s; }
         b:nth-child(3) { animation-delay: 0.36s; }
     `}

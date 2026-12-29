@@ -1,4 +1,5 @@
 import { jokeLine } from "../../game/jokes";
+import { quarrelLine } from "../../game/quarrels";
 import React, { useContext, useRef } from "react";
 import { BuildingContext, ShaftContext } from "../../context";
 import Floor, { FloorView, PersonItem } from "../floor/Floor";
@@ -68,7 +69,7 @@ const baseOf = (sim: Sim, p: Sim["passengers"][number]) => ({
             paint: p.paint,
             parcel: p.parcel,
             late: p.late,
-            line: jokeLine(p),
+            line: quarrelLine(p) || jokeLine(p),
             barking: p.role === "dog" && isCalling(p) && p.calmMs <= 0,
             // the last 0.6 s before a sneeze: the head swells (and then shrinks as the face changes and the "choo" is heard). Only while
             // the clock of the sneeze runs (in the line or in the car, not held): once he steps out it stops, and the head would stay swollen

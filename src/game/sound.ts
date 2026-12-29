@@ -160,6 +160,11 @@ const silentGain = (c: BaseAudioContext): GainNode => {
 type ToneOpt = { f: number; to?: number; type?: OscillatorType; at?: number; a?: number; d: number; v: number };
 /** the shortest attack of any sound (s): a sharper edge is heard as a click, like a speaker that crackles */
 const MIN_ATTACK = 0.004;
+/** the time (of the audio clock) at which the last note of the synthesized sound being started dies away: the catalog puts its lamp out then */
+let synthEnd = 0;
+const endsAt = (t: number) => {
+    synthEnd = Math.max(synthEnd, t);
+};
 const toneOne = (k: Kit, o: ToneOpt) => {
     const t0 = k.t + (o.at || 0);
     const a = Math.max(MIN_ATTACK, o.a || 0.008);
@@ -177,6 +182,7 @@ const toneOne = (k: Kit, o: ToneOpt) => {
     g.connect(k.out);
     osc.start(t0);
     osc.stop(t0 + a + o.d + 0.05);
+    endsAt(t0 + a + o.d);
 };
 
 /** a steady sine (toneOne dies away over its length, this one stays level): it comes in and goes out over `a` (at least 20 ms, no click) */
@@ -196,6 +202,7 @@ const hold = (k: Kit, o: { f: number; at?: number; a?: number; d: number; v: num
     g.connect(k.out);
     osc.start(t0);
     osc.stop(t0 + o.d + 0.05);
+    endsAt(t0 + o.d);
     osc.onended = () => {
         osc.disconnect();
         g.disconnect();
@@ -261,6 +268,7 @@ export const noise = (k: Kit, o: NoiseOpt) => {
     g.connect(k.out);
     src.start(t0, Math.random());
     src.stop(t0 + a + o.d + 0.05);
+    endsAt(t0 + a + o.d);
 };
 
 // ---- one key for all of it ----
@@ -631,6 +639,7 @@ export const SOUNDS: Def[] = [
             lfo.start(t0);
             osc.stop(t0 + 0.8);
             lfo.stop(t0 + 0.8);
+            endsAt(t0 + 0.75);
         }
     },
     {
@@ -897,6 +906,7 @@ export const SOUNDS: Def[] = [
             lfo.start(k.t);
             osc.stop(k.t + len + 0.05);
             lfo.stop(k.t + len + 0.05);
+            endsAt(k.t + len);
             // the rasp of the throat
             noise(k, { f: 2400, q: 0.8, a: 0.05, d: len - 0.1, v: 0.05 });
         }
@@ -1054,7 +1064,7 @@ export const WANTED: Wanted[] = [
     { id: "laugh", name: "Child laugh", what: "A small kid's giggle.", length: "1 s", loop: false, where: "A kid laughs, jumps for joy or is cheered up.", wired: true },
     { id: "pop", name: "Balloon pop / fly away", what: "A balloon released with a little squeak, or a pop.", length: "0.5-1 s", loop: false, where: "The balloon flies away (not wired yet).", wired: false },
     { id: "greet", name: "Hello", what: "A cheerful \"Hello!\" (or a few different ones).", length: "1 s each", loop: false, where: "The concierge waves (his alone).", wired: true },
-    { id: "whistle", name: "Whistling a tune", what: "Somebody whistling a quiet melody (a long recording: a piece of it is played).", length: "10 s or more", loop: false, where: "The cleaner and the railing painter whistle the whole recording, a pause of 3 s, again, all the time they are in the building (the ride down too). Pursed lips.", wired: true },
+    { id: "whistle", name: "Whistling a tune", what: "Somebody whistling a quiet melody (a long recording: a piece of it is played).", length: "10 s or more", loop: false, where: "The cleaner and the railing painter whistle the whole recording, a pause of 15 s, again, all the time they are in the building (the ride down too). Pursed lips.", wired: true },
     { id: "bulb1", name: "Lamp burns out: the fizz", what: "The bulb fizzing and burning out.", length: "2-3 s", loop: false, where: "The lamp that burns out in a lobby: played first.", wired: true },
     { id: "bulb2", name: "Lamp burns out: the glass", what: "The glass cracking.", length: "1-2 s", loop: false, where: "Right after the fizz.", wired: true },
     { id: "plant", name: "Watering", what: "Water poured from a can onto a plant.", length: "2-3 s", loop: false, where: "The gardener waters a plant.", wired: true },
@@ -1595,7 +1605,9 @@ const SAMPLE_TRIM: { [id: string]: number } = {
     snore2a: 0.57,
     snore2b: 0.57,
     // the drill behind the wall: four times its levelled volume (the user: twice as loud, and then twice as loud again)
-    drill: 4
+    drill: 4,
+    // the whistling of the cleaner and the painter (the user: 15% quieter)
+    whistle: 0.85
 };
 /** the music that leaks from the headphones of the music lover: a kick and a hat, muffled by a filter (that is how music sounds out of somebody
  * else's headphones), `delay` seconds from now so that they fall on the nods of the head */
@@ -1680,12 +1692,11 @@ export const flyBy = (id: string, seconds: number, panNow?: () => number): boole
     return true;
 };
 
-// ---- the painter and the cleaner whistle all the time they are in the building: the whole tune from the first note to the last, a short pause, again ----
+// ---- the painter and the cleaner whistle all the time they are in the building: the whole tune from the first note to the last, a pause, again ----
 // The scenes keep him "in" (keepWhistler: every lobby and every flight of stairs, then his ride down, see useSoundDirector); when nobody keeps
 // him in any more (he has left, the game was left) the tune is cut off. The pause of the game, the catalog, the night and the shop freeze it
 // (setSoundFrozen): the tune fades with the rest and starts again from its beginning when play goes on. The fire alarm stops it (stopWhistler).
-export const WHISTLE_GAP_S = 3;
-let whistlerGap = WHISTLE_GAP_S;
+export const WHISTLE_GAP_S = 15; // the same rest for everybody who whistles
 let whistlerOn = false;
 let whistlerKeep = 0; // seconds of play (the game not standing) he is still in for
 let whistlerPan = 0;
@@ -1752,7 +1763,7 @@ const nextTune = (delayS: number) => {
                 whistlerVoice = null;
                 whistlerEnd = 0;
                 if (whistlerOn) {
-                    nextTune(whistlerGap);
+                    nextTune(WHISTLE_GAP_S);
                 }
             }
         };
@@ -1761,8 +1772,7 @@ const nextTune = (delayS: number) => {
     }, delayS * 1000);
 };
 /** he is in the building for `sec` more seconds (the scenes and his ride down call it again and again); starts the whistling if it is off */
-export const keepWhistler = (sec: number, gap = WHISTLE_GAP_S) => {
-    whistlerGap = gap;
+export const keepWhistler = (sec: number) => {
     whistlerKeep = Math.max(whistlerKeep, sec);
     if (whistlerOn) {
         return;
@@ -1822,7 +1832,8 @@ try {
     heard = {};
 }
 let previewing = false;
-export const isHeard = (id: string): boolean => !!heard[id];
+// the game plays the snore in its four parts only (snore1a..snore2b): any of them is the snore of the catalog heard
+export const isHeard = (id: string): boolean => !!heard[id] || (id === "snore" && Object.keys(heard).some(k => /^snore\d/.test(k)));
 const markHeard = (id: string) => {
     if (previewing || heard[id]) {
         return;
@@ -1836,13 +1847,23 @@ const markHeard = (id: string) => {
     notify();
 };
 /** play a sound from the catalog: it is not counted as heard (only the sounds of the game itself are) */
-export const preview = (id: string) => {
+/** play a sound for the catalog; returns how long it sounds, s (0: nothing was played) */
+export const preview = (id: string): number => {
+    const c = running();
+    const from = c ? c.currentTime : 0;
+    synthEnd = from;
     previewing = true;
     try {
         play(id, true);
     } finally {
         previewing = false;
     }
+    if (CHAINS[id] && hasSample(id)) {
+        const parts = CHAINS[id];
+        const lengths = parts.map(soundLength);
+        return CHAIN_AT[id] ? CHAIN_AT[id][parts.length - 1] + lengths[parts.length - 1] : lengths.reduce((a, b) => a + b, 0);
+    }
+    return samples[id] ? soundLength(id) : synthEnd - from;
 };
 
 // what is sounding now, so that the catalog can stop it (the game itself never does)

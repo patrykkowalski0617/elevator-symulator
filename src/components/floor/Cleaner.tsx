@@ -13,7 +13,6 @@ import { Layer, Mover, routeFrames } from "./Gardener";
 // picture between them. The lobbies keep the clock of his job (scenes.tsx: the wet patch, the sign, the whistle, the next lobby) and tell
 // him each step; he walks it from where the last one left him (game/cleaner.ts): across in front of the elevators, up the stairs, on.
 // He whistles while he is at work on the floors and only then: not in the street, not waiting for the elevator, not riding in it.
-const WHISTLE_REST_S = 5; // the whole tune, this long a rest, the whole tune again
 
 interface Leg {
     key: number;
@@ -67,7 +66,7 @@ export const Cleaner: React.FC<{ demo: boolean }> = ({ demo }) => {
         };
         const whistle = (on: boolean) => {
             if (!demo) {
-                keepWhistler(1.5, WHISTLE_REST_S);
+                keepWhistler(1.5);
             }
             // (in the catalog the game's sound stands: the lips keep the rhythm of a tune there)
             setLips(on && (demo ? (Date.now() / 1000) % 11 < 6 : isWhistlerSounding() && !isSoundFrozen()));

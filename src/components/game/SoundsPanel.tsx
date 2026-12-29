@@ -210,8 +210,8 @@ export const GROUPS: Array<{ title: string; things: string[][] }> = [
     }
 ];
 
-/** Every sound that can be discovered (samples still missing are left out). */
-export const HEARABLE: string[] = GROUPS.flatMap(g => g.things.flat()).filter(id => id !== "plug" && id !== "charge");
+/** Every sound that can be discovered: every one that has a tile. */
+export const HEARABLE: string[] = GROUPS.flatMap(g => g.things.flat());
 
 // the name under the picture of a tile: always two lines tall (a longer name is cut after the second), so that a name on two lines does not move its picture
 const NAME_BOX: React.CSSProperties = {
@@ -251,12 +251,13 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
     // a press stops whatever is sounding (the same sound or another) and plays the new one; a sound longer than 3 s is faded out at 3 s
     const later = useRef<number[]>([]);
     useEffect(() => () => later.current.forEach(t => window.clearTimeout(t)), []);
+    // the sound that is still sounding: its lamp is lit for as long, and goes out with it
+    const [playing, setPlaying] = useState("");
     const press = (id: string) => {
         later.current.forEach(t => window.clearTimeout(t));
         later.current = [];
         stopSounds();
-        preview(id);
-        let length = soundLength(id);
+        let length = preview(id);
         if (id === "jump") {
             later.current.push(window.setTimeout(() => preview("dizzy"), 900)); // the jump lasts 0.9 s, then the landing
             length = 0.9 + soundLength("dizzy");
@@ -264,6 +265,8 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
         if (length > 3) {
             later.current.push(window.setTimeout(() => stopSounds(0.4), 2600)); // a long one is let fade away at 3 s
         }
+        setPlaying(id);
+        later.current.push(window.setTimeout(() => setPlaying(""), Math.max(0.3, Math.min(3, length)) * 1000));
         setLit(id);
         window.setTimeout(() => setLit(l => (l === id ? "" : l)), 220);
     };
@@ -283,6 +286,7 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
     return (
         <div data-silent="1">
             <StillStyle />
+            <Small style={{ marginTop: SP[2] }}>{t("Sounds you have heard: {0}/{1}.", HEARABLE.filter(id => !!revealAll || isHeard(id)).length, HEARABLE.length)}</Small>
             <div style={{ display: "flex", alignItems: "center", gap: SP[3], flexWrap: "wrap", marginTop: SP[3] }}>
                 <Btn small onClick={() => setMuted(!isMuted())}>
                     <SpeakerIcon off={isMuted()} /> {t(isMuted() ? "Unmute" : "Mute")}
@@ -370,8 +374,8 @@ export const SoundsPanel: React.FC<{ revealAll?: boolean }> = ({ revealAll }) =>
                                         disabled={!known}
                                         onClick={() => pressThing(parts, heard)}
                                     >
-                                        {/* one little hall lamp for each sound of the thing, the one played last lit */}
-                                        {known && <LampRow count={parts.length} on={at === undefined ? -1 : at} flash={sounding} dark={heard.map(h => !h)} />}
+                                        {/* one little hall lamp for each sound of the thing, the one that is sounding lit */}
+                                        {known && <LampRow count={parts.length} on={at !== undefined && playing === parts[at] ? at : -1} flash={sounding} dark={heard.map(h => !h)} />}
                                         {/* the picture stands still (pstill: every animation inside is held on one frame) in a box of its own height, and
                                             the name has room for two lines, so that every tile of the grid has its picture at the same height */}
                                         <span className="pstill" style={{ height: 58, flex: "none", display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1, filter: known ? "none" : "brightness(0) opacity(0.45)" }}>

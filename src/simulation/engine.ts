@@ -18,6 +18,7 @@
  */
 
 import { isChat, jokeStage } from "../game/jokes";
+import { quarrelStage } from "../game/quarrels";
 
 export const CAR_CAPACITY = 4;
 export const MAX_WAITING_PER_FLOOR = 8;
@@ -104,8 +105,6 @@ export const REPAIR_WALK_MS = 3000; // the engineer walks from the stairs to the
 export const REGROUP_MS = 7000; // after an alarm the cars serve the lobby crowd first
 export const ARRIVE_MS = 1800; // walking in from outside: cannot call a car yet
 export const JUMP_MS = 900; // the jump over the railing, at the end of the walk to the stairs
-export const QUARREL_MS = 12000; // an argument in line: 9 s of words, 3 s of making up
-export const QUARREL_WORDS_MS = 9000;
 export const SNEEZE_FX_MS = 3200; // a sneeze: the sneeze itself (the first second), then the embarrassment
 export const SNEEZE_REACT_MS = 2200; // how long the others show what they think of it
 export const LEAVE_MS = 1800; // walk to the stairs after losing patience...
@@ -184,6 +183,7 @@ export interface Passenger {
     paint: boolean; // the painter of the stair railings, on his way down in the elevator (only for the eyes)
     quarrelMs: number; // time left of an argument with the person next to them in line (0: none)
     quarrelRole: number; // 0 or 1: who speaks first
+    quarrelIdx: number; // which quarrel it is (game/quarrels.ts)
     jokeMs: number; // time left of a joke told to the person next to them in line (0: none)
     jokeTotal: number; // how long the whole joke takes (the lines, then the laughter)
     jokeIdx: number; // which joke, or past the jokes which ordinary talk (game/jokes.ts)
@@ -1640,7 +1640,8 @@ export const step = (sim: Sim, dtMs: number): Sim => {
             } else {
                 p.waitedMs += dtMs;
                 if (p.quarrelMs > 0) {
-                    p.quarrelMs = Math.max(0, p.quarrelMs - dtMs);
+                    const mate = quarrelMate(sim, p);
+                    p.quarrelMs = mate && mate.state === "riding" ? 0 : Math.max(0, p.quarrelMs - dtMs); // (nobody argues with a car that has left)
                 }
                 if (p.jokeMs > 0) {
                     const mate = jokeMate(sim, p);
@@ -1699,6 +1700,16 @@ export const step = (sim: Sim, dtMs: number): Sim => {
             }
         } else if (p.state === "riding") {
             p.rideMs += dtMs;
+            if (p.quarrelMs > 0) {
+                // like a joke: the quarrel goes on in the cabin while the two ride together; parted, it is over
+                const mate = quarrelMate(sim, p);
+                if (!mate || mate.carId !== p.carId) {
+                    p.quarrelMs = 0;
+                } else if (mate.state === "riding" && p.quarrelRole === 0) {
+                    // one clock for the two: whoever got in first would otherwise talk over the other
+                    p.quarrelMs = mate.quarrelMs = Math.max(0, Math.min(p.quarrelMs, mate.quarrelMs) - dtMs);
+                }
+            }
             if (p.jokeMs > 0) {
                 // the joke goes on in the cabin while the two ride together; parted (only one got in), it is over
                 const mate = jokeMate(sim, p);
@@ -1710,6 +1721,7 @@ export const step = (sim: Sim, dtMs: number): Sim => {
             }
         } else if (p.state === "exiting" || p.state === "leaving") {
             p.jokeMs = 0; // getting out or giving up ends the joke: no words are left hanging over somebody who walks away
+            p.quarrelMs = 0;
             p.timer -= dtMs;
             if (p.state === "leaving" && p.timer <= 0) {
                 if (p.hop) {
@@ -1833,6 +1845,8 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                 p.state = "leaving";
                 p.timer = LEAVE_MS;
             } else {
+                // over the railing only for somebody on the first floor who is going DOWN to the ground floor: nobody changes where they go
+                const jumps = p.hopper && p.from === 1 && p.to === 0 && !p.vip;
                 if (sim.collect) {
                     sim.log.push({
                         kind: "gaveup",
@@ -1841,11 +1855,11 @@ export const step = (sim: Sim, dtMs: number): Sim => {
                         vip: p.vip,
                         angry: p.snubs >= 2 || p.tease >= 4,
                         floors: Math.abs(p.to - p.from),
-                        hop: p.hopper && p.from === 1 && !p.vip,
-                        stunt: !!p.stunt && p.from === 1
+                        hop: jumps,
+                        stunt: !!p.stunt && jumps
                     });
                 }
-                p.hop = p.hopper && p.from === 1 && !p.vip;
+                p.hop = jumps;
                 p.state = "leaving";
                 // the stairs are on the left: from the right it is a longer walk
                 p.timer = (p.side === "right" ? LEAVE_FAR_MS : LEAVE_MS) + (p.hop ? JUMP_MS : 0);
@@ -2182,8 +2196,9 @@ export const spawn = (
             // about one in four guests is the kind who reaches for the phone when kept waiting (decided by the id)
             phoneAt: kind === "person" && !vip && ((sim.nextId * 2654435761) >>> 0) % 100 < 26 ? 6000 + ((((sim.nextId * 2654435761) >>> 0) >>> 8) % 6000) : -1,
             phoneMs: 0,
-            // the same chance as ever, but one jumper to a group at most (a group is fed up together: all of it over the railing would be a crowd)
-            hopper: kind === "person" && !vip && !hopperInGroup && ((sim.nextId * 40503) >>> 0) % 100 < 18,
+            // only those heading to the ground floor jump (see the give-up), so the share is above the old 18%: as many jumps as before.
+            // One jumper to a group at most (a group is fed up together: all of it over the railing would be a crowd)
+            hopper: kind === "person" && !vip && !hopperInGroup && ((sim.nextId * 40503) >>> 0) % 100 < 21,
             phoned: false,
             bags: false,
             parcel: false,
@@ -2194,6 +2209,7 @@ export const spawn = (
             quarrelMs: 0,
             calmMs: 0,
             quarrelRole: 0,
+            quarrelIdx: 0,
             jokeMs: 0,
             jokeTotal: 0,
             jokeIdx: 0,
@@ -2698,6 +2714,14 @@ const santaMood = (p: Passenger, mood: Mood): Mood =>
 /** the other one of the two who are talking */
 const jokeMate = (sim: Sim, p: Passenger): Passenger | undefined => sim.passengers.find(q => q !== p && q.jokeMs > 0 && q.jokeIdx === p.jokeIdx && q.jokeRole !== p.jokeRole);
 
+const quarrelMate = (sim: Sim, p: Passenger): Passenger | undefined => sim.passengers.find(q => q !== p && q.quarrelMs > 0 && q.quarrelIdx === p.quarrelIdx && q.quarrelRole !== p.quarrelRole);
+
+// an argument with the neighbor: they speak by turns, then they make up
+const quarrelMood = (p: Passenger): Mood => {
+    const stage = quarrelStage(p);
+    return stage.peace ? "makeup" : stage.speaking ? "arguing" : "glaring";
+};
+
 // a joke told in line: they speak by turns (the one who is not speaking just listens), at the end both laugh
 const jokeMood = (p: Passenger): Mood => {
     const stage = jokeStage(p.jokeIdx, p.jokeTotal - p.jokeMs);
@@ -2790,6 +2814,9 @@ const plainMoodOf = (sim: Sim, p: Passenger): Mood => {
             if (p.kind === "kid" && car && car.extra.length > 0) {
                 return "naughty";
             }
+            if (p.quarrelMs > 0) {
+                return quarrelMood(p);
+            }
             if (p.jokeMs > 0) {
                 return jokeMood(p); // the two have boarded together: the joke goes on in the cabin
             }
@@ -2865,13 +2892,8 @@ const plainMoodOf = (sim: Sim, p: Passenger): Mood => {
         }
     }
 
-    // an argument with the neighbor in line: they speak by turns, at the end both at once, then they make up
     if (p.quarrelMs > 0) {
-        const e = QUARREL_MS - p.quarrelMs;
-        if (e >= QUARREL_WORDS_MS) {
-            return "makeup";
-        }
-        return e >= QUARREL_WORDS_MS - 2200 || Math.floor(e / 1800) % 2 === p.quarrelRole ? "arguing" : "glaring";
+        return quarrelMood(p);
     }
 
     if (p.jokeMs > 0) {

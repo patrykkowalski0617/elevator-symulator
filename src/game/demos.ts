@@ -188,7 +188,7 @@ export const DEMOS: { [id: string]: Demo } = {
     quarrel: {
         floors: 4,
         cars: 1,
-        lengthS: 24,
+        lengthS: 30,
         look: "Two people next to each other in line argue by turns, then make up and go on waiting.",
         setup: sim => {
             still(sim);

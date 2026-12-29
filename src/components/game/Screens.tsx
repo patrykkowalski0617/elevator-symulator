@@ -5,8 +5,9 @@ import { DIFFICULTIES, Difficulty, GameState } from "../../game/game";
 import { Progress } from "../../game/storage";
 import { forTouch } from "../../screen";
 import { PICKS } from "../../game/runplan";
-import { Card, Display, LevelCard, Overlay, Pill, Row, Small, Stars } from "./GameStyled";
+import { Card, Display, LevelCard, Pill, Row, Small, Stars } from "./GameStyled";
 import { Btn, Disclosure, LanguageSwitch, NightBtn, Segmented } from "../ui";
+import { guardCss, OpenedBy, Popup, usePopupGuard } from "./Popup";
 import { catalogLabel } from "./CatalogOverlay";
 import { BookIcon, PlayIcon, SnoozeIcon } from "./icons";
 import { fmt, starText } from "./shared";
@@ -134,7 +135,7 @@ export const MenuScreen: React.FC<{
     const [rules, setRules] = React.useState(!progress.coached);
     const [night, setNight] = React.useState(false);
     return (
-    <Overlay bare>
+    <Popup bare openedBy="player">
         <Card>
             {/* the name of the game, and beside it the choice of the language */}
             <TitleRow>
@@ -206,12 +207,12 @@ export const MenuScreen: React.FC<{
                 {t("Best tower ★ {0} of {1} · best score {2}", progress.stars.long || 0, WEEK_DAYS * 3, progress.best.long || 0)}
             </Small>
         </Card>
-    </Overlay>
+    </Popup>
     );
 };
 
-export const PausedScreen: React.FC<{ onResume: () => void; onRestart: () => void; onMenu: () => void }> = ({ onResume, onRestart, onMenu }) => (
-    <Overlay style={{ background: "rgba(8,9,12,0.5)" }}>
+export const PausedScreen: React.FC<{ openedBy: OpenedBy; onResume: () => void; onRestart: () => void; onMenu: () => void }> = ({ openedBy, onResume, onRestart, onMenu }) => (
+    <Popup dim={0.5} openedBy={openedBy}>
         <Card style={{ maxWidth: 340, textAlign: "center" }}>
             <h2>{t("Paused")}</h2>
             <Btn primary style={{ width: "100%", marginBottom: SP[2] }} onClick={() => onResume()}>
@@ -226,7 +227,7 @@ export const PausedScreen: React.FC<{ onResume: () => void; onRestart: () => voi
                 </Btn>
             </Row>
         </Card>
-    </Overlay>
+    </Popup>
 );
 
 const Stat: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
@@ -245,7 +246,7 @@ export const ResultScreen: React.FC<{
     onAgain: () => void;
     onMenu: () => void;
 }> = ({ g, progress, t: lasted, day, onRetryDay, onAgain, onMenu }) => (
-    <Overlay style={{ background: "rgba(8,9,12,0.6)" }}>
+    <Popup dim={0.6}>
         <Card style={{ textAlign: "center" }}>
             <h1>{t("{0} is lost", stageName(day))}</h1>
             <Small>{stageTower(day)}</Small>
@@ -273,21 +274,13 @@ export const ResultScreen: React.FC<{
                 </Btn>
             </Row>
         </Card>
-    </Overlay>
+    </Popup>
 );
 
 /** a new floor: one of three perks, for the rest of the run */
-// the choice pops up in the middle of play: a tap meant for a little person must not pick a perk, so for a moment it ignores clicks
-// (it looks the same all the time: nothing is grayed out)
-const PICK_ARM_MS = 900;
 export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id: string) => void }> = ({ offer, floors, onPick }) => {
-    const [armed, setArmed] = React.useState(false);
-    React.useEffect(() => {
-        const id = window.setTimeout(() => setArmed(true), PICK_ARM_MS);
-        return () => window.clearTimeout(id);
-    }, []);
     return (
-    <Overlay style={{ background: "rgba(8,9,12,0.55)" }}>
+    <Popup dim={0.55}>
         <Card>
             <h2>{t("Top floor: {0}", floors - 1)}</h2>
             <Small style={{ marginBottom: SP[3] }}>{t("The building grew. Choose one perk for the rest of the run.")}</Small>
@@ -295,7 +288,7 @@ export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id
                 const p = PICKS.find(x => x.id === id);
                 if (!p) return null; // a pick taken out of the game (a saved offer may still name it)
                 return (
-                    <LevelCard key={id} locked={false} onClick={() => armed && onPick(id)} style={{ margin: `${SP[2]}px 0`, width: "100%", display: "flex", gap: SP[3], alignItems: "center" }}>
+                    <LevelCard key={id} locked={false} onClick={() => onPick(id)} style={{ margin: `${SP[2]}px 0`, width: "100%", display: "flex", gap: SP[3], alignItems: "center" }}>
                         <span style={{ fontSize: FS.h2, width: 34, textAlign: "center" }}>{p.id === "doors" ? <DoorIcon size={30} trim={1} /> : p.icon}</span>
                         <span>
                             <b>{t(p.name)}</b>
@@ -306,7 +299,7 @@ export const PickScreen: React.FC<{ offer: string[]; floors: number; onPick: (id
             })}
             <Small style={{ marginTop: SP[3], opacity: 0.8 }}>{t("A taller tower costs more to run: salaries and subscriptions rise 18% with every floor above floor 4, and so does the electricity of the cars.")}</Small>
         </Card>
-    </Overlay>
+    </Popup>
     );
 };
 
@@ -499,11 +492,6 @@ const NightFoot = styled.div`
 /** THE NIGHT CLOSES THE DAY (week.ts): what the day was like, its stars, the new floor and the choice of a strategy for tomorrow */
 export const NightScreen: React.FC<{ report: DayReport; week: number[]; offer: string[] | null; onNext: (pick: string | null) => void }> = ({ report, week, offer, onNext }) => {
     const [pick, setPick] = React.useState<string | null>(null);
-    const [armed, setArmed] = React.useState(false);
-    React.useEffect(() => {
-        const id = window.setTimeout(() => setArmed(true), PICK_ARM_MS);
-        return () => window.clearTimeout(id);
-    }, []);
     const next = Math.min(WEEK_DAYS - 1, report.day + 1);
     const stats: Array<[string, React.ReactNode]> = [
         [t("Delivered"), report.delivered],
@@ -512,7 +500,7 @@ export const NightScreen: React.FC<{ report: DayReport; week: number[]; offer: s
         [t("VIPs delivered"), `${report.vipOk} / ${report.vipOk + report.vipLost}`]
     ];
     return (
-        <Overlay style={{ background: "rgba(8,9,12,0.6)" }}>
+        <Popup dim={0.6}>
             <NightCard wide={!!offer} role="dialog" aria-modal="true" aria-labelledby="night-title">
                 <NightBody wide={!!offer}>
                     <NightColumn>
@@ -551,7 +539,7 @@ export const NightScreen: React.FC<{ report: DayReport; week: number[]; offer: s
                                 const p = PICKS.find(x => x.id === id);
                                 if (!p) return null;
                                 return (
-                                    <PerkCard key={id} locked={false} aria-pressed={pick === id} onClick={() => armed && setPick(id)}>
+                                    <PerkCard key={id} locked={false} aria-pressed={pick === id} onClick={() => setPick(id)}>
                                         <span>{p.id === "doors" ? <DoorIcon size={28} trim={1} /> : p.icon}</span>
                                         <span>
                                             <b>{t(p.name)}</b>
@@ -570,7 +558,7 @@ export const NightScreen: React.FC<{ report: DayReport; week: number[]; offer: s
                     <p>{t("Everybody is asleep until the morning: a good time for the shop.")}</p>
                 </NightFoot>
             </NightCard>
-        </Overlay>
+        </Popup>
     );
 };
 
@@ -594,6 +582,7 @@ export const Dusk = styled.div`
 `;
 // nearly black, so that it lights the room as little as it can; the words come slowly and after a while go dim (the phone switches the screen off by itself)
 const Asleep = styled.div`
+    ${guardCss}
     position: fixed;
     inset: 0;
     z-index: ${PAGE.windowFull};
@@ -614,8 +603,10 @@ const Asleep = styled.div`
         animation: ${goOut} 20s ease-in 25s both;
     }
 `;
-export const AsleepScreen: React.FC<{ delivered: number; nights: number; onMenu: () => void }> = ({ delivered, nights, onMenu }) => (
-    <Asleep role="dialog" aria-modal="true" aria-labelledby="asleep-title">
+export const AsleepScreen: React.FC<{ delivered: number; nights: number; onMenu: () => void }> = ({ delivered, nights, onMenu }) => {
+    const guard = usePopupGuard();
+    return (
+    <Asleep {...guard} role="dialog" aria-modal="true" aria-labelledby="asleep-title">
         <div>
             <div>
                 <h2 id="asleep-title" style={{ margin: `0 0 ${SP[3]}px`, fontSize: FS.h2, fontWeight: 600 }}>{t("The tower is asleep")}</h2>
@@ -627,11 +618,12 @@ export const AsleepScreen: React.FC<{ delivered: number; nights: number; onMenu:
             </div>
         </div>
     </Asleep>
-);
+    );
+};
 
 /** the night of the last stage: the tower is complete, the game is won */
 export const WeekScreen: React.FC<{ g: GameState; progress: Progress; harder: string | null; onNextWeek: () => void; onMenu: () => void }> = ({ g, progress, harder, onNextWeek, onMenu }) => (
-    <Overlay style={{ background: "rgba(8,9,12,0.6)" }}>
+    <Popup dim={0.6}>
         <Card style={{ textAlign: "center" }} role="dialog" aria-modal="true" aria-labelledby="week-title">
             <h1 id="week-title">{t("The tower is complete")}</h1>
             <Small style={{ marginBottom: SP[3] }}>{t(g.why)}</Small>
@@ -665,5 +657,5 @@ export const WeekScreen: React.FC<{ g: GameState; progress: Progress; harder: st
                 </Btn>
             </Row>
         </Card>
-    </Overlay>
+    </Popup>
 );

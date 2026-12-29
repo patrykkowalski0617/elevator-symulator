@@ -582,7 +582,7 @@ export const CATALOG: Entry[] = [
         cat: "behaviours",
         name: "The railing jumper",
         text: "Geronimo! Hops over the railing instead of waiting, and lands dizzy but fine. It counts as giving up, unless it was just for fun.",
-        where: "The first floor",
+        where: "The first floor, on the way down to the ground floor",
         chance: "One in five of those who give up there.",
         hint: "Geronimo!"
     },

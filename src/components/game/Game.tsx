@@ -1163,7 +1163,7 @@ const Game: React.FC = () => {
             ) : null}
 
             {screen === "paused" && !showFaces ? (
-                <PausedScreen onResume={() => setScreen("playing")} onRestart={() => (isBedtime() ? openBriefing("easy", null, true) : openBriefing())} onMenu={() => setScreen("menu")} />
+                <PausedScreen openedBy={resumeAfterAway.current ? "app" : "player"} onResume={() => setScreen("playing")} onRestart={() => (isBedtime() ? openBriefing("easy", null, true) : openBriefing())} onMenu={() => setScreen("menu")} />
             ) : null}
 
             {dusk && (screen === "playing" || screen === "asleep") ? <Dusk /> : null}

@@ -158,7 +158,7 @@ const FIGURES: { [id: string]: Figure[] } = {
     delegation: ["slow", "sway", "slump"].map(mv => ({ move: mv, color: "#3d4352", face: FACES.calm, attr: "vip" })),
     bowler: [{ move: "slow", color: "#2b2b30", face: FACES.unamused, attr: "inspector", head: <HeadGear gear="bowler" /> }],
     // the face after the jump, with the stars over the head (the best-known moment of the jumper)
-    railing: [{ move: "wobble", color: lively(floorColor({ numberOfFloors: 7, floorNumber: 1 })), face: FACES.dizzy, mood: "dizzy", attr: "hop" }],
+    railing: [{ move: "wobble", color: lively(floorColor({ numberOfFloors: 7, floorNumber: 0 })), face: FACES.dizzy, mood: "dizzy", attr: "hop" }],
     // the guests of the little surprises: dressed as in the building (stickman/StickMan.tsx)
     // the two who argue (a top hat and a knit hat), and the guests of the house-warming
     quarrel: [
@@ -295,6 +295,7 @@ const Person = ({ f, idx, still }: { f: Figure; idx: number; still?: boolean }) 
             position: "relative",
             width: 10,
             height: 35,
+            isolation: "isolate", // the cloud behind the body stays in front of the tile
             // room on the right for the cable and the socket
             margin: f.charging ? "0 26px 0 9px" : "0 9px",
             transform: f.small ? "scale(0.75)" : undefined,

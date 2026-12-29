@@ -486,3 +486,21 @@ test("a car called late does not mend itself under the engineer's nose", () => {
     expect(worked).toBe(true);
     expect(sim.cars[id].oos).toBe(false);
 });
+
+test("only somebody heading to the ground floor goes over the railing: a fed-up guest never changes where they go", () => {
+    const giveUp = (to: number) => {
+        const sim = createSim(5, 1);
+        spawn(sim, 1, to, 1);
+        const p = sim.passengers[0];
+        p.hopper = true;
+        p.arriveMs = 0;
+        p.waitedMs = p.patienceMs + 1;
+        step(sim, TICK);
+        return p;
+    };
+    expect(giveUp(0).hop).toBe(true);
+    const up = giveUp(4);
+    expect(up.state).toBe("leaving");
+    expect(up.hop).toBeFalsy();
+    expect(up.to).toBe(4);
+});

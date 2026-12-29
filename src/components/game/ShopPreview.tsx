@@ -5,7 +5,8 @@ import { FEE_WORD, perDay, Upgrade, UPGRADES } from "../../game/game";
 import { PICKS } from "../../game/runplan";
 import { t, tn } from "../../i18n";
 import { IconBtn } from "../ui";
-import { Card, Overlay, Small } from "./GameStyled";
+import { Card, Small } from "./GameStyled";
+import { Popup } from "./Popup";
 import { DoorIcon } from "./DoorIcon";
 import { UpgradeIcon } from "./UpgradeIcon";
 import { CloseIcon, CoinIcon } from "./icons";
@@ -74,7 +75,7 @@ export const ShopPreview: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     // drawn over the whole page, not inside the lab's column; its taps must not reach the sheet of the shop under it
     const stop = (e: React.SyntheticEvent) => e.stopPropagation();
     return ReactDOM.createPortal(
-        <Overlay full onPointerDown={stop} onTouchStart={stop} onTouchMove={stop} onClick={stop}>
+        <Popup full openedBy="player" onPointerDown={stop} onTouchStart={stop} onTouchMove={stop} onClick={stop}>
             <Card style={{ maxWidth: 1200 }}>
                 <Head>
                     <h2>Shop: every description</h2>
@@ -116,7 +117,7 @@ export const ShopPreview: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                     ))}
                 </Grid>
             </Card>
-        </Overlay>,
+        </Popup>,
         document.body
     );
 };

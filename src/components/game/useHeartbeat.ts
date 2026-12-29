@@ -629,6 +629,9 @@ const beat = (d: HeartbeatDeps) => {
     if (g.status === "playing") {
         const ov = run.current.overrun || (run.current.overrun = newOverrun());
         const r = stepOverrun(ov, sim, t, g.diff);
+        if (r.warn >= 0 || r.lost >= 0) {
+            markSeen("overrun"); // its card of the catalog: the player has been told of a lobby that is filling up
+        }
         if (r.warn >= 0) {
             toast(tr("The lobby of floor {0} is overcrowded! {1} s and the day is lost.", r.warn, Math.max(1, Math.ceil(r.left))), "bad");
         }

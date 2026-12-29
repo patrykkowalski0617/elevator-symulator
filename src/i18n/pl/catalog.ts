@@ -230,7 +230,7 @@ export const catalog: Dict = {
     "Who turned off the lights?": "Kto zgasił światło?",
     "The railing jumper": "Skoczek przez poręcz",
     "Geronimo! Hops over the railing instead of waiting, and lands dizzy but fine. It counts as giving up, unless it was just for fun.": "Juhuuu! Zamiast czekać, przeskakuje przez poręcz i ląduje z zawrotami głowy, ale bez szwanku. Liczy się jako rezygnacja, chyba że to tylko dla zabawy.",
-    "The first floor": "Pierwsze piętro",
+    "The first floor, on the way down to the ground floor": "Pierwsze piętro, w drodze na parter",
     "One in five of those who give up there.": "Co piąty, kto tam rezygnuje.",
     "Geronimo!": "Juhuuu!",
     "The man in the bowler hat": "Pan w meloniku",

@@ -562,47 +562,6 @@ export const SendStatus = styled.div<{ fill: number; state: "ready" | "busy" | "
     }
 `;
 
-// full-screen dim with a card in the middle
-// `full`: on a phone it covers the whole screen, bars included (the catalog needs all the room it can get)
-// `bare`: a screen with no bar on top (the start screen): on a phone too the card is centered in the whole screen, with no room kept for the bars
-export const Overlay = styled.div<{ full?: boolean; bare?: boolean }>`
-    ${uiFont}
-    position: fixed;
-    inset: 0;
-    z-index: ${PAGE.window};
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: ${SP[3]}px;
-    background: rgba(8, 9, 12, 0.72);
-    backdrop-filter: blur(3px);
-    color: ${T.text};
-    /* on a phone the top and the bottom bar stay above the overlay: the card lives between them */
-    @media (max-width: 820px) {
-        ${props =>
-            props.full
-                ? css`
-                      z-index: ${PAGE.windowFull};
-                      padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
-                      > * {
-                          height: 100%;
-                          max-width: none !important;
-                          border-radius: 0 !important;
-                      }
-                  `
-                : props.bare
-                ? css`
-                      padding: calc(${SP[3]}px + env(safe-area-inset-top, 0px)) ${SP[3]}px calc(${SP[3]}px + env(safe-area-inset-bottom, 0px));
-                  `
-                : css`
-                      padding: ${BAR.top + SP[2]}px ${SP[3]}px calc(${BAR.bottom + SP[2]}px + env(safe-area-inset-bottom, 0px));
-                  `}
-        > * {
-            max-height: 100% !important;
-        }
-    }
-`;
-
 export const Card = styled.div`
     ${panelCss}
     animation: ${pop} 0.25s ease-out;

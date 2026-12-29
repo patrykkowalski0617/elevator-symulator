@@ -13,7 +13,8 @@ import { FACES } from "../stickman/StickMan";
 import { forTouch, isWideCatalog } from "../../screen";
 import DemoStage from "./DemoStage";
 import { Portrait } from "./CatalogPortrait";
-import { Card, FaceCard, Faces, Overlay, Row, Small, Veil } from "./GameStyled";
+import { Card, FaceCard, Faces, Row, Small, Veil } from "./GameStyled";
+import { Popup } from "./Popup";
 import { T, SP, FS } from "./theme";
 import { Btn, Check, IconBtn } from "../ui";
 import { IS_DEV } from "./shared";
@@ -129,7 +130,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
         return () => window.clearTimeout(t);
     }, [catTab]);
     return (
-        <Overlay full onClick={() => onClose()}>
+        <Popup full openedBy="player" onClick={() => onClose()}>
             <Card ref={cardRef} onClick={e => e.stopPropagation()} style={{ maxWidth: wide ? 1180 : 680, paddingTop: 0, background: SHEET, height: "var(--app-h)" /* always as tall as the window allows (max-height of the card caps it): never changes with the category */ }}>
                 {/* no padding above the card: the scene below sticks to its very top edge, so nothing can scroll by above it */}
                 {/* the title with the close button and the categories (one row that scrolls sideways) stay at the top; the scene sticks right below */}
@@ -213,6 +214,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                             {EGG_ALL_ON}
                         </Check>
                         <Small style={{ marginTop: SP[1] }}>{EGG_HINT}</Small>
+                        <Small style={{ marginTop: SP[2] }}>{t("{0} you have seen: {1}/{2}.", t("People"), eggCast().filter(knownEntry).length, eggCast().length)}</Small>
                         <Faces style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))", marginTop: SP[3] }}>
                             {eggScenes().map(scene => (
                                 <FaceCard key={scene.id} seen $off={!!(noEggs || noEgg[scene.id])}>
@@ -372,7 +374,7 @@ export const CatalogOverlay: React.FC<{ progress: Progress; onClose: () => void 
                     </div>
                 )}
             </Card>
-        </Overlay>
+        </Popup>
 
     );
 };
